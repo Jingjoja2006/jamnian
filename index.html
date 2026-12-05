@@ -9441,10 +9441,12 @@
       }
 
       // app version, shown at the bottom of the page. 1.<round>: raise it by 1 with every change that is published.
-      (function showAppVersion() {
+      // also called from renderAll, so it follows a language switch
+      function renderAppVersion() {
         const el = document.getElementById('appVersionText');
         if (el) el.textContent = tr('เวอร์ชัน ', 'Version ') + APP_VERSION;
-      })();
+      }
+      renderAppVersion();
 
       (function wirePinLock() {
         const screen = document.getElementById('pinLockScreen');
@@ -10161,6 +10163,7 @@
         renderProfileSettings();
         renderRetentionUI();
         renderChatHints();
+        renderAppVersion();
         applyLanguage();
         scheduleFitAmounts();
         labelIconButtons();
