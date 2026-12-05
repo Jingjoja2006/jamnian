@@ -1,5 +1,6 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = '338d0219eef2';
+const VERSION = '526533264a51';
+const APP_VERSION = '1.42';
 const CACHE = 'jamnian-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icons/icon.png'];
 const CDN = [
@@ -29,6 +30,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION });
 });
 
 self.addEventListener('activate', event => {

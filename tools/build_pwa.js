@@ -43,8 +43,12 @@ fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null,
 const cdn = [...html.matchAll(/<script src="(https:\/\/[^"]+)"/g)].map(x => x[1])
   .concat([...html.matchAll(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)"/g)].map(x => x[1].replace(/&amp;/g, '&')));
 const version = crypto.createHash('sha256').update(html).update(JSON.stringify(manifest)).digest('hex').slice(0, 12);
+const av = html.match(/var APP_VERSION = '(\d+\.\d+)'/);
+if (!av) throw new Error('APP_VERSION not found in JamNian.html');
+const appVersion = av[1];
 const sw = `// JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
 const VERSION = '${version}';
+const APP_VERSION = '${appVersion}';
 const CACHE = 'jamnian-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icons/icon.png'];
 const CDN = ${JSON.stringify(cdn, null, 2)};
@@ -68,6 +72,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION });
 });
 
 self.addEventListener('activate', event => {
@@ -109,4 +114,4 @@ self.addEventListener('fetch', event => {
 fs.writeFileSync(path.join(OUT, 'sw.js'), sw, 'utf8');
 
 console.log('PWA built in ' + OUT);
-console.log('  version ' + version + ', icon ' + w + 'x' + h + ', ' + cdn.length + ' libraries cached for offline use');
+console.log('  app version ' + appVersion + ' (files ' + version + '), icon ' + w + 'x' + h + ', ' + cdn.length + ' libraries cached for offline use');

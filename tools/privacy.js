@@ -16,7 +16,7 @@ async function open(state, extraStorage) {
   await sleep(450);
   return b;
 }
-const visibleText = d => { const c = d.getElementById('main-scroll').cloneNode(true); c.querySelectorAll('input,select,textarea,option,script,style').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' '); };
+const visibleText = d => { const c = d.getElementById('main-scroll').cloneNode(true); c.querySelectorAll('input,select,textarea,option,script,style,#appVersionText').forEach(e => e.remove()); /* "เวอร์ชัน 1.42" is not an amount */ return c.textContent.replace(/\s+/g, ' '); };
 const setHidden = (w, d, hidden) => { Object.defineProperty(d, 'visibilityState', { value: hidden ? 'hidden' : 'visible', configurable: true }); fire(w, d, 'visibilitychange'); };
 
 (async () => {

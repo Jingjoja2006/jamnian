@@ -203,6 +203,16 @@
     body.simple-mode .adv-only { display: none !important; }
     body.simple-mode .adv-only.force-show { display: block !important; }
     .simple-only { display: none; }
+    /* hide/show amounts button: gold line icon (round 42) */
+    #privacyToggleBtn { color: #A6802F; }
+    #privacyToggleBtn.bg-obsidian { color: #D4AF37; }
+    html.theme-dark #privacyToggleBtn { color: #D4AF37; }
+    /* last backup line at the bottom of home */
+    #homeBackupStatus { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; padding: 0.5rem 0.75rem; min-height: 40px;
+      font-size: 0.8rem; line-height: 1.3; color: #525252; background: transparent; border: 0; cursor: pointer; text-align: center; }
+    #homeBackupStatus.is-behind { color: #B45309; font-weight: 600; }
+    html.theme-dark #homeBackupStatus { color: #A3A3A3; }
+    html.theme-dark #homeBackupStatus.is-behind { color: #F59E0B; }
     /* On/off switch with a small word inside: grey "ปิด/OFF" when off, gold "เปิด/ON" when on (round 42) */
     .jn-switch { position: relative; display: inline-block; flex-shrink: 0; width: 3.7rem; height: 1.9rem; border-radius: 9999px; background: #D4D4D4; transition: background-color 0.2s ease; }
     .jn-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.9rem - 6px); height: calc(1.9rem - 6px); border-radius: 9999px; background: #FFFFFF;
@@ -450,7 +460,7 @@
         <!-- Vault Status & Notification Center -->
         <div class="flex items-center gap-2 shrink-0">
 
-          <button type="button" id="privacyToggleBtn" aria-pressed="false" aria-label="ซ่อนยอดเงินทั้งแอป" title="ซ่อนยอดเงินทั้งแอป" class="shrink-0 w-11 h-11 rounded-full bg-white border-2 border-gold-border text-lg flex items-center justify-center cursor-pointer active:scale-95 transition">👁</button>
+          <button type="button" id="privacyToggleBtn" aria-pressed="false" aria-label="ซ่อนยอดเงินทั้งแอป" title="ซ่อนยอดเงินทั้งแอป" class="shrink-0 w-11 h-11 rounded-full bg-white border-2 border-gold-border text-lg flex items-center justify-center cursor-pointer active:scale-95 transition"></button>
 
         </div>
       </div>
@@ -858,6 +868,9 @@
           </div>
           </div>
         </div>
+
+        <!-- last backup, always at the bottom of home; tap = go to Backup in Settings -->
+        <button type="button" id="homeBackupStatus" style="display: none;"></button>
 
       </section>
 
@@ -1556,7 +1569,7 @@
                 </span>
                 <input type="checkbox" id="pinHapticsToggle" class="w-5 h-5 rounded text-gold cursor-pointer shrink-0" checked>
               </label>
-              <p class="text-xs text-neutral-600 leading-relaxed">ซ่อนยอดเงินได้ที่ปุ่ม 👁 มุมบน</p>
+              <p class="text-xs text-neutral-600 leading-relaxed">ซ่อนยอดเงินได้ที่ปุ่มรูปตามุมขวาบน</p>
             </form>
 
             <form id="profileRecoveryForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
@@ -1974,6 +1987,8 @@
   </div>
 
   <script>
+    // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
+    var APP_VERSION = '1.42';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2653,6 +2668,7 @@
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
         delete state.drive; // the cloud backup was removed (round 41): old backups may still carry its settings
+        state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
@@ -5796,7 +5812,7 @@
           'ไม่ได้ใช้งาน 3 นาที (หรือออกจากแอปนานกว่านั้น)': 'After 3 minutes without use (or away that long)',
           'ไม่ได้ใช้งาน 5 นาที (หรือออกจากแอปนานกว่านั้น)': 'After 5 minutes without use (or away that long)',
           'ตั้ง PIN': 'Set PIN', 'เปลี่ยน PIN': 'Change PIN', '🔒 ล็อกตอนนี้': '🔒 Lock now', 'ปิดการล็อกด้วย PIN': 'Turn off PIN lock',
-          'ซ่อนยอดเงินได้ที่ปุ่ม 👁 มุมบน': 'Hide amounts with the 👁 button at the top', 'เปลี่ยนเลขบัตร / วันเกิด': 'Change ID digits / birthday', 'บันทึก': 'Save',
+          'ซ่อนยอดเงินได้ที่ปุ่มรูปตามุมขวาบน': 'Hide amounts with the eye button at the top right', 'เปลี่ยนเลขบัตร / วันเกิด': 'Change ID digits / birthday', 'บันทึก': 'Save',
           '🔐 เก็บแบบเข้ารหัส ไม่มีใครเปิดดูได้ • ติดไปกับข้อมูลที่สำรองไว้ด้วย': '🔐 Stored encrypted, nobody can read it • included in your backup',
           '⚠️ ยังไม่ได้ตั้ง': '⚠️ Not set', '✅ ตั้งแล้ว (เลขบัตร 4 ตัวท้าย + วันเกิด)': '✅ Set (ID last 4 digits + birthday)',
           '⚠️ ตั้งไว้แบบเดิม 13 หลัก': '⚠️ Older 13-digit setting', 'บันทึกใหม่ด้วย 4 ตัวท้ายได้ด้านล่าง': 'save again with the last 4 digits below',
@@ -6118,7 +6134,7 @@
           'แก้ไขเป้าหมาย': 'Edit goal', 'ลบเป้าหมายแล้ว': 'Goal deleted', 'กรอกชื่อเป้าหมายและจำนวนเงินให้ครบก่อนนะ': 'Enter a goal name and an amount first', 'มีเป้าหมายชื่อนี้อยู่แล้ว': 'A goal with this name already exists',
           'ตั้งเป้าหมายได้สูงสุด 20 รายการ': 'Up to 20 goals', 'แก้ไขเป้าหมายแล้ว': 'Goal updated', 'ตั้งเป้าหมายออมเงินแล้ว': 'Savings goal added',
           'ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ': 'Data and PIN cleared. Restore your backup on the welcome screen',
-          'ซ่อนยอดเงินแล้ว • แสดงอีกครั้งต้องใส่ PIN': 'Amounts hidden • showing them needs the PIN', 'ซ่อนยอดเงินทั้งแอปแล้ว แตะ 🙈 ด้านบนเพื่อแสดง': 'All amounts hidden. Tap 🙈 at the top to show them',
+          'ซ่อนยอดเงินแล้ว • แสดงอีกครั้งต้องใส่ PIN': 'Amounts hidden • showing them needs the PIN', 'ซ่อนยอดเงินทั้งแอปแล้ว แตะปุ่มรูปตาด้านบนเพื่อแสดง': 'All amounts hidden. Tap the eye button at the top to show them',
           'แสดงยอดเงินแล้ว': 'Amounts shown', 'แสดงยอดเงินแล้ว • ตั้ง PIN ที่ "ข้อมูลส่วนตัวและ PIN" เพื่อให้ต้องใส่ PIN ก่อนแสดงยอด': 'Amounts shown • set a PIN in "Profile & PIN" to require it',
           'PIN ปัจจุบันไม่ถูกต้อง': 'Current PIN is wrong', 'PIN ทั้งสองช่องไม่ตรงกัน': 'The two PINs do not match', 'บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)': 'Could not save the PIN (storage full)',
           'เปลี่ยน PIN แล้ว': 'PIN changed', 'ตั้ง PIN แล้ว ถ้าลืม ใช้เลขบัตร 4 ตัวท้าย + วันเกิดตั้งใหม่ได้ที่หน้าล็อก': 'PIN set. If you forget it, use the ID last 4 digits + birthday on the lock screen',
@@ -6214,7 +6230,7 @@
           'ยังไม่มีเป้าหมาย เพิ่มได้ด้านล่าง เช่น "ไปญี่ปุ่น" 30,000 บาท': 'No goals yet. Add one below, e.g. "Trip to Japan" 30,000 THB',
           'ยังไม่มีการเพิ่มวันหยุดพิเศษ กำหนดเองด้านล่างได้ทันที': 'No holidays of your own yet. Add one below',
           'เปิดล็อก PIN จากไฟล์แล้ว': 'PIN lock restored from the file',
-          'มีเวอร์ชันใหม่ของแอป': 'A new version is ready', 'อัปเดต': 'Update',
+          'มีเวอร์ชันใหม่ของแอป': 'A new version is ready', 'อัปเดต': 'Update', 'ซ่อนยอดเงินทั้งแอป': 'Hide all amounts', 'แสดงยอดเงิน': 'Show amounts',
           'แตะเพื่อปิด': 'Tap to close', 'ปิดข้อความ': 'Close message', 'สั่นเมื่อกด PIN': 'Vibrate on PIN keys',
           'แตะปุ่ม PIN แล้วเครื่องสั่นเบา ๆ (iPhone iOS 18 ขึ้นไป และ Android)': 'A light tap on each PIN key (iPhone with iOS 18+, and Android)',
           'ยังไม่มีรายการ': 'None yet', 'ทำรายการสำเร็จ': 'Done', '"ญี่ปุ่น 500"': '"Japan 500"', 'ลบบัญชี': 'Delete account', 'บัญชีหลัก': 'Main account',
@@ -7174,6 +7190,7 @@
         state.vaultInitialized = true;
         state.everExported = true;
         state.lastVaultExportDate = todayStr;
+        state.lastBackupAt = Date.now();
         saveState();
         renderBudgetSection();
         renderHomeBackupCard(); // backed up: the reminder card goes away right now
@@ -7238,6 +7255,7 @@
         return Math.max(0, Math.round((parseLocalDate(todayStr) - parseLocalDate(d)) / 86400000));
       }
       function renderHomeBackupCard() {
+        if (typeof renderHomeBackupStatus === 'function') renderHomeBackupStatus();
         const card = document.getElementById('homeBackupCard');
         if (!card) return;
         if (!state.transactions.length) { card.style.display = 'none'; return; }
@@ -7262,9 +7280,37 @@
         if (btn) btn.textContent = b;
         card.style.display = 'flex';
       }
+      // the small "last backup" line at the bottom of home
+      function renderHomeBackupStatus() {
+        const el = document.getElementById('homeBackupStatus');
+        if (!el) return;
+        if (!state.transactions.length) { el.style.display = 'none'; return; }
+        const unsaved = Number(state.unsavedChangesCount) || 0;
+        const d = state.lastVaultExportDate;
+        let text;
+        if (!state.everExported || !isDateStr(d)) {
+          text = tr('💾 ยังไม่เคยสำรองข้อมูล • แตะเพื่อสำรอง', '💾 Never backed up • tap to back up');
+        } else {
+          let when = fmtDate(d);
+          const at = Number(state.lastBackupAt) || 0;
+          if (at && toDateStr(new Date(at)) === d) {
+            const t = new Date(at);
+            when += tr(' เวลา ', ' at ') + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+          }
+          text = tr('💾 สำรองล่าสุด ', '💾 Last backup ') + when + ' • ' + (unsaved > 0
+            ? tr('มีรายการใหม่ ' + unsaved + ' รายการที่ยังไม่ได้สำรอง', unsaved + (unsaved === 1 ? ' new entry' : ' new entries') + ' not backed up')
+            : tr('✅ ข้อมูลล่าสุดแล้ว', '✅ up to date'));
+        }
+        el.textContent = text;
+        el.classList.toggle('is-behind', !state.everExported || unsaved > 0);
+        el.setAttribute('aria-label', text + tr(' (แตะเพื่อไปหน้าสำรองข้อมูล)', ' (tap to open Backup)'));
+        el.style.display = '';
+      }
       (function wireBackupUi() {
         const hb = document.getElementById('homeBackupBtn');
         if (hb) hb.addEventListener('click', () => window.triggerExportVaultJson());
+        const st = document.getElementById('homeBackupStatus');
+        if (st) st.addEventListener('click', () => { if (typeof window.openSettingsSection === 'function') window.openSettingsSection('backup'); });
       })();
 
       // ----- first backup: after 5 entries, show how (once) -----
@@ -9394,14 +9440,10 @@
         });
       }
 
-      // app version (web app only): taken from the offline copy the phone is using
+      // app version, shown at the bottom of the page. 1.<round>: raise it by 1 with every change that is published.
       (function showAppVersion() {
         const el = document.getElementById('appVersionText');
-        if (!el || !window.caches || typeof caches.keys !== 'function') return;
-        caches.keys().then(keys => {
-          const k = keys.filter(x => /^jamnian-/.test(x)).sort().pop();
-          if (k) el.textContent = 'v ' + k.slice(8) + (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' • app' : ' • web');
-        }).catch(() => {});
+        if (el) el.textContent = tr('เวอร์ชัน ', 'Version ') + APP_VERSION;
       })();
 
       (function wirePinLock() {
@@ -9500,7 +9542,10 @@
         const on = isPrivacyOn();
         const btn = document.getElementById('privacyToggleBtn');
         if (btn) {
-          btn.textContent = on ? '🙈' : '👁';
+          // line icon: open eye = amounts shown, crossed eye = amounts hidden (drawn here, works offline)
+          const eye = '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>';
+          const eyeOff = '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.97 0 8.54 3.6 9.94 6.65a1 1 0 0 1 0 .7 10.8 10.8 0 0 1-1.45 2.4"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.75 10.75 0 0 1 2.06 12.35a1 1 0 0 1 0-.7 10.8 10.8 0 0 1 4.43-5.13"/><path d="m2 2 20 20"/>';
+          btn.innerHTML = '<svg class="jn-eye" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (on ? eyeOff : eye) + '</svg>';
           btn.setAttribute('aria-pressed', String(on));
           btn.setAttribute('aria-label', on ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงินทั้งแอป');
           btn.setAttribute('title', on ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงินทั้งแอป');
@@ -9516,8 +9561,8 @@
         saveState();
         renderAll();
         updateChatPreview(false);
-        if (on) triggerToast(readPinRecord() ? 'ซ่อนยอดเงินแล้ว • แสดงอีกครั้งต้องใส่ PIN' : 'ซ่อนยอดเงินทั้งแอปแล้ว แตะ 🙈 ด้านบนเพื่อแสดง', '🙈');
-        else if (readPinRecord()) triggerToast('แสดงยอดเงินแล้ว', '👁');
+        if (on) triggerToast(readPinRecord() ? 'ซ่อนยอดเงินแล้ว • แสดงอีกครั้งต้องใส่ PIN' : 'ซ่อนยอดเงินทั้งแอปแล้ว แตะปุ่มรูปตาด้านบนเพื่อแสดง', '🔒');
+        else if (readPinRecord()) triggerToast('แสดงยอดเงินแล้ว', '🔓');
       }
 
       // Hiding is instant. Showing the real amounts again asks for the PIN, so a slip of the finger during a presentation reveals nothing.
@@ -9530,7 +9575,7 @@
           return;
         }
         setPrivacyMode(false);
-        triggerToast('แสดงยอดเงินแล้ว • ตั้ง PIN ที่ "ข้อมูลส่วนตัวและ PIN" เพื่อให้ต้องใส่ PIN ก่อนแสดงยอด', '👁', { duration: 6000 });
+        triggerToast('แสดงยอดเงินแล้ว • ตั้ง PIN ที่ "ข้อมูลส่วนตัวและ PIN" เพื่อให้ต้องใส่ PIN ก่อนแสดงยอด', '🔓', { duration: 6000 });
       }
       const privacyToggleBtnEl = document.getElementById('privacyToggleBtn');
       if (privacyToggleBtnEl) privacyToggleBtnEl.addEventListener('click', () => requestPrivacyMode(!isPrivacyOn()));
@@ -10196,7 +10241,15 @@
           });
           const offerUpdate = worker => {
             if (!worker || !hadController) return;
-            triggerToast('มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
+            const show = v => triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
+            // ask the new version for its number (older versions do not answer: then no number)
+            try {
+              const ch = new MessageChannel();
+              let done = false;
+              ch.port1.onmessage = e => { if (done) return; done = true; const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : ''; show(v && v !== APP_VERSION ? v : ''); };
+              worker.postMessage({ type: 'VERSION' }, [ch.port2]);
+              setTimeout(() => { if (!done) { done = true; show(''); } }, 800);
+            } catch (e) { show(''); }
           };
           navigator.serviceWorker.register('sw.js').then(reg => {
             if (reg.waiting) offerUpdate(reg.waiting);
