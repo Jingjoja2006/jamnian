@@ -1,0 +1,61 @@
+# JamNian: on every push to main, GitHub runs all the tests. Only if every test passes is the new
+# version published to https://jingjoja2006.github.io/jamnian/ (phones then show "Update").
+name: Test and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Asia/Bangkok
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps webkit chromium
+          sudo apt-get install -y fonts-thai-tlwg >/dev/null
+      - name: Point the tests at this machine
+        run: node tools/ci_paths.js
+      - name: Run all tests
+        run: node tools/ci_run.js
+      - name: Keep the test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            tools/ci_results.txt
+            tools/*.png
+          retention-days: 14
+      - name: Prepare the web app
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pwa
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,9 @@
+node_modules/
+# built by tools/build_pwa.js on GitHub before publishing
+pwa/
+# test output
+tools/*.png
+tools/*.xlsx
+tools/*vault*.json
+tools/e2e_bad.json
+tools/ci_results.txt

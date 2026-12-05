@@ -1,0 +1,152 @@
+// Real-browser layout check: nothing sticks out of its box, no money amount breaks over two lines, no clipped text.
+// Screens, open settings/plan sections and dialogs; phone widths 320 and 375; light + dark; normal + extra-large text; Thai + English.
+// Usage: node e2e_layout.js webkit|edge [report]   ("report" lists every finding instead of pass/fail per case)
+const path = require('path');
+const fs = require('fs');
+let pw;
+try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+const URL_ = 'file:///d:/JamNian/JamNian.html';
+const which = process.argv[2] || 'webkit';
+const reportMode = process.argv[3] === 'report';
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN++; console.log('FAIL ' + m); } };
+const today = new Date();
+const ds = n => { const x = new Date(today.getTime() - n * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const tx = (id, n, note, amount, o = {}) => Object.assign({ id, date: ds(n), note, amount, type: 'expense', tagId: 'food', tagName: 'อาหารและเครื่องดื่ม', tagColor: '#C59B47', accountId: 'main', accountName: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, o);
+const txs = [];
+for (let i = 0; i < 40; i++) txs.push(tx('t' + i, i % 25, ['ข้าวมันไก่', 'กาแฟ', 'ค่าอาหารกลางวันร้านอร่อยมากกับเพื่อนร่วมงานทั้งแผนก', 'BTS', 'ชานมไข่มุก'][i % 5], [45, 65, 1234567.89, 3162.62, 89][i % 5]));
+txs.push(tx('inc', 3, 'เงินเดือน', 1250000, { type: 'income', tagId: 'salary', tagName: 'เงินเดือนและรายรับ' }));
+txs.push(tx('usd', 2, 'Hotel Tokyo', 98765.43, { currency: 'USD' }));
+txs.push(tx('sav', 4, 'ออม', 25000, { tagId: 'savings', tagName: '🐷 เงินออมและเงินเก็บ', goalId: 'g1' }));
+txs.push(tx('oth', 5, 'อะไรสักอย่างที่ยาวมากมากมากมากมากมาก', 120, { tagId: 'other', tagName: 'อื่นๆ' }));
+const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'th', dateEra: 'be', theme: 'light', uiScale: 'normal',
+  accounts: [{ id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, { id: 'sav2', name: 'บัญชีเงินออมระยะยาวสำหรับอนาคต', currency: 'THB' }, { id: 'usd', name: 'USD wallet', currency: 'USD' }],
+  currencies: ['THB', 'USD', 'JPY'], botHolidaysLastAttempt: 9e15, planTabHintShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: {},
+  budget: { amount: 9000, startDay: 25, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: ds(-10), name: 'วันหยุดบริษัทประจำปีแบบยาวมาก' }] },
+  goals: [{ id: 'g1', name: 'เที่ยวญี่ปุ่นกับครอบครัวช่วงปีใหม่', target: 1500000, keywords: ['japan'], start: '' }, { id: 'g2', name: 'มือถือ', target: 30000, keywords: [], start: '' }],
+  installments: [{ id: 'i1', title: 'โทรทัศน์จอใหญ่ 85 นิ้วสำหรับห้องนั่งเล่น', total: 123456.78, months: 24, dayOfMonth: 20, paidCount: 3, startDate: ds(100), lastProcessedMonth: '', accountId: 'main' }],
+  recurring: [{ id: 'r1', title: 'ค่าอินเทอร์เน็ตบ้านความเร็วสูง', amount: 1599, dayOfMonth: 5, accountId: 'sav2', lastProcessedMonth: '' }],
+  favorites: [{ id: 'f1', title: 'กาแฟ', amount: 65 }, { id: 'f2', title: 'ข้าวมันไก่พิเศษไข่ต้ม', amount: 1234567 }],
+  profile: { name: 'นัทธพงศ์ทรัพย์อมรพันธ์' }, transactions: txs, unsavedChangesCount: 60, everExported: false };
+
+const AUDIT = () => {
+  const out = [];
+  const vw = document.documentElement.clientWidth;
+  const visible = el => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const name = el => (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : '')) + ' "' + (el.textContent || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 30) + '"';
+  const scrollsX = el => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
+  document.querySelectorAll('body *').forEach(el => {
+    if (/^(SCRIPT|STYLE|OPTION|BR|svg|path|CANVAS)$/i.test(el.tagName) || !visible(el)) return;
+    if (el.closest('[aria-hidden="true"], .sr-only, .jn-badge, #toastNotification')) return;
+    const cs = getComputedStyle(el);
+    if (cs.position === 'absolute' || cs.position === 'fixed') return;
+    const r = el.getBoundingClientRect();
+    // 1. sticks out of the phone screen
+    if ((r.right > vw + 1 || r.left < -1) && !scrollsX(el)) out.push('off-screen ' + name(el) + ' [' + Math.round(r.left) + ',' + Math.round(r.right) + '] vw ' + vw);
+    // 2. sticks out of its parent box
+    const p = el.parentElement;
+    if (p && p !== document.body && visible(p) && getComputedStyle(p).display !== 'inline' && !scrollsX(el)) {
+      const pr = p.getBoundingClientRect();
+      const pcs = getComputedStyle(p);
+      const inner = pr.right - parseFloat(pcs.borderRightWidth) + 0.5;
+      const innerL = pr.left + parseFloat(pcs.borderLeftWidth) - 0.5;
+      if ((r.right > inner + 1 || r.left < innerL - 1) && !/^(peer|sr-only)/.test(el.className) && el.tagName !== 'SUMMARY')
+        out.push('outside-parent ' + name(el) + ' right ' + Math.round(r.right) + ' > ' + Math.round(inner) + ' of ' + name(p));
+    }
+    // 3. form controls wider than their box
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && p) {
+      const pr = p.getBoundingClientRect();
+      if (r.width > pr.width + 1) out.push('wide-control ' + name(el) + ' ' + Math.round(r.width) + ' > ' + Math.round(pr.width));
+    }
+    // 3b. date boxes must be allowed to shrink (iPhone gives them a fixed native width otherwise)
+    if (el.tagName === 'INPUT' && el.type === 'date' && (cs.minWidth !== '0px' || !/none/.test(cs.webkitAppearance || cs.appearance || 'none')))
+      out.push('date-box-not-shrinkable ' + name(el) + ' min-width ' + cs.minWidth);
+    // 4. a money amount split over two lines
+    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('').trim();
+    if (/^[+\-]?[฿$¥€£]\s?[\d,]+(\.\d+)?$|^[+\-]?[\d,]+\.\d\d$/.test(own) && el.getClientRects().length) {
+      // count the line boxes of the amount text itself (a table cell is as tall as its row, so its height says nothing)
+      const tn = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+      const rg = document.createRange();
+      rg.selectNodeContents(tn);
+      const tops = new Set([...rg.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top)));
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+      if (tops.size > 1) out.push('amount-wraps ' + name(el) + ' h ' + Math.round(r.height) + ' lh ' + Math.round(lh));
+    }
+    // 5. clipped text (cut off without "…")
+    if ((cs.overflowX === 'hidden' || cs.overflow === 'hidden') && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && el.children.length === 0 && own.length > 0)
+      out.push('clipped ' + name(el) + ' ' + el.scrollWidth + ' > ' + el.clientWidth);
+  });
+  return [...new Set(out)];
+};
+
+(async () => {
+  const browser = await (which === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'msedge' }));
+  const all = [];
+  const combos = [];
+  for (const width of [320, 375]) for (const theme of ['light', 'dark']) for (const scale of ['normal', 'xlarge']) for (const lang of ['th', 'en']) {
+    if (width === 320 && theme === 'dark' && lang === 'en') continue; // keep the run short; each part is covered by another combination
+    combos.push({ width, theme, scale, lang });
+  }
+  for (const cb of combos) {
+    const tag = `${cb.width} ${cb.theme} ${cb.scale} ${cb.lang}`;
+    const context = await browser.newContext({ viewport: { width: cb.width, height: 740 }, locale: 'th-TH' });
+    const st = Object.assign({}, STATE, { theme: cb.theme, uiScale: cb.scale, lang: cb.lang });
+    await context.addInitScript(([s, t]) => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('jamnian_wizard_v5_done', 'true'); localStorage.setItem('jamnian_v5_clean', s); localStorage.setItem('jamnian_theme_v1', t); } } catch (e) {} }, [JSON.stringify(st), cb.theme]);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(URL_, { waitUntil: 'load' });
+    await page.waitForTimeout(1800);
+    await page.evaluate(() => { const p = document.getElementById('paycheckPromptModal'); if (p && p.style.display === 'flex' && window.closePaycheckPromptModal) window.closePaycheckPromptModal(); });
+    const found = [];
+    const look = async where => { const f = await page.evaluate(AUDIT); f.forEach(x => found.push(where + ': ' + x)); };
+    for (const scr of ['screen-chat', 'screen-list', 'screen-plan', 'screen-reports', 'screen-settings']) {
+      await page.evaluate(s => window.switchScreen(s), scr);
+      await page.waitForTimeout(250);
+      await page.evaluate(() => { document.querySelectorAll('.screen.active details').forEach(d => { d.open = true; }); const a = document.getElementById('chatAdvancedDetails'); if (a) a.open = true; });
+      if (scr === 'screen-list') {
+        for (const p of ['daily', 'monthly', 'yearly', 'custom']) {
+          await page.evaluate(x => { const b = document.querySelector(`.period-segment-btn[data-period="${x}"]`); if (b) b.click(); }, p);
+          await page.waitForTimeout(200);
+          await look(scr + '/' + p);
+        }
+        continue;
+      }
+      await page.waitForTimeout(250);
+      await look(scr);
+    }
+    // dialogs
+    const dialogs = [
+      ['alerts', () => window.openNotificationCenterModal(), () => window.closeNotificationCenterModal()],
+      ['edit', () => window.openEditModal('t2'), () => window.closeEditModal()],
+      ['paycheck', () => window.openPaycheckPromptModal(), () => window.closePaycheckPromptModal()],
+      ['wizard', () => window.openSetupWizard(), () => window.closeSetupWizard()],
+      ['reset', () => window.triggerFactoryResetModal(), () => { const m = document.getElementById('resetConfirmModal'); if (m) m.style.display = 'none'; }]
+    ];
+    for (const [nm, openFn, closeFn] of dialogs) {
+      await page.evaluate(openFn).catch(() => {});
+      await page.waitForTimeout(300);
+      await look('dialog ' + nm);
+      await page.evaluate(closeFn).catch(() => {});
+      await page.waitForTimeout(150);
+    }
+    // PIN screen + forgot panel
+    await page.evaluate(() => { document.getElementById('pinNewInput').value = '258013'; document.getElementById('pinConfirmInput').value = '258013'; document.getElementById('pinRecoveryIdInput').value = '4821'; document.getElementById('pinRecoveryBirthInput').value = '1988-02-14'; document.getElementById('pinForm').requestSubmit(); });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
+    await page.waitForTimeout(300);
+    await look('pin');
+    await page.evaluate(() => document.getElementById('pinForgetBtn').click());
+    await page.waitForTimeout(200);
+    await look('pin forgot');
+    if (cb.width === 375 && cb.scale === 'xlarge') await page.screenshot({ path: path.join(__dirname, `e2e_${which}_layout_${cb.theme}_${cb.lang}_pinforgot.png`), fullPage: false });
+    const uniq = [...new Set(found)];
+    all.push('### ' + tag + ' (' + uniq.length + ')', ...uniq, ...(errors.length ? ['errors ' + JSON.stringify(errors)] : []));
+    if (!reportMode) ok(uniq.length === 0 && errors.length === 0, tag + ': ' + (uniq.length ? uniq.slice(0, 6).join(' || ') : 'tidy') + (errors.length ? ' errors ' + JSON.stringify(errors) : ''));
+    await context.close();
+  }
+  fs.writeFileSync(path.join(__dirname, `z_layout_${which}.txt`), all.join('\n') + '\n', 'utf8');
+  await browser.close();
+  console.log(`${which}: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})().catch(e => { console.log('FAIL crash', String(e.message).split('\n').slice(0, 6).join(' | ')); process.exit(1); });

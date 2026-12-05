@@ -1,0 +1,93 @@
+// Real-browser check of hide-amounts mode and the PIN lock. Usage: node e2e_privacy.js webkit|edge
+const path = require('path');
+let pw;
+try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+const URL_ = 'file:///d:/JamNian/JamNian.html';
+const which = process.argv[2] || 'webkit';
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN++; console.log('FAIL ' + m); } };
+
+(async () => {
+  const browser = await (which === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'msedge' }));
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH' });
+  await context.addInitScript(() => { try { localStorage.setItem('jamnian_wizard_v5_done', 'true'); if (!localStorage.getItem('jamnian_lang_v1')) localStorage.setItem('jamnian_lang_v1', 'th'); if (!localStorage.getItem('jamnian_simple_v1')) localStorage.setItem('jamnian_simple_v1', '0'); } catch (e) {} });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const dismiss = async () => {
+    const p = page.locator('#paycheckPromptModal');
+    if (await p.isVisible().catch(() => false)) { await p.getByText('ไว้กรอกทีหลัง').click(); await page.waitForTimeout(300); }
+  };
+  await page.goto(URL_, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await dismiss();
+
+  // an entry so there is something to hide
+  await page.fill('#chatInput', 'ข้าวมันไก่ 1234');
+  await page.click('#chatEntryForm button[type="submit"]');
+  await page.waitForTimeout(400);
+
+  // header fits on a 390px phone
+  const hdr = await page.evaluate(() => {
+    const b = document.getElementById('notificationBellBtn').getBoundingClientRect();
+    const h = document.querySelector('header').getBoundingClientRect();
+    return { bellRight: Math.round(b.right), headerRight: Math.round(h.right), title: getComputedStyle(document.querySelector('header h1')).width };
+  });
+  ok(hdr.bellRight <= hdr.headerRight && parseFloat(hdr.title) >= 100, 'header buttons fit and the app name has room: ' + JSON.stringify(hdr));
+  await page.screenshot({ path: path.join(__dirname, `e2e_${which}_privacy_header.png`), clip: { x: 0, y: 0, width: 390, height: 90 } });
+
+  await page.click('#privacyToggleBtn');
+  await page.waitForTimeout(500);
+  const homeText = await page.evaluate(() => document.getElementById('screen-chat').innerText);
+  ok(!/1,234/.test(homeText) && /฿•••••/.test(homeText), 'home: amounts hidden');
+  await page.screenshot({ path: path.join(__dirname, `e2e_${which}_privacy_home.png`) });
+  await page.click('[data-screen="screen-list"]');
+  await page.waitForTimeout(400);
+  const listText = await page.evaluate(() => document.getElementById('screen-list').innerText);
+  ok(!/1,234/.test(listText), 'history: amounts hidden');
+  await page.click('[data-screen="screen-reports"]');
+  await page.waitForTimeout(600);
+  const repText = await page.evaluate(() => document.getElementById('screen-reports').innerText);
+  ok(!/1,234/.test(repText), 'statistics: amounts hidden');
+  await page.click('#privacyToggleBtn');
+  await page.waitForTimeout(400);
+
+  // set a PIN in Settings
+  await page.click('[data-screen="screen-settings"]');
+  await page.click('details[data-section="profile"] > summary');
+  await page.waitForTimeout(400);
+  await page.fill('#pinNewInput', '258013');
+  await page.fill('#pinConfirmInput', '258013');
+  await page.fill('#pinRecoveryIdInput', '1234567890121');
+  await page.fill('#pinRecoveryBirthInput', '1990-05-20');
+  await page.click('#pinSaveBtn');
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !!localStorage.getItem('jamnian_pin_v1')), 'PIN saved');
+
+  // reopen: lock shown, nothing of the app visible
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  ok(await page.locator('#pinLockScreen').isVisible(), 'reopen: lock screen shown');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#pinLockDots span')].filter(x => x.style.display !== 'none').length) === 6, 'six PIN dots');
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('app-frame')).visibility === 'hidden'), 'reopen: app hidden behind the lock');
+  await page.screenshot({ path: path.join(__dirname, `e2e_${which}_privacy_lock.png`) });
+  for (const k of ['1', '1', '2', '2', '3', '3']) await page.click(`[data-pin-key="${k}"]`);
+  await page.waitForTimeout(200);
+  ok(await page.locator('#pinLockScreen').isVisible(), 'wrong PIN keeps it locked');
+  for (const k of ['2', '5', '8', '0', '1', '3']) await page.click(`[data-pin-key="${k}"]`);
+  await page.waitForTimeout(400);
+  ok(!(await page.locator('#pinLockScreen').isVisible()), 'right PIN opens the app');
+  await dismiss();
+  ok(/1,234/.test(await page.evaluate(() => document.getElementById('screen-chat').innerText)), 'app usable after unlock (amount visible again)');
+
+  // keyboard entry also works (desktop)
+  await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
+  await page.waitForTimeout(200);
+  await page.keyboard.type('258013');
+  await page.waitForTimeout(300);
+  ok(!(await page.locator('#pinLockScreen').isVisible()), 'keyboard digits unlock too');
+  ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
+  await browser.close();
+  console.log(`\n${which}: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})().catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(2); });

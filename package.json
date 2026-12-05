@@ -1,0 +1,12 @@
+{
+  "name": "jamnian",
+  "private": true,
+  "description": "JamNian expense tracker: test tools (the app itself is JamNian.html, no build step needed)",
+  "scripts": {
+    "test": "node tools/ci_run.js"
+  },
+  "dependencies": {
+    "jsdom": "^31.0.1",
+    "playwright": "^1.65.1"
+  }
+}
