@@ -1,0 +1,20 @@
+{
+  "name": "JamNian (จำเนียร)",
+  "short_name": "JamNian",
+  "description": "บันทึกรายรับ-รายจ่าย • Expense tracker",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF9F4",
+  "theme_color": "#121212",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "icons/icon.png",
+      "sizes": "240x240",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
