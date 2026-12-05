@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>JamNian (จำเนียร) - บันทึกรายรับ-รายจ่ายอัจฉริยะ</title>
   <!-- Installable web app (PWA): used only when the app is opened from a https web address; ignored in HTML Keep -->
-  <link rel="manifest" href="manifest.json">
+  <script>if (/^https?:$/.test(location.protocol)) { var jm = document.createElement('link'); jm.rel = 'manifest'; jm.href = 'manifest.json'; document.head.appendChild(jm); }</script>
   <meta name="theme-color" content="#121212">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -322,7 +322,7 @@
     #pinLockScreen .pin-haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; clip-path: inset(0 round 9999px); }
     #pinKeypad { width: 100%; column-gap: 1rem; row-gap: 0.85rem; }
     #pinLockScreen #pinKeypad .pin-key { max-width: 5.5rem; font-size: 2rem; }
-    #pinLockScreen #pinKeypad .pin-key.pin-key-small { font-size: 0.95rem; }
+    #pinLockScreen #pinKeypad .pin-key.pin-key-small { font-size: 0.85rem; white-space: normal; line-height: 1.15; padding: 0 6px; text-align: center; overflow-wrap: anywhere; }
     #pinLockScreen #pinLockDots span { width: 1.15rem; height: 1.15rem; }
     @media (max-height: 700px) { #pinLockScreen #pinKeypad .pin-key { max-width: 4.75rem; font-size: 1.75rem; } #pinKeypad { row-gap: 0.6rem; } }
     /* Bottom menu: five equal slots; labels shrink a little on very narrow screens */
@@ -362,6 +362,7 @@
         <button type="button" data-pin-key="0" class="pin-key">0</button>
         <button type="button" data-pin-key="del" class="pin-key" aria-label="ลบตัวเลข">⌫</button>
       </div>
+      <button type="button" id="pinFaceBtn" class="w-full bg-obsidian text-gold-satin border border-gold/40 text-base font-bold py-3 min-h-[52px] rounded-2xl cursor-pointer active:scale-95 transition" style="display: none;">🙂 ปลดล็อกด้วย Face ID</button>
       <button type="button" id="pinCancelBtn" class="w-full text-sm font-bold text-neutral-600 hover:text-obsidian py-3 min-h-[44px] cursor-pointer" style="display: none;">ยกเลิก (ยอดเงินยังซ่อนอยู่)</button>
     </div>
     <div id="pinForgetPanel" class="w-full max-w-xs bg-white border border-gold-border rounded-3xl shadow-soft px-5 py-6 space-y-4 text-center max-h-[92dvh] overflow-y-auto no-scrollbar" style="display: none;">
@@ -1502,6 +1503,15 @@
                 </span>
                 <input type="checkbox" id="pinHapticsToggle" class="w-5 h-5 rounded text-gold cursor-pointer shrink-0" checked>
               </label>
+              <div id="faceIdRow" style="display: none;">
+                <label class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-neutral-200 cursor-pointer select-none">
+                  <span class="min-w-0">
+                    <span class="text-sm font-bold text-obsidian block">🙂 ปลดล็อกด้วย Face ID</span>
+                    <span id="faceIdStatus" class="text-xs text-neutral-600 block">ใช้หน้าแทน PIN • PIN ยังใช้ได้เสมอ</span>
+                  </span>
+                  <input type="checkbox" id="faceIdToggle" class="w-5 h-5 rounded text-gold cursor-pointer shrink-0">
+                </label>
+              </div>
               <p class="text-xs text-neutral-600 leading-relaxed">ซ่อนยอดเงินได้ที่ปุ่ม 👁 มุมบน</p>
             </form>
 
@@ -2270,6 +2280,7 @@
           simpleMode: (function () { try { return localStorage.getItem('jamnian_simple_v1') !== '0'; } catch (e) { return true; } })(), // new installs start simple
           cashflowCollapsed: false,
           pinHaptics: true,
+          faceId: null,
           goalName: '',
           goalTarget: 0,
           goalStart: '',
@@ -2583,6 +2594,11 @@
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
+        // Face ID: only the passkey id and its public key (no face data, nothing secret)
+        const fi = parsed.faceId;
+        state.faceId = (fi && typeof fi === 'object' && typeof fi.credId === 'string' && /^[A-Za-z0-9_-]{8,512}$/.test(fi.credId) && typeof fi.rpId === 'string' && fi.rpId.length < 254)
+          ? { credId: fi.credId, rpId: fi.rpId, alg: fi.alg === -257 ? -257 : -7, pubKey: typeof fi.pubKey === 'string' && /^[A-Za-z0-9_-]{20,2000}$/.test(fi.pubKey) ? fi.pubKey : '', since: typeof fi.since === 'string' ? fi.since.slice(0, 10) : '' }
+          : null;
         if (typeof parsed.goalName === 'string') state.goalName = parsed.goalName.slice(0, 40);
         if (typeof parsed.goalTarget === 'number' && Number.isFinite(parsed.goalTarget) && parsed.goalTarget >= 0) state.goalTarget = parsed.goalTarget;
         if (typeof parsed.goalStart === 'string' && (parsed.goalStart === '' || isDateStr(parsed.goalStart))) state.goalStart = parsed.goalStart;
@@ -6141,6 +6157,11 @@
           'ยังไม่มีการเพิ่มวันหยุดพิเศษ กำหนดเองด้านล่างได้ทันที': 'No holidays of your own yet. Add one below',
           'เปิดล็อก PIN จากไฟล์แล้ว': 'PIN lock restored from the file',
           'มีเวอร์ชันใหม่ของแอป': 'A new version is ready', 'อัปเดต': 'Update',
+          '🙂 ปลดล็อกด้วย Face ID': '🙂 Unlock with Face ID', 'ใช้หน้าแทน PIN • PIN ยังใช้ได้เสมอ': 'Use your face instead of the PIN • the PIN always works',
+          'ตั้ง PIN ก่อน แล้วจึงเปิดได้': 'Set a PIN first', 'จากไฟล์สำรองหรือเครื่องอื่น แตะเพื่อเปิดใหม่บนเครื่องนี้': 'From a backup or another phone. Tap to turn it on here',
+          'ตั้ง PIN ก่อน แล้วค่อยเปิด Face ID': 'Set a PIN first, then turn on Face ID', 'เปิด Face ID แล้ว ครั้งหน้าใช้หน้าปลดล็อกได้เลย': 'Face ID on. Next time just look at the phone',
+          'ยังไม่ได้เปิด Face ID (ยกเลิกหรือเครื่องไม่รองรับ)': 'Face ID not turned on (cancelled or not supported)', 'ปิด Face ID แล้ว ใช้ PIN ปลดล็อก': 'Face ID off. Use the PIN',
+          'Face ID ไม่ผ่าน ใส่ PIN แทนได้': 'Face ID failed. Use your PIN', 'Face ID ใช้ไม่ได้ตอนนี้ ใส่ PIN แทนได้': "Face ID isn't available now. Use your PIN",
           'แตะเพื่อปิด': 'Tap to close', 'ปิดข้อความ': 'Close message', 'สั่นเมื่อกด PIN': 'Vibrate on PIN keys',
           'แตะปุ่ม PIN แล้วเครื่องสั่นเบา ๆ (iPhone iOS 18 ขึ้นไป และ Android)': 'A light tap on each PIN key (iPhone with iOS 18+, and Android)',
           'ยังไม่มีรายการ': 'None yet', 'ทำรายการสำเร็จ': 'Done', '"ญี่ปุ่น 500"': '"Japan 500"', 'ลบบัญชี': 'Delete account', 'บัญชีหลัก': 'Main account',
@@ -8987,6 +9008,7 @@
         document.documentElement.classList.add('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'false');
+        if (typeof faceOnLock === 'function') faceOnLock();
       }
 
       function unlockApp() {
@@ -9074,6 +9096,154 @@
           saveState();
           applyPinHaptics();
           if (pinHapticsToggleEl.checked) pinBuzz(15);
+        });
+      }
+
+      // ----- Face ID unlock (passkey / WebAuthn) -----
+      // iPhone checks the face itself; the app only gets "verified" plus a signed answer it checks here.
+      // Works on the https web-app version only (not in HTML Keep). The PIN always stays as the way back in.
+      const b64u = {
+        enc(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+        dec(str) { const s = atob(String(str).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(str).length + 3) % 4)); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+      };
+      let faceSupportCache = null;
+      function faceSupported() {
+        if (faceSupportCache) return faceSupportCache;
+        faceSupportCache = (async () => {
+          try {
+            if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) return false;
+            if (!/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false;
+            return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          } catch (e) { return false; }
+        })();
+        return faceSupportCache;
+      }
+      function faceReadyHere() {
+        const f = state && state.faceId;
+        return !!(f && f.credId && f.rpId === location.hostname && readPinRecord());
+      }
+      // DER ECDSA signature -> raw r||s (what WebCrypto expects)
+      function derToRaw(der) {
+        let p = 2; if (der[1] & 0x80) p += der[1] & 0x7f;
+        const part = () => { p++; const len = der[p++]; let v = der.slice(p, p + len); p += len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const out = new Uint8Array(32); out.set(v, 32 - v.length); return out; };
+        const r = part(), s = part();
+        const raw = new Uint8Array(64); raw.set(r, 0); raw.set(s, 32); return raw;
+      }
+      async function faceCheckAnswer(cred, challenge) {
+        const f = state.faceId;
+        if (!cred || b64u.enc(cred.rawId) !== f.credId) return false;
+        const r = cred.response;
+        const client = JSON.parse(new TextDecoder().decode(r.clientDataJSON));
+        if (client.type !== 'webauthn.get' || client.challenge !== b64u.enc(challenge) || client.origin !== location.origin) return false;
+        const auth = new Uint8Array(r.authenticatorData);
+        if (auth.length < 37 || !(auth[32] & 0x01) || !(auth[32] & 0x04)) return false; // user present + verified (face / passcode)
+        if (!f.pubKey || !window.crypto || !crypto.subtle) return true; // older iPhones give no public key: the checks above are what is left
+        const hash = await crypto.subtle.digest('SHA-256', r.clientDataJSON);
+        const data = new Uint8Array(auth.length + 32); data.set(auth, 0); data.set(new Uint8Array(hash), auth.length);
+        const sig = new Uint8Array(r.signature);
+        if (f.alg === -257) {
+          const key = await crypto.subtle.importKey('spki', b64u.dec(f.pubKey), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+          return crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, data);
+        }
+        const key = await crypto.subtle.importKey('spki', b64u.dec(f.pubKey), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(sig), data);
+      }
+      let faceBusy = false;
+      let faceAutoDone = false;
+      async function faceUnlock(auto) {
+        if (faceBusy || !appLocked || !faceReadyHere()) return;
+        faceBusy = true;
+        const err = document.getElementById('pinLockError');
+        try {
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+          const cred = await navigator.credentials.get({ publicKey: {
+            challenge, rpId: state.faceId.rpId, timeout: 60000, userVerification: 'required',
+            allowCredentials: [{ type: 'public-key', id: b64u.dec(state.faceId.credId), transports: ['internal', 'hybrid'] }]
+          } });
+          if (await faceCheckAnswer(cred, challenge)) {
+            const wasReveal = pinPurpose === 'reveal';
+            unlockApp();
+            if (wasReveal) setPrivacyMode(false);
+            return;
+          }
+          if (err) err.textContent = 'Face ID ไม่ผ่าน ใส่ PIN แทนได้';
+        } catch (e) {
+          // cancelled, timed out, or (when opened by itself) the phone wants a tap first: just leave the PIN pad
+          if (!auto && err && e && e.name !== 'AbortError') err.textContent = 'Face ID ใช้ไม่ได้ตอนนี้ ใส่ PIN แทนได้';
+        } finally {
+          faceBusy = false;
+        }
+      }
+      function faceOnLock() {
+        faceAutoDone = false;
+        const btn = document.getElementById('pinFaceBtn');
+        faceSupported().then(ok => {
+          if (btn) btn.style.display = ok && faceReadyHere() ? '' : 'none';
+          if (ok && faceReadyHere()) faceAutoTry();
+        });
+      }
+      function faceAutoTry() {
+        if (faceAutoDone || !appLocked || document.visibilityState !== 'visible') return;
+        faceAutoDone = true;
+        setTimeout(() => faceUnlock(true), 350);
+      }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && appLocked && faceReadyHere()) faceAutoTry(); });
+      (function wireFaceButton() {
+        const btn = document.getElementById('pinFaceBtn');
+        if (btn) btn.addEventListener('click', () => faceUnlock(false));
+      })();
+
+      async function faceEnable() {
+        if (!readPinRecord()) { triggerToast('ตั้ง PIN ก่อน แล้วค่อยเปิด Face ID', '⚠️'); return false; }
+        try {
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+          const cred = await navigator.credentials.create({ publicKey: {
+            challenge,
+            rp: { name: 'JamNian', id: location.hostname },
+            user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'jamnian', displayName: (state.profile && state.profile.name) || 'JamNian' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+            timeout: 60000, attestation: 'none'
+          } });
+          if (!cred) return false;
+          const r = cred.response;
+          let pubKey = '', alg = -7;
+          try { const pk = typeof r.getPublicKey === 'function' ? r.getPublicKey() : null; if (pk) pubKey = b64u.enc(pk); } catch (e) {}
+          try { if (typeof r.getPublicKeyAlgorithm === 'function') alg = r.getPublicKeyAlgorithm() === -257 ? -257 : -7; } catch (e) {}
+          state.faceId = { credId: b64u.enc(cred.rawId), rpId: location.hostname, alg, pubKey, since: todayStr };
+          saveState();
+          triggerToast('เปิด Face ID แล้ว ครั้งหน้าใช้หน้าปลดล็อกได้เลย', '🙂');
+          return true;
+        } catch (e) {
+          triggerToast('ยังไม่ได้เปิด Face ID (ยกเลิกหรือเครื่องไม่รองรับ)', '⚠️');
+          return false;
+        }
+      }
+      function renderFaceSettings() {
+        const row = document.getElementById('faceIdRow');
+        const tg = document.getElementById('faceIdToggle');
+        const st = document.getElementById('faceIdStatus');
+        if (!row || !tg) return;
+        faceSupported().then(ok => {
+          row.style.display = ok ? '' : 'none';
+          const has = !!readPinRecord();
+          tg.disabled = !has;
+          tg.checked = has && faceReadyHere();
+          if (st) st.textContent = !has ? 'ตั้ง PIN ก่อน แล้วจึงเปิดได้'
+            : (state.faceId && !faceReadyHere() ? 'จากไฟล์สำรองหรือเครื่องอื่น แตะเพื่อเปิดใหม่บนเครื่องนี้' : 'ใช้หน้าแทน PIN • PIN ยังใช้ได้เสมอ');
+        });
+      }
+      const faceIdToggleEl = document.getElementById('faceIdToggle');
+      if (faceIdToggleEl) {
+        faceIdToggleEl.addEventListener('change', async () => {
+          if (faceIdToggleEl.checked) {
+            await faceEnable();
+          } else {
+            state.faceId = null;
+            saveState();
+            triggerToast('ปิด Face ID แล้ว ใช้ PIN ปลดล็อก', '🔒');
+          }
+          renderFaceSettings();
         });
       }
 
@@ -9213,6 +9383,7 @@
       // ----- PIN settings -----
       function renderPinSettings() {
         if (typeof applyPinHaptics === 'function') applyPinHaptics();
+        if (typeof renderFaceSettings === 'function') renderFaceSettings();
         const has = !!readPinRecord();
         const status = document.getElementById('pinStatusText');
         if (status) status.textContent = !has ? 'ยังไม่ได้ตั้ง PIN' : (pinLength() === 4 ? '⚠️ PIN ที่ใช้อยู่เป็นแบบเก่า 4 หลัก ใส่ PIN เดิมแล้วตั้ง PIN ใหม่ 6 หลักด้านล่าง' : '✅ เปิดใช้ PIN อยู่ แอปจะขอ PIN ทุกครั้งที่เปิด');
@@ -9274,6 +9445,7 @@
           if (!pinMatches(cur)) { triggerToast('ใส่ PIN ปัจจุบันในช่องแรกก่อน เพื่อปิดการล็อก', '⚠️'); return; }
           writePinRecord(null);
           writeRecovery(null);
+          if (state.faceId) { state.faceId = null; saveState(); } // Face ID only works together with a PIN
           clearPinInputs();
           renderAll();
           triggerToast('ปิดการล็อกด้วย PIN แล้ว (ลบข้อมูลกู้คืน PIN ด้วย)', '🔓');
