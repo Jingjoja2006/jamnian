@@ -197,7 +197,7 @@ const salary = date => tx(date, 30000, { type: 'income', note: '💰 เงิ�
   b = await open('2026-06-10', base({ transactions: [salary('2026-06-01')] }));
   const secs = [...b.d.querySelectorAll('#screen-settings details.settings-section')].map(x => x.dataset.section);
   const planSecs = [...b.d.querySelectorAll('#screen-plan details.settings-section')].map(x => x.dataset.section);
-  ok(secs.length === 8 && planSecs.join(',') === 'goal,installments,recurring' && !!b.d.querySelector('#notificationCenterModal #notifyPrefsList'), 'settings 8 + plan 3 + notify choices in จำเนียรบอก: ' + planSecs.join(',') + ' | ' + secs.join(','));
+  ok(secs.length === 9 && planSecs.join(',') === 'goal,installments,recurring' && !!b.d.querySelector('#notificationCenterModal #notifyPrefsList'), 'settings 9 + plan 3 + notify choices in จำเนียรบอก: ' + planSecs.join(',') + ' | ' + secs.join(','));
   ok(b.errors.length === 0, 'no runtime errors: ' + JSON.stringify(b.errors));
 
   console.log(`\n${pass} passed, ${failN} failed`);

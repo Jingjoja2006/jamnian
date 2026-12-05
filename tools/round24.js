@@ -16,7 +16,7 @@ const shown = (w, el) => !!el && w.getComputedStyle(el).display !== 'none';
   await sleep(450);
   const { w, d } = b;
   const secs = [...d.querySelectorAll('#screen-settings details.settings-section')].map(x => x.dataset.section);
-  ok(secs.length === 8 && !secs.includes('privacy') && secs.includes('profile'), 'settings has 8 sections, no separate privacy: ' + secs.join(','));
+  ok(secs.length === 9 && !secs.includes('privacy') && secs.includes('profile') && secs.includes('about'), 'settings has 9 sections (with About), no separate privacy: ' + secs.join(','));
   const prof = d.querySelector('details[data-section="profile"]');
   ok(/ข้อมูลส่วนตัวและ PIN/.test(prof.querySelector('summary').textContent), 'title "ข้อมูลส่วนตัวและ PIN"');
   const name = d.getElementById('profileNameInput'), pinForm = d.getElementById('pinForm'), rec = d.getElementById('profileRecoveryForm');
