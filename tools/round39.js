@@ -77,9 +77,8 @@ const modalOpen = d => d.getElementById('restoreChoiceModal').style.display === 
 
   // ---------- 4. Google Drive card and install help ----------
   ({ w, d } = b);
-  // the test page is a https address, like the real web app: Drive can be connected
-  ok(/ทุกครั้งที่บันทึก แอปจะสำรองให้เอง/.test(T(d.getElementById('driveStatusText'))) && d.getElementById('driveConnectBtn').style.display !== 'none' && d.getElementById('driveConnectedBtns').style.display === 'none', 'Drive card offers "Connect": ' + T(d.getElementById('driveStatusText')));
-  ok(d.getElementById('wizardDriveRestoreBtn').style.display !== 'none', 'welcome screen offers "Get data from Google Drive"');
+  // Google Drive backup was removed in round 41
+  ok(!d.getElementById('driveCard') && !d.getElementById('wizardDriveRestoreBtn') && !/Google Drive/.test(fs.readFileSync(FILE, 'utf8').replace(/iCloud Drive/g, '')), 'no Google Drive backup left');
   ok(d.getElementById('installHelpCard').style.display === 'none', 'install help hidden on a computer');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
@@ -95,7 +94,6 @@ const modalOpen = d => d.getElementById('restoreChoiceModal').style.display === 
   b = await open(base({ lang: 'en', transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 4, everExported: true, lastVaultExportDate: '2026-12-10' }), { jamnian_lang_v1: 'en' });
   ({ w, d } = b);
   ok(/Last backup 5 days ago/.test(T(d.getElementById('homeBackupCard'))) && /4 new entries/.test(T(d.getElementById('homeBackupCard'))) && /Back up/.test(T(d.getElementById('homeBackupBtn'))), 'English card: ' + T(d.getElementById('homeBackupCard')));
-  ok(/Automatic backup to Google Drive/.test(T(d.getElementById('driveCard'))), 'English Drive card');
   await pick(b, backupFile);
   ok(/How do you want to restore\?/.test(T(d.getElementById('restoreChoiceModal'))) && /Combine with the data on this phone/.test(T(d.getElementById('restoreMergeBtn'))), 'English restore choice');
   ok(b.errors.length === 0, 'no errors (3): ' + JSON.stringify(b.errors));

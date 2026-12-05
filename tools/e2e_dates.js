@@ -32,11 +32,12 @@ const STATE = (lang, theme, scale) => ({ schemaVersion: 9, savedAt: Date.now(), 
       const i = document.getElementById(id), lab = i.parentElement.querySelector('.date-label'), t = lab.querySelector('.dl-text');
       const ib = i.getBoundingClientRect(), lb = t.getBoundingClientRect(), wb = i.parentElement.getBoundingClientRect();
       const lh = parseFloat(getComputedStyle(t).lineHeight) || parseFloat(getComputedStyle(t).fontSize) * 1.4;
-      return { id, text: t.textContent, oneLine: lb.height <= lh * 1.3, inside: lb.left >= ib.left - 1 && lb.right <= ib.right + 1, notCut: t.scrollWidth <= t.clientWidth + 1,
+      return { id, text: t.textContent, why: `lh ${Math.round(lh)} h ${Math.round(lb.height)} sw ${t.scrollWidth} cw ${t.clientWidth} fs ${getComputedStyle(t).fontSize} box ${Math.round(ib.width)}`,
+        oneLine: lb.height <= lh * 1.3, inside: lb.left >= ib.left - 1 && lb.right <= ib.right + 1, notCut: t.scrollWidth <= t.clientWidth + 1,
         boxInCard: wb.right <= document.documentElement.clientWidth, hidden: getComputedStyle(i).webkitTextFillColor || getComputedStyle(i).color, fs: parseFloat(getComputedStyle(i).fontSize), h: Math.round(ib.height) };
     }));
     for (const x of r) {
-      ok(x.oneLine && x.inside && x.notCut && x.boxInCard, `${tag}: ${x.id} "${x.text}" on one line, inside, not cut (box ${x.h}px)`);
+      ok(x.oneLine && x.inside && x.notCut && x.boxInCard, `${tag}: ${x.id} "${x.text}" on one line, inside, not cut (box ${x.h}px) [${x.oneLine ? '' : 'two lines '}${x.inside ? '' : 'outside '}${x.notCut ? '' : 'cut '}${x.boxInCard ? '' : 'off-screen '}${x.why}]`);
       ok(/rgba\(0, 0, 0, 0\)|transparent/.test(x.hidden), `${tag}: ${x.id} phone's own text hidden (${x.hidden})`);
       ok(x.fs >= 16, `${tag}: ${x.id} box text ${x.fs}px (no iPhone zoom)`);
     }
