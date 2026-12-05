@@ -500,6 +500,9 @@
             <button type="button" id="wizardRestoreVaultBtn" class="w-full bg-white hover:bg-neutral-50 text-obsidian border border-gold-border font-bold py-3 px-4 rounded-xl text-sm transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
               📲 กู้คืนข้อมูลจากเครื่องเดิม
             </button>
+            <button type="button" id="wizardDriveRestoreBtn" style="display: none;" class="w-full bg-white hover:bg-neutral-50 text-obsidian border border-gold-border font-bold py-3 px-4 rounded-xl text-sm transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+              ☁️ ดึงข้อมูลจาก Google Drive
+            </button>
             <div id="wizardVaultStatusText" class="text-xs text-gold-deep font-semibold text-center pt-0.5">
               กดปุ่มด้านบนเพื่อเริ่มใช้งาน
             </div>
@@ -577,6 +580,34 @@
               💾 สำรองข้อมูล
             </button>
           </div>
+        </div>
+
+        <!-- Install helper: shown only in a phone browser before the app is added to the home screen -->
+        <div id="installHelpCard" class="bg-white border-2 border-gold rounded-2xl p-4 shadow-card space-y-2.5" style="display: none;">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-base font-bold text-obsidian">📲 ติดตั้งเป็นแอป 3 ขั้น</p>
+            <button type="button" id="installHelpHideBtn" class="text-xs font-bold text-neutral-500 px-2 py-1 min-h-[36px] cursor-pointer">ซ่อน</button>
+          </div>
+          <div id="installHelpSafari" class="space-y-1.5 text-sm text-neutral-700 leading-relaxed">
+            <p>1. แตะปุ่มแชร์ <span class="inline-block px-1.5 rounded border border-neutral-300 font-bold">⬆︎</span> ที่แถบล่างของ Safari</p>
+            <p>2. เลื่อนลงแล้วแตะ <strong>"เพิ่มไปยังหน้าจอโฮม"</strong></p>
+            <p>3. แตะ <strong>"เพิ่ม"</strong> แล้วเปิด JamNian จากไอคอนบนหน้าจอโฮม</p>
+            <p class="text-xs text-neutral-600">ใช้ได้แม้ไม่มีอินเทอร์เน็ต และเปิด Face ID ได้</p>
+          </div>
+          <div id="installHelpInApp" class="space-y-2 text-sm text-neutral-700 leading-relaxed" style="display: none;">
+            <p>ตอนนี้เปิดอยู่ในแอปอื่น (เช่น LINE) ซึ่งติดตั้งไม่ได้ แตะ <strong>⋯</strong> มุมบนแล้วเลือก <strong>"เปิดใน Safari"</strong> หรือคัดลอกลิงก์ไปวางใน Safari</p>
+            <button type="button" id="installCopyLinkBtn" class="w-full bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">📋 คัดลอกลิงก์</button>
+          </div>
+        </div>
+
+        <!-- Backup status: one tap to back up; colour shows how long since the last backup -->
+        <div id="homeBackupCard" class="border rounded-2xl p-3 flex items-center gap-3" style="display: none;">
+          <span id="homeBackupIcon" class="text-xl shrink-0" aria-hidden="true">💾</span>
+          <div class="min-w-0 flex-1">
+            <p id="homeBackupTitle" class="text-sm font-bold leading-snug"></p>
+            <p id="homeBackupSub" class="text-xs leading-snug"></p>
+          </div>
+          <button type="button" id="homeBackupBtn" class="shrink-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">สำรอง</button>
         </div>
 
         <!-- TODAY SUMMARY: plain-language status -->
@@ -1606,6 +1637,17 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+          <!-- Google Drive: automatic backup after every change (web-app version only) -->
+          <div id="driveCard" class="bg-white border border-neutral-200 p-3.5 rounded-2xl space-y-2.5">
+            <p class="text-sm font-bold text-obsidian">☁️ สำรองอัตโนมัติไป Google Drive</p>
+            <p id="driveStatusText" class="text-xs text-neutral-600 leading-relaxed">ทุกครั้งที่บันทึก แอปจะสำรองให้เอง เก็บในพื้นที่ซ่อนของแอปใน Google Drive ของคุณ</p>
+            <button type="button" id="driveConnectBtn" class="w-full bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">☁️ เชื่อมต่อ Google Drive</button>
+            <div id="driveConnectedBtns" class="grid grid-cols-2 gap-2" style="display: none;">
+              <button type="button" id="driveBackupNowBtn" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">☁️ สำรองตอนนี้</button>
+              <button type="button" id="driveRestoreBtn" class="bg-white border border-gold-border text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">📥 ดึงข้อมูลกลับ</button>
+              <button type="button" id="driveDisconnectBtn" class="col-span-2 text-xs font-bold text-neutral-600 py-2 min-h-[40px] cursor-pointer">ยกเลิกการเชื่อมต่อ</button>
+            </div>
+          </div>
           <div id="backupCard" class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-2.5">
             <p id="lastBackupInfoText" class="text-sm font-bold text-obsidian leading-relaxed"></p>
             <button type="button" id="backupNowBtn" onclick="triggerExportVaultJson()" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-base font-bold py-3.5 rounded-xl transition active:scale-95 cursor-pointer">💾 สำรองข้อมูลตอนนี้</button>
@@ -1645,7 +1687,7 @@
 
       </section>
 
-      <footer class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6">Powered by Natt Tsub-amornphan</footer>
+      <footer class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6">Powered by Natt Tsub-amornphan<span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
 
     </main>
 
@@ -1797,6 +1839,19 @@
           ยกเลิก
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Restore choice: merge (default, nothing is lost) or replace everything -->
+  <div id="restoreChoiceModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 121;" role="dialog" aria-modal="true" aria-labelledby="restoreChoiceTitle">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3">
+      <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto text-2xl border bg-amber-50 border-amber-200" aria-hidden="true">📲</div>
+      <p id="restoreChoiceTitle" class="text-lg font-bold text-obsidian text-center">กู้คืนข้อมูลแบบไหน?</p>
+      <p id="restoreChoiceInfo" class="text-sm text-neutral-700 text-center leading-relaxed"></p>
+      <button type="button" id="restoreMergeBtn" class="w-full bg-obsidian text-gold-satin border border-gold/40 font-bold py-3.5 rounded-xl text-base cursor-pointer active:scale-95 transition">✅ รวมกับข้อมูลในเครื่อง (แนะนำ)</button>
+      <p class="text-xs text-neutral-600 text-center -mt-1">รายการเดิมอยู่ครบ เพิ่มเฉพาะรายการที่ยังไม่มี ไม่ซ้ำกัน</p>
+      <button type="button" id="restoreReplaceBtn" class="w-full bg-white border border-rose-200 text-rose-700 font-bold py-3 rounded-xl text-sm cursor-pointer active:scale-95 transition">แทนที่ทั้งหมดด้วยข้อมูลในไฟล์</button>
+      <button type="button" id="restoreCancelBtn" class="w-full text-sm font-bold text-neutral-600 py-2.5 min-h-[44px] cursor-pointer">ยกเลิก</button>
     </div>
   </div>
 
@@ -2281,6 +2336,9 @@
           cashflowCollapsed: false,
           pinHaptics: true,
           faceId: null,
+          drive: { connected: false, lastAt: 0 },
+          firstBackupTipShown: false,
+          installHelpHidden: false,
           goalName: '',
           goalTarget: 0,
           goalStart: '',
@@ -2594,6 +2652,9 @@
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
+        if (parsed.drive && typeof parsed.drive === 'object') state.drive = { connected: parsed.drive.connected === true, lastAt: Number.isFinite(Number(parsed.drive.lastAt)) ? Number(parsed.drive.lastAt) : 0 };
+        if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
+        if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
         // Face ID: only the passkey id and its public key (no face data, nothing secret)
         const fi = parsed.faceId;
         state.faceId = (fi && typeof fi === 'object' && typeof fi.credId === 'string' && /^[A-Za-z0-9_-]{8,512}$/.test(fi.credId) && typeof fi.rpId === 'string' && fi.rpId.length < 254)
@@ -2726,6 +2787,8 @@
         dailyCheckPending = true;
         state.unsavedChangesCount = (Number(state.unsavedChangesCount) || 0) + 1;
         saveState();
+        if (typeof scheduleDriveBackup === 'function') scheduleDriveBackup();
+        if (typeof maybeFirstBackupTip === 'function') setTimeout(maybeFirstBackupTip, 1800); // after the "saved" message
       }
 
       // ---------- 💱 Currencies ----------
@@ -6158,7 +6221,10 @@
           'เปิดล็อก PIN จากไฟล์แล้ว': 'PIN lock restored from the file',
           'มีเวอร์ชันใหม่ของแอป': 'A new version is ready', 'อัปเดต': 'Update',
           '🙂 ปลดล็อกด้วย Face ID': '🙂 Unlock with Face ID', 'ใช้หน้าแทน PIN • PIN ยังใช้ได้เสมอ': 'Use your face instead of the PIN • the PIN always works',
-          'ตั้ง PIN ก่อน แล้วจึงเปิดได้': 'Set a PIN first', 'จากไฟล์สำรองหรือเครื่องอื่น แตะเพื่อเปิดใหม่บนเครื่องนี้': 'From a backup or another phone. Tap to turn it on here',
+          'ตั้ง PIN ก่อน แล้วจึงเปิดได้': 'Set a PIN first',
+          'ใช้ได้เฉพาะแอปที่ติดตั้งจากลิงก์ github.io (ใน HTML Keep ใช้ไม่ได้)': 'Only in the app installed from the github.io link (not in HTML Keep)',
+          'เบราว์เซอร์หรือ iOS เวอร์ชันนี้ไม่รองรับ Face ID': "This browser or iOS version doesn't support Face ID",
+          'เครื่องนี้ยังไม่ได้เปิด Face ID หรือรหัสเครื่อง (ตั้งค่า iPhone → Face ID และรหัส)': 'Face ID or a passcode is not set on this phone (iPhone Settings → Face ID & Passcode)', 'จากไฟล์สำรองหรือเครื่องอื่น แตะเพื่อเปิดใหม่บนเครื่องนี้': 'From a backup or another phone. Tap to turn it on here',
           'ตั้ง PIN ก่อน แล้วค่อยเปิด Face ID': 'Set a PIN first, then turn on Face ID', 'เปิด Face ID แล้ว ครั้งหน้าใช้หน้าปลดล็อกได้เลย': 'Face ID on. Next time just look at the phone',
           'ยังไม่ได้เปิด Face ID (ยกเลิกหรือเครื่องไม่รองรับ)': 'Face ID not turned on (cancelled or not supported)', 'ปิด Face ID แล้ว ใช้ PIN ปลดล็อก': 'Face ID off. Use the PIN',
           'Face ID ไม่ผ่าน ใส่ PIN แทนได้': 'Face ID failed. Use your PIN', 'Face ID ใช้ไม่ได้ตอนนี้ ใส่ PIN แทนได้': "Face ID isn't available now. Use your PIN",
@@ -6181,6 +6247,48 @@
           "โอนเงินบันทึกได้ทีละรายการ กรุณาส่งทีละบรรทัด": "One transfer per line, please",
           "ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ": "Data and PIN cleared. Restore a backup on the welcome screen"
         });
+        // ----- round 39: Google Drive backup, merge restore, backup card, install help -----
+        Object.assign(W, {
+          '📲 ติดตั้งเป็นแอป 3 ขั้น': '📲 Install as an app in 3 steps', 'ซ่อน': 'Hide',
+          '1. แตะปุ่มแชร์': '1. Tap the Share button', 'ที่แถบล่างของ Safari': 'at the bottom of Safari',
+          '2. เลื่อนลงแล้วแตะ': '2. Scroll down and tap', '"เพิ่มไปยังหน้าจอโฮม"': '"Add to Home Screen"', '3. แตะ': '3. Tap', '"เพิ่ม"': '"Add"',
+          'แล้วเปิด JamNian จากไอคอนบนหน้าจอโฮม': ', then open JamNian from its icon on the home screen', 'ใช้ได้แม้ไม่มีอินเทอร์เน็ต และเปิด Face ID ได้': 'Works without internet, and Face ID can be turned on',
+          'ตอนนี้เปิดอยู่ในแอปอื่น (เช่น LINE) ซึ่งติดตั้งไม่ได้ แตะ': 'This page is open inside another app (e.g. LINE), which cannot install it. Tap',
+          'มุมบนแล้วเลือก': 'at the top and choose', '"เปิดใน Safari"': '"Open in Safari"', 'หรือคัดลอกลิงก์ไปวางใน Safari': 'or copy the link into Safari', '📋 คัดลอกลิงก์': '📋 Copy link',
+          'คัดลอกลิงก์แล้ว เปิด Safari แล้ววางในช่องที่อยู่': 'Link copied. Open Safari and paste it in the address bar',
+          '☁️ สำรองอัตโนมัติไป Google Drive': '☁️ Automatic backup to Google Drive',
+          'ทุกครั้งที่บันทึก แอปจะสำรองให้เอง เก็บในพื้นที่ซ่อนของแอปใน Google Drive ของคุณ': "Every time you save, the app backs up by itself, into the app's hidden space in your Google Drive",
+          '☁️ เชื่อมต่อ Google Drive': '☁️ Connect Google Drive', '☁️ สำรองตอนนี้': '☁️ Back up now', '📥 ดึงข้อมูลกลับ': '📥 Get data back', 'ยกเลิกการเชื่อมต่อ': 'Disconnect',
+          '☁️ ดึงข้อมูลจาก Google Drive': '☁️ Get data from Google Drive', 'ยังไม่เปิดใช้ในแอปเวอร์ชันนี้': 'Not turned on in this version yet',
+          '⚠️ Google ขอให้ยืนยันอีกครั้ง แตะ "สำรองตอนนี้"': '⚠️ Google asks you to confirm again. Tap "Back up now"',
+          '✅ เชื่อมต่อแล้ว': '✅ Connected', 'จะสำรองให้หลังบันทึกครั้งถัดไป': 'backs up after your next entry', '✅ สำรองอัตโนมัติอยู่': '✅ Backing up automatically',
+          'เมื่อสักครู่': 'just now', '☁️ กำลังสำรองขึ้น Google Drive': '☁️ Backing up to Google Drive', 'อัตโนมัติหลังบันทึก': 'automatic after each entry', 'สำรอง': 'Back up',
+          '☁️ แตะเพื่อสำรองขึ้น Google Drive': '☁️ Tap to back up to Google Drive', 'Google ขอให้ยืนยันอีกครั้ง': 'Google asks you to confirm again',
+          '💾 ยังไม่เคยสำรองข้อมูล': '💾 Never backed up', 'แตะสำรองเก็บไว้ปลอดภัย': 'tap Back up to keep it safe',
+          'กู้คืนข้อมูลแบบไหน?': 'How do you want to restore?', '✅ รวมกับข้อมูลในเครื่อง (แนะนำ)': '✅ Combine with the data on this phone (recommended)',
+          'รายการเดิมอยู่ครบ เพิ่มเฉพาะรายการที่ยังไม่มี ไม่ซ้ำกัน': 'Your entries stay. Only missing ones are added, no duplicates',
+          'แทนที่ทั้งหมดด้วยข้อมูลในไฟล์': 'Replace everything with the backup',
+          'สำรองขึ้น Google Drive แล้ว': 'Backed up to Google Drive', 'สำรองขึ้น Google Drive ไม่สำเร็จ ลองใหม่อีกครั้ง': 'Google Drive backup failed. Try again',
+          'กำลังเตรียมการเชื่อมต่อ แตะอีกครั้ง': 'Getting ready. Tap again', 'ยังไม่ได้เชื่อมต่อ Google Drive (ยกเลิกหรือไม่มีอินเทอร์เน็ต)': 'Google Drive not connected (cancelled or no internet)',
+          'ยังไม่มีข้อมูลสำรองใน Google Drive': 'No backup in Google Drive yet', 'ข้อมูลใน Google Drive อ่านไม่ได้': "The Google Drive backup can't be read",
+          'ดึงข้อมูลจาก Google Drive ไม่สำเร็จ': "Couldn't get data from Google Drive", 'ยกเลิกการเชื่อมต่อ Google Drive แล้ว (ข้อมูลในเครื่องยังอยู่)': 'Google Drive disconnected (your data stays on this phone)',
+          'การดึงข้อมูลจาก Google Drive': 'getting data from Google Drive', 'เชื่อมต่อ': 'Connect',
+          'จดครบ 5 รายการแล้ว เชื่อมต่อ Google Drive ให้สำรองเองอัตโนมัติไหม?': '5 entries so far. Connect Google Drive to back up automatically?',
+          'จดครบ 5 รายการแล้ว สำรองเก็บไว้กันข้อมูลหาย: แตะสำรอง → "บันทึกไปยังไฟล์" → iCloud Drive': '5 entries so far. Back up so nothing is lost: tap Back up → "Save to Files" → iCloud Drive'
+        });
+        R.unshift(
+          [/^(\d+) นาทีที่แล้ว$/, m => plural(m[1], 'minute', 'minutes') + ' ago'],
+          [/^(\d+) ชั่วโมงที่แล้ว$/, m => plural(m[1], 'hour', 'hours') + ' ago'],
+          [/^(\d+) วันที่แล้ว$/, m => plural(m[1], 'day', 'days') + ' ago'],
+          [/^ล่าสุด (.+)$/, m => 'last ' + (trPiece(m[1]) || m[1])],
+          [/^มีรายการใหม่ ([\d,]+) รายการ$/, m => plural(m[1], 'new entry', 'new entries')],
+          [/^💾 สำรองล่าสุด วันนี้$/, () => '💾 Last backup today'],
+          [/^💾 สำรองล่าสุด (\d+) วันก่อน$/, m => '💾 Last backup ' + plural(m[1], 'day', 'days') + ' ago'],
+          [/^ในไฟล์มี ([\d,]+) รายการ$/, m => 'Backup: ' + ent(m[1])],
+          [/^ในเครื่องนี้มี ([\d,]+) รายการ$/, m => 'This phone: ' + ent(m[1])],
+          [/^รวมข้อมูลแล้ว เพิ่ม ([\d,]+) รายการ$/, m => 'Combined: ' + ent(m[1]) + ' added'],
+          [/^รวม ([\d,]+) รายการ$/, m => ent(m[1]) + ' in total']
+        );
         i18nCache = { W, R };
         return i18nCache;
       }
@@ -7027,17 +7135,7 @@
 
       window.triggerExportVaultJson = async function(fromWizard) {
         // Build the file with "backed up" markers, but only commit them to the live state once delivery is confirmed.
-        const exportedState = Object.assign({}, state, {
-          unsavedChangesCount: 0,
-          vaultInitialized: true,
-          everExported: true,
-          lastVaultExportDate: todayStr,
-          savedAt: Date.now()
-        });
-        // the PIN lock goes into the backup too (only its salted hash, never the PIN itself)
-        const pinRec = readPinRecord();
-        if (isPinRecord(pinRec)) exportedState.pinLock = pinRec;
-        const jsonString = JSON.stringify(exportedState, null, 2);
+        const jsonString = buildBackupJson(true);
         const fileName = 'JamNian_Vault.json';
 
         let delivered = false;
@@ -7121,34 +7219,8 @@
         reader.onload = function (evt) {
           try {
             const parsed = JSON.parse(evt.target.result);
-            if (parsed && typeof parsed === 'object' && (Array.isArray(parsed.transactions) || Array.isArray(parsed.tags))) {
-              takeSafetySnapshot('การกู้คืนจากไฟล์');
-              const keptRecovery = state.pinRecovery;
-              state = createFreshDefaultState();
-              hydrateParsedState(parsed);
-              if (!state.pinRecovery && keptRecovery) state.pinRecovery = keptRecovery; // older backup files have none
-              // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
-              let pinRestored = false;
-              let skipBackupPin = false;
-              try { skipBackupPin = localStorage.getItem('jamnian_skip_backup_pin_v1') === '1'; localStorage.removeItem('jamnian_skip_backup_pin_v1'); } catch (e) {}
-              if (!skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock)) {
-                const p = parsed.pinLock;
-                const rec = { salt: p.salt, hash: p.hash };
-                if (p.len === 4 || p.len === 6) rec.len = p.len;
-                if (typeof p.autoLock === 'number' && Number.isFinite(p.autoLock)) rec.autoLock = p.autoLock;
-                pinRestored = writePinRecord(rec);
-              }
-              runStartupMigrations();
-              state.unsavedChangesCount = 0;
-              state.vaultInitialized = true;
-              syncFormControlsFromState();
-              saveState();
-              closeSetupWizard();
-              renderAll();
-              updateChatPreview(false);
-              showPortabilityNotice(`กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`, false);
-              triggerToast(`กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ` + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว' : ''), '📲');
-            } else {
+            if (isBackupData(parsed)) startRestore(parsed, 'file');
+            else {
               showPortabilityNotice('รูปแบบไฟล์ฐานข้อมูล (.json) ไม่ถูกต้อง', true);
               triggerToast('รูปแบบไฟล์ .json ไม่ถูกต้อง', '⚠️');
             }
@@ -7160,6 +7232,382 @@
         };
         reader.readAsText(file);
       });
+
+      // The backup content (same for the file and Google Drive). The PIN lock goes in as its salted hash only.
+      function buildBackupJson(pretty) {
+        const exportedState = Object.assign({}, state, {
+          unsavedChangesCount: 0,
+          vaultInitialized: true,
+          everExported: true,
+          lastVaultExportDate: todayStr,
+          savedAt: Date.now()
+        });
+        const pinRec = readPinRecord();
+        if (isPinRecord(pinRec)) exportedState.pinLock = pinRec;
+        return JSON.stringify(exportedState, null, pretty ? 2 : 0);
+      }
+
+      // ================= ☁️ Google Drive automatic backup =================
+      // The backup goes into the app's hidden folder in the user's own Google Drive (scope drive.appdata:
+      // the app can see only its own file, nothing else in the Drive). Web-app version only (https).
+      // Google gives a key that lasts about 1 hour; when it has run out, a small bar asks for one tap.
+      var GDRIVE_CLIENT_ID = ''; // paste the OAuth client ID here (see tools/GOOGLE_DRIVE_SETUP.md)
+      var GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+      var GDRIVE_FILE = 'jamnian-backup.json';
+      var GDRIVE_TOKEN_KEY = 'jamnian_gdrive_token_v1';
+      var gdriveClient = null, gdriveTimer = null, gdriveBusy = false, gdriveNeedTap = false, gdriveWaiters = [];
+      function driveAvailable() { return !!GDRIVE_CLIENT_ID && location.protocol === 'https:'; }
+      function driveOn() { return driveAvailable() && !!(state.drive && state.drive.connected); }
+      function driveToken() {
+        try {
+          const t = JSON.parse(localStorage.getItem(GDRIVE_TOKEN_KEY) || 'null');
+          if (t && typeof t.t === 'string' && Date.now() < t.e - 60000) return t.t;
+        } catch (e) {}
+        return '';
+      }
+      function loadGis() {
+        if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+        if (loadGis.p) return loadGis.p;
+        loadGis.p = new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.onload = () => res();
+          s.onerror = () => { loadGis.p = null; rej(new Error('gis')); };
+          document.head.appendChild(s);
+        });
+        return loadGis.p;
+      }
+      // Must run inside a tap (iPhone opens Google's window only from a tap). Resolves with a key, or rejects.
+      function driveAskKey(firstTime) {
+        return new Promise((res, rej) => {
+          if (!(window.google && google.accounts && google.accounts.oauth2)) { loadGis().catch(() => {}); rej(new Error('notready')); return; }
+          gdriveWaiters.push({ res, rej });
+          if (!gdriveClient) {
+            gdriveClient = google.accounts.oauth2.initTokenClient({
+              client_id: GDRIVE_CLIENT_ID, scope: GDRIVE_SCOPE,
+              callback: r => {
+                const w = gdriveWaiters.splice(0);
+                if (r && r.access_token) {
+                  try { localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({ t: r.access_token, e: Date.now() + (Number(r.expires_in) || 3600) * 1000 })); } catch (e) {}
+                  w.forEach(x => x.res(r.access_token));
+                } else w.forEach(x => x.rej(new Error((r && r.error) || 'denied')));
+              },
+              error_callback: e => { gdriveWaiters.splice(0).forEach(x => x.rej(new Error((e && e.type) || 'popup'))); }
+            });
+          }
+          gdriveClient.requestAccessToken({ prompt: firstTime ? 'consent' : '' });
+        });
+      }
+      async function driveFetch(url, opts) {
+        const tok = driveToken();
+        if (!tok) throw new Error('nokey');
+        const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + tok }, (opts && opts.headers) || {}) }));
+        if (r.status === 401 || r.status === 403) { try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {} throw new Error('nokey'); }
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r;
+      }
+      async function driveFindFile() {
+        const q = encodeURIComponent("name='" + GDRIVE_FILE + "' and trashed=false");
+        const r = await driveFetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&q=' + q);
+        const j = await r.json();
+        return (j.files && j.files[0]) || null;
+      }
+      async function driveUploadNow() {
+        if (gdriveBusy) { scheduleDriveBackup(); return false; }
+        gdriveBusy = true;
+        try {
+          const body = buildBackupJson(false);
+          const f = await driveFindFile();
+          if (f) {
+            await driveFetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(f.id) + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+          } else {
+            const boundary = 'jamnian' + Date.now();
+            const meta = JSON.stringify({ name: GDRIVE_FILE, parents: ['appDataFolder'], mimeType: 'application/json' });
+            const multi = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+            await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: multi });
+          }
+          // a Drive copy counts as a backup: the file reminders calm down
+          state.drive = { connected: true, lastAt: Date.now() };
+          state.unsavedChangesCount = 0;
+          state.everExported = true;
+          state.lastVaultExportDate = todayStr;
+          state.vaultInitialized = true;
+          gdriveNeedTap = false;
+          saveState();
+          renderDriveUI();
+          renderHomeBackupCard();
+          return true;
+        } catch (e) {
+          if (e && e.message === 'nokey') gdriveNeedTap = true;
+          renderDriveUI();
+          renderHomeBackupCard();
+          return false;
+        } finally {
+          gdriveBusy = false;
+        }
+      }
+      // after every change: wait a few seconds (several quick entries become one upload)
+      function scheduleDriveBackup() {
+        if (!driveOn()) return;
+        clearTimeout(gdriveTimer);
+        gdriveTimer = setTimeout(() => {
+          if (!driveToken()) { gdriveNeedTap = true; renderHomeBackupCard(); return; }
+          driveUploadNow();
+        }, 4000);
+      }
+      // a tap: get a key if needed, then upload
+      async function driveTapBackup(firstTime) {
+        try {
+          if (!driveToken()) await driveAskKey(firstTime);
+          const ok = await driveUploadNow();
+          triggerToast(ok ? 'สำรองขึ้น Google Drive แล้ว' : 'สำรองขึ้น Google Drive ไม่สำเร็จ ลองใหม่อีกครั้ง', ok ? '☁️' : '⚠️');
+          return ok;
+        } catch (e) {
+          triggerToast(e && e.message === 'notready' ? 'กำลังเตรียมการเชื่อมต่อ แตะอีกครั้ง' : 'ยังไม่ได้เชื่อมต่อ Google Drive (ยกเลิกหรือไม่มีอินเทอร์เน็ต)', '⚠️');
+          return false;
+        }
+      }
+      async function driveTapRestore() {
+        try {
+          if (!driveToken()) await driveAskKey(!(state.drive && state.drive.connected));
+          const f = await driveFindFile();
+          if (!f) { triggerToast('ยังไม่มีข้อมูลสำรองใน Google Drive', '☁️'); return; }
+          const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media');
+          const parsed = await r.json();
+          if (!isBackupData(parsed)) { triggerToast('ข้อมูลใน Google Drive อ่านไม่ได้', '⚠️'); return; }
+          state.drive = { connected: true, lastAt: (state.drive && state.drive.lastAt) || 0 };
+          startRestore(parsed, 'drive');
+        } catch (e) {
+          triggerToast(e && e.message === 'notready' ? 'กำลังเตรียมการเชื่อมต่อ แตะอีกครั้ง' : 'ดึงข้อมูลจาก Google Drive ไม่สำเร็จ', '⚠️');
+        }
+      }
+      function agoText(ms) {
+        const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+        if (m < 1) return 'เมื่อสักครู่';
+        if (m < 60) return m + ' นาทีที่แล้ว';
+        const h = Math.round(m / 60);
+        if (h < 24) return h + ' ชั่วโมงที่แล้ว';
+        return Math.round(h / 24) + ' วันที่แล้ว';
+      }
+      function renderDriveUI() {
+        const card = document.getElementById('driveCard');
+        if (!card) return;
+        const status = document.getElementById('driveStatusText');
+        const connect = document.getElementById('driveConnectBtn');
+        const btns = document.getElementById('driveConnectedBtns');
+        const wiz = document.getElementById('wizardDriveRestoreBtn');
+        if (wiz) wiz.style.display = driveAvailable() ? '' : 'none';
+        if (!driveAvailable()) {
+          card.style.display = '';
+          if (connect) connect.style.display = 'none';
+          if (btns) btns.style.display = 'none';
+          if (status) status.textContent = !GDRIVE_CLIENT_ID ? 'ยังไม่เปิดใช้ในแอปเวอร์ชันนี้' : 'ใช้ได้เฉพาะแอปที่ติดตั้งจากลิงก์ github.io (ใน HTML Keep ใช้ไม่ได้)';
+          return;
+        }
+        loadGis().catch(() => {}); // ready before the user taps
+        const on = driveOn();
+        if (connect) connect.style.display = on ? 'none' : '';
+        if (btns) btns.style.display = on ? '' : 'none';
+        if (status) status.textContent = !on ? 'ทุกครั้งที่บันทึก แอปจะสำรองให้เอง เก็บในพื้นที่ซ่อนของแอปใน Google Drive ของคุณ'
+          : gdriveNeedTap ? '⚠️ Google ขอให้ยืนยันอีกครั้ง แตะ "สำรองตอนนี้"'
+          : (state.drive.lastAt ? '✅ สำรองอัตโนมัติอยู่ • ล่าสุด ' + agoText(state.drive.lastAt) : '✅ เชื่อมต่อแล้ว • จะสำรองให้หลังบันทึกครั้งถัดไป');
+      }
+
+      // ----- home: backup status card (one tap) -----
+      function daysSinceBackup() {
+        const d = state.lastVaultExportDate;
+        if (!state.everExported || !isDateStr(d)) return null;
+        return Math.max(0, Math.round((parseLocalDate(todayStr) - parseLocalDate(d)) / 86400000));
+      }
+      function renderHomeBackupCard() {
+        const card = document.getElementById('homeBackupCard');
+        if (!card) return;
+        if (!state.transactions.length) { card.style.display = 'none'; return; }
+        const title = document.getElementById('homeBackupTitle');
+        const sub = document.getElementById('homeBackupSub');
+        const icon = document.getElementById('homeBackupIcon');
+        const btn = document.getElementById('homeBackupBtn');
+        const unsaved = Number(state.unsavedChangesCount) || 0;
+        let tone, t, s, b;
+        if (driveOn() && !gdriveNeedTap) {
+          if (unsaved === 0 && state.drive.lastAt) { card.style.display = 'none'; return; } // all safe: no card needed
+          tone = 'ok'; t = '☁️ กำลังสำรองขึ้น Google Drive'; s = 'อัตโนมัติหลังบันทึก'; b = 'สำรอง';
+        } else if (driveOn() && gdriveNeedTap) {
+          tone = 'warn'; t = '☁️ แตะเพื่อสำรองขึ้น Google Drive'; s = 'Google ขอให้ยืนยันอีกครั้ง • มีรายการใหม่ ' + unsaved + ' รายการ'; b = 'สำรอง';
+        } else {
+          const days = daysSinceBackup();
+          if (unsaved === 0 && days !== null) { card.style.display = 'none'; return; }
+          tone = days === null || days > 7 ? 'bad' : (days > 3 ? 'warn' : 'ok');
+          t = days === null ? '💾 ยังไม่เคยสำรองข้อมูล' : '💾 สำรองล่าสุด ' + (days === 0 ? 'วันนี้' : days + ' วันก่อน');
+          s = 'มีรายการใหม่ ' + unsaved + ' รายการ • แตะสำรองเก็บไว้ปลอดภัย';
+          b = 'สำรอง';
+        }
+        const cls = { ok: 'bg-emerald-50 border-emerald-200 text-emerald-900', warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
+        card.className = 'border rounded-2xl p-3 flex items-center gap-3 ' + cls;
+        if (icon) icon.textContent = tone === 'bad' ? '⚠️' : (driveOn() ? '☁️' : '💾');
+        if (title) title.textContent = t;
+        if (sub) sub.textContent = s;
+        if (btn) btn.textContent = b;
+        card.style.display = 'flex';
+      }
+      (function wireBackupUi() {
+        const hb = document.getElementById('homeBackupBtn');
+        if (hb) hb.addEventListener('click', () => { if (driveOn()) driveTapBackup(false); else window.triggerExportVaultJson(); });
+        const c = document.getElementById('driveConnectBtn');
+        if (c) c.addEventListener('click', async () => {
+          state.drive = { connected: true, lastAt: (state.drive && state.drive.lastAt) || 0 };
+          const ok = await driveTapBackup(true);
+          if (!ok && !driveToken()) state.drive = { connected: false, lastAt: 0 };
+          saveState();
+          renderDriveUI();
+          renderHomeBackupCard();
+        });
+        const now = document.getElementById('driveBackupNowBtn');
+        if (now) now.addEventListener('click', () => driveTapBackup(false));
+        const rs = document.getElementById('driveRestoreBtn');
+        if (rs) rs.addEventListener('click', driveTapRestore);
+        const wz = document.getElementById('wizardDriveRestoreBtn');
+        if (wz) wz.addEventListener('click', driveTapRestore);
+        const dc = document.getElementById('driveDisconnectBtn');
+        if (dc) dc.addEventListener('click', () => {
+          const tok = driveToken();
+          try { if (tok && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
+          try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {}
+          state.drive = { connected: false, lastAt: 0 };
+          saveState();
+          renderDriveUI();
+          renderHomeBackupCard();
+          triggerToast('ยกเลิกการเชื่อมต่อ Google Drive แล้ว (ข้อมูลในเครื่องยังอยู่)', '☁️');
+        });
+      })();
+
+      // ----- first backup: after 5 entries, show how (once) -----
+      function maybeFirstBackupTip() {
+        if (state.firstBackupTipShown || state.everExported || driveOn() || state.transactions.length < 5) return;
+        state.firstBackupTipShown = true;
+        saveState();
+        // a message with a button (does not block the screen)
+        if (driveAvailable()) {
+          triggerToast('จดครบ 5 รายการแล้ว เชื่อมต่อ Google Drive ให้สำรองเองอัตโนมัติไหม?', '☁️', { label: 'เชื่อมต่อ', duration: 9000, onClick: () => { const c = document.getElementById('driveConnectBtn'); if (c) c.click(); } });
+        } else {
+          triggerToast('จดครบ 5 รายการแล้ว สำรองเก็บไว้กันข้อมูลหาย: แตะสำรอง → "บันทึกไปยังไฟล์" → iCloud Drive', '💾', { label: 'สำรอง', duration: 9000, onClick: () => window.triggerExportVaultJson() });
+        }
+      }
+
+      // ----- install helper (phone browser, app not on the home screen yet) -----
+      function inAppBrowser() { return /FBAN|FBAV|Instagram|Line\/|LIFF|MicroMessenger|TikTok/i.test(navigator.userAgent || ''); }
+      function runningAsApp() {
+        try { if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+        return navigator.standalone === true;
+      }
+      function renderInstallHelp() {
+        const card = document.getElementById('installHelpCard');
+        if (!card) return;
+        const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+        const show = location.protocol === 'https:' && phone && !runningAsApp() && !state.installHelpHidden;
+        card.style.display = show ? '' : 'none';
+        if (!show) return;
+        const inApp = inAppBrowser();
+        const sf = document.getElementById('installHelpSafari');
+        const ia = document.getElementById('installHelpInApp');
+        if (sf) sf.style.display = inApp ? 'none' : '';
+        if (ia) ia.style.display = inApp ? '' : 'none';
+      }
+      (function wireInstallHelp() {
+        const hide = document.getElementById('installHelpHideBtn');
+        if (hide) hide.addEventListener('click', () => { state.installHelpHidden = true; saveState(); renderInstallHelp(); });
+        const copy = document.getElementById('installCopyLinkBtn');
+        if (copy) copy.addEventListener('click', async () => {
+          const url = location.origin + location.pathname;
+          try { await navigator.clipboard.writeText(url); triggerToast('คัดลอกลิงก์แล้ว เปิด Safari แล้ววางในช่องที่อยู่', '📋'); }
+          catch (e) { triggerToast(url, '📋', { duration: 8000 }); }
+        });
+      })();
+
+      function isBackupData(parsed) {
+        return !!parsed && typeof parsed === 'object' && (Array.isArray(parsed.transactions) || Array.isArray(parsed.tags));
+      }
+      // When this phone already has entries, ask: merge (nothing lost) or replace. A new phone just restores.
+      let pendingRestore = null;
+      function startRestore(parsed, source) {
+        if (!state.transactions.length) { applyRestore(parsed, 'replace', source); return; }
+        pendingRestore = { parsed, source };
+        const n = Array.isArray(parsed.transactions) ? parsed.transactions.length : 0;
+        const info = document.getElementById('restoreChoiceInfo');
+        if (info) info.textContent = `ในไฟล์มี ${n} รายการ • ในเครื่องนี้มี ${state.transactions.length} รายการ`;
+        const m = document.getElementById('restoreChoiceModal');
+        if (m) m.style.display = 'flex';
+        else applyRestore(parsed, 'merge', source);
+      }
+      (function wireRestoreChoice() {
+        const m = document.getElementById('restoreChoiceModal');
+        if (!m) return;
+        const close = () => { m.style.display = 'none'; };
+        const go = mode => { const p = pendingRestore; pendingRestore = null; close(); if (p) applyRestore(p.parsed, mode, p.source); };
+        document.getElementById('restoreMergeBtn').addEventListener('click', () => go('merge'));
+        document.getElementById('restoreReplaceBtn').addEventListener('click', () => go('replace'));
+        document.getElementById('restoreCancelBtn').addEventListener('click', () => { pendingRestore = null; close(); });
+        m.addEventListener('click', e => { if (e.target === m) { pendingRestore = null; close(); } });
+      })();
+
+      // lists joined by id: the phone's own items win, items only in the file are added
+      function mergeById(mine, theirs, key) {
+        const k = key || 'id';
+        const out = Array.isArray(mine) ? mine.slice() : [];
+        const seen = new Set(out.map(x => x && x[k]));
+        let added = 0;
+        (Array.isArray(theirs) ? theirs : []).forEach(x => { if (x && x[k] != null && !seen.has(x[k])) { out.push(x); seen.add(x[k]); added++; } });
+        return { list: out, added };
+      }
+
+      function applyRestore(parsed, mode, source) {
+        takeSafetySnapshot(source === 'drive' ? 'การดึงข้อมูลจาก Google Drive' : 'การกู้คืนจากไฟล์');
+        const keptRecovery = state.pinRecovery;
+        const localCopy = JSON.parse(JSON.stringify(state));
+        const localUnsaved = Number(state.unsavedChangesCount) || 0;
+        state = createFreshDefaultState();
+        hydrateParsedState(parsed); // checks and cleans the file's data
+        let added = 0;
+        if (mode === 'merge') {
+          const fromFile = state;
+          state = createFreshDefaultState();
+          hydrateParsedState(localCopy); // this phone's data and settings stay
+          const tx = mergeById(state.transactions, fromFile.transactions);
+          state.transactions = tx.list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          added = tx.added;
+          ['goals', 'installments', 'recurring', 'favorites', 'tags', 'accounts'].forEach(k => { if (Array.isArray(state[k]) || Array.isArray(fromFile[k])) state[k] = mergeById(state[k], fromFile[k]).list; });
+          if (state.budget && fromFile.budget) state.budget.customHolidays = mergeById(state.budget.customHolidays, fromFile.budget.customHolidays, 'date').list;
+          if (Array.isArray(fromFile.currencies)) state.currencies = Array.from(new Set((state.currencies || []).concat(fromFile.currencies)));
+          if (!state.pinRecovery && fromFile.pinRecovery) state.pinRecovery = fromFile.pinRecovery;
+          if (!state.faceId && fromFile.faceId) state.faceId = fromFile.faceId;
+          if (!state.profile || !state.profile.name) state.profile = fromFile.profile || state.profile;
+        }
+        if (!state.pinRecovery && keptRecovery) state.pinRecovery = keptRecovery; // older backup files have none
+        // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
+        let pinRestored = false;
+        let skipBackupPin = false;
+        try { skipBackupPin = localStorage.getItem('jamnian_skip_backup_pin_v1') === '1'; localStorage.removeItem('jamnian_skip_backup_pin_v1'); } catch (e) {}
+        if (!skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock)) {
+          const p = parsed.pinLock;
+          const rec = { salt: p.salt, hash: p.hash };
+          if (p.len === 4 || p.len === 6) rec.len = p.len;
+          if (typeof p.autoLock === 'number' && Number.isFinite(p.autoLock)) rec.autoLock = p.autoLock;
+          pinRestored = writePinRecord(rec);
+        }
+        runStartupMigrations();
+        // merge: entries made on this phone after the file may still need a backup
+        state.unsavedChangesCount = mode === 'merge' ? localUnsaved : 0;
+        state.vaultInitialized = true;
+        syncFormControlsFromState();
+        saveState();
+        closeSetupWizard();
+        renderAll();
+        updateChatPreview(false);
+        const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
+        showPortabilityNotice(msg, false);
+        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว' : ''), '📲');
+      }
 
       // --- ↩️ SAFETY SNAPSHOT RESTORE ---
       let snapshotArmed = false;
@@ -9106,18 +9554,23 @@
         enc(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
         dec(str) { const s = atob(String(str).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(str).length + 3) % 4)); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
       };
-      let faceSupportCache = null;
-      function faceSupported() {
-        if (faceSupportCache) return faceSupportCache;
-        faceSupportCache = (async () => {
+      // why Face ID can or cannot be used here: 'ok' | 'notweb' | 'nobrowser' | 'nosensor'
+      let faceReasonCache = null;
+      function faceReason() {
+        if (faceReasonCache) return faceReasonCache;
+        faceReasonCache = (async () => {
           try {
-            if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) return false;
-            if (!/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false;
-            return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-          } catch (e) { return false; }
+            if (!/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'notweb';
+            if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) return 'nobrowser';
+            if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return 'nobrowser';
+            // some phones never answer: give up after 3 seconds
+            const ok = await Promise.race([PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(), new Promise(r => setTimeout(() => r('timeout'), 3000))]);
+            return ok === true ? 'ok' : 'nosensor';
+          } catch (e) { return 'nobrowser'; }
         })();
-        return faceSupportCache;
+        return faceReasonCache;
       }
+      function faceSupported() { return faceReason().then(r => r === 'ok'); }
       function faceReadyHere() {
         const f = state && state.faceId;
         return !!(f && f.credId && f.rpId === location.hostname && readPinRecord());
@@ -9224,15 +9677,29 @@
         const tg = document.getElementById('faceIdToggle');
         const st = document.getElementById('faceIdStatus');
         if (!row || !tg) return;
-        faceSupported().then(ok => {
-          row.style.display = ok ? '' : 'none';
+        faceReason().then(reason => {
+          // the row is always shown, with the reason when Face ID cannot be used here
+          row.style.display = '';
+          const ok = reason === 'ok';
           const has = !!readPinRecord();
-          tg.disabled = !has;
-          tg.checked = has && faceReadyHere();
-          if (st) st.textContent = !has ? 'ตั้ง PIN ก่อน แล้วจึงเปิดได้'
+          tg.disabled = !ok || !has;
+          tg.checked = ok && has && faceReadyHere();
+          if (st) st.textContent = reason === 'notweb' ? 'ใช้ได้เฉพาะแอปที่ติดตั้งจากลิงก์ github.io (ใน HTML Keep ใช้ไม่ได้)'
+            : reason === 'nobrowser' ? 'เบราว์เซอร์หรือ iOS เวอร์ชันนี้ไม่รองรับ Face ID'
+            : reason === 'nosensor' ? 'เครื่องนี้ยังไม่ได้เปิด Face ID หรือรหัสเครื่อง (ตั้งค่า iPhone → Face ID และรหัส)'
+            : !has ? 'ตั้ง PIN ก่อน แล้วจึงเปิดได้'
             : (state.faceId && !faceReadyHere() ? 'จากไฟล์สำรองหรือเครื่องอื่น แตะเพื่อเปิดใหม่บนเครื่องนี้' : 'ใช้หน้าแทน PIN • PIN ยังใช้ได้เสมอ');
         });
       }
+      // app version (web app only): taken from the offline copy the phone is using
+      (function showAppVersion() {
+        const el = document.getElementById('appVersionText');
+        if (!el || !window.caches || typeof caches.keys !== 'function') return;
+        caches.keys().then(keys => {
+          const k = keys.filter(x => /^jamnian-/.test(x)).sort().pop();
+          if (k) el.textContent = 'v ' + k.slice(8) + (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' • app' : ' • web');
+        }).catch(() => {});
+      })();
       const faceIdToggleEl = document.getElementById('faceIdToggle');
       if (faceIdToggleEl) {
         faceIdToggleEl.addEventListener('change', async () => {
@@ -9943,6 +10410,9 @@
         renderCurrencyUI();
         applyPrivacyButton();
         renderPinSettings();
+        renderDriveUI();
+        renderHomeBackupCard();
+        renderInstallHelp();
         renderNotifyPrefs();
         processMonthlyPaycheckAutomation();
         processMonthlyRecurringBills();
