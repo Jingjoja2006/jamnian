@@ -7251,12 +7251,12 @@
       // The backup goes into the app's hidden folder in the user's own Google Drive (scope drive.appdata:
       // the app can see only its own file, nothing else in the Drive). Web-app version only (https).
       // Google gives a key that lasts about 1 hour; when it has run out, a small bar asks for one tap.
-      var GDRIVE_CLIENT_ID = ''; // paste the OAuth client ID here (see tools/GOOGLE_DRIVE_SETUP.md)
+      var GDRIVE_CLIENT_ID = '621090262354-t70sdk74o8897q998s51jt4bmcd75ejm.apps.googleusercontent.com'; // OAuth client (Google Cloud project "JamNian"), allowed origin https://jingjoja2006.github.io — not a secret
       var GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
       var GDRIVE_FILE = 'jamnian-backup.json';
       var GDRIVE_TOKEN_KEY = 'jamnian_gdrive_token_v1';
       var gdriveClient = null, gdriveTimer = null, gdriveBusy = false, gdriveNeedTap = false, gdriveWaiters = [];
-      function driveAvailable() { return !!GDRIVE_CLIENT_ID && location.protocol === 'https:'; }
+      function driveAvailable() { return !!GDRIVE_CLIENT_ID && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); }
       function driveOn() { return driveAvailable() && !!(state.drive && state.drive.connected); }
       function driveToken() {
         try {
@@ -7483,8 +7483,11 @@
       })();
 
       // ----- first backup: after 5 entries, show how (once) -----
-      function maybeFirstBackupTip() {
+      function maybeFirstBackupTip(tries) {
         if (state.firstBackupTipShown || state.everExported || driveOn() || state.transactions.length < 5) return;
+        // never cover another message (e.g. "Undo" or "learned this word"): wait for it to go, at most 3 times
+        const t = document.getElementById('toastNotification');
+        if (t && t.classList.contains('opacity-100')) { if ((tries || 0) < 3) setTimeout(() => maybeFirstBackupTip((tries || 0) + 1), 3500); return; }
         state.firstBackupTipShown = true;
         saveState();
         // a message with a button (does not block the screen)
