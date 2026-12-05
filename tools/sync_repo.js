@@ -8,7 +8,7 @@ const JT = 'C:/Users/Natt/AppData/Local/Temp/jt';
 if (!fs.existsSync(path.join(REPO, '.git'))) { console.log('[X] ' + REPO + ' is not the GitHub folder (run pwa_setup.cmd)'); process.exit(1); }
 const runList = fs.readFileSync(path.join(__dirname, 'ci_run.js'), 'utf8');
 const tests = [...new Set([...runList.matchAll(/'([a-z0-9_]+\.js)/g)].map(m => m[1]))];
-const helpers = ['harness.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'sync_repo.js'];
+const helpers = ['harness.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'sync_repo.js', 'quick_check.js'];
 const extras = ['kawin.json', 'GOOGLE_DRIVE_SETUP.md'];
 // newer copies of tests that were made in the scratch folder go to tools first
 for (const f of tests.concat(['harness.js', 'kawin.json'])) {

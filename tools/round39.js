@@ -71,7 +71,7 @@ const modalOpen = d => d.getElementById('restoreChoiceModal').style.display === 
   ok(/สำรองล่าสุด 5 วันก่อน/.test(T(card)) && /มีรายการใหม่ 4 รายการ/.test(T(card)) && /amber/.test(card.className), '5 days: yellow card: ' + T(card));
   b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 2, everExported: true, lastVaultExportDate: '2026-12-15' }));
   card = b.d.getElementById('homeBackupCard');
-  ok(/สำรองล่าสุด วันนี้/.test(T(card)) && /emerald/.test(card.className), 'today: green card');
+  ok(card.style.display === 'none', 'backed up today: no card (round 42)');
   b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 0, everExported: true, lastVaultExportDate: '2026-12-14' }));
   ok(b.d.getElementById('homeBackupCard').style.display === 'none', 'everything backed up: no card');
 

@@ -203,6 +203,21 @@
     body.simple-mode .adv-only { display: none !important; }
     body.simple-mode .adv-only.force-show { display: block !important; }
     .simple-only { display: none; }
+    /* On/off switch with a small word inside: grey "ปิด/OFF" when off, gold "เปิด/ON" when on (round 42) */
+    .jn-switch { position: relative; display: inline-block; flex-shrink: 0; width: 3.7rem; height: 1.9rem; border-radius: 9999px; background: #D4D4D4; transition: background-color 0.2s ease; }
+    .jn-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.9rem - 6px); height: calc(1.9rem - 6px); border-radius: 9999px; background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28); transition: transform 0.2s ease; }
+    .jn-switch::before { content: 'ปิด'; position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); font-size: 0.66rem; font-weight: 800; line-height: 1; color: #525252; letter-spacing: 0.02em; }
+    html[lang="en"] .jn-switch::before { content: 'OFF'; }
+    input:checked + .jn-switch { background: #C59B47; }
+    input:checked + .jn-switch::after { transform: translateX(calc(3.7rem - 1.9rem)); }
+    input:checked + .jn-switch::before { content: 'เปิด'; right: auto; left: 0.55rem; color: #121212; }
+    html[lang="en"] input:checked + .jn-switch::before { content: 'ON'; }
+    input:focus-visible + .jn-switch { outline: 3px solid #C59B47; outline-offset: 2px; }
+    html.theme-dark .jn-switch { background: #45454A; }
+    html.theme-dark .jn-switch::before { color: #D4D4D4; }
+    html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
+    html.theme-dark input:checked + .jn-switch::before { color: #121212; }
     #monthlyCashflowCard.is-collapsed > .cf-head { border-bottom-color: transparent; padding-bottom: 0; }
     #monthlyCashflowCard.is-collapsed #cashflowChevron { transform: rotate(-90deg); }
     body.simple-mode .simple-only { display: block; }
@@ -681,7 +696,7 @@
             </div>
           </div>
 
-          <details id="chatAdvancedDetails" class="bg-white border border-neutral-200 rounded-2xl overflow-hidden" open>
+          <details id="chatAdvancedDetails" class="adv-only bg-white border border-neutral-200 rounded-2xl overflow-hidden" open>
             <summary class="flex items-center gap-2 px-4 py-3 min-h-[52px] cursor-pointer select-none text-sm font-bold text-obsidian">
               ⚙️ ตัวเลือกเพิ่มเติม <span class="text-xs font-normal text-neutral-600">(วันที่ • หมวดหมู่ • กระเป๋าเงิน)</span>
             </summary>
@@ -969,8 +984,6 @@
               📤 ส่งออกรายงาน Excel (.xlsx) สำหรับทำ Report
             </button>
           </div>
-
-          <p class="text-xs text-neutral-600 leading-relaxed">สำรองหรือกู้คืนข้อมูลได้ที่ <strong>ตั้งค่า → สำรองข้อมูล</strong></p>
 
           <div id="portabilityStatus" class="hidden text-sm font-semibold px-3.5 py-2.5 rounded-xl border"></div>
         </div>
@@ -1445,7 +1458,7 @@
             </div>
             <label class="relative inline-flex items-center cursor-pointer select-none">
               <input type="checkbox" id="settingsShowFavoritesToggle" class="sr-only peer cursor-pointer" checked>
-              <div class="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold transition"></div>
+              <span class="jn-switch" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -1621,7 +1634,7 @@
               </div>
               <label class="relative inline-flex items-center cursor-pointer select-none">
                 <input type="checkbox" id="simpleModeToggle" class="sr-only peer cursor-pointer" aria-label="โหมดง่าย">
-                <div class="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold transition"></div>
+                <span class="jn-switch" aria-hidden="true"></span>
               </label>
             </div>
           </div>
@@ -2639,7 +2652,7 @@
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
-        delete state.drive; // Google Drive backup was removed (round 41): old backups may still carry it
+        delete state.drive; // the cloud backup was removed (round 41): old backups may still carry its settings
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
@@ -6235,6 +6248,8 @@
           'กู้คืนข้อมูลแบบไหน?': 'How do you want to restore?', '✅ รวมกับข้อมูลในเครื่อง (แนะนำ)': '✅ Combine with the data on this phone (recommended)',
           'รายการเดิมอยู่ครบ เพิ่มเฉพาะรายการที่ยังไม่มี ไม่ซ้ำกัน': 'Your entries stay. Only missing ones are added, no duplicates',
           'แทนที่ทั้งหมดด้วยข้อมูลในไฟล์': 'Replace everything with the backup',
+          'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?': 'Have you backed up today?', 'ยังไม่เคยสำรองข้อมูล': 'Never backed up',
+          'สำรองล่าสุด เมื่อวาน': 'Last backup yesterday', 'การกู้คืนข้อมูล': 'a restore',
           'จดครบ 5 รายการแล้ว สำรองเก็บไว้กันข้อมูลหาย: แตะสำรอง → "บันทึกไปยังไฟล์" → iCloud Drive': '5 entries so far. Back up so nothing is lost: tap Back up → "Save to Files" → iCloud Drive'
         });
         R.unshift(
@@ -6243,6 +6258,7 @@
           [/^(\d+) วันที่แล้ว$/, m => plural(m[1], 'day', 'days') + ' ago'],
           [/^มีรายการใหม่ ([\d,]+) รายการ$/, m => plural(m[1], 'new entry', 'new entries')],
           [/^💾 สำรองล่าสุด วันนี้$/, () => '💾 Last backup today'],
+          [/^สำรองล่าสุด (\d+) วันก่อน$/, m => 'Last backup ' + plural(m[1], 'day', 'days') + ' ago'],
           [/^💾 สำรองล่าสุด (\d+) วันก่อน$/, m => '💾 Last backup ' + plural(m[1], 'day', 'days') + ' ago'],
           [/^ในไฟล์มี ([\d,]+) รายการ$/, m => 'Backup: ' + ent(m[1])],
           [/^ในเครื่องนี้มี ([\d,]+) รายการ$/, m => 'This phone: ' + ent(m[1])],
@@ -6728,6 +6744,11 @@
         editModal.style.display = 'none';
         activeEditTx = null;
       };
+      // tap anywhere outside the window = cancel (nothing is saved or deleted)
+      // (the touch must also start outside, so selecting text inside and lifting the finger outside does not close it)
+      let editDownOutside = false;
+      editModal.addEventListener('pointerdown', e => { editDownOutside = e.target === editModal; });
+      editModal.addEventListener('click', e => { if (e.target === editModal && editDownOutside) window.closeEditModal(); editDownOutside = false; });
 
       editTxType.addEventListener('change', () => {
         const isTransfer = editTxType.value === 'transfer';
@@ -7155,6 +7176,7 @@
         state.lastVaultExportDate = todayStr;
         saveState();
         renderBudgetSection();
+        renderHomeBackupCard(); // backed up: the reminder card goes away right now
 
         const wizardStatus = document.getElementById('wizardVaultStatusText');
         if (wizardStatus) {
@@ -7208,6 +7230,8 @@
       }
 
       // ----- home: backup status card (one tap) -----
+      var BACKUP_REMIND_HOUR = 8; // the morning reminder appears from 08:00
+      setInterval(() => { if (typeof renderHomeBackupCard === 'function') renderHomeBackupCard(); }, 60000); // appears at 8:00 without reopening the app
       function daysSinceBackup() {
         const d = state.lastVaultExportDate;
         if (!state.everExported || !isDateStr(d)) return null;
@@ -7223,14 +7247,16 @@
         const btn = document.getElementById('homeBackupBtn');
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const days = daysSinceBackup();
-        if (unsaved === 0 && days !== null) { card.style.display = 'none'; return; }
-        const tone = days === null || days > 7 ? 'bad' : (days > 3 ? 'warn' : 'ok');
-        const t = days === null ? '💾 ยังไม่เคยสำรองข้อมูล' : '💾 สำรองล่าสุด ' + (days === 0 ? 'วันนี้' : days + ' วันก่อน');
-        const s = 'มีรายการใหม่ ' + unsaved + ' รายการ • แตะสำรองเก็บไว้ปลอดภัย';
+        // shown once a day from 8:00 in the morning, only when there is something new; gone once backed up today
+        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR;
+        if (days === 0 || (unsaved === 0 && days !== null) || beforeEight) { card.style.display = 'none'; return; }
+        const tone = days === null || days > 7 ? 'bad' : 'warn';
+        const t = 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
+        const s = (days === null ? 'ยังไม่เคยสำรองข้อมูล' : (days === 1 ? 'สำรองล่าสุด เมื่อวาน' : 'สำรองล่าสุด ' + days + ' วันก่อน')) + (unsaved > 0 ? ' • มีรายการใหม่ ' + unsaved + ' รายการ' : '');
         const b = 'สำรอง';
-        const cls = { ok: 'bg-emerald-50 border-emerald-200 text-emerald-900', warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
+        const cls = { warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
         card.className = 'border rounded-2xl p-3 flex items-center gap-3 ' + cls;
-        if (icon) icon.textContent = tone === 'bad' ? '⚠️' : '💾';
+        if (icon) icon.textContent = '💾';
         if (title) title.textContent = t;
         if (sub) sub.textContent = s;
         if (btn) btn.textContent = b;
@@ -7329,8 +7355,12 @@
             if (icon) icon.style.display = '';
             let k = 1;
             lab.style.fontSize = baseRem + 'rem';
-            while (text.scrollWidth > text.clientWidth + 1 && k > 0.7) { k -= 0.05; lab.style.fontSize = (baseRem * k).toFixed(3) + 'rem'; }
-            if (text.scrollWidth > text.clientWidth + 1 && icon) icon.style.display = 'none'; // still tight: drop the 📅
+            lab.style.paddingLeft = lab.style.paddingRight = '';
+            const tight = () => text.scrollWidth > text.clientWidth + 1;
+            while (tight() && k > 0.7) { k -= 0.05; lab.style.fontSize = (baseRem * k).toFixed(3) + 'rem'; }
+            if (tight() && icon) icon.style.display = 'none'; // still tight: drop the 📅
+            if (tight()) { lab.style.paddingLeft = lab.style.paddingRight = '8px'; } // then use less inner space
+            while (tight() && k > 0.55) { k -= 0.05; lab.style.fontSize = (baseRem * k).toFixed(3) + 'rem'; }
           }
         });
       }
@@ -7430,7 +7460,8 @@
           if (snap && snap.state) {
             const takenAt = new Date(snap.takenAt);
             const when = fmtDate(toDateStr(takenAt)) + ' ' + String(takenAt.getHours()).padStart(2, '0') + ':' + String(takenAt.getMinutes()).padStart(2, '0');
-            btn.setAttribute('data-label', `↩️ ย้อนกลับข้อมูลก่อน${snap.reason || 'การเปลี่ยนแปลง'} (${when})`);
+            const why = /Drive/.test(snap.reason || '') && !/iCloud/.test(snap.reason || '') ? 'การกู้คืนข้อมูล' : (snap.reason || 'การเปลี่ยนแปลง'); // old label from the removed cloud backup
+            btn.setAttribute('data-label', `↩️ ย้อนกลับข้อมูลก่อน${why} (${when})`);
             if (!snapshotArmed) btn.textContent = btn.getAttribute('data-label');
             btn.style.display = 'block';
           } else {
@@ -8613,6 +8644,13 @@
         const adv = document.getElementById('chatAdvancedDetails');
         if (adv && lastAppliedSimpleMode !== !!state.simpleMode) {
           adv.open = !state.simpleMode;
+          // "More options" is hidden in simple mode: hidden choices go back to normal (today, auto category)
+          if (state.simpleMode) {
+            const dIn = document.getElementById('entryDateInput');
+            if (dIn) dIn.value = todayStr;
+            const tagSel = document.getElementById('overrideTagSelect');
+            if (tagSel && tagSel.value !== 'auto') { tagSel.value = 'auto'; tagSel.dispatchEvent(new Event('change', { bubbles: true })); }
+          }
           lastAppliedSimpleMode = !!state.simpleMode;
         }
         applyCashflowCollapse();

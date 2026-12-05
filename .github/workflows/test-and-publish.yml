@@ -1,6 +1,6 @@
-# JamNian: on every push to main, GitHub runs all the tests. Only if every test passes is the new
-# version published to https://jingjoja2006.github.io/jamnian/ (phones then show "Update").
-name: Test and publish
+# JamNian: on every push to main, GitHub runs all the tests and shows the result (green tick / red cross).
+# Publishing is done by GitHub Pages "Deploy from a branch" (main, root), so this job only reports.
+name: Tests
 
 on:
   push:
@@ -9,12 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   test:
@@ -45,17 +39,3 @@ jobs:
             tools/ci_results.txt
             tools/*.png
           retention-days: 14
-      - name: Prepare the web app
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: pwa
-
-  publish:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
