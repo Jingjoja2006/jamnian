@@ -18,9 +18,12 @@ const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(
   await sleep(600);
   ok(errors.length === 0, 'fresh boot has no errors: ' + JSON.stringify(errors));
   ok(d.getElementById('setupWizard').style.display === 'flex', 'wizard shown on fresh start');
-  d.getElementById('wizardSkipBtn').click();
+  // 1.48: no skip button; finish the setup with a name
+  d.getElementById('wizardNameInput').value = 'ทดสอบ';
+  d.getElementById('wizardNextBtn').click(); await sleep(60);
+  w.closeSetupWizard();
   await sleep(100);
-  ok(d.getElementById('setupWizard').style.display === 'none', 'wizard closes on skip');
+  ok(d.getElementById('setupWizard').style.display === 'none', 'wizard closes after the setup');
 
   // ---- 2. parser through the UI ----
   const cases = [

@@ -114,7 +114,7 @@ async function open(state, extra) {
 
   // ---------- 4. shorter Settings titles ----------
   const title = (b2, k) => T(b2.d.querySelector(`details[data-section="${k}"] > summary .text-base`));
-  ok(title(b, 'profile') === 'ข้อมูลส่วนตัวและความปลอดภัย' && title(b, 'display') === 'การแสดงผล' && title(b, 'backup') === 'การสำรองข้อมูล',
+  ok(title(b, 'profile') === 'ข้อมูลส่วนตัวและความปลอดภัย' && title(b, 'display') === 'การแสดงผล' && title(b, 'backup') === 'ข้อมูลและการสำรอง',
     'Settings titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
 
   // ---------- 8. salary card: cycle dates in the card's subtitle, no "of the budget" line in the food box ----------
@@ -180,7 +180,7 @@ async function open(state, extra) {
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
   ok(T(d.getElementById('headerDate')) === '• Tue 15-Dec-26', 'header date (English): ' + T(d.getElementById('headerDate')));
   ok(T(d.querySelector('nav .nav-item')) === 'Home', 'first tab in English: ' + T(d.querySelector('nav .nav-item')));
-  ok(title(b, 'profile') === 'Profile & security' && title(b, 'display') === 'Display' && title(b, 'backup') === 'Backup',
+  ok(title(b, 'profile') === 'Profile & security' && title(b, 'display') === 'Display' && title(b, 'backup') === 'Data & backup',
     'English titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
   w.switchScreen('screen-plan'); await sleep(30);
   const THAI = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;

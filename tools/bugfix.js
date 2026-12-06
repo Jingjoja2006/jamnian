@@ -73,14 +73,19 @@ async function open(state, extra) {
   b = boot(FILE, { beforeParse: freeze(TODAY) });
   await sleep(500);
   ok(b.d.getElementById('setupWizard').style.display === 'flex', 'wizard shown on first run');
-  b.d.getElementById('wizardSkipBtn').click(); await sleep(80);
-  ok(st(b.w).transactions.length === 0, 'skipping creates no entries (was: a fake 35,000 salary)');
+  // 1.48: no skip button; the setup with only a name invents nothing either
+  ok(!b.d.getElementById('wizardSkipBtn'), 'no skip button');
+  b.d.getElementById('wizardNameInput').value = 'นัท';
+  b.d.getElementById('wizardNextBtn').click(); await sleep(60);
+  b.w.closeSetupWizard(); await sleep(20);
+  ok(st(b.w).transactions.length === 0, 'setup with no salary creates no entries (was: a fake 35,000 salary)');
   ok(b.d.getElementById('setupWizard').style.display === 'none' && b.w.localStorage.getItem('jamnian_wizard_v5_done') === 'true', 'wizard closed and remembered');
 
   // ---- 5. wizard re-run never overwrites real data ----
   const salaryTx = tx({ id: 'sal1', note: '💰 เงินเดือน (แก้เอง)', amount: 41000, type: 'income', tagId: 'salary', tagName: 'เงินเดือน', date: '2026-06-01' });
   b = await open(base({ accounts: [{ id: 'main', name: 'Old name', currency: 'THB' }], transactions: [salaryTx, tx({ id: 'o1', accountName: 'Old name' })] }));
   b.w.openSetupWizard();
+  b.d.getElementById('wizardNameInput').value = 'นัท'; // 1.47: a name is required
   b.d.getElementById('wizardAccountNameInput').value = 'กระเป๋าใหม่';
   b.d.getElementById('wizardCurrencySelect').value = 'USD';
   b.d.getElementById('wizardSalaryInput').value = '99999';

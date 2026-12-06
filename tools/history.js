@@ -52,7 +52,8 @@ const tx = o => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8)
   const sec = d.getElementById('screen-list');
   ok(!!d.getElementById('exportExcelBtn') && sec.contains(d.getElementById('exportExcelBtn')), 'excel button stays');
   ok(!/นำเข้าไฟล์ \(\.json\)|💾 สำรองไฟล์ \(\.json\)/.test(sec.textContent), 'json buttons removed from history');
-  ok(/ตั้งค่า → สำรองข้อมูล/.test(sec.textContent), 'hint points to settings');
+  // the "back up in Settings → ..." hint was removed from History in round 42 (on request)
+  ok(!/สำรองหรือกู้คืนข้อมูลได้ที่/.test(sec.textContent), 'no backup hint in History');
   ok(/กู้คืนข้อมูล/.test(d.getElementById('screen-settings').textContent), 'restore still in settings');
   ok(b.errors.length === 0, 'no errors ' + JSON.stringify(b.errors));
   console.log(`\n${pass} passed, ${failN} failed`);
