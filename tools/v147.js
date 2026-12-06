@@ -123,6 +123,32 @@ async function open(state, extra) {
   const be = await open(base({ dateEra: 'be' }));
   ok(T(be.d.getElementById('headerDate')) === '• อ. 15 ธ.ค. 69', 'header date (พ.ศ.): ' + T(be.d.getElementById('headerDate')));
 
+  // ---------- 6. shares of income (the user's case: income 35,500, bills 10,000, savings 4,000, food 20) ----------
+  const ptx = o => Object.assign({ id: 'p' + Math.random().toString(36).slice(2, 8), date: '2026-12-05', note: 'ข้าว', amount: 20, type: 'expense', tagId: 'food', tagName: 'อาหารและเครื่องดื่ม', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+  const money = [ptx({ note: 'เงินเดือน', amount: 35500, type: 'income', tagId: 'salary', tagName: 'เงินเดือนและรายรับ', date: '2026-11-25' }),
+    ptx({ note: '[ผ่อน] รถ งวด 1/10', amount: 10000, tagId: 'installment', tagName: '💳 ผ่อนชำระ' }),
+    ptx({ note: 'ออมเงิน', amount: 4000, type: 'transfer', tagId: 'savings', tagName: '🐷 เงินออมและเงินเก็บ', toAccountId: 'main' }), ptx({})];
+  let pb = await open(base({ transactions: money }));
+  const P = id => T(pb.d.getElementById(id));
+  ok(P('cashflowBillsPct') === '28%' && P('cashflowSavingsPct') === '11%' && P('cashflowLivingPct') === '0%', 'box shares: ' + [P('cashflowBillsPct'), P('cashflowSavingsPct'), P('cashflowLivingPct')].join(' / '));
+  ok(P('cashflowUsedText') === 'หักไปแล้ว 39% ของรายรับ • เหลือ 61%' && pb.d.getElementById('cashflowUsedFill').style.width === '39%', 'used bar: ' + P('cashflowUsedText'));
+  ok(/^ภาระประจำ = 10% ของรายรับรอบนี้$/.test(P('planRatioText')) && /อยู่ในเกณฑ์ดี/.test(P('planRatioLevel')), 'plan: fixed costs 3,599 of 35,500: ' + P('planRatioText') + ' ' + P('planRatioLevel'));
+  ok(P('planSavingsRatio') === '🐷 ออมรอบนี้ ฿4,000.00 = 11% ของรายรับ', 'plan savings: ' + P('planSavingsRatio'));
+  pb.w.switchScreen('screen-reports'); await sleep(60);
+  pb.d.querySelector('[data-stats-range="cycle"]').click(); await sleep(60);
+  ok(/^รายจ่าย = \d+% ของรายรับ • ออม 11%$/.test(P('statsIncomeShare')), 'charts: ' + P('statsIncomeShare'));
+  // no income yet: no odd 0%, a hint instead
+  pb = await open(base({ transactions: [ptx({})] }));
+  ok(P('cashflowBillsPct') === '' && /ลงเงินเดือนรอบนี้/.test(P('cashflowUsedText')) && pb.d.getElementById('cashflowUsedTrack').style.display === 'none', 'no income: hint, no %');
+  // amounts hidden: shares hidden too
+  pb = await open(base({ transactions: money, privacyMode: true }));
+  ok(P('cashflowBillsPct') === '••%' && /••%/.test(P('cashflowUsedText')) && P('planRatioLevel') === '', 'hide amounts: shares hidden: ' + P('cashflowUsedText'));
+  ok(pb.errors.length === 0, 'no errors (shares): ' + JSON.stringify(pb.errors));
+  pb = await open(base({ transactions: money, lang: 'en' }), { jamnian_lang_v1: 'en' });
+  ok(P('cashflowUsedText') === '39% of income used • 61% left' && P('planRatioText') === "Fixed costs = 10% of this cycle's income" && /Healthy/.test(P('planRatioLevel')), 'English shares: ' + P('cashflowUsedText') + ' | ' + P('planRatioText'));
+  const labels = [...pb.d.querySelectorAll('#cashflowCardBody .cf-label')].map(T);
+  ok(labels.join(',') === '📅 Bills,🐷 Savings,🍽️ Food', 'English box titles are short: ' + labels.join(','));
+
   // ---------- English ----------
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
   ok(T(d.getElementById('headerDate')) === '• Tue 15-Dec-26', 'header date (English): ' + T(d.getElementById('headerDate')));

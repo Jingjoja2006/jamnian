@@ -224,6 +224,11 @@
     .cf-tile { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .cf-tile:active { transform: scale(0.97); }
     .cf-tile { position: relative; padding-right: 1.4rem !important; }
+    /* 1.47: box title on one line (cut with "…" if needed), share of income on the right */
+    .cf-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
+    .cf-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cf-pct { flex-shrink: 0; font-weight: 700; color: #525252; font-variant-numeric: tabular-nums; }
+    html.theme-dark .cf-pct { color: #D4D4D4; }
     .cf-tile::after { content: '›'; position: absolute; right: 0.55rem; bottom: 0.6rem; font-size: 1.15rem; line-height: 1; color: #A3A3A3; pointer-events: none; }
     html.theme-dark #homeBackupStatus { color: #A3A3A3; }
     html.theme-dark #homeBackupStatus.is-behind { color: #F59E0B; }
@@ -867,27 +872,34 @@
               <strong id="cashflowIncomeText" class="fit-amt text-base font-bold text-emerald-700 mt-0.5 block">฿0.00</strong>
             </button>
             <button type="button" data-drill="bills" class="cf-tile bg-neutral-50 border border-neutral-200 rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">📅 บิลประจำ</span>
+              <span class="cf-row"><span class="cf-label text-neutral-500">📅 บิลประจำ</span><span id="cashflowBillsPct" class="cf-pct"></span></span>
               <strong id="cashflowBillsText" class="fit-amt text-base font-bold text-obsidian mt-0.5 block">-฿0.00</strong>
               <span id="cashflowScheduledBillsSub" class="text-xs text-neutral-500 block mt-0.5"></span>
             </button>
             <button type="button" data-drill="savings" class="cf-tile bg-gold-tint/60 border border-gold-border rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">🐷 เงินออม</span>
+              <span class="cf-row"><span class="cf-label text-neutral-500">🐷 เงินออม</span><span id="cashflowSavingsPct" class="cf-pct"></span></span>
               <strong id="cashflowSavingsText" class="fit-amt text-base font-bold text-gold-deep mt-0.5 block">-฿0.00</strong>
             </button>
             <button type="button" data-drill="living" class="cf-tile bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">🍽️ ค่ากิน</span>
+              <span class="cf-row"><span class="cf-label text-neutral-500">🍽️ ค่ากิน</span><span id="cashflowLivingPct" class="cf-pct"></span></span>
               <strong id="cashflowLivingText" class="fit-amt text-base font-bold text-amber-900 mt-0.5 block">-฿0.00</strong>
               <span id="cashflowLivingBudgetSub" class="text-xs text-neutral-500 block mt-0.5">จากงบที่ตั้งไว้ ฿0.00</span>
             </button>
           </div>
 
-          <div class="bg-obsidian text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 border border-gold/40">
+          <div class="bg-obsidian text-white rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 border border-gold/40">
             <div class="min-w-0 flex-1">
               <span class="text-xs font-bold text-gold-satin block">🏦 เงินเหลือ</span>
               <span id="cashflowSafeReserveSub" class="text-xs text-neutral-300 block mt-0.5">หากกันงบกินไว้เต็มจำนวน จะเหลือเงินนิ่งๆ ฿0.00</span>
             </div>
             <strong id="cashflowNetRemainingText" class="fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums">฿0.00</strong>
+            <!-- 1.47: how much of this cycle's income is already taken (bills + savings + food) -->
+            <div class="w-full space-y-1">
+              <div id="cashflowUsedTrack" class="h-2 bg-white/15 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="cashflowUsedFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
+            </div>
           </div>
           </div>
         </div>
@@ -1046,6 +1058,17 @@
           <p id="planCommitTotal" class="text-2xl font-bold tracking-tight tabular-nums">฿0.00</p>
           <p id="planCommitBreakdown" class="text-sm text-neutral-200"></p>
           <p id="planSalaryLine" class="text-sm text-gold-satin font-semibold" style="display: none;"></p>
+          <!-- 1.47: fixed costs as a share of the salary, and this cycle's savings -->
+          <div id="planRatioBox" class="space-y-1.5 pt-1" style="display: none;">
+            <div class="h-2 bg-white/15 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+              <div id="planRatioFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
+            </div>
+            <p class="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+              <span id="planRatioText" class="text-neutral-200"></span>
+              <span id="planRatioLevel" class="font-bold"></span>
+            </p>
+            <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
+          </div>
           <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
         </div>
         <p class="text-sm text-neutral-600 leading-relaxed px-1">แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)</p>
@@ -5196,6 +5219,24 @@
         ));
       }
 
+      // 1.47: a part as a whole-number share of income. null = no income to compare with (then nothing is shown).
+      // With "hide amounts" on the share is hidden too: a share plus one amount would give the other amounts away.
+      function pctOfIncome(part, income) {
+        if (!(Number(income) > 0)) return null;
+        return Math.round((Number(part) || 0) / income * 100);
+      }
+      function pctText(p) {
+        if (p === null || p === undefined) return '';
+        return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
+      }
+      // fixed costs (bills + installments) as a share of the salary: a gentle guide, not a rule
+      function burdenLevel(p) {
+        if (p === null) return null;
+        if (p < 50) return { cls: 'text-emerald-300', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 70) return { cls: 'text-amber-300', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
+        return { cls: 'text-rose-300', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+      }
+
       // 1.45: the food budget limit can be switched off on the home card. Off = the whole salary can be spent:
       // the money for food & living is then this cycle's income minus bills and savings.
       // Older data has no switch: a budget that was set means "on".
@@ -5404,6 +5445,28 @@
             cashflowSafeReserveSub.textContent = `หากกันงบกินไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
             // no limit: the whole salary is the food money, so "if the full food budget is kept aside" says nothing
             cashflowSafeReserveSub.style.display = limited ? '' : 'none';
+          }
+
+          // 1.47: each box as a share of this cycle's income, and how much of the income is already taken
+          const setPct = (id, part) => { const el = document.getElementById(id); if (el) el.textContent = pctText(pctOfIncome(part, totalIncome)); };
+          setPct('cashflowBillsPct', totalBills);
+          setPct('cashflowSavingsPct', totalSavings);
+          setPct('cashflowLivingPct', totalLiving);
+          const usedPct = pctOfIncome(round2(totalBills + totalSavings + totalLiving), totalIncome);
+          const usedText = document.getElementById('cashflowUsedText');
+          const usedTrack = document.getElementById('cashflowUsedTrack');
+          const usedFill = document.getElementById('cashflowUsedFill');
+          if (usedText) {
+            usedText.textContent = usedPct === null
+              ? tr('ลงเงินเดือนรอบนี้เพื่อดูว่าใช้ไปกี่ % ของรายรับ', "Enter this cycle's salary to see the % of income used")
+              : tr(`หักไปแล้ว ${pctText(usedPct)} ของรายรับ • เหลือ ${pctText(100 - usedPct)}`, `${pctText(usedPct)} of income used • ${pctText(100 - usedPct)} left`);
+          }
+          if (usedTrack && usedFill) {
+            usedTrack.style.display = usedPct === null ? 'none' : '';
+            const wpct = usedPct === null || isPrivacyOn() ? 0 : Math.min(100, Math.max(0, usedPct));
+            usedFill.style.width = wpct + '%';
+            usedTrack.setAttribute('aria-valuenow', String(wpct));
+            usedFill.className = 'h-full rounded-full transition-all duration-500 ' + (usedPct > 100 ? 'bg-rose-500' : (usedPct >= 70 ? 'bg-amber-400' : 'bg-gold'));
           }
           if (cashflowCycleTag) {
             cashflowCycleTag.textContent = `${fmtDateShort(windowInfo.start)} ~ ${fmtDateShort(windowInfo.end)}`;
@@ -5926,6 +5989,27 @@
         if (salaryEl) {
           salaryEl.style.display = salary > 0 ? 'block' : 'none';
           salaryEl.textContent = salary > 0 ? `เงินเดือน ${thb(salary)} หักภาระประจำแล้วเหลือ ${thb(round2(salary - commit))}` : '';
+        }
+        // 1.47: fixed costs as a share of the salary (this cycle's income when no salary is set) + this cycle's savings
+        const ratioBox = document.getElementById('planRatioBox');
+        if (ratioBox) {
+          const m = cycleMoneyTHB(getBudgetDateWindow());
+          const base = salary > 0 ? salary : m.income;
+          const p = pctOfIncome(commit, base);
+          ratioBox.style.display = 'block';
+          const fill = document.getElementById('planRatioFill'), text = document.getElementById('planRatioText'), lv = document.getElementById('planRatioLevel');
+          const level = burdenLevel(p);
+          fill.parentElement.style.display = p === null ? 'none' : '';
+          fill.style.width = (p === null || isPrivacyOn() ? 0 : Math.min(100, p)) + '%';
+          fill.className = 'h-full rounded-full transition-all duration-500 ' + (p === null ? 'bg-gold' : (p < 50 ? 'bg-emerald-400' : (p <= 70 ? 'bg-amber-400' : 'bg-rose-500')));
+          text.textContent = p === null
+            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
+            : (salary > 0 ? tr(`ภาระประจำ = ${pctText(p)} ของเงินเดือน`, `Fixed costs = ${pctText(p)} of salary`) : tr(`ภาระประจำ = ${pctText(p)} ของรายรับรอบนี้`, `Fixed costs = ${pctText(p)} of this cycle's income`));
+          lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
+          lv.className = 'font-bold ' + (level ? level.cls : '');
+          const sp = pctOfIncome(m.savings, m.income);
+          document.getElementById('planSavingsRatio').textContent = sp === null ? ''
+            : tr(`🐷 ออมรอบนี้ ${thb(m.savings)} = ${pctText(sp)} ของรายรับ`, `🐷 Saved this cycle ${thb(m.savings)} = ${pctText(sp)} of income`);
         }
         const goals = getGoalsProgress();
         const saved = round2(goals.reduce((s, g) => s + g.saved, 0));
@@ -6570,7 +6654,7 @@
           'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)': "This cycle's salary is used up (after bills and savings)",
           'ลงเงินเดือนรอบนี้ หรือตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร': "Enter this cycle's salary, or set a budget in Settings, to see your daily limit",
           'เงินเดือนรอบนี้': 'This pay cycle', 'แตะช่องเพื่อดูรายการ': 'Tap a box to see its entries',
-          '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food & living', '🏦 เงินเหลือ': '🏦 Salary left',
+          '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
         });
         // ----- 1.47: one standard for the Plan lists (edit / delete with a confirm) -----
@@ -7000,6 +7084,14 @@
                 <div class="text-base font-bold text-gold-deep tracking-tight mt-0.5 fit-amt">${formatValueByCurrency(stat.savings, curr)}</div>
               </div>
             </div>
+            ${(() => {
+              // 1.47: spending as a share of income in the chosen period
+              const ep = pctOfIncome(stat.expense, stat.income), sp = pctOfIncome(stat.savings, stat.income);
+              const tone = ep === null ? 'text-neutral-600' : (ep > 100 ? 'text-rose-600' : (ep >= 80 ? 'text-amber-700' : 'text-emerald-700'));
+              return `<p id="statsIncomeShare" class="text-sm font-bold text-center ${tone}">${escapeHtml(ep === null
+                ? tr('ยังไม่มีรายรับในช่วงนี้', 'No income in this period')
+                : tr(`รายจ่าย = ${pctText(ep)} ของรายรับ • ออม ${pctText(sp)}`, `Spending = ${pctText(ep)} of income • saved ${pctText(sp)}`))}</p>`;
+            })()}
           </div>
         `).join('');
 
@@ -10524,7 +10616,7 @@
         income: { th: '💰 รายรับ', en: '💰 Income', test: t => t.type === 'income' },
         bills: { th: '📅 บิลประจำ', en: '📅 Bills', test: t => isFixedExpense(t) },
         savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isSavingsTx(t) },
-        living: { th: '🍽️ ค่ากิน', en: '🍽️ Food & living', test: t => isLivingExpense(t) }
+        living: { th: '🍽️ ค่ากิน', en: '🍽️ Food', test: t => isLivingExpense(t) }
       };
       function openCycleDrill(kind) {
         if (!DRILL_KINDS[kind]) return;
