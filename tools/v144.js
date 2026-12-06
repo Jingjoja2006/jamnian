@@ -29,7 +29,7 @@ async function open(state, extra, beforeParse) {
   const secs = [...d.querySelectorAll('#screen-settings details.settings-section')].map(x => x.dataset.section);
   ok(secs[secs.length - 1] === 'about', 'About is the last settings section: ' + secs.join(','));
   const about = d.querySelector('details[data-section="about"]');
-  ok(/Natt Tsub-amornphan/.test(T(about)) && /ผู้จัดทำ/.test(T(about)), 'About shows the maker');
+  ok(/ณัฐฏ์ ทรัพย์อมรพันธ์/.test(T(about)) && /ผู้จัดทำ/.test(T(about)), 'About shows the maker (Thai name in Thai, 1.47)');
   ok(T(d.getElementById('aboutVersionText')) === v, 'About shows the version: ' + T(d.getElementById('aboutVersionText')));
   const qr = d.querySelector('#aboutQr svg path');
   ok(qr && (qr.getAttribute('d') || '').length > 1000 && d.querySelector('#aboutQr svg').getAttribute('viewBox') === '0 0 29 29', 'QR code drawn');
@@ -67,7 +67,7 @@ async function open(state, extra, beforeParse) {
   ({ w, d } = b);
   const aboutEn = T(d.querySelector('details[data-section="about"]'));
   ok(!/[\u0E00-\u0E7F]/.test(aboutEn), 'About has no Thai in English: ' + aboutEn.slice(0, 200));
-  ok(/About/.test(aboutEn) && /Made by/.test(aboutEn) && /Share the app/.test(aboutEn), 'English words in About');
+  ok(/About/.test(aboutEn) && /Made by/.test(aboutEn) && /Natt Tsub-amornphan/.test(aboutEn) && /Share the app/.test(aboutEn), 'English words in About');
   ok(b.errors.length === 0, 'no errors: ' + JSON.stringify(b.errors));
 
   console.log(`v144: ${pass} passed, ${failN} failed`);

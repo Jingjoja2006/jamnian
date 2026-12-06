@@ -731,6 +731,11 @@
               <button type="button" class="hint-chip text-sm font-medium bg-canvas hover:bg-gold-tint border border-neutral-200 hover:border-gold-border text-obsidian px-3 py-1.5 rounded-full transition cursor-pointer" data-sample="BTS 45">BTS 45</button>
               <button type="button" class="hint-chip text-sm font-medium bg-canvas hover:bg-gold-tint border border-neutral-200 hover:border-gold-border text-obsidian px-3 py-1.5 rounded-full transition cursor-pointer" data-sample="กาแฟ 65">กาแฟ 65</button>
             </div>
+
+            <!-- 1.47: photo or text of a receipt -> an expense -->
+            <div class="mt-3 pt-3 border-t border-neutral-100">
+              <button type="button" id="receiptOpenBtn" class="w-full bg-gold-tint hover:bg-gold/20 border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl transition active:scale-95 cursor-pointer">🧾 อ่านบิล / ใบเสร็จ</button>
+            </div>
           </div>
 
           <details id="chatAdvancedDetails" class="adv-only bg-white border border-neutral-200 rounded-2xl overflow-hidden" open>
@@ -1790,7 +1795,7 @@
             <div class="grid grid-cols-2 gap-2 text-left">
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">ผู้จัดทำ</span>
-                <span class="block text-sm font-bold text-obsidian">Natt Tsub-amornphan</span>
+                <span id="aboutMakerName" class="block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
               </div>
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">เวอร์ชัน</span>
@@ -1809,7 +1814,7 @@
 
       </section>
 
-      <footer id="appFooter" class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6">Powered by Natt Tsub-amornphan<span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
+      <footer id="appFooter" class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6"><span id="appMakerPrefix">พัฒนาโดย</span> <span id="appMakerName">ณัฐฏ์ ทรัพย์อมรพันธ์</span><span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
 
     </main>
 
@@ -1970,6 +1975,57 @@
       <p class="text-xs text-neutral-600 text-center -mt-1">รายการเดิมอยู่ครบ เพิ่มเฉพาะรายการที่ยังไม่มี ไม่ซ้ำกัน</p>
       <button type="button" id="restoreReplaceBtn" class="w-full bg-white border border-rose-200 text-rose-700 font-bold py-3 rounded-xl text-sm cursor-pointer active:scale-95 transition">แทนที่ทั้งหมดด้วยข้อมูลในไฟล์</button>
       <button type="button" id="restoreCancelBtn" class="w-full text-sm font-bold text-neutral-600 py-2.5 min-h-[44px] cursor-pointer">ยกเลิก</button>
+    </div>
+  </div>
+
+  <!-- 1.47: read a receipt (photo read on the phone, or text copied with Live Text / Google Lens) -->
+  <div id="receiptModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 106;" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[92vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="receiptTitle" class="text-lg font-bold text-obsidian">🧾 อ่านบิล / ใบเสร็จ</h3>
+        <button type="button" id="receiptCloseBtn" aria-label="ปิด" class="text-neutral-500 hover:text-obsidian font-bold text-2xl px-2 cursor-pointer">×</button>
+      </div>
+      <div id="receiptPick" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl text-center cursor-pointer active:scale-95 transition">📷 ถ่ายรูปบิล<input type="file" id="receiptCameraInput" accept="image/*" capture="environment" class="sr-only"></label>
+          <label class="bg-white border border-gold-border text-obsidian text-sm font-bold py-3 rounded-xl text-center cursor-pointer active:scale-95 transition">🖼️ เลือกรูป<input type="file" id="receiptFileInput" accept="image/*" class="sr-only"></label>
+        </div>
+        <p class="text-xs text-neutral-600 leading-relaxed">แอปอ่านรูปในเครื่อง ไม่ส่งรูปไปที่ไหน • ครั้งแรกต้องใช้เน็ตโหลดตัวอ่าน</p>
+        <div class="pt-2.5 border-t border-neutral-100 space-y-2">
+          <label class="block text-sm font-bold text-obsidian" for="receiptTextInput">📋 หรือวางข้อความจากบิล</label>
+          <p class="text-xs text-neutral-600 leading-relaxed">ใช้ Live Text (iPhone) หรือ Google Lens คัดลอกข้อความจากรูปบิล แล้ววางที่นี่</p>
+          <textarea id="receiptTextInput" rows="3" class="input text-base" placeholder="วางข้อความจากบิลที่นี่"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="receiptPasteBtn" class="bg-white border border-neutral-300 text-obsidian text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">📋 วาง</button>
+            <button type="button" id="receiptReadTextBtn" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">อ่านข้อความ</button>
+          </div>
+        </div>
+      </div>
+      <p id="receiptStatus" class="text-sm font-semibold text-gold-deep leading-relaxed" aria-live="polite" style="display: none;"></p>
+      <form id="receiptForm" class="space-y-2.5" style="display: none;" novalidate>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptNote">ร้าน / รายการ</label>
+          <input type="text" id="receiptNote" class="input" maxlength="60" autocomplete="off">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptAmount">จำนวนเงิน</label>
+          <input type="number" inputmode="decimal" id="receiptAmount" class="input font-bold text-gold-deep" min="0.01" step="0.01">
+          <div id="receiptAmountChips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptDate">วันที่</label>
+          <input type="date" id="receiptDate" class="input">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptTag">หมวดหมู่</label>
+          <select id="receiptTag" class="select"></select>
+        </div>
+        <p class="text-xs text-amber-800 leading-relaxed">⚠️ ตรวจตัวเลขก่อนบันทึก แอปอาจอ่านผิดได้</p>
+        <div class="flex gap-2.5">
+          <button type="button" id="receiptBackBtn" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ย้อนกลับ</button>
+          <button type="submit" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">💾 บันทึกรายจ่าย</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -6657,6 +6713,16 @@
           '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
         });
+        // ----- 1.47: receipts -----
+        Object.assign(W, {
+          '🧾 อ่านบิล / ใบเสร็จ': '🧾 Read a receipt', '📷 ถ่ายรูปบิล': '📷 Take a photo', '🖼️ เลือกรูป': '🖼️ Choose a photo',
+          'แอปอ่านรูปในเครื่อง ไม่ส่งรูปไปที่ไหน • ครั้งแรกต้องใช้เน็ตโหลดตัวอ่าน': 'Read on your phone, the photo is not sent anywhere • the first time needs internet',
+          '📋 หรือวางข้อความจากบิล': '📋 Or paste text from the receipt',
+          'ใช้ Live Text (iPhone) หรือ Google Lens คัดลอกข้อความจากรูปบิล แล้ววางที่นี่': 'Copy the text from a receipt photo with Live Text (iPhone) or Google Lens, then paste it here',
+          'วางข้อความจากบิลที่นี่': 'Paste the receipt text here', '📋 วาง': '📋 Paste', 'อ่านข้อความ': 'Read text',
+          'ร้าน / รายการ': 'Shop / item', 'จำนวนเงิน': 'Amount', 'วันที่': 'Date', 'หมวดหมู่': 'Category',
+          '⚠️ ตรวจตัวเลขก่อนบันทึก แอปอาจอ่านผิดได้': '⚠️ Check the numbers before saving: the app can misread', 'ย้อนกลับ': 'Back', '💾 บันทึกรายจ่าย': '💾 Save expense'
+        });
         // ----- 1.47: one standard for the Plan lists (edit / delete with a confirm) -----
         Object.assign(W, {
           '✏️ แก้ไข': '✏️ Edit', '🗑️ ลบ': '🗑️ Delete', '+ เพิ่มเป้าหมาย': '+ Add goal',
@@ -9873,12 +9939,18 @@
       }
 
       // app version, shown at the bottom of the page. 1.<round>: raise it by 1 with every change that is published.
+      var MAKER_NAME_TH = 'ณัฐฏ์ ทรัพย์อมรพันธ์', MAKER_NAME_EN = 'Natt Tsub-amornphan';
       // also called from renderAll, so it follows a language switch
       function renderAppVersion() {
         const el = document.getElementById('appVersionText');
         if (el) el.textContent = tr('เวอร์ชัน ', 'Version ') + APP_VERSION;
         const about = document.getElementById('aboutVersionText');
         if (about) about.textContent = APP_VERSION;
+        // the maker's name in the app's language
+        const maker = tr(MAKER_NAME_TH, MAKER_NAME_EN);
+        ['appMakerName', 'aboutMakerName'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = maker; });
+        const prefix = document.getElementById('appMakerPrefix');
+        if (prefix) prefix.textContent = tr('พัฒนาโดย', 'Powered by');
       }
       renderAppVersion();
 
@@ -10423,6 +10495,7 @@
       closeOnOutsideTap('resetConfirmModal', () => window.closeFactoryResetModal());
       closeOnOutsideTap('notificationCenterModal', () => window.closeNotificationCenterModal());
       closeOnOutsideTap('paycheckPromptModal', () => window.closePaycheckPromptModal()); // same as "ไว้กรอกทีหลัง"
+      closeOnOutsideTap('receiptModal', () => window.closeReceiptModal());
 
       const toastRoleEl = document.getElementById('toastNotification');
       if (toastRoleEl) { toastRoleEl.setAttribute('role', 'status'); toastRoleEl.setAttribute('aria-live', 'polite'); }
@@ -10648,6 +10721,252 @@
         const clr = document.getElementById('historyDrillClear');
         if (clr) clr.addEventListener('click', () => { historyDrill = null; state.typeFilter = 'all'; saveState(); renderAnalyticsAndTable(); });
       })();
+      // ----- 1.47: 🧾 RECEIPTS -----
+      // A photo is read on the phone with Tesseract.js (loaded from the internet only the first time it is used; the photo
+      // never leaves the phone and is not kept). Or the user pastes text copied with Live Text / Google Lens.
+      // parseReceiptText finds the total, the date and the shop; the user checks them before anything is saved.
+      const RECEIPT_OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      const RECEIPT_MONTHS = [
+        ['มกราคม|ม\\.?\\s?ค\\.?', 1], ['กุมภาพันธ์|ก\\.?\\s?พ\\.?', 2], ['มีนาคม|มี\\.?\\s?ค\\.?', 3], ['เมษายน|เม\\.?\\s?ย\\.?', 4],
+        ['พฤษภาคม|พ\\.?\\s?ค\\.?', 5], ['มิถุนายน|มิ\\.?\\s?ย\\.?', 6], ['กรกฎาคม|ก\\.?\\s?ค\\.?', 7], ['สิงหาคม|ส\\.?\\s?ค\\.?', 8],
+        ['กันยายน|ก\\.?\\s?ย\\.?', 9], ['ตุลาคม|ต\\.?\\s?ค\\.?', 10], ['พฤศจิกายน|พ\\.?\\s?ย\\.?', 11], ['ธันวาคม|ธ\\.?\\s?ค\\.?', 12]
+      ];
+      const RECEIPT_EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      // amounts on one line: "1,250.00", "250,00" (comma as decimal point), "39"; not dates, times, phone or tax numbers
+      function receiptLineAmounts(line) {
+        const out = [];
+        const re = /\d[\d,]*(?:[.,]\d{1,2})?/g;
+        let m;
+        while ((m = re.exec(line))) {
+          let s = m[0].replace(/,+$/, '');
+          const i = m.index, before = line[i - 1] || '', after = line[i + m[0].length] || '', after2 = line[i + m[0].length + 1] || '';
+          if (/[\/:]/.test(before) || /[\/:]/.test(after)) continue;
+          if (after === '-' && /\d/.test(after2)) continue;
+          if (before === '-' && /\d/.test(line[i - 2] || '')) continue;
+          const dec = s.match(/[.,](\d{1,2})$/);
+          const intPart = (dec ? s.slice(0, s.length - dec[0].length) : s).replace(/,/g, '');
+          if (!intPart || intPart.length > 7) continue;
+          const value = parseFloat(intPart + (dec ? '.' + dec[1] : ''));
+          if (value > 0) out.push({ value: round2(value), hasDec: !!dec });
+        }
+        return out;
+      }
+      function receiptLineScore(line) {
+        if (/เงินทอน|ทอน|change|เงินสด|cash|รับเงิน|รับมา|tender|ส่วนลด|discount/i.test(line)) return -1;
+        let s = 0;
+        if (/sub\s*-?\s*total|ราคาก่อน/i.test(line)) s = 2;
+        else if (/ยอดสุทธิ|รวมทั้งสิ้น|ยอดชำระ|ที่ต้องชำระ|ชำระทั้งสิ้น|grand\s*total|net\s*total|amount\s*due|total\s*due/i.test(line)) s = 5;
+        else if (/ยอดรวม|รวมเงิน|รวมสุทธิ|สุทธิ|^\s*รวม|total|\bnet\b/i.test(line)) s = 4;
+        else if (/รวม|ทั้งหมด|amount|balance/i.test(line)) s = 3;
+        if (s > 0 && /vat|ภาษี|\btax\b/i.test(line) && s < 5) s -= 2;
+        return s;
+      }
+      function receiptYearToCE(y, d, m, today) {
+        const t = new Date(today + 'T12:00:00'), lo = new Date(t), hi = new Date(t);
+        lo.setDate(lo.getDate() - 400); hi.setDate(hi.getDate() + 1);
+        const opts = y >= 100 ? [y > 2400 ? y - 543 : y] : [2000 + y, 2500 + y - 543];
+        let best = null;
+        opts.forEach(cy => {
+          const dt = new Date(cy, m - 1, d, 12);
+          if (dt.getMonth() !== m - 1 || dt < lo || dt > hi) return;
+          if (!best || Math.abs(dt - t) < Math.abs(best - t)) best = dt;
+        });
+        return best ? best.getFullYear() + '-' + String(best.getMonth() + 1).padStart(2, '0') + '-' + String(best.getDate()).padStart(2, '0') : '';
+      }
+      function receiptFindDate(text, today) {
+        let m;
+        const num = /(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2,4})(?!\d)/g;
+        while ((m = num.exec(text))) {
+          let d = +m[1], mo = +m[2];
+          if (mo > 12 && d <= 12) { const x = d; d = mo; mo = x; } // month first (US style)
+          const r = mo >= 1 && mo <= 12 ? receiptYearToCE(+m[3], d, mo, today) : '';
+          if (r) return r;
+        }
+        for (const [src, mo] of RECEIPT_MONTHS) {
+          const re = new RegExp('(\\d{1,2})\\s*(?:' + src + ')\\s*(\\d{2,4})(?!\\d)', 'g');
+          while ((m = re.exec(text))) { const r = receiptYearToCE(+m[2], +m[1], mo, today); if (r) return r; }
+        }
+        const en = /(\d{1,2})[\s\-]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-,.]*(\d{2,4})(?!\d)/gi;
+        while ((m = en.exec(text))) { const r = receiptYearToCE(+m[3], +m[1], RECEIPT_EN_MONTHS.indexOf(m[2].toLowerCase()) + 1, today); if (r) return r; }
+        return '';
+      }
+      function parseReceiptText(raw, today) {
+        today = today || todayStr;
+        const text = String(raw || '').replace(/[๐-๙]/g, c => String('๐๑๒๓๔๕๖๗๘๙'.indexOf(c)));
+        const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        // the total: the best keyword line ("ยอดสุทธิ", "TOTAL", ...); its last amount, or the next line's
+        let best = null;
+        const pool = [];
+        lines.forEach((line, i) => {
+          const score = receiptLineScore(line);
+          const amts = receiptLineAmounts(line);
+          if (score >= 0) amts.filter(a => a.hasDec).forEach(a => pool.push(a.value));
+          if (score <= 0) return;
+          let a = amts.length ? amts[amts.length - 1] : null;
+          if (!a && lines[i + 1] && receiptLineScore(lines[i + 1]) === 0) { const n = receiptLineAmounts(lines[i + 1]); a = n.length ? n[n.length - 1] : null; }
+          if (!a) return;
+          if (!best || score > best.score || (score === best.score && i > best.i)) best = { value: a.value, score, i };
+        });
+        let amount = best ? best.value : 0;
+        if (!amount) amount = pool.length ? Math.max(...pool) : 0; // no total line: the largest amount with satang
+        const candidates = [...new Set([amount].concat(pool.sort((a, b) => b - a)))].filter(v => v > 0).slice(0, 6);
+        // the shop: one of the first lines that has words and is not a heading, address or number line
+        let shop = '';
+        for (const l of lines.slice(0, 6)) {
+          const c = l.replace(/สาขา.*$|branch.*$|\(.*?\)/i, '').replace(/[|*#=_~<>{}\[\]]/g, '').trim();
+          if (/ใบเสร็จ|ใบกำกับ|receipt|invoice|เลขประจำตัว|tax\s*id|โทร|tel|วันที่|date|เวลา|time|pos|cashier|พนักงาน|www|http|\d{5,}/i.test(c)) continue;
+          if ((c.match(/[A-Za-zก-๛]/g) || []).length < 3) continue;
+          shop = c.slice(0, 40);
+          break;
+        }
+        return { amount, candidates, date: receiptFindDate(text, today), shop, lines: lines.length };
+      }
+      window.parseReceiptText = parseReceiptText;
+
+      let receiptOcrPromise = null;
+      function loadReceiptReader(onStatus) {
+        if (receiptOcrPromise) return receiptOcrPromise;
+        receiptOcrPromise = new Promise((resolve, reject) => {
+          if (window.Tesseract) return resolve(window.Tesseract);
+          const s = document.createElement('script');
+          s.src = RECEIPT_OCR_URL;
+          s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('no reader')));
+          s.onerror = () => reject(new Error('download failed'));
+          document.head.appendChild(s);
+        }).then(T => T.createWorker('tha+eng', 1, {
+          logger: m => {
+            if (!onStatus || !m) return;
+            if (m.status === 'recognizing text') onStatus(tr('กำลังอ่านบิล… ', 'Reading the receipt… ') + Math.round((m.progress || 0) * 100) + '%');
+            else if (/load/.test(m.status || '')) onStatus(tr('กำลังโหลดตัวอ่าน (ครั้งแรกอาจใช้เวลาสักครู่)…', 'Getting the reader ready (the first time takes a while)…'));
+          }
+        })).catch(e => { receiptOcrPromise = null; throw e; });
+        return receiptOcrPromise;
+      }
+      // big phone photos are slow to read: shrink to at most 1600 px on the long side
+      function receiptImageForReading(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            resolve(c);
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')); };
+          img.src = url;
+        });
+      }
+
+      const receiptModalEl = document.getElementById('receiptModal');
+      const receiptStatusEl = document.getElementById('receiptStatus');
+      function receiptStatus(text, isError) {
+        if (!receiptStatusEl) return;
+        receiptStatusEl.style.display = text ? 'block' : 'none';
+        receiptStatusEl.textContent = text || '';
+        receiptStatusEl.className = 'text-sm font-semibold leading-relaxed ' + (isError ? 'text-rose-700' : 'text-gold-deep');
+      }
+      function receiptShowStep(step) {
+        document.getElementById('receiptPick').style.display = step === 'pick' ? '' : 'none';
+        document.getElementById('receiptForm').style.display = step === 'form' ? '' : 'none';
+      }
+      function openReceiptModal() {
+        if (!receiptModalEl) return;
+        receiptShowStep('pick');
+        receiptStatus('');
+        document.getElementById('receiptTextInput').value = '';
+        receiptModalEl.style.display = 'flex';
+      }
+      function closeReceiptModal() {
+        if (receiptModalEl) receiptModalEl.style.display = 'none';
+        ['receiptCameraInput', 'receiptFileInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      }
+      window.openReceiptModal = openReceiptModal;
+      window.closeReceiptModal = closeReceiptModal;
+      function receiptShowResult(r) {
+        const note = document.getElementById('receiptNote'), amt = document.getElementById('receiptAmount'), date = document.getElementById('receiptDate'), tagSel = document.getElementById('receiptTag');
+        note.value = r.shop || '';
+        amt.value = r.amount > 0 ? r.amount : '';
+        date.value = r.date || todayStr;
+        tagSel.innerHTML = `<option value="auto">${escapeHtml(tr('✨ แยกหมวดอัตโนมัติ', '✨ Auto category'))}</option>` +
+          state.tags.filter(t => t.type !== 'income').map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+        tagSel.value = 'auto';
+        const chips = document.getElementById('receiptAmountChips');
+        chips.innerHTML = r.candidates.length > 1
+          ? `<span class="text-xs text-neutral-600 self-center">${escapeHtml(tr('ตัวเลขที่อ่านได้:', 'Numbers found:'))}</span>` + r.candidates.map(v => `<button type="button" data-receipt-amount="${v}" class="text-xs font-bold bg-neutral-100 hover:bg-gold-tint border border-neutral-200 rounded-full px-2.5 py-1 min-h-[32px] cursor-pointer tabular-nums">${escapeHtml(formatMoneyRaw(v, 'THB'))}</button>`).join('')
+          : '';
+        receiptShowStep('form');
+        receiptStatus(r.amount > 0
+          ? tr('อ่านได้แล้ว ตรวจให้ถูกต้องแล้วกดบันทึก', 'Done. Check the details, then save')
+          : tr('หายอดรวมไม่เจอ ใส่จำนวนเงินเองได้เลย', 'No total found. Type the amount'), r.amount <= 0);
+        if (typeof syncDateLabels === 'function') syncDateLabels();
+      }
+      async function receiptReadImage(file) {
+        if (!file) return;
+        receiptStatus(tr('กำลังเตรียมรูป…', 'Preparing the photo…'));
+        try {
+          const img = await receiptImageForReading(file);
+          const worker = await loadReceiptReader(t => receiptStatus(t));
+          const res = await worker.recognize(img);
+          const text = (res && res.data && res.data.text) || '';
+          document.getElementById('receiptTextInput').value = text;
+          receiptShowResult(parseReceiptText(text));
+        } catch (e) {
+          receiptStatus(tr('อ่านรูปไม่ได้ (ครั้งแรกต้องใช้เน็ต) ลองใช้ "วางข้อความจากบิล" แทนได้', 'Could not read the photo (the first time needs internet). Try "paste text from the receipt" instead'), true);
+        }
+      }
+      (function wireReceipts() {
+        const openBtn = document.getElementById('receiptOpenBtn');
+        if (!openBtn || !receiptModalEl) return;
+        openBtn.addEventListener('click', openReceiptModal);
+        document.getElementById('receiptCloseBtn').addEventListener('click', closeReceiptModal);
+        ['receiptCameraInput', 'receiptFileInput'].forEach(id => {
+          document.getElementById(id).addEventListener('change', e => receiptReadImage(e.target.files && e.target.files[0]));
+        });
+        const txt = document.getElementById('receiptTextInput');
+        document.getElementById('receiptPasteBtn').addEventListener('click', async () => {
+          try { txt.value = await navigator.clipboard.readText(); } catch (e) { txt.focus(); receiptStatus(tr('กดค้างในช่องแล้วเลือก "วาง" ได้เลย', 'Press and hold in the box, then choose "Paste"')); return; }
+          if (txt.value.trim()) receiptShowResult(parseReceiptText(txt.value));
+        });
+        document.getElementById('receiptReadTextBtn').addEventListener('click', () => {
+          if (!txt.value.trim()) { receiptStatus(tr('วางข้อความจากบิลก่อน', 'Paste the receipt text first'), true); txt.focus(); return; }
+          receiptShowResult(parseReceiptText(txt.value));
+        });
+        document.getElementById('receiptBackBtn').addEventListener('click', () => { receiptShowStep('pick'); receiptStatus(''); });
+        document.getElementById('receiptAmountChips').addEventListener('click', e => {
+          const b = e.target.closest('[data-receipt-amount]');
+          if (b) document.getElementById('receiptAmount').value = b.getAttribute('data-receipt-amount');
+        });
+        document.getElementById('receiptForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const amount = round2(parseFloat(document.getElementById('receiptAmount').value));
+          if (!(amount > 0)) { receiptStatus(tr('ใส่จำนวนเงินก่อน', 'Type the amount first'), true); return; }
+          const note = (document.getElementById('receiptNote').value || '').trim().slice(0, 60) || tr('ค่าใช้จ่ายจากบิล', 'Receipt');
+          let date = document.getElementById('receiptDate').value;
+          if (!isDateStr(date) || date > todayStr) date = todayStr;
+          const acc = state.accounts.find(a => a.id === (transactionAccountSelect && transactionAccountSelect.value)) || state.accounts[0];
+          const tagChoice = document.getElementById('receiptTag').value;
+          let tag = state.tags.find(t => t.id === tagChoice && t.type !== 'income');
+          if (!tag) {
+            const p = parseChatMessage(note + ' ' + amount);
+            tag = p && p.valid && p.tag && p.tag.type !== 'income' ? p.tag : (state.tags.find(t => t.id === 'other') || getFallbackTag());
+          }
+          const tx = {
+            id: 'tx_rcpt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            date, note, amount, tagId: tag.id, tagName: tag.name, tagColor: tag.color, type: 'expense',
+            accountId: acc.id, accountName: acc.name, currency: normalizeCurrencyCode(acc.currency)
+          };
+          state.transactions.unshift(tx);
+          state.transactions.sort((a, b) => b.date.localeCompare(a.date));
+          markDataModified();
+          closeReceiptModal();
+          renderAll();
+          triggerToast(tr(`🧾 บันทึก "${note}" ${formatValueByCurrency(amount, tx.currency)} แล้ว`, `🧾 Saved "${note}" ${formatValueByCurrency(amount, tx.currency)}`), '🧾');
+        });
+      })();
+
       (function wireBudgetLimit() {
         const tg = document.getElementById('budgetLimitToggle');
         if (!tg) return;

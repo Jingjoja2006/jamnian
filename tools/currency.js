@@ -148,7 +148,8 @@ const opts = (d, id) => [...d.getElementById(id).options].map(o => o.value);
   // ---------- 8/9. wording and credit ----------
   ok(/สำรองข้อมูลตอนนี้/.test(b.d.querySelector('details[data-section="backup"]').textContent), 'backup button renamed');
   const footer = b.d.querySelector('#main-scroll > footer');
-  ok(footer && footer.textContent.trim().startsWith('Powered by Natt Tsub-amornphan'), 'credit footer in the scroll area');
+  // 1.47: the name follows the app's language (this test runs in Thai)
+  ok(footer && footer.textContent.trim().startsWith('พัฒนาโดย ณัฐฏ์ ทรัพย์อมรพันธ์'), 'credit footer in the scroll area: ' + footer.textContent.trim().slice(0, 50));
   for (const scr of ['screen-chat', 'screen-list', 'screen-plan', 'screen-reports']) {
     b.w.switchScreen(scr); await sleep(20);
     ok(b.w.getComputedStyle(footer).display !== 'none', 'credit visible on ' + scr);
