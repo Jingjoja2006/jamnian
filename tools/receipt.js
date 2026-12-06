@@ -57,24 +57,27 @@ const SEVEN = ['7-Eleven สาขา 12345', 'ใบเสร็จรับเ
   const modal = d.getElementById('receiptModal');
   ok(modal.style.display === 'flex' && d.getElementById('receiptPick').style.display !== 'none', 'button opens the receipt window');
   ok(d.getElementById('receiptCameraInput').getAttribute('capture') === 'environment' && d.getElementById('receiptFileInput').getAttribute('accept') === 'image/*', 'camera and photo choices');
-  d.getElementById('receiptReadTextBtn').click(); await sleep(20);
-  ok(/วางข้อความ/.test(T(d.getElementById('receiptStatus'))) && d.getElementById('receiptForm').style.display === 'none', 'nothing pasted: says so');
-  d.getElementById('receiptTextInput').value = SEVEN;
-  d.getElementById('receiptReadTextBtn').click(); await sleep(30);
-  ok(d.getElementById('receiptForm').style.display !== 'none' && d.getElementById('receiptAmount').value === '39' && d.getElementById('receiptNote').value === '7-Eleven' && d.getElementById('receiptDate').value === '2026-12-15', 'form filled from the text');
+  // 1.47 (later): photo only, no "paste text"; the item name is left empty for the user
+  ok(!d.getElementById('receiptTextInput') && !d.getElementById('receiptPasteBtn'), 'no paste-text box any more');
+  w.receiptShowText(SEVEN); await sleep(30); // what the photo reader hands over
+  ok(d.getElementById('receiptForm').style.display !== 'none' && d.getElementById('receiptAmount').value === '39' && d.getElementById('receiptNote').value === '' && d.getElementById('receiptDate').value === '2026-12-15', 'form: amount and date filled, item left empty');
+  ok(/ชื่อรายการ/.test(T(d.querySelector('label[for="receiptNote"]'))) && !/ร้าน/.test(T(d.querySelector('label[for="receiptNote"]'))), 'field is called "ชื่อรายการ" only');
   ok(d.querySelectorAll('[data-receipt-amount]').length >= 2, 'numbers found offered as chips');
   d.querySelector('[data-receipt-amount="25"]').click(); await sleep(10);
   ok(d.getElementById('receiptAmount').value === '25', 'tapping a chip sets the amount');
   d.getElementById('receiptAmount').value = '39';
+  fire(w, d.getElementById('receiptForm'), 'submit'); await sleep(30);
+  ok(st(w).transactions.length === 0 && /ใส่ชื่อรายการ/.test(T(d.getElementById('receiptStatus'))), 'no item name: asks for it, nothing saved');
+  d.getElementById('receiptNote').value = 'ของกินเล่น';
   fire(w, d.getElementById('receiptForm'), 'submit'); await sleep(60);
   const tx = st(w).transactions[0];
-  ok(tx && tx.amount === 39 && tx.note === '7-Eleven' && tx.date === '2026-12-15' && tx.type === 'expense' && tx.currency === 'THB', 'saved as an expense: ' + JSON.stringify(tx));
-  ok(modal.style.display === 'none' && /บันทึก "7-Eleven"/.test(T(d.getElementById('toastNotification'))), 'window closes, message shown');
+  ok(tx && tx.amount === 39 && tx.note === 'ของกินเล่น' && tx.date === '2026-12-15' && tx.type === 'expense' && tx.currency === 'THB', 'saved as an expense: ' + JSON.stringify(tx));
+  ok(modal.style.display === 'none' && /บันทึก "ของกินเล่น"/.test(T(d.getElementById('toastNotification'))), 'window closes, message shown');
   // no amount: not saved
   d.getElementById('receiptOpenBtn').click(); await sleep(20);
-  d.getElementById('receiptTextInput').value = 'ร้านอะไรสักอย่าง';
-  d.getElementById('receiptReadTextBtn').click(); await sleep(20);
+  w.receiptShowText('ร้านอะไรสักอย่าง'); await sleep(20);
   ok(/หายอดรวมไม่เจอ/.test(T(d.getElementById('receiptStatus'))) && d.getElementById('receiptAmount').value === '', 'no total found: asks to type it');
+  d.getElementById('receiptNote').value = 'ของ';
   fire(w, d.getElementById('receiptForm'), 'submit'); await sleep(30);
   ok(st(w).transactions.length === 1 && modal.style.display === 'flex', 'no amount: nothing saved');
   // a future date is not used

@@ -24,7 +24,7 @@ const visible = el => el && el.style.display !== 'none' && !el.classList.contain
   const wiz = d.getElementById('setupWizard');
   ok(d.documentElement.lang === 'en', 'new install: page language is English: ' + d.documentElement.lang);
   ok(visible(wiz) && /Setup — JamNian/.test(T(wiz)) && !/ตั้งค่าเริ่มต้น/.test(T(wiz)), 'welcome screen in English: ' + T(wiz).slice(0, 80));
-  ok(/Quick add/.test(T(d.querySelector('nav'))), 'menu in English: ' + T(d.querySelector('nav')));
+  ok(/Home/.test(T(d.querySelector('nav'))), 'menu in English: ' + T(d.querySelector('nav')));
   ok(w.localStorage.getItem('jamnian_lang_v1') === 'en', 'choice remembered: ' + w.localStorage.getItem('jamnian_lang_v1'));
   const wl = [...wiz.querySelectorAll('.lang-btn')];
   ok(wl.length === 2 && wl.find(x => x.dataset.lang === 'en').classList.contains('active'), 'welcome screen has English / ไทย buttons, English on');
@@ -33,7 +33,7 @@ const visible = el => el && el.style.display !== 'none' && !el.classList.contain
 
   // ---------- 2. switch to Thai on the welcome screen ----------
   wl.find(x => x.dataset.lang === 'th').click(); await sleep(60);
-  ok(d.documentElement.lang === 'th' && /ตั้งค่าเริ่มต้น — JamNian/.test(T(wiz)) && /บันทึกด่วน/.test(T(d.querySelector('nav'))), 'tap ไทย: everything back to Thai');
+  ok(d.documentElement.lang === 'th' && /ตั้งค่าเริ่มต้น — JamNian/.test(T(wiz)) && /หน้าหลัก/.test(T(d.querySelector('nav'))), 'tap ไทย: everything back to Thai');
   ok(wl.find(x => x.dataset.lang === 'th').classList.contains('active'), 'ไทย button on');
   ok(w.localStorage.getItem('jamnian_lang_v1') === 'th' && st(w) && st(w).lang === 'th', 'Thai saved (key and app data)');
   ok(visible(wiz), 'welcome screen still open after switching');
@@ -50,13 +50,13 @@ const visible = el => el && el.style.display !== 'none' && !el.classList.contain
   // ---------- 4. existing users ----------
   b = await open({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(base({})) });
   ({ w, d } = b);
-  ok(d.documentElement.lang === 'th' && /บันทึกด่วน/.test(T(d.querySelector('nav'))), 'old data without a language: stays Thai');
+  ok(d.documentElement.lang === 'th' && /หน้าหลัก/.test(T(d.querySelector('nav'))), 'old data without a language: stays Thai');
   ok(w.localStorage.getItem('jamnian_lang_v1') === 'th', 'old data: key set to Thai');
   b = await open({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(base({ lang: 'th' })) });
   ok(b.d.documentElement.lang === 'th', 'saved Thai: Thai');
   b = await open({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(base({ lang: 'en' })) });
   ({ w, d } = b);
-  ok(d.documentElement.lang === 'en' && /Quick add/.test(T(d.querySelector('nav'))), 'saved English: English');
+  ok(d.documentElement.lang === 'en' && /Home/.test(T(d.querySelector('nav'))), 'saved English: English');
 
   // ---------- 5. shorter English ----------
   const all = [...d.body.children].filter(e => e.tagName !== 'SCRIPT').map(T).join(' '); // page text, not the app code

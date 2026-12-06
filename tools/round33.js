@@ -20,7 +20,7 @@ async function open(state) {
   let b = await open(base({}));
   let { w, d } = b;
   const card = d.getElementById('monthlyCashflowCard'), body = d.getElementById('cashflowCardBody'), btn = d.getElementById('cashflowCollapseBtn');
-  ok(btn && card.contains(btn) && /กระเป๋าเงินเดือน & หักบิลรายเดือน/.test(btn.textContent), 'the card title is a fold button');
+  ok(btn && card.contains(btn) && /เงินเดือนรอบนี้/.test(btn.textContent), 'the card title is a fold button (renamed "เงินเดือนรอบนี้" in 1.45)');
   ok(body.style.display !== 'none' && btn.getAttribute('aria-expanded') === 'true' && /45,000/.test(body.textContent), 'open by default, numbers shown');
   btn.click(); await sleep(40);
   ok(body.style.display === 'none' && btn.getAttribute('aria-expanded') === 'false' && card.classList.contains('is-collapsed'), 'tap: folded');
@@ -41,7 +41,7 @@ async function open(state) {
   ok(b.d.getElementById('cashflowCardBody').style.display !== 'none', 'old "card hidden" setting does not fold it');
 
   b = await open(base({ lang: 'en' }));
-  ok(/Salary & monthly bills/.test(b.d.getElementById('cashflowCollapseBtn').textContent), 'English title on the button');
+  ok(/This pay cycle/.test(b.d.getElementById('cashflowCollapseBtn').textContent), 'English title on the button');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
   console.log(`round33: ${pass} passed, ${failN} failed`);

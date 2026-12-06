@@ -117,6 +117,33 @@ async function open(state, extra) {
   ok(title(b, 'profile') === 'ข้อมูลส่วนตัวและความปลอดภัย' && title(b, 'display') === 'การแสดงผล' && title(b, 'backup') === 'การสำรองข้อมูล',
     'Settings titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
 
+  // ---------- 8. salary card: cycle dates in the card's subtitle, no "of the budget" line in the food box ----------
+  {
+    const cb = await open(base({}));
+    const head = T(cb.d.getElementById('cashflowCollapseBtn'));
+    const incomeBox = T(cb.d.querySelector('[data-drill="income"]'));
+    ok(/รอบ 25 พ\.ย\. ~ 2\d ธ\.ค\./.test(head), 'cycle dates under the card title: ' + head);
+    ok(!/~|ธ\.ค\.|พ\.ย\./.test(incomeBox), 'income box has no dates: ' + incomeBox);
+    ok(!cb.d.getElementById('cashflowLivingBudgetSub') && !/จากงบ/.test(T(cb.d.querySelector('[data-drill="living"]'))), 'food box: no "จากงบที่ตั้งไว้" line');
+  }
+
+  // ---------- 7. first tab "หน้าหลัก"; the installments card folds like the salary card ----------
+  ok(T(b.d.querySelector('nav .nav-item')) === 'หน้าหลัก', 'first tab: ' + T(b.d.querySelector('nav .nav-item')));
+  {
+    const fb = await open(base({}));
+    const card = fb.d.getElementById('installmentsCard'), list = fb.d.getElementById('installmentsHomeList'), btn = fb.d.getElementById('installmentsCollapseBtn');
+    ok(card.style.display !== 'none' && list.style.display !== 'none' && btn.getAttribute('aria-expanded') === 'true', 'installments card shown, open');
+    btn.click(); await sleep(30);
+    ok(list.style.display === 'none' && card.classList.contains('is-collapsed') && st(fb.w).installmentsCollapsed === true, 'tap: folded and remembered');
+    ok(/ผ่อนรวมเดือนละ/.test(T(fb.d.getElementById('installmentsMonthlyTotal'))), 'folded card still shows the monthly total');
+    const fb2 = await open(st(fb.w));
+    ok(fb2.d.getElementById('installmentsHomeList').style.display === 'none', 'still folded after reopening');
+    fb2.d.getElementById('installmentsCollapseBtn').click(); await sleep(30);
+    ok(fb2.d.getElementById('installmentsHomeList').style.display !== 'none' && st(fb2.w).installmentsCollapsed === false, 'tap again: open');
+    fb2.d.getElementById('installmentsManageBtn').click(); await sleep(30);
+    ok(fb2.d.getElementById('screen-plan').classList.contains('active'), '"จัดการ →" still opens the Plan tab');
+  }
+
   // ---------- 5. today's date after the greeting (15 Dec 2026 is a Tuesday) ----------
   ok(T(b.d.getElementById('headerDate')) === '• อ. 15 ธ.ค. 26', 'header date (Thai, ค.ศ.): ' + T(b.d.getElementById('headerDate')));
   ok(/truncate/.test(b.d.getElementById('headerGreeting').className) && /header-date/.test(b.d.getElementById('headerDate').className), 'the greeting is cut first; the date has a shorter form for tiny screens');
@@ -147,11 +174,12 @@ async function open(state, extra) {
   pb = await open(base({ transactions: money, lang: 'en' }), { jamnian_lang_v1: 'en' });
   ok(P('cashflowUsedText') === '39% of income used • 61% left' && P('planRatioText') === "Fixed costs = 10% of this cycle's income" && /Healthy/.test(P('planRatioLevel')), 'English shares: ' + P('cashflowUsedText') + ' | ' + P('planRatioText'));
   const labels = [...pb.d.querySelectorAll('#cashflowCardBody .cf-label')].map(T);
-  ok(labels.join(',') === '📅 Bills,🐷 Savings,🍽️ Food', 'English box titles are short: ' + labels.join(','));
+  ok(labels.join(',') === '💰 Income,📅 Bills,🐷 Savings,🍽️ Food', 'English box titles are short: ' + labels.join(','));
 
   // ---------- English ----------
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
   ok(T(d.getElementById('headerDate')) === '• Tue 15-Dec-26', 'header date (English): ' + T(d.getElementById('headerDate')));
+  ok(T(d.querySelector('nav .nav-item')) === 'Home', 'first tab in English: ' + T(d.querySelector('nav .nav-item')));
   ok(title(b, 'profile') === 'Profile & security' && title(b, 'display') === 'Display' && title(b, 'backup') === 'Backup',
     'English titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
   w.switchScreen('screen-plan'); await sleep(30);

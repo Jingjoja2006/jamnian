@@ -31,14 +31,14 @@ const thaiLeft = (d, sel) => {
   // ---------- Thai stays the default ----------
   let b = await open(base());
   let { w, d } = b;
-  ok(d.documentElement.lang === 'th' && /บันทึกด่วน/.test(T(d.querySelector('nav'))), 'Thai by default');
+  ok(d.documentElement.lang === 'th' && /หน้าหลัก/.test(T(d.querySelector('nav'))), 'Thai by default');
   ok(d.querySelector('.lang-btn[data-lang="th"]').classList.contains('active'), 'ไทย button active');
 
   // ---------- switch to English ----------
   d.querySelector('.lang-btn[data-lang="en"]').click(); await sleep(80);
   ok(st(w).lang === 'en' && d.documentElement.lang === 'en', 'English saved');
   const nav = T(d.querySelector('nav'));
-  ok(/Quick add/.test(nav) && /Reports/.test(nav) && /Plan/.test(nav) && /Settings/.test(nav) && !/[ก-๛]/.test(nav), 'bottom menu in English (1.45: History + Stats = Reports): ' + nav);
+  ok(/Home/.test(nav) && /Reports/.test(nav) && /Plan/.test(nav) && /Settings/.test(nav) && !/[ก-๛]/.test(nav), 'bottom menu in English (1.45: History + Stats = Reports): ' + nav);
   ok(/Good evening, นัท/.test(T(d.getElementById('headerGreeting'))), 'greeting: ' + T(d.getElementById('headerGreeting')));
   const titles = [...d.querySelectorAll('#screen-settings details.settings-section > summary')].map(s => T(s.querySelector('.text-base')));
   ok(titles.every(t => !/[ก-๛]/.test(t)), 'all section titles in English: ' + titles.join(' | '));
@@ -80,14 +80,14 @@ const thaiLeft = (d, sel) => {
   const pinRec = w.localStorage.getItem('jamnian_pin_v1');
   b = await open(st(w), { jamnian_pin_v1: pinRec });
   ({ w, d } = b);
-  ok(/Enter your 6-digit PIN/.test(T(d.getElementById('pinLockHint'))) && /Quick add/.test(T(d.querySelector('nav'))), 'English from the start after reopening');
+  ok(/Enter your 6-digit PIN/.test(T(d.getElementById('pinLockHint'))) && /Home/.test(T(d.querySelector('nav'))), 'English from the start after reopening');
   ok(/Welcome back, นัท/.test(T(d.getElementById('pinLockWelcome'))), 'welcome: ' + T(d.getElementById('pinLockWelcome')));
   ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
 
   // back to Thai
   d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(80);
   ok(st(w).lang === 'th' && d.documentElement.lang === 'th', 'Thai saved');
-  ok(/บันทึกด่วน/.test(T(d.querySelector('nav'))) && !/Quick add/.test(T(d.querySelector('nav'))), 'menu back in Thai');
+  ok(/หน้าหลัก/.test(T(d.querySelector('nav'))) && !/Home/.test(T(d.querySelector('nav'))), 'menu back in Thai');
   ok(/งบกิน ฿9,000.00 • ตัดรอบวันที่ 25/.test(T(d.getElementById('settingsSummary-budget'))) && /25 พ.ย. 69/.test(T(d.getElementById('budgetCyclePreviewText'))), 'summaries and Thai dates back');
   ok(d.getElementById('newAccountName').getAttribute('placeholder') === 'เช่น บัญชีเงินออม', 'placeholder back in Thai');
   const visibleText = ['header', 'nav', '#screen-settings', '#pinLockScreen'].map(s => T(d.querySelector(s))).join(' ');

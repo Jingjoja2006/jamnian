@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
     tw: !!window.tailwind, chart: !!window.Chart, xlsx: !!window.XLSX,
     n: JSON.parse(localStorage.getItem('jamnian_v5_clean')).transactions.length
   }));
-  ok(/บันทึกด่วน/.test(off.nav) && off.styled && off.tw && off.chart && off.xlsx, 'offline: app opens with its look and libraries ' + JSON.stringify({ tw: off.tw, chart: off.chart, xlsx: off.xlsx, styled: off.styled }));
+  ok(/หน้าหลัก/.test(off.nav) && off.styled && off.tw && off.chart && off.xlsx, 'offline: app opens with its look and libraries ' + JSON.stringify({ tw: off.tw, chart: off.chart, xlsx: off.xlsx, styled: off.styled }));
   ok(off.n === 1, 'offline: data still there');
   await page.fill('#chatInput', 'ข้าว 50');
   await page.evaluate(() => document.querySelector('#chatEntryForm button[type="submit"]').click());

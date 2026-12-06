@@ -249,6 +249,8 @@
     html.theme-dark input:checked + .jn-switch::before { color: #121212; }
     #monthlyCashflowCard.is-collapsed > .cf-head { border-bottom-color: transparent; padding-bottom: 0; }
     #monthlyCashflowCard.is-collapsed #cashflowChevron { transform: rotate(-90deg); }
+    #installmentsCard.is-collapsed > .inst-head { border-bottom-color: transparent; padding-bottom: 0; }
+    #installmentsCard.is-collapsed #installmentsChevron { transform: rotate(-90deg); }
     body.simple-mode .simple-only { display: block; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -833,14 +835,16 @@
 
         <!-- INSTALLMENTS: what is being paid off each month (only shown when there is one) -->
         <div id="installmentsCard" class="bg-white border border-neutral-200 rounded-3xl p-4 shadow-soft space-y-3" style="display: none;">
-          <div class="flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
-            <div class="flex items-center gap-2 min-w-0">
+          <div class="inst-head flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
+            <!-- 1.47: tap the title to fold the card, like the salary card (remembered) -->
+            <button type="button" id="installmentsCollapseBtn" class="flex items-center gap-2 min-w-0 flex-1 min-h-[44px] text-left cursor-pointer select-none" aria-expanded="true" aria-controls="installmentsHomeList">
               <span class="w-8 h-8 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center text-base shrink-0">💳</span>
-              <div class="min-w-0">
-                <h3 class="text-sm font-bold text-obsidian leading-tight">รายการผ่อน</h3>
-                <p id="installmentsMonthlyTotal" class="text-xs text-neutral-600"></p>
-              </div>
-            </div>
+              <span class="min-w-0 block">
+                <span class="block text-sm font-bold text-obsidian leading-tight">รายการผ่อน</span>
+                <span id="installmentsMonthlyTotal" class="block text-xs text-neutral-600"></span>
+              </span>
+              <span id="installmentsChevron" class="text-neutral-500 text-sm shrink-0 transition-transform" aria-hidden="true">▾</span>
+            </button>
             <button type="button" id="installmentsManageBtn" class="text-xs font-semibold text-neutral-600 hover:text-obsidian min-h-[44px] px-2 cursor-pointer shrink-0">จัดการ →</button>
           </div>
           <div id="installmentsHomeList" class="space-y-3"></div>
@@ -854,7 +858,8 @@
               <span class="w-8 h-8 rounded-xl bg-gold-tint border border-gold-border flex items-center justify-center text-base shrink-0">💳</span>
               <span class="min-w-0 block">
                 <span class="block text-sm font-bold text-obsidian leading-tight truncate">เงินเดือนรอบนี้</span>
-                <span class="block text-xs text-neutral-500 truncate">แตะช่องเพื่อดูรายการ</span>
+                <!-- 1.47: the cycle dates live here (were squeezed into the income box) -->
+                <span id="cashflowCycleTag" class="block text-xs font-semibold text-neutral-600 truncate">รอบนี้</span>
               </span>
               <span id="cashflowChevron" class="text-neutral-500 text-sm shrink-0 transition-transform" aria-hidden="true">▾</span>
             </button>
@@ -870,10 +875,7 @@
           <div class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
             <!-- 1.45: each box opens Reports with this cycle's entries of that kind -->
             <button type="button" data-drill="income" class="cf-tile bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2.5">
-              <span class="flex flex-wrap items-center justify-between gap-1">
-                <span class="text-neutral-500 block">💰 รายรับ</span>
-                <span id="cashflowCycleTag" class="text-xs font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">รอบนี้</span>
-              </span>
+              <span class="cf-row"><span class="cf-label text-neutral-500">💰 รายรับ</span></span>
               <strong id="cashflowIncomeText" class="fit-amt text-base font-bold text-emerald-700 mt-0.5 block">฿0.00</strong>
             </button>
             <button type="button" data-drill="bills" class="cf-tile bg-neutral-50 border border-neutral-200 rounded-2xl p-2.5">
@@ -888,7 +890,6 @@
             <button type="button" data-drill="living" class="cf-tile bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
               <span class="cf-row"><span class="cf-label text-neutral-500">🍽️ ค่ากิน</span><span id="cashflowLivingPct" class="cf-pct"></span></span>
               <strong id="cashflowLivingText" class="fit-amt text-base font-bold text-amber-900 mt-0.5 block">-฿0.00</strong>
-              <span id="cashflowLivingBudgetSub" class="text-xs text-neutral-500 block mt-0.5">จากงบที่ตั้งไว้ ฿0.00</span>
             </button>
           </div>
 
@@ -1034,7 +1035,7 @@
           <div id="emptyTransactionsState" class="text-center py-10">
             <div class="text-4xl">📝</div>
             <p class="text-base font-bold text-neutral-700 mt-2">ยังไม่มีรายการในช่วงเวลานี้</p>
-            <p class="text-sm text-neutral-600 mt-1">เริ่มพิมพ์ในหน้าบันทึกด่วน หรือกู้คืนข้อมูลที่ ตั้งค่า → สำรองข้อมูล</p>
+            <p class="text-sm text-neutral-600 mt-1">เริ่มพิมพ์ในหน้าหลัก หรือกู้คืนข้อมูลที่ ตั้งค่า → การสำรองข้อมูล</p>
           </div>
         </div>
 
@@ -1823,7 +1824,7 @@
       <div class="flex items-center justify-between">
         <button type="button" onclick="switchScreen('screen-chat')" data-screen="screen-chat" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 active transition cursor-pointer bg-transparent border-0">
           <i data-lucide="message-square-code" class="w-6 h-6 nav-icon"></i>
-          <span class="text-sm">บันทึกด่วน</span>
+          <span class="text-sm">หน้าหลัก</span>
         </button>
 
         <!-- 1.45: History and Stats are one tab, "รายงาน" (entries / charts inside) -->
@@ -1990,22 +1991,14 @@
           <label class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl text-center cursor-pointer active:scale-95 transition">📷 ถ่ายรูปบิล<input type="file" id="receiptCameraInput" accept="image/*" capture="environment" class="sr-only"></label>
           <label class="bg-white border border-gold-border text-obsidian text-sm font-bold py-3 rounded-xl text-center cursor-pointer active:scale-95 transition">🖼️ เลือกรูป<input type="file" id="receiptFileInput" accept="image/*" class="sr-only"></label>
         </div>
-        <p class="text-xs text-neutral-600 leading-relaxed">แอปอ่านรูปในเครื่อง ไม่ส่งรูปไปที่ไหน • ครั้งแรกต้องใช้เน็ตโหลดตัวอ่าน</p>
-        <div class="pt-2.5 border-t border-neutral-100 space-y-2">
-          <label class="block text-sm font-bold text-obsidian" for="receiptTextInput">📋 หรือวางข้อความจากบิล</label>
-          <p class="text-xs text-neutral-600 leading-relaxed">ใช้ Live Text (iPhone) หรือ Google Lens คัดลอกข้อความจากรูปบิล แล้ววางที่นี่</p>
-          <textarea id="receiptTextInput" rows="3" class="input text-base" placeholder="วางข้อความจากบิลที่นี่"></textarea>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="receiptPasteBtn" class="bg-white border border-neutral-300 text-obsidian text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">📋 วาง</button>
-            <button type="button" id="receiptReadTextBtn" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">อ่านข้อความ</button>
-          </div>
-        </div>
+        <p class="text-xs text-neutral-600 leading-relaxed">แอปอ่านตัวเลขจากรูปบิลในเครื่อง ไม่ส่งรูปไปที่ไหน • ครั้งแรกต้องใช้เน็ตโหลดตัวอ่าน</p>
+        <p class="text-xs text-neutral-600 leading-relaxed">💡 ถ่ายให้เห็นบรรทัด "รวม" ชัด ๆ วางบิลบนพื้นเรียบ มีแสงพอ</p>
       </div>
       <p id="receiptStatus" class="text-sm font-semibold text-gold-deep leading-relaxed" aria-live="polite" style="display: none;"></p>
       <form id="receiptForm" class="space-y-2.5" style="display: none;" novalidate>
         <div>
-          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptNote">ร้าน / รายการ</label>
-          <input type="text" id="receiptNote" class="input" maxlength="60" autocomplete="off">
+          <label class="block text-sm font-bold text-obsidian mb-1" for="receiptNote">ชื่อรายการ</label>
+          <input type="text" id="receiptNote" class="input" maxlength="60" autocomplete="off" placeholder="เช่น ข้าวกล่อง, ของใช้ในบ้าน">
         </div>
         <div>
           <label class="block text-sm font-bold text-obsidian mb-1" for="receiptAmount">จำนวนเงิน</label>
@@ -2510,6 +2503,7 @@
           lang: (function () { try { const l = localStorage.getItem('jamnian_lang_v1'); return l === 'th' || l === 'en' ? l : 'en'; } catch (e) { return 'en'; } })(),
           simpleMode: (function () { try { return localStorage.getItem('jamnian_simple_v1') !== '0'; } catch (e) { return true; } })(), // new installs start simple
           cashflowCollapsed: false,
+        installmentsCollapsed: false,
           pinHaptics: true,
           firstBackupTipShown: false,
           installHelpHidden: false,
@@ -2826,6 +2820,7 @@
         if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') state.theme = parsed.theme;
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
+        if (typeof parsed.installmentsCollapsed === 'boolean') state.installmentsCollapsed = parsed.installmentsCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
         delete state.drive; // the cloud backup was removed (round 41): old backups may still carry its settings
         state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
@@ -5525,7 +5520,8 @@
             usedFill.className = 'h-full rounded-full transition-all duration-500 ' + (usedPct > 100 ? 'bg-rose-500' : (usedPct >= 70 ? 'bg-amber-400' : 'bg-gold'));
           }
           if (cashflowCycleTag) {
-            cashflowCycleTag.textContent = `${fmtDateShort(windowInfo.start)} ~ ${fmtDateShort(windowInfo.end)}`;
+            // the boxes carry a › so they read as tappable; the subtitle is just the cycle
+            cashflowCycleTag.textContent = tr('รอบ ', 'Cycle ') + `${fmtDateShort(windowInfo.start)} ~ ${fmtDateShort(windowInfo.end)}`;
           }
         }
 
@@ -6192,7 +6188,7 @@
           'JamNian (จำเนียร)': 'JamNian', 'บันทึกรายรับ-รายจ่ายอัจฉริยะ': 'Smart income & expense tracker', 'ก': 'A',
           'จำเนียรบอก': 'Alerts', 'ปรับขนาดตัวอักษร': 'Text size', 'ซ่อนยอดเงินทั้งแอป': 'Hide all amounts', 'แสดงยอดเงิน': 'Show amounts',
           'การแจ้งเตือน': 'Notifications', 'คลิกดูข้อความแจ้งเตือนจากคุณจำเนียร': 'Open alerts',
-          'บันทึกด่วน': 'Quick add', 'ประวัติ': 'History', 'วางแผน': 'Plan', 'สถิติ': 'Stats', 'ตั้งค่า': 'Settings',
+          'บันทึกด่วน': 'Quick add', 'หน้าหลัก': 'Home', 'ประวัติ': 'History', 'วางแผน': 'Plan', 'สถิติ': 'Stats', 'ตั้งค่า': 'Settings',
           // settings: groups and budget
           'โหมดง่าย: ซ่อนหมวดที่ไม่ค่อยใช้ไว้ (หมวดหมู่ สกุลเงิน) ปิดโหมดง่ายได้ที่ "การแสดงผล"': 'Simple mode: rarely used parts (categories, currencies) are hidden. Turn it off in "Display".',
           '💰 เงินและรอบเงินเดือน': '💰 Money & pay cycle', 'งบประมาณและวันตัดรอบ': 'Budget & cycle day', 'ยังไม่ได้ตั้งงบกิน': 'No food budget set',
@@ -6356,7 +6352,7 @@
           'เลือกปีที่ต้องการดู': 'Choose a year', 'เริ่มต้นวันที่': 'From', 'ถึงวันสุดท้าย': 'To', 'ช่วงที่แสดงผล:': 'Showing:', '📊 สรุปวันนี้': '📊 Today', '📊 สรุปเมื่อวาน': '📊 Yesterday',
           '📊 สรุปช่วงที่เลือก': '📊 Selected range', 'จ่าย': 'Spent', 'รับ': 'Received', 'สุทธิ': 'Net', 'วันที่': 'Date', 'รายการ / หมวดหมู่': 'Entry / category',
           'แตะที่รายการเพื่อแก้ไขหรือลบ': 'Tap an entry to edit or delete it', 'ยังไม่มีรายการในช่วงเวลานี้': 'No entries in this period',
-          'เริ่มพิมพ์ในหน้าบันทึกด่วน หรือกู้คืนข้อมูลที่ ตั้งค่า → สำรองข้อมูล': 'Start typing on Quick add, or restore your data in Settings → Backup',
+          'เริ่มพิมพ์ในหน้าหลัก หรือกู้คืนข้อมูลที่ ตั้งค่า → การสำรองข้อมูล': 'Start typing on Home, or restore your data in Settings → Backup',
           '📤 ส่งออกรายงาน Excel': '📤 Export to Excel', '📤 ส่งออกรายงาน Excel (.xlsx) สำหรับทำ Report': '📤 Export an Excel report (.xlsx)',
           'สำรองหรือกู้คืนข้อมูลได้ที่': 'Back up or restore in', 'ตั้งค่า → สำรองข้อมูล': 'Settings → Backup', 'ค้นหาชื่อรายการ เช่น กาแฟ, บิล...': 'Search entries...',
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
@@ -6364,7 +6360,7 @@
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
-          '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Quick add, e.g.',
+          '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',
           'ระบบจะบันทึกเป็นเงินออม (หมวดเงินออมและเงินเก็บ) และนับเข้าเป้าหมายนั้นให้ ถ้าพิมพ์แค่ "ออม 500" แล้วมีหลายเป้าหมาย ระบบจะถามว่าเข้าเป้าหมายไหน':
             'It is saved as savings and counted toward that goal. If you type only "ออม 500" and have several goals, the app asks which one.',
           '+ เพิ่มเป้าหมายใหม่': '+ New goal', 'ชื่อเป้าหมาย': 'Goal name', 'จำนวนเงินเป้าหมาย (บาท)': 'Target amount (THB)', 'คำอื่นที่พิมพ์แล้วเข้าเป้าหมายนี้ (ไม่บังคับ)': 'Other words for this goal (optional)',
@@ -6392,7 +6388,7 @@
           'รายการที่ยังไม่มีหมวดหมู่': 'Entries without a category', 'เตือนสำรองข้อมูล': 'Backup reminders', 'ถึงรอบเงินเดือนออก': 'Payday',
           'วันหยุดธนาคารและการเลื่อนรอบงบ': 'Bank holidays and moved cycles', 'รายการผ่อน (ก่อนวันตัด งวดสุดท้าย ผ่อนจบ)': 'Installments (due soon, last one, paid off)',
           'รับทราบ (อ่านแล้ว)': 'Mark as read', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
-          'ดูเป้าหมายออม': 'See goals', 'ดูรายงานรอบนั้น': 'See that cycle', 'ไปหน้าบันทึก': 'Go to Quick add', 'ดูวันหยุด': 'See holidays', 'ไปหน้าซิงก์': 'Go to sync', 'ดูการตั้งค่า': 'See settings',
+          'ดูเป้าหมายออม': 'See goals', 'ดูรายงานรอบนั้น': 'See that cycle', 'ไปหน้าบันทึก': 'Go to Home', 'ดูวันหยุด': 'See holidays', 'ไปหน้าซิงก์': 'Go to sync', 'ดูการตั้งค่า': 'See settings',
           'ดูบิล': 'See bills', 'ดูรายการผ่อน': 'See installments', 'ไปดู': 'Show me', 'ไปตั้งค่า': 'Open Settings', 'เลิกทำ': 'Undo',
           'งบกินใช้เกินวงเงินแล้ว!': 'Food budget exceeded!', 'งบกินใกล้แตะวงเงิน (80%+)': 'Food budget almost used (80%+)', 'ใช้เกินงบวันนี้แล้ว': "Over today's budget",
           'ใกล้ถึงงบวันนี้': "Close to today's budget", 'สรุปรอบงบที่ผ่านมา': 'Last cycle summary', 'รอบที่แล้ว ใช้ไม่เกินงบ': 'Last cycle: within budget', 'รอบที่แล้ว ใช้เกินงบ': 'Last cycle: over budget',
@@ -6468,7 +6464,7 @@
           [/^จากงบที่ตั้งไว้ (\S+)$/, m => 'of the budget ' + m[1]],
           [/^หากกันงบกินไว้เต็มจำนวน \((\S+)\) จะเหลือเงินนิ่งๆ (\S+)$/, m => 'If you keep the full food budget (' + m[1] + ') you will have ' + m[2] + ' left'],
           [/^ลงเงินเดือนรอบถัดไปได้วันที่ (\S+ \S+ \S+|\S+)$/, m => 'Next salary from ' + m[1]],
-          [/^รายรับอื่นพิมพ์ในช่องแชท เช่น "โบนัส \+5000"$/, () => 'Other income: type it on Quick add, e.g. "bonus +5000"'],
+          [/^รายรับอื่นพิมพ์ในช่องแชท เช่น "โบนัส \+5000"$/, () => 'Other income: type it on Home, e.g. "bonus +5000"'],
           [/^วันที่ (.+)$/, m => m[1]],
           [/^เดือน (.+)$/, m => m[1]],
           [/^ปี (.+)$/, m => m[1]],
@@ -6517,7 +6513,7 @@
           [/^ออมได้ (\S+)$/, m => 'saved ' + m[1]],
           [/^ถึงเป้าหมาย "(.+)" แล้ว!$/, m => 'Goal "' + m[1] + '" reached!'],
           [/^ออมถึง (\d+)% ของเป้าหมาย "(.+)"$/, m => m[1] + '% of "' + m[2] + '" saved'],
-          [/^ผ่านไปครึ่งรอบแล้ว ยังไม่มีรายการออมเงินสำหรับ (.+) พิมพ์ "(.+)" ที่หน้าบันทึกเพื่อเริ่มได้เลย$/, m => 'Half the cycle has passed with no savings for ' + m[1] + '. Type "' + m[2] + '" on Quick add to start'],
+          [/^ผ่านไปครึ่งรอบแล้ว ยังไม่มีรายการออมเงินสำหรับ (.+) พิมพ์ "(.+)" ที่หน้าบันทึกเพื่อเริ่มได้เลย$/, m => 'Half the cycle has passed with no savings for ' + m[1] + '. Type "' + m[2] + '" on Home to start'],
           [/^มี ([\d,]+) รายการที่ยังไม่มีหมวดหมู่$/, m => ent(m[1]) + ' without a category'],
           [/^มีรายการใหม่ ([\d,]+) รายการ ยังไม่ได้สำรอง$/, m => plural(m[1], 'new entry', 'new entries') + ' not backed up'],
           [/^มีรายการใหม่ ([\d,]+) รายการ$/, m => plural(m[1], 'new entry', 'new entries')],
@@ -6595,7 +6591,7 @@
           [/^กู้คืนข้อมูลสำเร็จ ([\d,]+) รายการ$/, m => 'Restored ' + plural(m[1], 'entry', 'entries')],
           [/^ย้อนกลับข้อมูลสำเร็จ \(?([\d,]+) รายการ\)?$/, m => 'Undo done: ' + plural(m[1], 'entry', 'entries')],
           [/^บันทึกแล้ว และจำไว้ว่า "(.+)" อยู่ในหมวดนี้$/, m => 'Saved. "' + m[1] + '" will go to this category from now on'],
-          [/^ลงเงินเดือนรอบนี้แล้ว รอบถัดไปลงได้วันที่ (\S+ \S+ \S+|\S+) .*$/, m => "This cycle's salary is already entered. Next one from " + m[1] + ' (fix a wrong amount in History; type other income on Quick add, e.g. "โบนัส +5000")'],
+          [/^ลงเงินเดือนรอบนี้แล้ว รอบถัดไปลงได้วันที่ (\S+ \S+ \S+|\S+) .*$/, m => "This cycle's salary is already entered. Next one from " + m[1] + ' (fix a wrong amount in History; type other income on Home, e.g. "โบนัส +5000")'],
           [/^💰 บันทึกเงินเดือนรอบนี้ (\S+) เรียบร้อยแล้ว$/, m => '💰 Salary ' + m[1] + ' saved'],
           [/^จดบิลรายเดือนอัตโนมัติสำเร็จ (\d+) รายการ$/, m => plural(m[1], 'monthly bill', 'monthly bills') + ' recorded'],
           [/^ขนาดตัวอักษร: (\S+)$/, m => 'Text size: ' + q(m[1])],
@@ -6623,7 +6619,7 @@
           [/^ผ่านไป (\d+)% ของรอบ แต่ใช้งบไปแล้ว (\d+)% \(([^)]+)\)(?: ถ้าใช้ในอัตรานี้ต่อไป คาดว่าจะใช้ถึง (\S+) ก่อนสิ้นรอบ)?$/, m => m[1] + '% of cycle gone, ' + m[2] + '% of budget used (' + m[3] + ')' + (m[4] ? '. At this pace: ' + m[4] : '')],
           [/^มี ([\d,]+) รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย$/, m => ent(m[1]) + ' only on this phone. Back up to keep them safe'],
           [/^ลงเงินเดือนรอบนี้แล้ว รอบถัดไปลงได้วันที่ (\S+ \S+ \S+|\S+) .*$/, m => 'Salary already entered. Next from ' + m[1]],
-          [/^ผ่านไปครึ่งรอบแล้ว ยังไม่มีรายการออมเงินสำหรับ (.+) พิมพ์ "(.+)" ที่หน้าบันทึกเพื่อเริ่มได้เลย$/, m => 'No savings yet for ' + m[1] + '. Type "' + m[2] + '" on Quick add'],
+          [/^ผ่านไปครึ่งรอบแล้ว ยังไม่มีรายการออมเงินสำหรับ (.+) พิมพ์ "(.+)" ที่หน้าบันทึกเพื่อเริ่มได้เลย$/, m => 'No savings yet for ' + m[1] + '. Type "' + m[2] + '" on Home'],
           [/^โอนข้ามสกุลเงิน \((\S+) → (\S+)\) ยังไม่รองรับ.*$/, m => "Can't transfer " + m[1] + ' → ' + m[2] + '. Record an expense and an income instead']
         );
         Object.assign(W, {
@@ -6720,6 +6716,9 @@
           '📋 หรือวางข้อความจากบิล': '📋 Or paste text from the receipt',
           'ใช้ Live Text (iPhone) หรือ Google Lens คัดลอกข้อความจากรูปบิล แล้ววางที่นี่': 'Copy the text from a receipt photo with Live Text (iPhone) or Google Lens, then paste it here',
           'วางข้อความจากบิลที่นี่': 'Paste the receipt text here', '📋 วาง': '📋 Paste', 'อ่านข้อความ': 'Read text',
+          'แอปอ่านตัวเลขจากรูปบิลในเครื่อง ไม่ส่งรูปไปที่ไหน • ครั้งแรกต้องใช้เน็ตโหลดตัวอ่าน': 'Numbers are read on your phone, the photo is not sent anywhere • the first time needs internet',
+          '💡 ถ่ายให้เห็นบรรทัด "รวม" ชัด ๆ วางบิลบนพื้นเรียบ มีแสงพอ': '💡 Make the "Total" line sharp: lay the receipt flat, in good light',
+          'ชื่อรายการ': 'Item', 'เช่น ข้าวกล่อง, ของใช้ในบ้าน': 'e.g. lunch box, household items',
           'ร้าน / รายการ': 'Shop / item', 'จำนวนเงิน': 'Amount', 'วันที่': 'Date', 'หมวดหมู่': 'Category',
           '⚠️ ตรวจตัวเลขก่อนบันทึก แอปอาจอ่านผิดได้': '⚠️ Check the numbers before saving: the app can misread', 'ย้อนกลับ': 'Back', '💾 บันทึกรายจ่าย': '💾 Save expense'
         });
@@ -9211,6 +9210,7 @@
           lastAppliedSimpleMode = !!state.simpleMode;
         }
         applyCashflowCollapse();
+        applyInstallmentsCollapse();
       }
 
       // Salary & monthly bills card on home: tap the title to fold / unfold it (remembered, also in the backup)
@@ -9223,6 +9223,26 @@
         card.classList.toggle('is-collapsed', folded);
         body.style.display = folded ? 'none' : '';
         btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      }
+      // 1.47: the installments card on home folds the same way
+      function applyInstallmentsCollapse() {
+        const card = document.getElementById('installmentsCard');
+        const body = document.getElementById('installmentsHomeList');
+        const btn = document.getElementById('installmentsCollapseBtn');
+        if (!card || !body || !btn) return;
+        const folded = !!state.installmentsCollapsed;
+        card.classList.toggle('is-collapsed', folded);
+        body.style.display = folded ? 'none' : '';
+        btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      }
+      const installmentsCollapseBtnEl = document.getElementById('installmentsCollapseBtn');
+      if (installmentsCollapseBtnEl) {
+        installmentsCollapseBtnEl.addEventListener('click', () => {
+          state.installmentsCollapsed = !state.installmentsCollapsed;
+          saveState();
+          applyInstallmentsCollapse();
+          if (!state.installmentsCollapsed && typeof scheduleFitAmounts === 'function') scheduleFitAmounts();
+        });
       }
       const cashflowCollapseBtnEl = document.getElementById('cashflowCollapseBtn');
       if (cashflowCollapseBtnEl) {
@@ -10842,16 +10862,30 @@
         })).catch(e => { receiptOcrPromise = null; throw e; });
         return receiptOcrPromise;
       }
-      // big phone photos are slow to read: shrink to at most 1600 px on the long side
+      // Prepare the photo so the numbers read clearly: about 2000 px on the long side (small photos are enlarged up to 2x,
+      // big ones shrunk so reading stays quick), grey, and the contrast stretched (faded thermal paper becomes darker)
       function receiptImageForReading(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file);
           const img = new Image();
           img.onload = () => {
-            const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const k = Math.min(2, 2000 / Math.max(img.width, img.height));
             const c = document.createElement('canvas');
             c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const g = c.getContext('2d');
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(img, 0, 0, c.width, c.height);
+            try {
+              const data = g.getImageData(0, 0, c.width, c.height), px = data.data;
+              const hist = new Uint32Array(256);
+              for (let i = 0; i < px.length; i += 4) { const y = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 | 0; px[i] = y; hist[y]++; }
+              const n = px.length / 4; let lo = 0, hi = 255, acc = 0;
+              while (lo < 255 && (acc += hist[lo]) < n * 0.02) lo++;
+              acc = 0; while (hi > 0 && (acc += hist[hi]) < n * 0.02) hi--;
+              const span = Math.max(1, hi - lo);
+              for (let i = 0; i < px.length; i += 4) { const v = Math.max(0, Math.min(255, (px[i] - lo) * 255 / span)); px[i] = px[i + 1] = px[i + 2] = v; }
+              g.putImageData(data, 0, 0);
+            } catch (e) { /* keep the plain picture */ }
             URL.revokeObjectURL(url);
             resolve(c);
           };
@@ -10876,7 +10910,6 @@
         if (!receiptModalEl) return;
         receiptShowStep('pick');
         receiptStatus('');
-        document.getElementById('receiptTextInput').value = '';
         receiptModalEl.style.display = 'flex';
       }
       function closeReceiptModal() {
@@ -10887,7 +10920,8 @@
       window.closeReceiptModal = closeReceiptModal;
       function receiptShowResult(r) {
         const note = document.getElementById('receiptNote'), amt = document.getElementById('receiptAmount'), date = document.getElementById('receiptDate'), tagSel = document.getElementById('receiptTag');
-        note.value = r.shop || '';
+        // the item name is left for the user (shop names read from photos are often wrong); the numbers are what matter
+        note.value = '';
         amt.value = r.amount > 0 ? r.amount : '';
         date.value = r.date || todayStr;
         tagSel.innerHTML = `<option value="auto">${escapeHtml(tr('✨ แยกหมวดอัตโนมัติ', '✨ Auto category'))}</option>` +
@@ -10899,7 +10933,7 @@
           : '';
         receiptShowStep('form');
         receiptStatus(r.amount > 0
-          ? tr('อ่านได้แล้ว ตรวจให้ถูกต้องแล้วกดบันทึก', 'Done. Check the details, then save')
+          ? tr('อ่านตัวเลขได้แล้ว ใส่ชื่อรายการ ตรวจยอดเงิน แล้วกดบันทึก', 'Numbers read. Type the item, check the amount, then save')
           : tr('หายอดรวมไม่เจอ ใส่จำนวนเงินเองได้เลย', 'No total found. Type the amount'), r.amount <= 0);
         if (typeof syncDateLabels === 'function') syncDateLabels();
       }
@@ -10911,10 +10945,9 @@
           const worker = await loadReceiptReader(t => receiptStatus(t));
           const res = await worker.recognize(img);
           const text = (res && res.data && res.data.text) || '';
-          document.getElementById('receiptTextInput').value = text;
           receiptShowResult(parseReceiptText(text));
         } catch (e) {
-          receiptStatus(tr('อ่านรูปไม่ได้ (ครั้งแรกต้องใช้เน็ต) ลองใช้ "วางข้อความจากบิล" แทนได้', 'Could not read the photo (the first time needs internet). Try "paste text from the receipt" instead'), true);
+          receiptStatus(tr('อ่านรูปไม่ได้ (ครั้งแรกต้องใช้เน็ต) ลองถ่ายใหม่ให้ชัดขึ้น', 'Could not read the photo (the first time needs internet). Try a clearer photo'), true);
         }
       }
       (function wireReceipts() {
@@ -10925,15 +10958,8 @@
         ['receiptCameraInput', 'receiptFileInput'].forEach(id => {
           document.getElementById(id).addEventListener('change', e => receiptReadImage(e.target.files && e.target.files[0]));
         });
-        const txt = document.getElementById('receiptTextInput');
-        document.getElementById('receiptPasteBtn').addEventListener('click', async () => {
-          try { txt.value = await navigator.clipboard.readText(); } catch (e) { txt.focus(); receiptStatus(tr('กดค้างในช่องแล้วเลือก "วาง" ได้เลย', 'Press and hold in the box, then choose "Paste"')); return; }
-          if (txt.value.trim()) receiptShowResult(parseReceiptText(txt.value));
-        });
-        document.getElementById('receiptReadTextBtn').addEventListener('click', () => {
-          if (!txt.value.trim()) { receiptStatus(tr('วางข้อความจากบิลก่อน', 'Paste the receipt text first'), true); txt.focus(); return; }
-          receiptShowResult(parseReceiptText(txt.value));
-        });
+        // for the tests: what the photo reader would hand over (the text read from a receipt)
+        window.receiptShowText = t => receiptShowResult(parseReceiptText(t));
         document.getElementById('receiptBackBtn').addEventListener('click', () => { receiptShowStep('pick'); receiptStatus(''); });
         document.getElementById('receiptAmountChips').addEventListener('click', e => {
           const b = e.target.closest('[data-receipt-amount]');
@@ -10942,8 +10968,9 @@
         document.getElementById('receiptForm').addEventListener('submit', e => {
           e.preventDefault();
           const amount = round2(parseFloat(document.getElementById('receiptAmount').value));
+          const note = (document.getElementById('receiptNote').value || '').trim().slice(0, 60);
+          if (!note) { receiptStatus(tr('ใส่ชื่อรายการก่อน เช่น ข้าวกล่อง', 'Type the item first, e.g. lunch box'), true); document.getElementById('receiptNote').focus(); return; }
           if (!(amount > 0)) { receiptStatus(tr('ใส่จำนวนเงินก่อน', 'Type the amount first'), true); return; }
-          const note = (document.getElementById('receiptNote').value || '').trim().slice(0, 60) || tr('ค่าใช้จ่ายจากบิล', 'Receipt');
           let date = document.getElementById('receiptDate').value;
           if (!isDateStr(date) || date > todayStr) date = todayStr;
           const acc = state.accounts.find(a => a.id === (transactionAccountSelect && transactionAccountSelect.value)) || state.accounts[0];
