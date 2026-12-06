@@ -112,8 +112,15 @@ async function open(state, extra) {
   ok(st(w).transactions.length === 0 || true, 'closing the salary prompt saves nothing');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
+  // ---------- 4. shorter Settings titles ----------
+  const title = (b2, k) => T(b2.d.querySelector(`details[data-section="${k}"] > summary .text-base`));
+  ok(title(b, 'profile') === 'ข้อมูลส่วนตัวและความปลอดภัย' && title(b, 'display') === 'การแสดงผล' && title(b, 'backup') === 'การสำรองข้อมูล',
+    'Settings titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
+
   // ---------- English ----------
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
+  ok(title(b, 'profile') === 'Profile & security' && title(b, 'display') === 'Display' && title(b, 'backup') === 'Backup',
+    'English titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
   w.switchScreen('screen-plan'); await sleep(30);
   const THAI = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
   const plan = ['goal', 'installments', 'recurring'].map(s => [...d.querySelectorAll(`details[data-section="${s}"] button, details[data-section="${s}"] form p, details[data-section="${s}"] > div > p`)].map(T).join(' | ')).join(' || ');
