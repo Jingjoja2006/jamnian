@@ -8,7 +8,7 @@ const vm = require('vm');
 const TOOLS = __dirname;
 const APP = path.join(TOOLS, '..', 'JamNian.html');
 const MODULES = ['C:/Users/Natt/AppData/Local/Temp/jt/node_modules', path.join(TOOLS, '..', 'node_modules')].filter(p => fs.existsSync(p));
-const UNIT = ['v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js', 'fuzz.js'];
+const UNIT = ['v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js', 'fuzz.js'];
 const BROWSER = ['e2e_dates.js webkit', 'e2e.js webkit', 'e2e_layout.js webkit', 'e2e_pwa.js'];
 try {
   const html = fs.readFileSync(APP, 'utf8');

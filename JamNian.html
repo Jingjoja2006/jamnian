@@ -214,6 +214,11 @@
     /* Settings → About: the QR stays black on white in every theme so phones can scan it */
     .about-qr, html.theme-dark .about-qr { background: #FFFFFF !important; border: 1px solid #E8DCC0; border-radius: 16px; padding: 12px; width: 196px; height: 196px; margin: 0 auto; }
     .about-qr svg { display: block; width: 100%; height: 100%; }
+    /* 1.45: the boxes on the home salary card can be tapped */
+    .cf-tile { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .cf-tile:active { transform: scale(0.97); }
+    .cf-tile { position: relative; padding-right: 1.4rem !important; }
+    .cf-tile::after { content: '›'; position: absolute; right: 0.55rem; bottom: 0.6rem; font-size: 1.15rem; line-height: 1; color: #A3A3A3; pointer-events: none; }
     html.theme-dark #homeBackupStatus { color: #A3A3A3; }
     html.theme-dark #homeBackupStatus.is-behind { color: #F59E0B; }
     /* On/off switch with a small word inside: grey "ปิด/OFF" when off, gold "เปิด/ON" when on (round 42) */
@@ -339,6 +344,10 @@
     /* iPhone Safari gives date boxes a fixed native width that ignores width:100% and pokes out of the frame */
     input[type="date"].input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 2.9em; text-align: left; }
     input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.45em; }
+    /* month boxes (History → Monthly) had no such fix and poked out of the frame on iPhone */
+    input[type="month"].input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 2.9em;
+      box-sizing: border-box; text-align: left; font-size: max(16px, 1rem) !important; white-space: nowrap; overflow: hidden; }
+    input[type="month"].input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.45em; }
     /* Date boxes show the app's own short date ("27 พ.ย. 69") on one line. The phone's own text is hidden but the
        box keeps 16px text, so iPhone does not zoom in when it is tapped; the shown date is a little smaller. */
     .date-wrap { position: relative; display: block; min-width: 0; max-width: 100%; }
@@ -799,6 +808,15 @@
               <span id="budgetDailyAllowanceLabel">🗓️ เหลือเวลาในรอบนี้:</span>
               <span id="budgetDailyAllowanceText" class="text-sm font-bold tabular-nums"></span>
             </div>
+            <!-- 1.45: limit the food budget, or use the whole salary -->
+            <label class="mt-1 pt-2 border-t border-white/10 flex items-center justify-between gap-3 cursor-pointer select-none">
+              <span class="min-w-0">
+                <span class="block text-sm font-bold text-white">จำกัดงบกิน</span>
+                <span id="budgetLimitHint" class="block text-xs text-neutral-300 leading-snug"></span>
+              </span>
+              <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
+              <span class="jn-switch" aria-hidden="true"></span>
+            </label>
           </div>
         </div>
 
@@ -824,8 +842,8 @@
             <button type="button" id="cashflowCollapseBtn" class="flex items-center gap-2 min-w-0 flex-1 min-h-[44px] text-left cursor-pointer select-none" aria-expanded="true" aria-controls="cashflowCardBody">
               <span class="w-8 h-8 rounded-xl bg-gold-tint border border-gold-border flex items-center justify-center text-base shrink-0">💳</span>
               <span class="min-w-0 block">
-                <span class="block text-sm font-bold text-obsidian leading-tight truncate">กระเป๋าเงินเดือน &amp; หักบิลรายเดือน</span>
-                <span class="block text-xs text-neutral-500 truncate">แยกบิลคงที่และเงินออมออกจากงบกินไม่ให้ปนกัน</span>
+                <span class="block text-sm font-bold text-obsidian leading-tight truncate">เงินเดือนรอบนี้</span>
+                <span class="block text-xs text-neutral-500 truncate">แตะช่องเพื่อดูรายการ</span>
               </span>
               <span id="cashflowChevron" class="text-neutral-500 text-sm shrink-0 transition-transform" aria-hidden="true">▾</span>
             </button>
@@ -839,32 +857,33 @@
 
           <div id="cashflowCardBody" class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-            <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-1">
-                <span class="text-neutral-500 block">💰 รายรับ / เงินเดือน</span>
+            <!-- 1.45: each box opens Reports with this cycle's entries of that kind -->
+            <button type="button" data-drill="income" class="cf-tile bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2.5">
+              <span class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-neutral-500 block">💰 รายรับ</span>
                 <span id="cashflowCycleTag" class="text-xs font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">รอบนี้</span>
-              </div>
+              </span>
               <strong id="cashflowIncomeText" class="fit-amt text-base font-bold text-emerald-700 mt-0.5 block">฿0.00</strong>
-            </div>
-            <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">📅 บิล &amp; ภาระประจำ (ไม่นับงบกิน)</span>
+            </button>
+            <button type="button" data-drill="bills" class="cf-tile bg-neutral-50 border border-neutral-200 rounded-2xl p-2.5">
+              <span class="text-neutral-500 block">📅 บิลประจำ</span>
               <strong id="cashflowBillsText" class="fit-amt text-base font-bold text-obsidian mt-0.5 block">-฿0.00</strong>
               <span id="cashflowScheduledBillsSub" class="text-xs text-neutral-500 block mt-0.5"></span>
-            </div>
-            <div class="bg-gold-tint/60 border border-gold-border rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">🐷 หักเงินออมสะสม</span>
+            </button>
+            <button type="button" data-drill="savings" class="cf-tile bg-gold-tint/60 border border-gold-border rounded-2xl p-2.5">
+              <span class="text-neutral-500 block">🐷 เงินออม</span>
               <strong id="cashflowSavingsText" class="fit-amt text-base font-bold text-gold-deep mt-0.5 block">-฿0.00</strong>
-            </div>
-            <div class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
-              <span class="text-neutral-500 block">🍽️ ใช้จ่ายงบกินไปแล้ว</span>
+            </button>
+            <button type="button" data-drill="living" class="cf-tile bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
+              <span class="text-neutral-500 block">🍽️ ค่ากิน</span>
               <strong id="cashflowLivingText" class="fit-amt text-base font-bold text-amber-900 mt-0.5 block">-฿0.00</strong>
               <span id="cashflowLivingBudgetSub" class="text-xs text-neutral-500 block mt-0.5">จากงบที่ตั้งไว้ ฿0.00</span>
-            </div>
+            </button>
           </div>
 
           <div class="bg-obsidian text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 border border-gold/40">
             <div class="min-w-0 flex-1">
-              <span class="text-xs font-bold text-gold-satin block">🏦 เงินเดือนคงเหลือสุทธิ (หลังหักทุกอย่าง)</span>
+              <span class="text-xs font-bold text-gold-satin block">🏦 เงินเหลือ</span>
               <span id="cashflowSafeReserveSub" class="text-xs text-neutral-300 block mt-0.5">หากกันงบกินไว้เต็มจำนวน จะเหลือเงินนิ่งๆ ฿0.00</span>
             </div>
             <strong id="cashflowNetRemainingText" class="fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums">฿0.00</strong>
@@ -881,6 +900,10 @@
            SCREEN 2: 📝 ประวัติรายการ (History & Import/Export)
       ========================================================== -->
       <section id="screen-list" class="screen p-5 space-y-4 animate-fade-up">
+        <div class="report-tabs grid grid-cols-2 gap-1 bg-neutral-100 p-1.5 rounded-2xl" role="group" aria-label="รายงาน">
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-list">📋 รายการ</button>
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-reports">📊 กราฟ</button>
+        </div>
 
         <div class="bg-white border border-neutral-200/80 rounded-3xl p-4 shadow-soft">
           <div class="flex flex-col gap-2.5 mb-3">
@@ -957,6 +980,12 @@
               <span class="text-xs font-semibold text-neutral-600">ช่วงที่แสดงผล:</span>
               <span id="activePeriodDescription" class="text-sm text-gold-deep font-bold tracking-tight text-right"></span>
             </div>
+          </div>
+
+          <!-- 1.45: shown after tapping a box on the home salary card -->
+          <div id="historyDrillChip" class="flex items-center justify-between gap-2 bg-obsidian text-white rounded-2xl px-3.5 py-2 mb-3 border border-gold/40" style="display: none;">
+            <span id="historyDrillText" class="text-sm font-bold min-w-0"></span>
+            <button type="button" id="historyDrillClear" class="text-sm font-bold text-gold-satin shrink-0 px-2 cursor-pointer">✕ ดูทั้งหมด</button>
           </div>
 
           <!-- Period summary: always visible, not inside the scrolling list -->
@@ -1159,6 +1188,10 @@
            SCREEN 3: 📊 รายงานและสถิติ (Statistics & Multi-Currency)
       ========================================================== -->
       <section id="screen-reports" class="screen p-5 space-y-4 animate-fade-up">
+        <div class="report-tabs grid grid-cols-2 gap-1 bg-neutral-100 p-1.5 rounded-2xl" role="group" aria-label="รายงาน">
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-list">📋 รายการ</button>
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-reports">📊 กราฟ</button>
+        </div>
         <div class="bg-white border border-neutral-200/80 rounded-3xl p-4 shadow-soft space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-bold text-obsidian whitespace-nowrap">📊 สรุปยอดและสถิติ</h2>
@@ -1752,19 +1785,15 @@
           <span class="text-sm">บันทึกด่วน</span>
         </button>
 
-        <button type="button" onclick="switchScreen('screen-list')" data-screen="screen-list" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
-          <i data-lucide="list-ordered" class="w-6 h-6 nav-icon"></i>
-          <span class="text-sm">ประวัติ</span>
+        <!-- 1.45: History and Stats are one tab, "รายงาน" (entries / charts inside) -->
+        <button type="button" data-screen="screen-list" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
+          <i data-lucide="line-chart" class="w-6 h-6 nav-icon"></i>
+          <span class="text-sm">รายงาน</span>
         </button>
 
         <button type="button" onclick="switchScreen('screen-plan')" data-screen="screen-plan" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
           <i data-lucide="target" class="w-6 h-6 nav-icon"></i>
           <span class="text-sm">วางแผน</span>
-        </button>
-
-        <button type="button" onclick="switchScreen('screen-reports')" data-screen="screen-reports" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
-          <i data-lucide="line-chart" class="w-6 h-6 nav-icon"></i>
-          <span class="text-sm">สถิติ</span>
         </button>
 
         <button type="button" onclick="switchScreen('screen-settings')" data-screen="screen-settings" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
@@ -2026,7 +2055,7 @@
 
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
-    var APP_VERSION = '1.44';
+    var APP_VERSION = '1.45';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2615,6 +2644,7 @@
         if (isDateStr(b.startDate)) nb.startDate = b.startDate;
         if (isDateStr(b.endDate)) nb.endDate = b.endDate;
         nb.weekendRollback = typeof b.weekendRollback === 'boolean' ? b.weekendRollback : true;
+        if (typeof b.limitOn === 'boolean') nb.limitOn = b.limitOn; else delete nb.limitOn;
         nb.customHolidays = Array.isArray(b.customHolidays)
           ? b.customHolidays.filter(h => h && isDateStr(h.date)).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name) }))
           : [];
@@ -5010,6 +5040,28 @@
         ));
       }
 
+      // 1.45: the food budget limit can be switched off on the home card. Off = the whole salary can be spent:
+      // the money for food & living is then this cycle's income minus bills and savings.
+      // Older data has no switch: a budget that was set means "on".
+      function budgetLimited() {
+        const b = state.budget || {};
+        return typeof b.limitOn === 'boolean' ? b.limitOn : (Number(b.amount) || 0) > 0;
+      }
+      function cycleMoneyTHB(win) {
+        const txs = state.transactions.filter(t => t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB');
+        return {
+          income: sumAmounts(txs.filter(t => t.type === 'income')),
+          bills: sumAmounts(txs.filter(isFixedExpense)),
+          savings: sumAmounts(txs.filter(isSavingsTx)),
+          living: sumAmounts(txs.filter(isLivingExpense))
+        };
+      }
+      function effectiveBudgetTHB(win) {
+        if (budgetLimited()) return Math.max(0, Number(state.budget.amount) || 0);
+        const m = cycleMoneyTHB(win || getBudgetDateWindow());
+        return Math.max(0, round2(m.income - m.bills - m.savings));
+      }
+
       function renderBudgetSection() {
         try { renderHolidaySyncUI(); } catch (e) { /* holiday UI not ready yet during first load */ }
         cycleDayGroup.style.display = state.budget.mode === 'cycleDay' ? 'block' : 'none';
@@ -5050,8 +5102,15 @@
           normalizeCurrencyCode(t.currency) !== 'THB' && isLivingExpense(t)
         ).length;
 
-        const budgetAmt = Math.max(0, Number(state.budget.amount) || 0);
+        const limited = budgetLimited();
+        const budgetAmt = effectiveBudgetTHB(windowInfo);
         budgetStatusText.textContent = `${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')}`;
+        const titleBadge = document.getElementById('budgetCardTitleBadge');
+        if (titleBadge) titleBadge.textContent = limited ? '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)' : '💰 ใช้จากเงินเดือนทั้งหมด';
+        const limitToggle = document.getElementById('budgetLimitToggle');
+        if (limitToggle) limitToggle.checked = limited;
+        const limitHint = document.getElementById('budgetLimitHint');
+        if (limitHint) limitHint.textContent = limited ? 'จำกัดงบกินตามที่ตั้งไว้' : 'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม';
 
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
@@ -5090,7 +5149,11 @@
         if (budgetAmt <= 0) {
           budgetBarFill.style.width = '0%';
           budgetBarFill.className = 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
-          budgetRemainingText.textContent = 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม';
+          budgetRemainingText.textContent = limited
+            ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
+            : (cycleMoneyTHB(windowInfo).income > 0
+              ? 'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)'
+              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบกินในหน้าตั้งค่าเพื่อเริ่มติดตาม');
           budgetPercentText.textContent = '0%';
           const allowanceEl = document.getElementById('budgetDailyAllowanceText');
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
@@ -5156,6 +5219,7 @@
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
+            cashflowLivingBudgetSub.style.display = limited ? '' : 'none';
           }
 
           const actualNet = round2(totalIncome - totalBills - totalSavings - totalLiving);
@@ -5167,6 +5231,8 @@
           const safeReserve = round2(totalIncome - totalBills - totalSavings - budgetAmt);
           if (cashflowSafeReserveSub) {
             cashflowSafeReserveSub.textContent = `หากกันงบกินไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
+            // no limit: the whole salary is the food money, so "if the full food budget is kept aside" says nothing
+            cashflowSafeReserveSub.style.display = limited ? '' : 'none';
           }
           if (cashflowCycleTag) {
             cashflowCycleTag.textContent = `${fmtDateShort(windowInfo.start)} ~ ${fmtDateShort(windowInfo.end)}`;
@@ -5191,7 +5257,10 @@
       }
 
       budgetAmountInput.addEventListener('input', () => {
+        const before = Number(state.budget.amount) || 0;
         state.budget.amount = Math.max(0, parseFloat(budgetAmountInput.value) || 0);
+        // typing a budget where there was none means "limit it" (the home switch can still turn it off)
+        if (before <= 0 && state.budget.amount > 0) state.budget.limitOn = true;
         saveState();
         renderBudgetSection();
       });
@@ -6312,6 +6381,19 @@
           '📲 สแกนเพื่อดาวน์โหลดแอป': '📲 Scan to get the app', '📤 แชร์แอปให้เพื่อน': '📤 Share the app with friends',
           'ให้เพื่อนสแกน QR หรือส่งลิงก์ไป ข้อมูลของคุณไม่ได้ส่งไปด้วย': 'Friends can scan the QR or open the link. Your data is not shared.'
         });
+        // ----- 1.45: Reports tab, food budget switch, shorter salary card -----
+        Object.assign(W, {
+          'รายงาน': 'Reports', '📋 รายการ': '📋 Entries', '📊 กราฟ': '📊 Charts',
+          'จำกัดงบกิน': 'Limit food budget', 'จำกัดงบกินตามที่ตั้งไว้': 'Food spending is limited to your budget',
+          'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม': 'No limit: use the salary left after bills and savings',
+          '💰 ใช้จากเงินเดือนทั้งหมด': '💰 Spending from the whole salary',
+          'ลงเงินเดือนรอบนี้ หรือตั้งงบกินในหน้าตั้งค่าเพื่อเริ่มติดตาม': "Enter this cycle's salary, or set a food budget in Settings, to start tracking",
+          'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)': "This cycle's salary is used up (after bills and savings)",
+          'ลงเงินเดือนรอบนี้ หรือตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร': "Enter this cycle's salary, or set a budget in Settings, to see your daily limit",
+          'เงินเดือนรอบนี้': 'This pay cycle', 'แตะช่องเพื่อดูรายการ': 'Tap a box to see its entries',
+          '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food & living', '🏦 เงินเหลือ': '🏦 Salary left',
+          '✕ ดูทั้งหมด': '✕ Show all'
+        });
         R.unshift(
           [/^(\d+) นาทีที่แล้ว$/, m => plural(m[1], 'minute', 'minutes') + ' ago'],
           [/^(\d+) ชั่วโมงที่แล้ว$/, m => plural(m[1], 'hour', 'hours') + ' ago'],
@@ -6474,6 +6556,8 @@
 
       // Statistics range: this pay cycle up to today by default; the user can pick another.
       var statsRangeKind = 'cycle';
+      var lastReportScreen = 'screen-list'; // which view of "รายงาน" was open last
+      var historyDrill = null; // 'income' | 'bills' | 'savings' | 'living' after tapping the home salary card
       const STATS_RANGE_LABELS = { cycle: 'รอบนี้', prevcycle: 'รอบที่แล้ว', month: 'เดือนนี้', year: 'ทั้งปี' };
       function statsRangeFor(kind) {
         const win = getBudgetDateWindow();
@@ -6551,8 +6635,11 @@
 
       function filterTransactionsByPeriod() {
         const query = transactionSearchInput.value.toLowerCase().trim();
+        const drill = historyDrill && DRILL_KINDS[historyDrill];
 
         return state.transactions.filter(t => {
+          // a box on the home salary card counts THB entries only, so the list matches its number
+          if (drill && (!drill.test(t) || normalizeCurrencyCode(t.currency) !== 'THB')) return false;
           if (state.tagFilter !== 'all' && t.tagId !== state.tagFilter) return false;
           if (state.accountFilter !== 'all' && t.accountId !== state.accountFilter) return false;
           if (state.typeFilter && state.typeFilter !== 'all' && t.type !== state.typeFilter) return false;
@@ -6613,6 +6700,13 @@
           btn.classList.toggle('active', on);
           btn.setAttribute('aria-pressed', String(on));
         });
+        const drillChip = document.getElementById('historyDrillChip');
+        if (drillChip) {
+          const k = historyDrill && DRILL_KINDS[historyDrill];
+          drillChip.style.display = k ? 'flex' : 'none';
+          const dt = document.getElementById('historyDrillText');
+          if (dt) dt.textContent = k ? tr('กำลังดูเฉพาะ: ' + k.th, 'Showing only: ' + k.en) : '';
+        }
         const filteredHistory = filterTransactionsByPeriod();
         renderTable(filteredHistory);
         renderHistorySummary(filteredHistory);
@@ -7891,7 +7985,7 @@
         };
 
         const win = getBudgetDateWindow();
-        const budgetAmt = Math.max(0, Number(state.budget.amount) || 0);
+        const budgetAmt = effectiveBudgetTHB(win);
         const spent = getLivingSpentTHB(win);
         const totalDays = Math.max(1, daysBetweenStr(win.start, win.end) + 1);
         const elapsedDays = Math.min(totalDays, Math.max(1, daysBetweenStr(win.start, todayStr) + 1));
@@ -9045,7 +9139,9 @@
             subEl.textContent = diff >= 0 ? 'งบรอบนี้เหลือ ' + thb(diff) : '⚠️ เกินงบรอบนี้ ' + thb(-diff) + ' แล้ว';
             subEl.className = (diff >= 0 ? 'text-base text-neutral-700' : 'text-base text-amber-800 font-bold') + ' leading-snug';
           } else {
-            subEl.textContent = 'ตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร';
+            subEl.textContent = budgetLimited()
+              ? 'ตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร'
+              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร';
             subEl.className = 'text-base text-neutral-700 leading-snug';
           }
         }
@@ -10091,8 +10187,17 @@
 
       // Navigation
       window.switchScreen = function(screenId) {
+        // Entries and Charts are two views of the one "รายงาน" tab
+        const isReport = screenId === 'screen-list' || screenId === 'screen-reports';
+        if (isReport) lastReportScreen = screenId;
+        const navId = isReport ? 'screen-list' : screenId;
         document.querySelectorAll('.nav-item').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-screen') === screenId);
+          btn.classList.toggle('active', btn.getAttribute('data-screen') === navId);
+        });
+        document.querySelectorAll('.report-tab').forEach(btn => {
+          const on = btn.getAttribute('data-report-view') === screenId;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
         });
 
         document.querySelectorAll('.screen').forEach(sec => {
@@ -10113,9 +10218,111 @@
 
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => {
-          switchScreen(btn.getAttribute('data-screen'));
+          const id = btn.getAttribute('data-screen');
+          if (id === 'screen-list') { historyDrill = null; switchScreen(lastReportScreen); return; }
+          switchScreen(id);
         });
       });
+
+      // ----- 1.45: one period for both views. Switching view carries the period over. -----
+      function lastDayOfMonth(ym) {
+        const y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+        return ym + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+      }
+      function historyRangeNow() {
+        if (state.activePeriod === 'monthly') { const m = state.historySelectedMonth || todayStr.slice(0, 7); return { start: m + '-01', end: lastDayOfMonth(m) }; }
+        if (state.activePeriod === 'yearly') { const y = state.historySelectedYear || todayStr.slice(0, 4); return { start: y + '-01-01', end: y + '-12-31' }; }
+        if (state.activePeriod === 'custom') {
+          let s = state.historyCustomStart || (todayStr.slice(0, 8) + '01'), e = state.historyCustomEnd || todayStr;
+          if (s > e) { const t = s; s = e; e = t; }
+          return { start: s, end: e };
+        }
+        const d = state.historySelectedDay || todayStr;
+        return { start: d, end: d };
+      }
+      function setHistoryRange(s, e) {
+        if (!isDateStr(s) || !isDateStr(e)) return;
+        if (s > e) { const t = s; s = e; e = t; }
+        const ym = s.slice(0, 7), y = s.slice(0, 4);
+        if (s === e) {
+          state.activePeriod = 'daily'; state.historySelectedDay = s;
+        } else if (s === ym + '-01' && e.slice(0, 7) === ym && (e === lastDayOfMonth(ym) || e === todayStr)) {
+          state.activePeriod = 'monthly'; state.historySelectedMonth = ym;
+        } else if (s === y + '-01-01' && e.slice(0, 4) === y && (e === y + '-12-31' || e === todayStr) && historyYearInput && [...historyYearInput.options].some(o => o.value === y)) {
+          state.activePeriod = 'yearly'; state.historySelectedYear = y;
+        } else {
+          state.activePeriod = 'custom'; state.historyCustomStart = s; state.historyCustomEnd = e;
+        }
+        if (historyDayInput) historyDayInput.value = state.historySelectedDay || todayStr;
+        if (historyMonthInput) historyMonthInput.value = state.historySelectedMonth || todayStr.slice(0, 7);
+        if (historyYearInput && state.historySelectedYear) historyYearInput.value = state.historySelectedYear;
+        if (historyCustomStart) historyCustomStart.value = state.historyCustomStart || '';
+        if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
+        syncPeriodButtonsUI();
+      }
+      function openReportView(target) {
+        const from = document.getElementById('screen-reports').classList.contains('active') ? 'screen-reports' : 'screen-list';
+        if (from !== target) {
+          if (target === 'screen-reports') {
+            const r = historyRangeNow();
+            statsStartDate.value = r.start; statsEndDate.value = r.end; statsRangeKind = '';
+            if (statsAccountSelect && [...statsAccountSelect.options].some(o => o.value === state.accountFilter)) statsAccountSelect.value = state.accountFilter;
+          } else {
+            const r = historyRangeNow();
+            if (r.start !== statsStartDate.value || r.end !== statsEndDate.value) setHistoryRange(statsStartDate.value, statsEndDate.value);
+            const acc = statsAccountSelect ? statsAccountSelect.value : 'all';
+            if (filterAccountSelect && [...filterAccountSelect.options].some(o => o.value === acc)) { state.accountFilter = acc; filterAccountSelect.value = acc; }
+          }
+          saveState();
+        }
+        switchScreen(target);
+      }
+      window.openReportView = openReportView;
+      document.querySelectorAll('.report-tab').forEach(btn => {
+        btn.addEventListener('click', () => openReportView(btn.getAttribute('data-report-view')));
+      });
+
+      // ----- 1.45: tap a box on the home salary card = that kind of entry in this cycle -----
+      var DRILL_KINDS = {
+        income: { th: '💰 รายรับ', en: '💰 Income', test: t => t.type === 'income' },
+        bills: { th: '📅 บิลประจำ', en: '📅 Bills', test: t => isFixedExpense(t) },
+        savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isSavingsTx(t) },
+        living: { th: '🍽️ ค่ากิน', en: '🍽️ Food & living', test: t => isLivingExpense(t) }
+      };
+      function openCycleDrill(kind) {
+        if (!DRILL_KINDS[kind]) return;
+        const win = getBudgetDateWindow();
+        historyDrill = kind;
+        state.typeFilter = 'all'; state.tagFilter = 'all'; state.accountFilter = 'all'; state.currencyFilter = 'all';
+        if (filterTagSelect) filterTagSelect.value = 'all';
+        if (filterAccountSelect) filterAccountSelect.value = 'all';
+        const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = 'all';
+        if (transactionSearchInput) transactionSearchInput.value = '';
+        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
+        if (historyCustomStart) historyCustomStart.value = win.start;
+        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        syncPeriodButtonsUI();
+        saveState();
+        switchScreen('screen-list');
+      }
+      window.openCycleDrill = openCycleDrill;
+      (function wireCycleDrill() {
+        const body = document.getElementById('cashflowCardBody');
+        if (body) body.addEventListener('click', e => { const b = e.target.closest('[data-drill]'); if (b) openCycleDrill(b.getAttribute('data-drill')); });
+        const clr = document.getElementById('historyDrillClear');
+        if (clr) clr.addEventListener('click', () => { historyDrill = null; renderAnalyticsAndTable(); });
+      })();
+      (function wireBudgetLimit() {
+        const tg = document.getElementById('budgetLimitToggle');
+        if (!tg) return;
+        tg.addEventListener('change', () => {
+          state.budget.limitOn = tg.checked;
+          saveState();
+          renderAll();
+          if (tg.checked && !(Number(state.budget.amount) > 0)) triggerToast(tr('ตั้งงบกินได้ที่ ตั้งค่า → งบประมาณ', 'Set the food budget in Settings → Budget'), '🍽️');
+          else triggerToast(tg.checked ? tr('จำกัดงบกินแล้ว', 'Food budget limit on') : tr('ไม่จำกัดงบกิน ใช้จากเงินเดือนทั้งหมด', 'No limit: spending comes from the whole salary'), tg.checked ? '🍽️' : '💰');
+        });
+      })();
 
       function syncPeriodButtonsUI() {
         document.querySelectorAll('.period-segment-btn').forEach(btn => {

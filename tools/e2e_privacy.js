@@ -45,7 +45,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.waitForTimeout(400);
   const listText = await page.evaluate(() => document.getElementById('screen-list').innerText);
   ok(!/1,234/.test(listText), 'history: amounts hidden');
-  await page.click('[data-screen="screen-reports"]');
+  await page.click('#screen-list .report-tab[data-report-view="screen-reports"]');
   await page.waitForTimeout(600);
   const repText = await page.evaluate(() => document.getElementById('screen-reports').innerText);
   ok(!/1,234/.test(repText), 'statistics: amounts hidden');

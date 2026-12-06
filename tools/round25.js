@@ -38,7 +38,7 @@ const thaiLeft = (d, sel) => {
   d.querySelector('.lang-btn[data-lang="en"]').click(); await sleep(80);
   ok(st(w).lang === 'en' && d.documentElement.lang === 'en', 'English saved');
   const nav = T(d.querySelector('nav'));
-  ok(/Quick add/.test(nav) && /History/.test(nav) && /Plan/.test(nav) && /Stats/.test(nav) && /Settings/.test(nav) && !/[ก-๛]/.test(nav), 'bottom menu in English: ' + nav);
+  ok(/Quick add/.test(nav) && /Reports/.test(nav) && /Plan/.test(nav) && /Settings/.test(nav) && !/[ก-๛]/.test(nav), 'bottom menu in English (1.45: History + Stats = Reports): ' + nav);
   ok(/Good evening, นัท/.test(T(d.getElementById('headerGreeting'))), 'greeting: ' + T(d.getElementById('headerGreeting')));
   const titles = [...d.querySelectorAll('#screen-settings details.settings-section > summary')].map(s => T(s.querySelector('.text-base')));
   ok(titles.every(t => !/[ก-๛]/.test(t)), 'all section titles in English: ' + titles.join(' | '));

@@ -28,7 +28,7 @@ const active = d => (d.querySelector('.screen.active') || {}).id;
   let { w, d } = b;
 
   // ---------- 1. structure ----------
-  ok([...d.querySelectorAll('nav .nav-item')].map(x => x.dataset.screen).join(',') === 'screen-chat,screen-list,screen-plan,screen-reports,screen-settings', '5 tabs, วางแผน in the middle');
+  ok([...d.querySelectorAll('nav .nav-item')].map(x => x.dataset.screen).join(',') === 'screen-chat,screen-list,screen-plan,screen-settings', '4 tabs (History + Stats = Reports), วางแผน in the middle');
   ok(/วางแผน/.test(d.querySelector('nav [data-screen="screen-plan"]').textContent), 'plan tab label');
   ok(secs(d, 'screen-plan') === 'goal,installments,recurring', 'plan tab: goals, installments, monthly bills: ' + secs(d, 'screen-plan'));
   ok(secs(d, 'screen-settings') === 'budget,holidays,accounts,tags,favorites,profile,display,backup,about', 'settings: 9 sections: ' + secs(d, 'screen-settings'));
