@@ -8,8 +8,13 @@ const vm = require('vm');
 const TOOLS = __dirname;
 const APP = path.join(TOOLS, '..', 'JamNian.html');
 const MODULES = ['C:/Users/Natt/AppData/Local/Temp/jt/node_modules', path.join(TOOLS, '..', 'node_modules')].filter(p => fs.existsSync(p));
-const UNIT = ['v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js', 'fuzz.js'];
-const BROWSER = ['e2e_dates.js webkit', 'e2e.js webkit', 'e2e_layout.js webkit', 'e2e_pwa.js'];
+const UNIT = ['fuzz.js', 'v146.js', 'v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js'];
+// longest first, so the slow ones are not left running alone at the end
+const BROWSER = ['e2e.js webkit', 'e2e_layout.js webkit', 'e2e_dates.js webkit', 'e2e_pwa.js'];
+// how many tests run at the same time: app tests use one CPU core each; two browsers at once is the most a laptop handles well
+const CORES = Math.max(1, (require('os').cpus() || []).length);
+const UNIT_AT_ONCE = Math.min(6, Math.max(2, CORES - 2));
+const BROWSER_AT_ONCE = CORES >= 4 ? 2 : 1;
 try {
   const html = fs.readFileSync(APP, 'utf8');
   html.replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g, (m, code) => { new vm.Script(code); return m; });
@@ -17,23 +22,24 @@ try {
 function runOne(t) {
   const [f, arg] = t.split(' ');
   return new Promise(res => {
+    const started = Date.now();
     const p = spawn(process.execPath, [path.join(TOOLS, f)].concat(arg ? [arg] : []), { cwd: TOOLS, env: Object.assign({}, process.env, { NODE_PATH: MODULES.join(path.delimiter) }) });
     let out = '';
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { out += d; });
     const timer = setTimeout(() => { out += '\nFAIL timed out'; p.kill(); }, 10 * 60000);
-    p.on('close', code => { clearTimeout(timer); res({ t, code, out }); });
+    p.on('close', code => { clearTimeout(timer); res({ t, code, out, s: Math.round((Date.now() - started) / 1000) }); });
   });
 }
 async function pool(list, size) {
   const results = []; let next = 0;
-  await Promise.all(Array.from({ length: size }, async () => { while (next < list.length) { const r = await runOne(list[next++]); results.push(r); console.log((r.code === 0 ? 'ok   ' : 'FAIL ') + r.t); } }));
+  await Promise.all(Array.from({ length: size }, async () => { while (next < list.length) { const r = await runOne(list[next++]); results.push(r); console.log((r.code === 0 ? 'ok   ' : 'FAIL ') + r.t + '  (' + r.s + ' s)'); } }));
   return results;
 }
 (async () => {
   const t0 = Date.now();
-  console.log('Testing before upload (about 5 minutes)...');
-  const [u, b] = await Promise.all([pool(UNIT, 3), pool(BROWSER, 1)]);
+  console.log(`Testing before upload: ${UNIT.length} app tests (${UNIT_AT_ONCE} at a time) + ${BROWSER.length} browser tests (${BROWSER_AT_ONCE} at a time)...`);
+  const [u, b] = await Promise.all([pool(UNIT, UNIT_AT_ONCE), pool(BROWSER, BROWSER_AT_ONCE)]);
   let all = u.concat(b);
   // one more try for a failed test (busy computer)
   for (const r of all.filter(x => x.code !== 0)) { const again = await runOne(r.t); if (again.code === 0) { r.code = 0; r.out = again.out; console.log('ok   ' + r.t + ' (2nd try)'); } }

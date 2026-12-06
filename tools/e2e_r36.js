@@ -1,6 +1,6 @@
 // Real-browser check (round 36): PIN keys work by touch with the invisible switches; messages sit above the menu and close on tap. Usage: node e2e_r36.js webkit|edge
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const URL_ = 'file:///d:/JamNian/JamNian.html';
 const which = process.argv[2] || 'webkit';
 let pass = 0, failN = 0;

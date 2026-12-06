@@ -38,7 +38,13 @@ function boot(file, opts = {}) {
       if (opts.beforeParse) opts.beforeParse(w);
     }
   });
+  // Speed: every open app keeps its timers running (date labels every 0.7 s, reminders, ...). Tests open the app
+  // many times, so the old copies piled up and made each later step slower. Only the last few stay open.
+  OPEN.push(dom);
+  while (OPEN.length > KEEP_OPEN) { const old = OPEN.shift(); try { old.window.close(); } catch (e) {} }
   return { dom, w: dom.window, d: dom.window.document, errors };
 }
+const OPEN = [];
+const KEEP_OPEN = 3;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 module.exports = { boot, sleep };

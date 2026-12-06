@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const FILE = fs.existsSync(path.join(__dirname, '..', 'JamNian.html')) ? path.join(__dirname, '..', 'JamNian.html') : 'd:/JamNian/JamNian.html';
 const URL_ = 'file:///' + path.resolve(FILE).replace(/\\/g, '/');
 const which = process.argv[2] || 'webkit';

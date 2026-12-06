@@ -31,7 +31,8 @@ const val = (d, id) => d.getElementById(id).value;
   // ---- 3. Settings: no salary field, summary without salary ----
   ok(!d.getElementById('salaryAmountInput'), 'salary field removed from Settings');
   ok(!!d.getElementById('budgetAmountInput'), 'food budget field still in Settings');
-  ok(/ยังไม่ได้ตั้งงบกิน/.test(d.getElementById('settingsSummary-budget').textContent) && !/เงินเดือน/.test(d.getElementById('settingsSummary-budget').textContent), 'budget summary: ' + d.getElementById('settingsSummary-budget').textContent);
+  // 1.46: no budget set = the food budget limit is off
+  ok(/ไม่จำกัดงบกิน|ยังไม่ได้ตั้งงบกิน/.test(d.getElementById('settingsSummary-budget').textContent) && !/เงินเดือน/.test(d.getElementById('settingsSummary-budget').textContent), 'budget summary: ' + d.getElementById('settingsSummary-budget').textContent);
   ok(!/ลงเงินเดือนรอบนี้/.test(d.querySelector('details[data-section="budget"]').textContent), 'budget section has no long salary note (removed on request)');
 
   // ---- 4. finish the welcome screen, later run setup again: shows the values in use ----

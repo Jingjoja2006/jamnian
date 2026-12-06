@@ -1,7 +1,7 @@
 // Real-browser check: the open settings section keeps its header pinned while scrolling. Usage: node e2e_sticky.js edge|webkit
 const path = require('path');
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const URL_ = 'file:///d:/JamNian/JamNian.html';
 const which = process.argv[2] || 'edge';
 let pass = 0, failN = 0;

@@ -1,6 +1,6 @@
 // Real-browser check: the PIN survives a restart that clears localStorage (IndexedDB copy). Usage: node e2e_pinpersist.js webkit|edge
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const URL_ = 'file:///d:/JamNian/JamNian.html';
 const which = process.argv[2] || 'webkit';
 let pass = 0, failN = 0;

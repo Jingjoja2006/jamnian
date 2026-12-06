@@ -61,8 +61,9 @@ async function open(state, extra) {
   w.switchScreen('screen-chat'); await sleep(30);
   const toggle = d.getElementById('budgetLimitToggle');
   ok(toggle && !toggle.checked, 'no budget set: limit is off');
-  ok(T(d.getElementById('budgetStatusText')) === '฿1,000.00 / ฿25,000.00', 'off: food money = income 30,000 - bills 5,000: ' + T(d.getElementById('budgetStatusText')));
-  ok(/ใช้จากเงินเดือนทั้งหมด/.test(T(d.getElementById('budgetCardTitleBadge'))), 'off: card title says the whole salary');
+  // (1.46: off shows the money left = 30,000 - bills 5,000 - food 1,000, the same as "เงินเหลือ")
+  ok(T(d.getElementById('budgetStatusText')) === '฿24,000.00', 'off: money left = income 30,000 - bills 5,000 - food 1,000: ' + T(d.getElementById('budgetStatusText')));
+  ok(/เงินเหลือใช้รอบนี้/.test(T(d.getElementById('budgetCardTitleBadge'))), 'off: card title says money left');
   ok(d.getElementById('cashflowSafeReserveSub').style.display === 'none', 'off: no "if the full food budget is kept" line');
   ok(/งบวันนี้/.test(T(d.getElementById('todaySummarySub'))), 'off: today card shows a daily amount: ' + T(d.getElementById('todaySummarySub')));
   toggle.checked = true; fire(w, toggle, 'change'); await sleep(60);
@@ -74,7 +75,7 @@ async function open(state, extra) {
   b = await open(base({ budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false } })); ({ w, d } = b);
   ok(d.getElementById('budgetLimitToggle').checked && T(d.getElementById('budgetStatusText')) === '฿1,000.00 / ฿9,000.00', 'old data with a budget: limit on: ' + T(d.getElementById('budgetStatusText')));
   const tg = d.getElementById('budgetLimitToggle'); tg.checked = false; fire(w, tg, 'change'); await sleep(60);
-  ok(st(w).budget.limitOn === false && st(w).budget.amount === 9000 && T(d.getElementById('budgetStatusText')) === '฿1,000.00 / ฿25,000.00', 'turned off: budget kept, whole salary used: ' + T(d.getElementById('budgetStatusText')));
+  ok(st(w).budget.limitOn === false && st(w).budget.amount === 9000 && T(d.getElementById('budgetStatusText')) === '฿24,000.00', 'turned off: budget kept, whole salary used: ' + T(d.getElementById('budgetStatusText')));
 
   // ---------- 3/4. salary card: short names, boxes open their entries ----------
   const card = d.getElementById('monthlyCashflowCard');

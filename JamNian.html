@@ -808,15 +808,6 @@
               <span id="budgetDailyAllowanceLabel">🗓️ เหลือเวลาในรอบนี้:</span>
               <span id="budgetDailyAllowanceText" class="text-sm font-bold tabular-nums"></span>
             </div>
-            <!-- 1.45: limit the food budget, or use the whole salary -->
-            <label class="mt-1 pt-2 border-t border-white/10 flex items-center justify-between gap-3 cursor-pointer select-none">
-              <span class="min-w-0">
-                <span class="block text-sm font-bold text-white">จำกัดงบกิน</span>
-                <span id="budgetLimitHint" class="block text-xs text-neutral-300 leading-snug"></span>
-              </span>
-              <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
-              <span class="jn-switch" aria-hidden="true"></span>
-            </label>
           </div>
         </div>
 
@@ -1274,9 +1265,19 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
-          <div>
+          <!-- 1.46: the food budget switch lives here (was on the home card in 1.45). Off = no budget box. -->
+          <label class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 cursor-pointer select-none">
+            <span class="min-w-0">
+              <span class="block text-sm font-bold text-obsidian">จำกัดงบกิน</span>
+              <span id="budgetLimitHint" class="block text-xs text-neutral-600 leading-snug"></span>
+            </span>
+            <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
+            <span class="jn-switch" aria-hidden="true"></span>
+          </label>
+          <div id="budgetAmountGroup">
             <label class="block text-sm font-bold text-obsidian mb-1" for="budgetAmountInput">🍽️ งบกินที่จำกัดไว้ต่อรอบ (บาท)</label>
-            <input type="number" inputmode="decimal" id="budgetAmountInput" class="input font-bold text-gold-deep" min="0" step="100" placeholder="ไม่ตั้งก็ได้">
+            <input type="number" inputmode="decimal" id="budgetAmountInput" class="input font-bold text-gold-deep disabled:opacity-50 disabled:cursor-not-allowed" min="0" step="100" placeholder="ไม่ตั้งก็ได้">
+            <p id="budgetAmountOffNote" class="text-xs text-neutral-600 mt-1" style="display: none;">เปิด "จำกัดงบกิน" ก่อน จึงจะใส่งบกินได้</p>
           </div>
           <div class="adv-only"> <label class="block text-sm font-bold text-obsidian mb-1" for="budgetCycleMode">รูปแบบการกำหนดวัน</label>
             <select id="budgetCycleMode" class="select">
@@ -2055,7 +2056,7 @@
 
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
-    var APP_VERSION = '1.45';
+    var APP_VERSION = '1.46';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -5106,11 +5107,15 @@
         const budgetAmt = effectiveBudgetTHB(windowInfo);
         budgetStatusText.textContent = `${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')}`;
         const titleBadge = document.getElementById('budgetCardTitleBadge');
-        if (titleBadge) titleBadge.textContent = limited ? '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)' : '💰 ใช้จากเงินเดือนทั้งหมด';
+        if (titleBadge) titleBadge.textContent = limited ? '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)' : '💰 เงินเหลือใช้รอบนี้';
         const limitToggle = document.getElementById('budgetLimitToggle');
         if (limitToggle) limitToggle.checked = limited;
         const limitHint = document.getElementById('budgetLimitHint');
         if (limitHint) limitHint.textContent = limited ? 'จำกัดงบกินตามที่ตั้งไว้' : 'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม';
+        // 1.46: no limit = no budget to type (the amount is kept, and comes back when the limit is switched on)
+        if (budgetAmountInput) budgetAmountInput.disabled = !limited;
+        const amountOffNote = document.getElementById('budgetAmountOffNote');
+        if (amountOffNote) amountOffNote.style.display = limited ? 'none' : 'block';
 
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
@@ -5189,6 +5194,17 @@
             allowanceEl.className = 'text-sm font-bold tabular-nums ' + (diff < 0 ? 'text-rose-400' : 'text-white');
             if (allowanceLabelEl) allowanceLabelEl.textContent = diff < 0 ? '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:' : '🗓️ เหลือเวลาในรอบนี้:';
             allowanceEl.textContent = `${remainingDays} วัน (ถึง ${fmtDate(windowInfo.end)})`;
+          }
+        }
+
+        // 1.46: no limit = the big number is the money left, the same number as "เงินเหลือ" on the salary card
+        // (in 1.45 it showed "spent / salary after bills and savings", which looked like a different total)
+        if (!limited) {
+          const m = cycleMoneyTHB(windowInfo);
+          const net = round2(m.income - m.bills - m.savings - m.living);
+          budgetStatusText.textContent = formatValueByCurrency(net, 'THB');
+          if (m.income > 0) {
+            budgetRemainingText.textContent = `ใช้กินไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
           }
         }
 
@@ -5437,6 +5453,14 @@
 
       // Runs once per data version (not on every launch), so removing a keyword or a default tag sticks.
       function runStartupMigrations() {
+        // 1.46, on every load (also after a restore): an entry in an income category (e.g. เงินเดือนและรายรับ)
+        // that was saved as รายจ่าย because the type was not changed becomes รายรับ. Saved with the next change.
+        state.transactions.forEach(t => {
+          if (t.type !== 'expense' || !t.tagId || t.tagId === 'savings') return;
+          const tag = state.tags.find(x => x.id === t.tagId);
+          if (tag && tag.type === 'income') t.type = 'income';
+        });
+
         const fromVersion = Number(state.schemaVersion) || 0;
         if (fromVersion >= SCHEMA_VERSION) return;
 
@@ -6394,6 +6418,14 @@
           '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food & living', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
         });
+        // ----- 1.46: food budget switch in Settings, "money left" on the home card -----
+        Object.assign(W, {
+          '💰 เงินเหลือใช้รอบนี้': '💰 Money left this cycle', 'ไม่จำกัดงบกิน': 'No food budget limit',
+          'เปิด "จำกัดงบกิน" ก่อน จึงจะใส่งบกินได้': 'Switch on "Limit food budget" to type a budget'
+        });
+        R.unshift(
+          [/^ใช้กินไป (\S+) จาก (\S+) \(หลังหักบิลและเงินออม\)$/, m => 'Food spent ' + m[1] + ' of ' + m[2] + ' (after bills and savings)']
+        );
         R.unshift(
           [/^(\d+) นาทีที่แล้ว$/, m => plural(m[1], 'minute', 'minutes') + ' ago'],
           [/^(\d+) ชั่วโมงที่แล้ว$/, m => plural(m[1], 'hour', 'hours') + ' ago'],
@@ -6876,7 +6908,7 @@
         editTxToAccount.value = tx.toAccountId || '';
 
         editTxTag.innerHTML = state.tags.map(tag => `
-          <option value="${escapeHtml(tag.id)}">${escapeHtml(tag.name)}</option>
+          <option value="${escapeHtml(tag.id)}">${escapeHtml(tag.name)} (${tag.type === 'income' ? 'รับ' : 'จ่าย'})</option>
         `).join('');
         editTxTag.value = tx.tagId || '';
 
@@ -6904,13 +6936,24 @@
       editModal.addEventListener('pointerdown', e => { editDownOutside = e.target === editModal; });
       editModal.addEventListener('click', e => { if (e.target === editModal && editDownOutside) window.closeEditModal(); editDownOutside = false; });
 
+      // 1.46: type and category always agree. An income category (e.g. เงินเดือนและรายรับ) is always รายรับ and an
+      // expense category is always รายจ่าย, so forgetting to change the type can no longer save a salary as spending.
+      const tagTypeOf = id => { const t = state.tags.find(x => x.id === id); return t && t.type === 'income' ? 'income' : 'expense'; };
       editTxType.addEventListener('change', () => {
         const isTransfer = editTxType.value === 'transfer';
         editTxToAccountGroup.style.display = isTransfer ? 'block' : 'none';
         editTxTagGroup.style.display = isTransfer ? 'none' : 'block';
+        if (!isTransfer && tagTypeOf(editTxTag.value) !== editTxType.value) {
+          const want = editTxType.value;
+          const pick = state.tags.find(t => t.id === (want === 'income' ? 'salary' : 'other') && tagTypeOf(t.id) === want) || state.tags.find(t => tagTypeOf(t.id) === want);
+          if (pick) editTxTag.value = pick.id;
+        }
         updateEditGoalVisibility();
       });
-      editTxTag.addEventListener('change', updateEditGoalVisibility);
+      editTxTag.addEventListener('change', () => {
+        if (editTxType.value !== 'transfer') editTxType.value = tagTypeOf(editTxTag.value);
+        updateEditGoalVisibility();
+      });
 
       function renderTable(filtered) {
         if (filtered.length === 0) {
@@ -7861,7 +7904,8 @@
         const note = editTxNote.value.trim();
         const amount = parseFloat(editTxAmount.value);
         const date = editTxDate.value;
-        const type = editTxType.value;
+        // the category decides รายรับ / รายจ่าย (a transfer stays a transfer)
+        const type = editTxType.value === 'transfer' ? 'transfer' : tagTypeOf(editTxTag.value);
         const currency = normalizeCurrencyCode(editTxCurrency.value);
 
         if (!note || isNaN(amount) || amount <= 0 || !date) {
@@ -10113,7 +10157,7 @@
           const thb = v => formatValueByCurrency(v, 'THB');
           set('budget', b.mode === 'customRange'
             ? `งบกิน ${thb(b.amount)} • ช่วง ${fmtDate(b.startDate)} ถึง ${fmtDate(b.endDate)}`
-            : `${b.amount > 0 ? 'งบกิน ' + thb(b.amount) : 'ยังไม่ได้ตั้งงบกิน'} • ตัดรอบวันที่ ${b.startDay}`);
+            : `${!budgetLimited() ? 'ไม่จำกัดงบกิน' : (b.amount > 0 ? 'งบกิน ' + thb(b.amount) : 'ยังไม่ได้ตั้งงบกิน')} • ตัดรอบวันที่ ${b.startDay}`);
           set('accounts', `${state.accounts.length} บัญชี • สกุลเงิน ${enabledCurrencies().join(', ')}`);
           set('profile', (displayName() || 'ยังไม่ได้ใส่ชื่อ') + ' • ' + (!readPinRecord() ? 'ไม่ได้ตั้ง PIN' : (readRecovery() ? 'ล็อกด้วย PIN' : 'ล็อกด้วย PIN • ⚠️ ยังไม่ได้ตั้งข้อมูลตอนลืม PIN')));
           const instActive = (state.installments || []).filter(i => !i.finishedDate);
@@ -10219,7 +10263,11 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-screen');
-          if (id === 'screen-list') { historyDrill = null; switchScreen(lastReportScreen); return; }
+          if (id === 'screen-list') {
+            if (historyDrill) { historyDrill = null; state.typeFilter = 'all'; }
+            switchScreen(lastReportScreen);
+            return;
+          }
           switchScreen(id);
         });
       });
@@ -10293,7 +10341,14 @@
         if (!DRILL_KINDS[kind]) return;
         const win = getBudgetDateWindow();
         historyDrill = kind;
-        state.typeFilter = 'all'; state.tagFilter = 'all'; state.accountFilter = 'all'; state.currencyFilter = 'all';
+        // 1.46: the type buttons (ทั้งหมด / รายจ่าย / รายรับ / โอน) show the kind that was tapped.
+        // Savings can be saved as a transfer or as an expense: only pick one when this cycle's savings are all one kind.
+        let type = kind === 'income' ? 'income' : 'expense';
+        if (kind === 'savings') {
+          const kinds = new Set(state.transactions.filter(t => t.date >= win.start && t.date <= win.end && isSavingsTx(t)).map(t => t.type));
+          type = kinds.size === 1 ? [...kinds][0] : 'all';
+        }
+        state.typeFilter = type; state.tagFilter = 'all'; state.accountFilter = 'all'; state.currencyFilter = 'all';
         if (filterTagSelect) filterTagSelect.value = 'all';
         if (filterAccountSelect) filterAccountSelect.value = 'all';
         const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = 'all';
@@ -10310,7 +10365,7 @@
         const body = document.getElementById('cashflowCardBody');
         if (body) body.addEventListener('click', e => { const b = e.target.closest('[data-drill]'); if (b) openCycleDrill(b.getAttribute('data-drill')); });
         const clr = document.getElementById('historyDrillClear');
-        if (clr) clr.addEventListener('click', () => { historyDrill = null; renderAnalyticsAndTable(); });
+        if (clr) clr.addEventListener('click', () => { historyDrill = null; state.typeFilter = 'all'; saveState(); renderAnalyticsAndTable(); });
       })();
       (function wireBudgetLimit() {
         const tg = document.getElementById('budgetLimitToggle');
@@ -10319,7 +10374,10 @@
           state.budget.limitOn = tg.checked;
           saveState();
           renderAll();
-          if (tg.checked && !(Number(state.budget.amount) > 0)) triggerToast(tr('ตั้งงบกินได้ที่ ตั้งค่า → งบประมาณ', 'Set the food budget in Settings → Budget'), '🍽️');
+          if (tg.checked && !(Number(state.budget.amount) > 0)) {
+            triggerToast(tr('ใส่งบกินในช่องด้านล่างได้เลย', 'Type the food budget in the box below'), '🍽️');
+            try { budgetAmountInput.focus(); } catch (e) {}
+          }
           else triggerToast(tg.checked ? tr('จำกัดงบกินแล้ว', 'Food budget limit on') : tr('ไม่จำกัดงบกิน ใช้จากเงินเดือนทั้งหมด', 'No limit: spending comes from the whole salary'), tg.checked ? '🍽️' : '💰');
         });
       })();

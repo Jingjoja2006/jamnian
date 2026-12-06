@@ -1,7 +1,7 @@
 // Real-browser check of English round 1. Usage: node e2e_lang.js webkit|edge
 const path = require('path');
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const URL_ = 'file:///d:/JamNian/JamNian.html';
 const which = process.argv[2] || 'webkit';
 let pass = 0, failN = 0;

@@ -8,13 +8,11 @@ const JT = 'C:/Users/Natt/AppData/Local/Temp/jt';
 if (!fs.existsSync(path.join(REPO, '.git'))) { console.log('[X] ' + REPO + ' is not the GitHub folder (run pwa_setup.cmd)'); process.exit(1); }
 const runList = fs.readFileSync(path.join(__dirname, 'ci_run.js'), 'utf8');
 const tests = [...new Set([...runList.matchAll(/'([a-z0-9_]+\.js)/g)].map(m => m[1]))];
-const helpers = ['harness.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'sync_repo.js', 'quick_check.js'];
+const helpers = ['harness.js', 'pw_fast.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'sync_repo.js', 'quick_check.js'];
 const extras = ['kawin.json', 'GOOGLE_DRIVE_SETUP.md'];
-// newer copies of tests that were made in the scratch folder go to tools first
-for (const f of tests.concat(['harness.js', 'kawin.json'])) {
-  const a = path.join(JT, f), b = path.join(__dirname, f);
-  if (fs.existsSync(a) && (!fs.existsSync(b) || fs.statSync(a).mtimeMs > fs.statSync(b).mtimeMs)) fs.copyFileSync(a, b);
-}
+// d:\JamNian\tools is the only source of the tests. (It used to take newer copies from the scratch folder JT,
+// which could silently replace a test edited here with an old copy.)
+void JT;
 fs.mkdirSync(path.join(REPO, 'tools'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'JamNian.html'), path.join(REPO, 'JamNian.html'));
 let n = 0;

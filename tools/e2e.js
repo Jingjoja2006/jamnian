@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
+pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const FILE = 'd:/JamNian/JamNian.html';
 const URL_ = 'file:///' + FILE.replace(/\\/g, '/');
 const OUT = __dirname;
