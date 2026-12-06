@@ -117,8 +117,15 @@ async function open(state, extra) {
   ok(title(b, 'profile') === 'ข้อมูลส่วนตัวและความปลอดภัย' && title(b, 'display') === 'การแสดงผล' && title(b, 'backup') === 'การสำรองข้อมูล',
     'Settings titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
 
+  // ---------- 5. today's date after the greeting (15 Dec 2026 is a Tuesday) ----------
+  ok(T(b.d.getElementById('headerDate')) === '• อ. 15 ธ.ค. 26', 'header date (Thai, ค.ศ.): ' + T(b.d.getElementById('headerDate')));
+  ok(/truncate/.test(b.d.getElementById('headerGreeting').className) && /header-date/.test(b.d.getElementById('headerDate').className), 'the greeting is cut first; the date has a shorter form for tiny screens');
+  const be = await open(base({ dateEra: 'be' }));
+  ok(T(be.d.getElementById('headerDate')) === '• อ. 15 ธ.ค. 69', 'header date (พ.ศ.): ' + T(be.d.getElementById('headerDate')));
+
   // ---------- English ----------
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
+  ok(T(d.getElementById('headerDate')) === '• Tue 15-Dec-26', 'header date (English): ' + T(d.getElementById('headerDate')));
   ok(title(b, 'profile') === 'Profile & security' && title(b, 'display') === 'Display' && title(b, 'backup') === 'Backup',
     'English titles: ' + ['profile', 'display', 'backup'].map(k => title(b, k)).join(' | '));
   w.switchScreen('screen-plan'); await sleep(30);

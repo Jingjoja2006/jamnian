@@ -214,6 +214,12 @@
     /* Settings → About: the QR stays black on white in every theme so phones can scan it */
     .about-qr, html.theme-dark .about-qr { background: #FFFFFF !important; border: 1px solid #E8DCC0; border-radius: 16px; padding: 12px; width: 196px; height: 196px; margin: 0 auto; }
     .about-qr svg { display: block; width: 100%; height: 100%; }
+    /* header date: the greeting gives up its space first; on a very narrow phone with big text the date then uses a
+       shorter form (set in renderGreeting), and as a last resort is cut, so it never pokes out of the header */
+    /* (flex-shrink 1000 : 1, not 1 : 0.0001: when the shrink factors left add up to less than 1, a browser shrinks only
+       that share of the overflow, which left the date 1px outside on a 320px phone with extra large text) */
+    #headerGreeting { flex: 0 1000 auto; }
+    .header-date { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     /* 1.45: the boxes on the home salary card can be tapped */
     .cf-tile { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .cf-tile:active { transform: scale(0.97); }
@@ -465,7 +471,11 @@
           </button>
           <div class="min-w-0">
             <h1 class="text-lg font-bold text-obsidian tracking-tight truncate">JamNian (จำเนียร)</h1>
-            <p id="headerGreeting" class="text-xs text-neutral-600 truncate">บันทึกรายรับ-รายจ่ายอัจฉริยะ</p>
+            <!-- 1.47: greeting + today's date; on a narrow screen the greeting is cut ("…"), the date always shows in full -->
+            <p class="flex items-center gap-1 min-w-0 text-xs text-neutral-600">
+              <span id="headerGreeting" class="truncate min-w-0">บันทึกรายรับ-รายจ่ายอัจฉริยะ</span>
+              <span id="headerDate" class="header-date whitespace-nowrap font-semibold text-neutral-700"></span>
+            </p>
           </div>
         </div>
 
@@ -10121,12 +10131,29 @@
       function renderGreeting() {
         const el = document.getElementById('headerGreeting');
         if (el) el.textContent = displayName() ? `${partOfDayGreeting()} ${displayName()}` : 'บันทึกรายรับ-รายจ่ายอัจฉริยะ';
+        // today's date after the greeting, e.g. "• อ. 16 ธ.ค. 69" / "• Tue 16-Dec-26" (follows the พ.ศ./ค.ศ. setting)
+        const dateEl = document.getElementById('headerDate');
+        if (dateEl) {
+          const wd = new Date(parseInt(todayStr.slice(0, 4), 10), parseInt(todayStr.slice(5, 7), 10) - 1, parseInt(todayStr.slice(8, 10), 10)).getDay();
+          const day = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][wd];
+          dateEl.setAttribute('aria-label', tr('วันนี้ ', 'Today ') + day + ' ' + fmtDate(todayStr));
+          // longest form that fits: "• อ. 16 ธ.ค. 69", then without the year, then without the weekday
+          const forms = ['• ' + day + ' ' + fmtDate(todayStr), '• ' + day + ' ' + fmtDateShort(todayStr), '• ' + fmtDateShort(todayStr)];
+          const row = dateEl.parentElement;
+          dateEl.textContent = forms[0];
+          // cut = the date box is narrower than its text (the greeting is already down to "…")
+          const cut = () => row && row.clientWidth > 0 && (dateEl.scrollWidth > dateEl.clientWidth || dateEl.scrollWidth > row.clientWidth);
+          for (let i = 1; i < forms.length && cut(); i++) dateEl.textContent = forms[i];
+        }
         const welcome = document.getElementById('pinLockWelcome');
         if (welcome) {
           welcome.textContent = displayName() ? `ยินดีต้อนรับกลับ ${displayName()}` : '';
           welcome.style.display = displayName() ? '' : 'none';
         }
       }
+
+      // the header date picks its length from the room it has: check again when the phone is turned
+      window.addEventListener('resize', () => { clearTimeout(window.__jnDateFit); window.__jnDateFit = setTimeout(renderGreeting, 150); });
 
       // Once a day, when the app is opened or unlocked
       function maybeGreetToday() {
