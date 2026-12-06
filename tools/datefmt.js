@@ -41,7 +41,8 @@ const MMDD = /(^|[^\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])/;
   ok(firstDate() === '29-Nov-26', 'yearly row date dd-MMM-yy: ' + firstDate());
   d.querySelector('.period-segment-btn[data-period="custom"]').click(); await sleep(60);
   const cs = d.getElementById('historyCustomStart'); cs.value = '2025-12-01'; fire(w, cs, 'change'); await sleep(60);
-  ok(/ช่วง: 01-Dec-25 ถึง 29-Nov-26/.test(d.getElementById('activePeriodDescription').textContent), 'custom period label: ' + d.getElementById('activePeriodDescription').textContent);
+  // 1.47: "กำหนดช่วง" starts at this pay cycle, so the end is the cycle's last day (24 Dec, earlier when it falls on a weekend)
+  ok(/ช่วง: 01-Dec-25 ถึง 2\d-Dec-26/.test(d.getElementById('activePeriodDescription').textContent), 'custom period label: ' + d.getElementById('activePeriodDescription').textContent);
   ok([...d.querySelectorAll('#transactionTableBody tr')].some(r => /30-Dec-25/.test(r.textContent)), 'custom range spanning years shows dd-MMM-yy');
 
   // edit confirm shows the date change in the new format

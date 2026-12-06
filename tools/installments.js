@@ -70,6 +70,7 @@ async function addInst(b, f) {
   ok(/ผ่อน "มือถือ" ครบแล้ว/.test(d.getElementById('notificationListContainer').textContent), 'จำเนียรบอก congratulates and suggests saving');
   b.w.closeNotificationCenterModal();
   d.querySelector('[data-inst-forget]').click(); await sleep(40);
+  d.getElementById('actionConfirmOkBtn').click(); await sleep(40); // 1.47: asks first
   ok(st(b.w).installments.length === 0 && instTx(st(b.w)).length === 3, 'removing from the finished list keeps the history entries');
 
   // ---------- 4. already paid some installments before using the app ----------

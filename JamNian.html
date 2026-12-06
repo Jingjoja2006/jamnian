@@ -1069,7 +1069,7 @@
               </div>
               <div class="flex gap-2.5">
                 <button type="button" id="goalCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
-                <button type="submit" id="goalSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">เพิ่มเป้าหมาย</button>
+                <button type="submit" id="goalSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มเป้าหมาย</button>
               </div>
             </form>
           </div>
@@ -1088,8 +1088,13 @@
             <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบกิน</p>
             <div id="installmentsList" class="space-y-2"></div>
 
+            <details id="installmentsDoneBox" class="bg-white border border-neutral-200 rounded-2xl" style="display: none;">
+              <summary class="px-3.5 py-3 min-h-[44px] cursor-pointer text-sm font-bold text-obsidian select-none">✅ ผ่อนจบแล้ว (<span id="installmentsDoneCount">0</span>)</summary>
+              <div id="installmentsDoneList" class="px-3.5 pb-3.5 space-y-2"></div>
+            </details>
+
             <form id="addInstallmentForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
-              <p class="text-sm font-bold text-obsidian">+ เพิ่มรายการผ่อน</p>
+              <p id="installmentFormTitle" class="text-sm font-bold text-obsidian">+ เพิ่มรายการผ่อน</p>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentTitle">ผ่อนอะไร</label>
                 <input type="text" id="newInstallmentTitle" class="input" placeholder="เช่น มือถือ, คอมพิวเตอร์" maxlength="40" autocomplete="off">
@@ -1117,15 +1122,11 @@
                 <select id="newInstallmentAccount" class="select"></select>
               </div>
               <p id="newInstallmentPreview" class="text-sm font-semibold text-gold-deep" aria-live="polite"></p>
-              <div class="text-right">
-                <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-[0.98] cursor-pointer">+ เพิ่มรายการผ่อน</button>
+              <div class="flex gap-2.5">
+                <button type="button" id="installmentCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
+                <button type="submit" id="installmentSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มรายการผ่อน</button>
               </div>
             </form>
-
-            <details id="installmentsDoneBox" class="bg-white border border-neutral-200 rounded-2xl" style="display: none;">
-              <summary class="px-3.5 py-3 min-h-[44px] cursor-pointer text-sm font-bold text-obsidian select-none">✅ ผ่อนจบแล้ว (<span id="installmentsDoneCount">0</span>)</summary>
-              <div id="installmentsDoneList" class="px-3.5 pb-3.5 space-y-2"></div>
-            </details>
           </div>
         </details>
 
@@ -1139,11 +1140,13 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
-<div id="settingsRecurringList" class="space-y-2">
+          <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 แอปจดบิลให้เองทุกเดือนตามวันที่ตั้งไว้</p>
+          <div id="settingsRecurringList" class="space-y-2">
             <!-- Rendered dynamically -->
           </div>
 
-          <form id="addRecurringForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+          <form id="addRecurringForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+            <p id="recurringFormTitle" class="text-sm font-bold text-obsidian">+ เพิ่มบิลรายเดือน</p>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringTitle">ชื่อบิลรายเดือน</label>
@@ -1164,10 +1167,9 @@
                 <input type="number" inputmode="numeric" id="newRecurringDay" class="input" placeholder="1-31" min="1" max="31" required>
               </div>
             </div>
-            <div class="text-right">
-              <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition cursor-pointer">
-                + เพิ่มบิลรายเดือน
-              </button>
+            <div class="flex gap-2.5">
+              <button type="button" id="recurringCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
+              <button type="submit" id="recurringSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มบิลรายเดือน</button>
             </div>
           </form>
           </div>
@@ -2056,7 +2058,7 @@
 
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
-    var APP_VERSION = '1.46';
+    var APP_VERSION = '1.47';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -3854,38 +3856,128 @@
         triggerToast('เพิ่มปุ่มลัดจดด่วนสำเร็จ', '⚡');
       });
 
-      // --- 📅 RECURRING BILLS MANAGER ENGINE ---
-      function renderRecurring() {
-        settingsRecurringList.innerHTML = state.recurring.map(rec => {
-          const acc = state.accounts.find(a => a.id === rec.accountId) || state.accounts[0];
-          return `
-            <div class="flex items-center justify-between bg-neutral-50 p-3 rounded-xl border border-neutral-200 text-sm">
-              <div>
-                <span class="font-bold text-obsidian block">${escapeHtml(rec.title)}</span>
-                <span class="text-xs text-neutral-600">${escapeHtml(formatValueByCurrency(rec.amount, acc.currency))} • ทุกวันที่ ${rec.dayOfMonth} (${escapeHtml(acc.name)})</span>
-              </div>
-              <button type="button" class="text-neutral-500 hover:text-rose-600 font-bold text-lg px-2 py-0.5 cursor-pointer" data-remove-rec="${escapeHtml(rec.id)}">×</button>
-            </div>
-          `;
-        }).join('');
-
-        settingsRecurringList.querySelectorAll('[data-remove-rec]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-remove-rec');
-            state.recurring = state.recurring.filter(r => r.id !== id);
-            saveState();
-            renderRecurring();
-            triggerToast('ลบบิลอัตโนมัติแล้ว', '🗑️');
-          });
-        });
+      // --- 1.47: one standard for every list on the Plan screen (goals, installments, monthly bills) ---
+      // Each item shows its name and details, then one row of buttons: [✏️ แก้ไข] [🗑️ ลบ] (installments also [💰 โปะปิดยอด]).
+      // Every delete asks first. The form below the list adds; "แก้ไข" fills the same form and shows "ยกเลิกแก้ไข".
+      const PLAN_BTN_BASE = 'text-sm font-bold leading-tight px-1 py-2.5 min-h-[44px] rounded-xl border cursor-pointer active:scale-95 transition';
+      const PLAN_BTN_TONE = {
+        edit: 'bg-neutral-100 hover:bg-neutral-200 border-neutral-200 text-obsidian',
+        delete: 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700',
+        gold: 'bg-gold-tint border-gold-border text-gold-deep'
+      };
+      function planBtn(tone, attr, id, label, aria) {
+        return `<button type="button" ${attr}="${escapeHtml(id)}"${aria ? ` aria-label="${escapeHtml(aria)}"` : ''} class="${PLAN_BTN_BASE} ${PLAN_BTN_TONE[tone]}">${label}</button>`;
       }
+      function planItemCard(o) {
+        const lines = (o.lines || []).filter(Boolean).map((l, i) => `<p class="text-xs ${i === 0 ? 'text-neutral-700' : 'text-neutral-600'} break-words">${l}</p>`).join('');
+        return `
+          <div class="plan-item bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
+            <div class="min-w-0"><p class="text-sm font-bold text-obsidian break-words">${o.title}</p>${lines}</div>
+            ${o.bar || ''}
+            <div class="grid ${o.buttons.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-2">${o.buttons.join('')}</div>
+          </div>`;
+      }
+      function planBar(pct, label, color) {
+        return `<div class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="${escapeHtml(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+              <div class="h-full ${color} rounded-full" style="width: ${pct}%"></div>
+            </div>`;
+      }
+      // the add / edit form of a Plan list: prefix = 'goal' | 'installment' | 'recurring'
+      function setPlanFormMode(prefix, editing, addTitle, editTitle, addLabel) {
+        const t = document.getElementById(prefix + 'FormTitle'), s = document.getElementById(prefix + 'SaveBtn'), c = document.getElementById(prefix + 'CancelEditBtn');
+        if (t) t.textContent = editing ? editTitle : addTitle;
+        if (s) s.textContent = editing ? 'บันทึกการแก้ไข' : addLabel;
+        if (c) c.style.display = editing ? 'block' : 'none';
+        if (editing && t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      // --- 📅 RECURRING BILLS MANAGER ENGINE ---
+      let recurringEditingId = null;
+      function resetRecurringForm() {
+        recurringEditingId = null;
+        newRecurringTitle.value = '';
+        newRecurringAmount.value = '';
+        newRecurringDay.value = '';
+        setPlanFormMode('recurring', false, '+ เพิ่มบิลรายเดือน', 'แก้ไขบิลรายเดือน', '+ เพิ่มบิลรายเดือน');
+      }
+      function renderRecurring() {
+        if (recurringEditingId && !state.recurring.some(r => r.id === recurringEditingId)) resetRecurringForm();
+        settingsRecurringList.innerHTML = state.recurring.length === 0
+          ? '<p class="text-sm text-neutral-600">ยังไม่มีบิลรายเดือน เพิ่มได้ด้านล่าง เช่น ค่าเน็ต</p>'
+          : state.recurring.map(rec => {
+            const acc = state.accounts.find(a => a.id === rec.accountId) || state.accounts[0];
+            return planItemCard({
+              title: '📅 ' + escapeHtml(rec.title),
+              lines: [`${escapeHtml(formatValueByCurrency(rec.amount, acc.currency))} • ทุกวันที่ ${rec.dayOfMonth} (${escapeHtml(acc.name)})`],
+              buttons: [
+                planBtn('edit', 'data-rec-edit', rec.id, '✏️ แก้ไข', 'แก้ไขบิล ' + rec.title),
+                planBtn('delete', 'data-remove-rec', rec.id, '🗑️ ลบ', 'ลบบิล ' + rec.title)
+              ]
+            });
+          }).join('');
+      }
+
+      settingsRecurringList.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-rec-edit]');
+        const delBtn = e.target.closest('[data-remove-rec]');
+        const rec = state.recurring.find(r => r.id === (editBtn || delBtn || { getAttribute: () => '' }).getAttribute(editBtn ? 'data-rec-edit' : 'data-remove-rec'));
+        if (!rec) return;
+        if (editBtn) {
+          recurringEditingId = rec.id;
+          newRecurringTitle.value = rec.title;
+          newRecurringAmount.value = rec.amount;
+          newRecurringDay.value = rec.dayOfMonth;
+          if ([...newRecurringAccount.options].some(o => o.value === rec.accountId)) newRecurringAccount.value = rec.accountId;
+          setPlanFormMode('recurring', true, '+ เพิ่มบิลรายเดือน', 'แก้ไขบิลรายเดือน', '+ เพิ่มบิลรายเดือน');
+          return;
+        }
+        const acc = state.accounts.find(a => a.id === rec.accountId) || state.accounts[0];
+        openActionConfirm({
+          tone: 'danger',
+          icon: '🗑️',
+          title: 'ลบบิลรายเดือนนี้ใช่หรือไม่?',
+          lines: [rec.title, `${formatValueByCurrency(rec.amount, acc.currency)} • ทุกวันที่ ${rec.dayOfMonth}`, 'แอปจะหยุดจดบิลนี้ตั้งแต่เดือนหน้า', 'บิลที่จดไปแล้วยังอยู่ในหน้ารายงาน'],
+          confirmLabel: 'ลบบิล',
+          onConfirm: () => {
+            state.recurring = state.recurring.filter(r => r.id !== rec.id);
+            if (recurringEditingId === rec.id) resetRecurringForm();
+            markDataModified();
+            renderRecurring();
+            updateSettingsSummaries();
+            renderPlanSummary();
+            triggerToast('ลบบิลอัตโนมัติแล้ว', '🗑️');
+          }
+        });
+      });
+      const recurringCancelEditBtnEl = document.getElementById('recurringCancelEditBtn');
+      if (recurringCancelEditBtnEl) recurringCancelEditBtnEl.addEventListener('click', resetRecurringForm);
 
       addRecurringForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const title = newRecurringTitle.value.trim();
         const amount = parseFloat(newRecurringAmount.value);
         const day = parseInt(newRecurringDay.value, 10);
-        if (!title || isNaN(amount) || amount <= 0 || isNaN(day) || day < 1 || day > 31) return;
+        if (!title) { triggerToast('ใส่ชื่อบิลก่อน เช่น ค่าเน็ต', '⚠️'); return; }
+        if (isNaN(amount) || amount <= 0) { triggerToast('ใส่จำนวนเงินของบิล', '⚠️'); return; }
+        if (isNaN(day) || day < 1 || day > 31) { triggerToast('วันตัดต้องเป็นวันที่ 1–31', '⚠️'); return; }
+
+        if (recurringEditingId) {
+          // editing: the months already recorded stay as they are
+          const rec = state.recurring.find(r => r.id === recurringEditingId);
+          if (rec) {
+            rec.title = title;
+            rec.amount = amount;
+            rec.dayOfMonth = day;
+            if (state.accounts.some(a => a.id === newRecurringAccount.value)) rec.accountId = newRecurringAccount.value;
+          }
+          resetRecurringForm();
+          markDataModified();
+          renderRecurring();
+          updateSettingsSummaries();
+          renderPlanSummary();
+          triggerToast('แก้ไขบิลแล้ว', '📅');
+          return;
+        }
 
         // A bill added after its day this month starts next month; a bill still ahead this month is posted on its day.
         const monthKey = todayStr.slice(0, 7);
@@ -3900,11 +3992,11 @@
           lastProcessedMonth: dueThisMonth <= todayStr ? monthKey : ''
         });
 
-        newRecurringTitle.value = '';
-        newRecurringAmount.value = '';
-        newRecurringDay.value = '';
+        resetRecurringForm();
         saveState();
         renderRecurring();
+        updateSettingsSummaries();
+        renderPlanSummary();
         triggerToast('เพิ่มบิลอัตโนมัติสำเร็จ', '📅');
       });
 
@@ -4095,23 +4187,19 @@
           ? '<p class="text-sm text-neutral-600">ยังไม่มีรายการผ่อน เพิ่มได้ด้านล่าง</p>'
           : active.map(inst => {
             const info = installmentLine(inst);
-            return `
-              <div class="bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="text-sm font-bold text-obsidian break-words">💳 ${escapeHtml(inst.title)}</p>
-                    <p class="text-xs text-neutral-700">งวด ${inst.paidCount}/${inst.months} • งวดละ ${escapeHtml(formatValueByCurrency(info.per, info.cur))} • ทุกวันที่ ${inst.dayOfMonth}</p>
-                    <p class="text-xs text-neutral-600">เหลือ ${escapeHtml(formatValueByCurrency(info.left, info.cur))} • งวดถัดไป ${escapeHtml(fmtDate(info.next))} • จบ ${escapeHtml(fmtMonth(info.end))}</p>
-                  </div>
-                </div>
-                <div class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="ความคืบหน้าการผ่อน ${escapeHtml(inst.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${info.pct}">
-                  <div class="h-full bg-violet-600 rounded-full" style="width: ${info.pct}%"></div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" data-inst-payoff="${escapeHtml(inst.id)}" class="bg-gold-tint border border-gold-border text-gold-deep text-sm font-bold py-2.5 rounded-xl cursor-pointer active:scale-95 transition">💰 โปะปิดยอด</button>
-                  <button type="button" data-inst-delete="${escapeHtml(inst.id)}" class="bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold py-2.5 rounded-xl cursor-pointer active:scale-95 transition">🗑️ ลบรายการ</button>
-                </div>
-              </div>`;
+            return planItemCard({
+              title: '💳 ' + escapeHtml(inst.title),
+              lines: [
+                `งวด ${inst.paidCount}/${inst.months} • งวดละ ${escapeHtml(formatValueByCurrency(info.per, info.cur))} • ทุกวันที่ ${inst.dayOfMonth}`,
+                `เหลือ ${escapeHtml(formatValueByCurrency(info.left, info.cur))} • งวดถัดไป ${escapeHtml(fmtDate(info.next))} • จบ ${escapeHtml(fmtMonth(info.end))}`
+              ],
+              bar: planBar(info.pct, 'ความคืบหน้าการผ่อน ' + inst.title, 'bg-violet-600'),
+              buttons: [
+                planBtn('gold', 'data-inst-payoff', inst.id, '💰 โปะปิดยอด'),
+                planBtn('edit', 'data-inst-edit', inst.id, '✏️ แก้ไข', 'แก้ไขรายการผ่อน ' + inst.title),
+                planBtn('delete', 'data-inst-delete', inst.id, '🗑️ ลบ', 'ลบรายการผ่อน ' + inst.title)
+              ]
+            });
           }).join('');
 
         const done = (state.installments || []).filter(i => i.finishedDate).sort((a, b) => b.finishedDate.localeCompare(a.finishedDate));
@@ -4170,6 +4258,16 @@
         if (el) { el.addEventListener('input', updateInstallmentPreview); el.addEventListener('change', updateInstallmentPreview); }
       });
 
+      let installmentEditingId = null;
+      function resetInstallmentForm() {
+        installmentEditingId = null;
+        ['newInstallmentTitle', 'newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentDay', 'newInstallmentPaid'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        setPlanFormMode('installment', false, '+ เพิ่มรายการผ่อน', 'แก้ไขรายการผ่อน', '+ เพิ่มรายการผ่อน');
+        updateInstallmentPreview();
+      }
+      const installmentCancelEditBtnEl = document.getElementById('installmentCancelEditBtn');
+      if (installmentCancelEditBtnEl) installmentCancelEditBtnEl.addEventListener('click', resetInstallmentForm);
+
       const addInstallmentFormEl = document.getElementById('addInstallmentForm');
       if (addInstallmentFormEl) {
         addInstallmentFormEl.addEventListener('submit', (e) => {
@@ -4180,6 +4278,24 @@
           if (!(f.months >= 1 && f.months <= 120)) { triggerToast('จำนวนเดือนต้องอยู่ระหว่าง 1–120', '⚠️'); return; }
           if (!(f.day >= 1 && f.day <= 31)) { triggerToast('วันตัดต้องเป็นวันที่ 1–31', '⚠️'); return; }
           if (f.paid < 0 || f.paid >= f.months) { triggerToast('งวดที่จ่ายไปแล้วต้องน้อยกว่าจำนวนเดือน', '⚠️'); return; }
+          if (installmentEditingId) {
+            // editing: installments already recorded stay in the history; the next ones use the new figures
+            const inst = (state.installments || []).find(i => i.id === installmentEditingId);
+            if (inst) {
+              inst.title = f.title;
+              inst.total = round2(f.total);
+              inst.months = f.months;
+              inst.dayOfMonth = f.day;
+              inst.paidCount = f.paid;
+              if (state.accounts.some(a => a.id === f.accountId)) inst.accountId = f.accountId;
+            }
+            resetInstallmentForm();
+            markDataModified();
+            processInstallments();
+            renderAll();
+            triggerToast('แก้ไขรายการผ่อนแล้ว', '💳');
+            return;
+          }
           if (activeInstallments().length >= 30) { triggerToast('เพิ่มรายการผ่อนได้สูงสุด 30 รายการ', '⚠️'); return; }
           ensureInstallmentTag();
           // An installment added after its day this month starts next month (same rule as monthly bills)
@@ -4198,7 +4314,7 @@
           };
           if (installmentDueIn(inst, todayStr.slice(0, 7)) < todayStr) inst.startDate = monthKeyAdd(todayStr.slice(0, 7), 1) + '-01';
           state.installments.push(inst);
-          ['newInstallmentTitle', 'newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentDay', 'newInstallmentPaid'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+          resetInstallmentForm();
           markDataModified();
           processInstallments();
           renderAll();
@@ -4212,10 +4328,25 @@
         installmentsListEl.addEventListener('click', (e) => {
           const payBtn = e.target.closest('[data-inst-payoff]');
           const delBtn = e.target.closest('[data-inst-delete]');
-          const id = payBtn ? payBtn.getAttribute('data-inst-payoff') : (delBtn ? delBtn.getAttribute('data-inst-delete') : '');
+          const editBtn = e.target.closest('[data-inst-edit]');
+          const id = payBtn ? payBtn.getAttribute('data-inst-payoff') : (delBtn ? delBtn.getAttribute('data-inst-delete') : (editBtn ? editBtn.getAttribute('data-inst-edit') : ''));
           const inst = (state.installments || []).find(i => i.id === id);
           if (!inst) return;
           const info = installmentLine(inst);
+          if (editBtn) {
+            installmentEditingId = inst.id;
+            const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+            set('newInstallmentTitle', inst.title);
+            set('newInstallmentTotal', inst.total);
+            set('newInstallmentMonths', inst.months);
+            set('newInstallmentDay', inst.dayOfMonth);
+            set('newInstallmentPaid', inst.paidCount);
+            const accSel = document.getElementById('newInstallmentAccount');
+            if (accSel && [...accSel.options].some(o => o.value === inst.accountId)) accSel.value = inst.accountId;
+            setPlanFormMode('installment', true, '+ เพิ่มรายการผ่อน', 'แก้ไขรายการผ่อน', '+ เพิ่มรายการผ่อน');
+            updateInstallmentPreview();
+            return;
+          }
           if (payBtn) {
             openActionConfirm({
               tone: 'primary',
@@ -4240,10 +4371,11 @@
               tone: 'danger',
               icon: '🗑️',
               title: 'ลบรายการผ่อนนี้ใช่หรือไม่?',
-              lines: [inst.title, 'แอปจะหยุดจดค่าผ่อนงวดต่อไป', 'งวดที่จดไปแล้วยังอยู่ในหน้าประวัติ'],
+              lines: [inst.title, 'แอปจะหยุดจดค่าผ่อนงวดต่อไป', 'งวดที่จดไปแล้วยังอยู่ในหน้ารายงาน'],
               confirmLabel: 'ลบรายการ',
               onConfirm: () => {
                 state.installments = state.installments.filter(i => i.id !== inst.id);
+                if (installmentEditingId === inst.id) resetInstallmentForm();
                 markDataModified();
                 renderAll();
                 triggerToast('ลบรายการผ่อนแล้ว', '🗑️');
@@ -4261,9 +4393,22 @@
         installmentsDoneListEl.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-inst-forget]');
           if (!btn) return;
-          state.installments = state.installments.filter(i => i.id !== btn.getAttribute('data-inst-forget'));
-          markDataModified();
-          renderAll();
+          const inst = (state.installments || []).find(i => i.id === btn.getAttribute('data-inst-forget'));
+          if (!inst) return;
+          // 1.47: asks first, like every other delete
+          openActionConfirm({
+            tone: 'danger',
+            icon: '🗑️',
+            title: 'ลบออกจากรายการที่ผ่อนจบแล้วใช่หรือไม่?',
+            lines: [inst.title, 'งวดที่จดไปแล้วยังอยู่ในหน้ารายงาน'],
+            confirmLabel: 'ลบรายการ',
+            onConfirm: () => {
+              state.installments = state.installments.filter(i => i.id !== inst.id);
+              markDataModified();
+              renderAll();
+              triggerToast('ลบรายการผ่อนแล้ว', '🗑️');
+            }
+          });
         });
       }
 
@@ -6418,6 +6563,22 @@
           '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food & living', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
         });
+        // ----- 1.47: one standard for the Plan lists (edit / delete with a confirm) -----
+        Object.assign(W, {
+          '✏️ แก้ไข': '✏️ Edit', '🗑️ ลบ': '🗑️ Delete', '+ เพิ่มเป้าหมาย': '+ Add goal',
+          'แก้ไขบิลรายเดือน': 'Edit monthly bill', 'แก้ไขรายการผ่อน': 'Edit installment',
+          '💡 แอปจดบิลให้เองทุกเดือนตามวันที่ตั้งไว้': '💡 The app records each bill every month on its day',
+          'ยังไม่มีบิลรายเดือน เพิ่มได้ด้านล่าง เช่น ค่าเน็ต': 'No monthly bills yet. Add one below, e.g. internet',
+          'ลบบิลรายเดือนนี้ใช่หรือไม่?': 'Delete this monthly bill?', 'แอปจะหยุดจดบิลนี้ตั้งแต่เดือนหน้า': 'The app stops recording this bill from next month',
+          'บิลที่จดไปแล้วยังอยู่ในหน้ารายงาน': 'Bills already recorded stay in Reports', 'ลบบิล': 'Delete bill',
+          'ใส่ชื่อบิลก่อน เช่น ค่าเน็ต': 'Type the bill name first, e.g. internet', 'ใส่จำนวนเงินของบิล': 'Type the bill amount',
+          'แก้ไขบิลแล้ว': 'Bill updated', 'แก้ไขรายการผ่อนแล้ว': 'Installment updated',
+          'ลบออกจากรายการที่ผ่อนจบแล้วใช่หรือไม่?': 'Remove from finished installments?', 'งวดที่จดไปแล้วยังอยู่ในหน้ารายงาน': 'Installments already recorded stay in Reports'
+        });
+        R.unshift(
+          [/^แก้ไขบิล (.+)$/, m => 'Edit bill ' + m[1]], [/^ลบบิล (.+)$/, m => 'Delete bill ' + m[1]],
+          [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]]
+        );
         // ----- 1.46: food budget switch in Settings, "money left" on the home card -----
         Object.assign(W, {
           '💰 เงินเหลือใช้รอบนี้': '💰 Money left this cycle', 'ไม่จำกัดงบกิน': 'No food budget limit',
@@ -9292,10 +9453,7 @@
         if (goalNameInputEl) goalNameInputEl.value = '';
         if (goalTargetInputEl) goalTargetInputEl.value = '';
         if (goalKeywordsInputEl) goalKeywordsInputEl.value = '';
-        const title = document.getElementById('goalFormTitle');
-        if (title) title.textContent = '+ เพิ่มเป้าหมายใหม่';
-        if (goalSaveBtnEl) goalSaveBtnEl.textContent = 'เพิ่มเป้าหมาย';
-        if (goalCancelEditBtnEl) goalCancelEditBtnEl.style.display = 'none';
+        setPlanFormMode('goal', false, '+ เพิ่มเป้าหมายใหม่', 'แก้ไขเป้าหมาย', '+ เพิ่มเป้าหมาย');
       }
 
       function renderGoalsUI() {
@@ -9306,24 +9464,15 @@
           goalsListEl.innerHTML = '<p class="text-sm text-neutral-600 leading-relaxed">ยังไม่มีเป้าหมาย เพิ่มได้ด้านล่าง เช่น "ไปญี่ปุ่น" 30,000 บาท</p>';
           return;
         }
-        goalsListEl.innerHTML = goals.map(g => `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-obsidian break-words">🎯 ${escapeHtml(g.name)}${g.pct >= 100 ? ' 🏆' : ''}</p>
-                <p class="text-xs text-neutral-700">${thb(g.saved)} / ${thb(g.target)} (${g.pct}%)</p>
-                <p class="text-xs text-neutral-600 break-words">พิมพ์คำว่า: ${escapeHtml(g.keywords.slice(0, 6).join(' • '))}</p>
-              </div>
-              <div class="flex gap-1 shrink-0">
-                <button type="button" data-goal-edit="${escapeHtml(g.id)}" aria-label="แก้ไขเป้าหมาย ${escapeHtml(g.name)}" class="bg-neutral-100 hover:bg-neutral-200 rounded-xl text-base cursor-pointer">✏️</button>
-                <button type="button" data-goal-delete="${escapeHtml(g.id)}" aria-label="ลบเป้าหมาย ${escapeHtml(g.name)}" class="bg-rose-50 hover:bg-rose-100 rounded-xl text-base cursor-pointer">🗑️</button>
-              </div>
-            </div>
-            <div class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="ความคืบหน้า ${escapeHtml(g.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}">
-              <div class="h-full bg-gold rounded-full" style="width: ${g.pct}%"></div>
-            </div>
-          </div>
-        `).join('');
+        goalsListEl.innerHTML = goals.map(g => planItemCard({
+          title: `🎯 ${escapeHtml(g.name)}${g.pct >= 100 ? ' 🏆' : ''}`,
+          lines: [`${thb(g.saved)} / ${thb(g.target)} (${g.pct}%)`, `พิมพ์คำว่า: ${escapeHtml(g.keywords.slice(0, 6).join(' • '))}`],
+          bar: planBar(g.pct, 'ความคืบหน้า ' + g.name, 'bg-gold'),
+          buttons: [
+            planBtn('edit', 'data-goal-edit', g.id, '✏️ แก้ไข', 'แก้ไขเป้าหมาย ' + g.name),
+            planBtn('delete', 'data-goal-delete', g.id, '🗑️ ลบ', 'ลบเป้าหมาย ' + g.name)
+          ]
+        })).join('');
       }
 
       if (goalsListEl) {
@@ -9336,10 +9485,7 @@
             goalNameInputEl.value = goal.name;
             goalTargetInputEl.value = goal.target;
             goalKeywordsInputEl.value = (goal.keywords || []).join(', ');
-            document.getElementById('goalFormTitle').textContent = 'แก้ไขเป้าหมาย';
-            goalSaveBtnEl.textContent = 'บันทึกการแก้ไข';
-            goalCancelEditBtnEl.style.display = 'block';
-            if (typeof goalNameInputEl.scrollIntoView === 'function') goalNameInputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setPlanFormMode('goal', true, '+ เพิ่มเป้าหมายใหม่', 'แก้ไขเป้าหมาย', '+ เพิ่มเป้าหมาย');
             return;
           }
           const delBtn = e.target.closest('[data-goal-delete]');
@@ -10143,6 +10289,22 @@
         const el = document.getElementById(id);
         if (el) { el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); }
       });
+      // 1.47: every pop-up closes when the user taps outside it, like the edit window in History. The touch must also
+      // start outside, so selecting text inside and lifting the finger outside does not close it. Closing = cancel
+      // (nothing is saved or deleted). Not for the PIN lock or the first-time setup.
+      function closeOnOutsideTap(id, close) {
+        const m = document.getElementById(id);
+        if (!m || m.__outsideTap) return;
+        m.__outsideTap = true;
+        let downOutside = false;
+        m.addEventListener('pointerdown', e => { downOutside = e.target === m; });
+        m.addEventListener('click', e => { if (e.target === m && downOutside) close(); downOutside = false; });
+      }
+      closeOnOutsideTap('savingsPickerModal', () => window.closeSavingsPickerModal());
+      closeOnOutsideTap('resetConfirmModal', () => window.closeFactoryResetModal());
+      closeOnOutsideTap('notificationCenterModal', () => window.closeNotificationCenterModal());
+      closeOnOutsideTap('paycheckPromptModal', () => window.closePaycheckPromptModal()); // same as "ไว้กรอกทีหลัง"
+
       const toastRoleEl = document.getElementById('toastNotification');
       if (toastRoleEl) { toastRoleEl.setAttribute('role', 'status'); toastRoleEl.setAttribute('aria-live', 'polite'); }
 
@@ -10400,8 +10562,19 @@
 
       document.querySelectorAll('.period-segment-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.activePeriod = btn.getAttribute('data-period');
+          const next = btn.getAttribute('data-period');
+          // 1.47: "กำหนดช่วง" starts at this pay cycle (e.g. 25 Nov - 24 Dec), not the calendar month,
+          // so it matches the salary card. The user can then pick any other dates.
+          if (next === 'custom' && state.activePeriod !== 'custom') {
+            const win = getBudgetDateWindow();
+            state.historyCustomStart = win.start;
+            state.historyCustomEnd = win.end;
+            if (historyCustomStart) historyCustomStart.value = win.start;
+            if (historyCustomEnd) historyCustomEnd.value = win.end;
+          }
+          state.activePeriod = next;
           syncPeriodButtonsUI();
+          saveState();
           renderAnalyticsAndTable();
         });
       });
