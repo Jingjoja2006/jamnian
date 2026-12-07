@@ -33,10 +33,10 @@ const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'en', accounts: [{ 
     // PIN: set, lock, unlock by touch
     await page.evaluate(() => {
       document.getElementById('pinNewInput').value = '258013'; document.getElementById('pinConfirmInput').value = '258013';
-      document.getElementById('pinRecoveryIdInput').value = '4821'; document.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
       document.getElementById('pinForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !!localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinSaveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(300);
     await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
     await page.waitForTimeout(500);
     ok(await page.evaluate(() => document.documentElement.classList.contains('pin-locked')), `${tag}: locked`);
@@ -49,7 +49,8 @@ const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'en', accounts: [{ 
     ok(dots === 4, `${tag}: 4 taps = 4 dots (one entry per tap): ${dots}`);
     for (let i = 0; i < 4; i++) { const b = await page.locator('[data-pin-key="del"]').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(60); }
     for (const k of '258013') { const b = await page.locator(`[data-pin-key="${k}"]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(60); }
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(300);
     ok(!(await page.evaluate(() => document.documentElement.classList.contains('pin-locked'))), `${tag}: delete + the right PIN by touch unlocks`);
     ok(errors.length === 0, `${tag}: no browser errors ` + JSON.stringify(errors));
     await context.close();

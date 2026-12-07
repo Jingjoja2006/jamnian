@@ -325,17 +325,7 @@
                   <input type="password" id="pinConfirmInput" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
                 </div>
               </div>
-              <div id="pinRecoveryGroup" class="space-y-2.5 bg-white border border-gold-border rounded-xl p-3">
-                <p class="text-xs text-neutral-700 leading-relaxed">🪪 ใช้ตอนลืม PIN</p>
-                <div>
-                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinRecoveryIdInput">เลขบัตรประชาชน 4 ตัวท้าย</label>
-                  <input type="text" id="pinRecoveryIdInput" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
-                </div>
-                <div>
-                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinRecoveryBirthInput">วันเกิด</label>
-                  <input type="date" id="pinRecoveryBirthInput" class="input">
-                </div>
-              </div>
+              <p id="pinEncryptNote" class="text-xs text-neutral-700 leading-relaxed bg-white border border-gold-border rounded-xl p-3">🔐 เมื่อตั้ง PIN ข้อมูลในเครื่องและไฟล์สำรองจะถูกเข้ารหัสด้วย PIN <strong>ถ้าลืม PIN จะเปิดข้อมูลไม่ได้</strong> ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรองที่ไม่ได้ล็อก หรือไฟล์ที่จำ PIN ได้</p>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="pinAutoLockSelect">ล็อกอัตโนมัติ</label>
                 <select id="pinAutoLockSelect" class="select">
@@ -359,31 +349,6 @@
               <p class="text-xs text-neutral-600 leading-relaxed">ซ่อนยอดเงินได้ที่ปุ่มรูปตามุมขวาบน</p>
             </form>
 
-            <form id="profileRecoveryForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
-              <div>
-                <span class="text-sm font-bold text-obsidian block">🪪 ใช้ตอนลืม PIN</span>
-                <p id="profileRecoveryStatus" class="text-xs text-neutral-700 mt-0.5"></p>
-              </div>
-              <button type="button" id="profileRecoveryEditBtn" class="w-full bg-white border border-neutral-300 text-obsidian text-sm font-bold py-2.5 rounded-xl cursor-pointer active:scale-95 transition" style="display: none;">เปลี่ยนเลขบัตร / วันเกิด</button>
-              <div id="profileRecoveryFields" class="space-y-3">
-                <div>
-                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryPin">PIN ปัจจุบัน</label>
-                  <input type="password" id="profileRecoveryPin" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
-                </div>
-                <div>
-                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryId">เลขบัตรประชาชน 4 ตัวท้าย</label>
-                  <input type="text" id="profileRecoveryId" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
-                </div>
-                <div>
-                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryBirth">วันเกิด</label>
-                  <input type="date" id="profileRecoveryBirth" class="input">
-                </div>
-                <div class="text-right">
-                  <button type="submit" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl cursor-pointer active:scale-95 transition">บันทึก</button>
-                </div>
-              </div>
-              <p class="text-xs text-neutral-600 leading-relaxed">🔐 เก็บแบบเข้ารหัส ไม่มีใครเปิดดูได้ • ติดไปกับข้อมูลที่สำรองไว้ด้วย</p>
-            </form>
           </div>
         </details>
 

@@ -35,9 +35,10 @@ const label = (d, id) => { const i = d.getElementById(id); const l = i && i.pare
   ok(label(d, 'statsStartDate') === '1 ธ.ค. 69', 'quick range: the shown date follows the box: ' + label(d, 'statsStartDate'));
   const s1 = d.getElementById('statsStartDate'); s1.value = '2026-11-10'; fire(w, s1, 'change'); await sleep(80);
   ok(label(d, 'statsStartDate') === '10 พ.ย. 69', 'picking a date: shown at once: ' + label(d, 'statsStartDate'));
-  ok(/^แตะเพื่อเลือกวันที่$/.test(label(d, 'pinRecoveryBirthInput')) && d.getElementById('pinRecoveryBirthInput').parentElement.querySelector('.date-label').classList.contains('is-empty'), 'empty box: "tap to pick a date" in grey');
-  const bi = d.getElementById('pinRecoveryBirthInput'); bi.value = '1988-02-14'; fire(w, bi, 'input'); await sleep(80);
-  ok(label(d, 'pinRecoveryBirthInput') === '14 ก.พ. 2531', 'birthday: full year: ' + label(d, 'pinRecoveryBirthInput'));
+  // (the birthday box was removed in 1.52 with the ID-card recovery; the empty holiday date box is used instead)
+  ok(/^แตะเพื่อเลือกวันที่$/.test(label(d, 'newHolidayDate')) && d.getElementById('newHolidayDate').parentElement.querySelector('.date-label').classList.contains('is-empty'), 'empty box: "tap to pick a date" in grey');
+  const bi = d.getElementById('newHolidayDate'); bi.value = '2026-12-31'; fire(w, bi, 'input'); await sleep(80);
+  ok(label(d, 'newHolidayDate') === '31 ธ.ค. 69', 'holiday date: short Thai date: ' + label(d, 'newHolidayDate'));
   ok(/font-size: max\(16px, 1rem\) !important/.test(html), 'the box itself keeps 16px text (iPhone does not zoom in)');
   ok(d.getElementById('statsStartDate').value === '2026-11-10', 'the real value is unchanged');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
@@ -46,7 +47,7 @@ const label = (d, id) => { const i = d.getElementById(id); const l = i && i.pare
   b = await open(base({ dateEra: 'ce' }));
   ok(label(b.d, 'statsEndDate') === '5 ธ.ค. 26', 'ค.ศ. setting: ' + label(b.d, 'statsEndDate'));
   b = await open(base({ lang: 'en', dateEra: 'en' }), { jamnian_lang_v1: 'en' });
-  ok(label(b.d, 'statsEndDate') === '05-Dec-26' && /^Tap to pick a date$/.test(label(b.d, 'pinRecoveryBirthInput')), 'English: ' + label(b.d, 'statsEndDate') + ' / ' + label(b.d, 'pinRecoveryBirthInput'));
+  ok(label(b.d, 'statsEndDate') === '05-Dec-26' && /^Tap to pick a date$/.test(label(b.d, 'newHolidayDate')), 'English: ' + label(b.d, 'statsEndDate') + ' / ' + label(b.d, 'newHolidayDate'));
   ok(b.errors.length === 0, 'no errors (3): ' + JSON.stringify(b.errors));
 
   console.log(`round40: ${pass} passed, ${failN} failed`);

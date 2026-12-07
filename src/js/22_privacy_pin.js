@@ -67,8 +67,9 @@
 
       // The PIN record is also copied to IndexedDB: some phones / HTML viewers clear localStorage on a restart.
       let pinRecordMemo = null;
+      // v:2 (1.52) = wrapped data key, no PIN hash; older records = salted hash, upgraded at the first right PIN
       function isPinRecord(rec) {
-        return !!rec && typeof rec === 'object' && typeof rec.hash === 'string' && typeof rec.salt === 'string';
+        return isVaultPinRecord(rec) || (!!rec && typeof rec === 'object' && typeof rec.hash === 'string' && typeof rec.salt === 'string');
       }
 
       function readPinRecord() {
@@ -94,9 +95,32 @@
         return rec && rec.len === 4 ? 4 : (rec && rec.len === 6 ? 6 : (rec ? 4 : 6));
       }
 
-      function pinMatches(pin) {
+      // 1.52: { ok, dek } for a v:2 record (the PIN opens the data key); { ok, legacy } for an older hash record
+      async function pinCheck(pin) {
         const rec = readPinRecord();
-        return !!rec && hashPin(pin, rec.salt) === rec.hash;
+        if (!rec || !/^\d{4,6}$/.test(String(pin || ''))) return { ok: false };
+        if (isVaultPinRecord(rec)) {
+          const dek = await vaultOpenPinRecord(rec, pin);
+          return { ok: !!dek, dek };
+        }
+        return { ok: hashPin(pin, rec.salt) === rec.hash, legacy: true };
+      }
+
+      // The first right PIN on an older record: from now on the data is saved encrypted with this PIN.
+      // The ID-card + birthday recovery is removed at the same time (it would be a second, weaker way in).
+      async function vaultUpgradeFromLegacy(pin) {
+        if (!vaultCryptoReady()) return false;
+        try {
+          const rec = readPinRecord();
+          const dek = await vaultNewDek();
+          const nrec = await vaultMakePinRecord(pin, dek, { len: pinLength(), autoLock: rec && typeof rec.autoLock === 'number' ? rec.autoLock : 0 });
+          if (!writePinRecord(nrec)) return false;
+          vaultKey = dek;
+          dropPinRecovery();
+          saveState();
+          convertSafetySnapshot(null);
+          return true;
+        } catch (e) { return false; }
       }
 
       function renderPinDots() {
@@ -111,7 +135,7 @@
       }
 
       function lockApp(purpose) {
-        if (!readPinRecord()) return;
+        if (!readPinRecord() && !vaultSealed) return;
         // a real lock always wins over an open "show amounts" request
         pinPurpose = purpose === 'reveal' && !(appLocked && pinPurpose === 'unlock') ? 'reveal' : 'unlock';
         appLocked = true;
@@ -146,8 +170,9 @@
         setTimeout(maybeGreetToday, 400);
       }
 
+      let pinChecking = false;
       function pressPinKey(key) {
-        if (!appLocked) return;
+        if (!appLocked || pinChecking) return;
         const err = document.getElementById('pinLockError');
         if (Date.now() < pinBlockedUntil) {
           if (err) err.textContent = `ใส่ผิดหลายครั้ง รอ ${Math.ceil((pinBlockedUntil - Date.now()) / 1000)} วินาที`;
@@ -158,12 +183,33 @@
         pinEntry += key;
         renderPinDots();
         if (pinEntry.length < pinLength()) return;
-        if (pinMatches(pinEntry)) {
-          const wasReveal = pinPurpose === 'reveal';
-          unlockApp();
-          if (wasReveal) setPrivacyMode(false);
-          return;
-        }
+        // 1.52: opening the data key takes a moment (about half a second on a phone)
+        const tried = pinEntry;
+        pinChecking = true;
+        if (err) err.textContent = tr('กำลังตรวจ PIN…', 'Checking PIN…');
+        pinCheck(tried).then(async r => {
+          if (r.ok) {
+            if (r.legacy) await vaultUpgradeFromLegacy(tried);
+            else if (r.dek && !vaultKey && !vaultSealed) vaultKey = r.dek;
+            if (vaultSealed && !(await vaultOpenSealed(r.dek || vaultKey))) {
+              pinChecking = false;
+              pinEntry = '';
+              renderPinDots();
+              if (err) err.textContent = tr('PIN ถูกต้อง แต่อ่านข้อมูลในเครื่องไม่ได้ (ไฟล์เสีย) ใช้ "ลืม PIN" เพื่อล้างแล้วกู้จากไฟล์สำรอง', 'The PIN is right, but the saved data cannot be read (damaged). Use "Forgot PIN" to clear and restore a backup');
+              return;
+            }
+            pinChecking = false;
+            if (err) err.textContent = '';
+            const wasReveal = pinPurpose === 'reveal';
+            unlockApp();
+            if (wasReveal) setPrivacyMode(false);
+            return;
+          }
+          pinChecking = false;
+          pinWrong(err);
+        }).catch(() => { pinChecking = false; pinWrong(err); });
+      }
+      function pinWrong(err) {
         pinFailCount++;
         pinEntry = '';
         renderPinDots();
@@ -270,15 +316,6 @@
             document.getElementById('pinForgetPanel').style.display = '';
             const input = document.getElementById('pinForgetConfirmInput');
             if (input) input.value = '';
-            const hasRecovery = !!readRecovery();
-            document.getElementById('pinResetBox').style.display = hasRecovery ? '' : 'none';
-            const oldRec = recoveryIsOld();
-            const idLabel = document.getElementById('pinResetIdLabel');
-            if (idLabel) idLabel.textContent = oldRec ? 'เลขบัตรประชาชน 13 หลัก (ตั้งไว้แบบเดิม)' : 'เลขบัตรประชาชน 4 ตัวท้าย';
-            const idInput = document.getElementById('pinResetId');
-            if (idInput) { idInput.maxLength = oldRec ? 17 : 4; idInput.placeholder = oldRec ? 'x-xxxx-xxxxx-xx-x' : 'เช่น 1234'; }
-            const wipeText = document.getElementById('pinWipeText');
-            if (wipeText) wipeText.innerHTML = (hasRecovery ? '' : 'ยังไม่ได้ตั้งข้อมูลกู้คืน PIN วิธีเดียวคือ ') + '<strong>ล้างข้อมูลทั้งหมดในเครื่องนี้</strong> แล้วกู้คืนข้อมูลที่สำรองไว้ที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป';
             return;
           }
           if (e.target.closest('#pinCancelBtn')) {
@@ -315,10 +352,12 @@
         // the backup holds the forgotten PIN: the next restore must not bring it back
         try { localStorage.setItem('jamnian_skip_backup_pin_v1', '1'); } catch (e) {}
         writePinRecord(null);
-        writeRecovery(null);
-        try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+        vaultForget(); // the encrypted data cannot be opened without the PIN: it goes too
+        try { localStorage.removeItem(PIN_RECOVERY_KEY); } catch (e) {}
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { localStorage.removeItem(WIZARD_KEY); } catch (e) {}
-        idbPut('safety_snapshot', null);
+        writeSafetySnapshot(null);
+        idbPut('app_state', null);
         state = createFreshDefaultState();
         saveState();
         unlockApp();
@@ -400,7 +439,7 @@
         if (typeof applyPinHaptics === 'function') applyPinHaptics();
         const has = !!readPinRecord();
         const status = document.getElementById('pinStatusText');
-        if (status) status.textContent = !has ? 'ยังไม่ได้ตั้ง PIN' : (pinLength() === 4 ? '⚠️ PIN ที่ใช้อยู่เป็นแบบเก่า 4 หลัก ใส่ PIN เดิมแล้วตั้ง PIN ใหม่ 6 หลักด้านล่าง' : '✅ เปิดใช้ PIN อยู่ แอปจะขอ PIN ทุกครั้งที่เปิด');
+        if (status) status.textContent = !has ? 'ยังไม่ได้ตั้ง PIN • ตั้งแล้วข้อมูลในเครื่องจะถูกเข้ารหัสด้วย PIN' : (pinLength() === 4 ? '⚠️ PIN ที่ใช้อยู่เป็นแบบเก่า 4 หลัก ใส่ PIN เดิมแล้วตั้ง PIN ใหม่ 6 หลักด้านล่าง' : (vaultKey ? '✅ เปิดใช้ PIN อยู่ • ข้อมูลในเครื่องเข้ารหัสด้วย PIN' : '✅ เปิดใช้ PIN อยู่ แอปจะขอ PIN ทุกครั้งที่เปิด'));
         const cur = document.getElementById('pinCurrentGroup');
         if (cur) cur.style.display = has ? '' : 'none';
         const save = document.getElementById('pinSaveBtn');
@@ -411,59 +450,90 @@
         if (lockNow) lockNow.style.display = has ? '' : 'none';
         const auto = document.getElementById('pinAutoLockSelect');
         if (auto) { if (has) auto.value = String(autoLockMinutes()); auto.disabled = false; }
-        const recGroup = document.getElementById('pinRecoveryGroup');
-        if (recGroup) recGroup.style.display = readRecovery() ? 'none' : '';
       }
 
       function clearPinInputs() {
-        ['pinCurrentInput', 'pinNewInput', 'pinConfirmInput', 'pinRecoveryIdInput', 'pinRecoveryBirthInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['pinCurrentInput', 'pinNewInput', 'pinConfirmInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       }
 
       const pinFormEl = document.getElementById('pinForm');
       if (pinFormEl) {
-        pinFormEl.addEventListener('submit', (e) => {
+        // 1.52: setting or changing the PIN locks the data key with it; the first PIN also starts encrypting the data
+        let pinFormBusy = false;
+        pinFormEl.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const has = !!readPinRecord();
+          if (pinFormBusy) return;
+          const prev = readPinRecord();
+          const has = !!prev;
           const cur = (document.getElementById('pinCurrentInput').value || '').trim();
           const pin = (document.getElementById('pinNewInput').value || '').trim();
           const again = (document.getElementById('pinConfirmInput').value || '').trim();
-          if (has && !pinMatches(cur)) { triggerToast('PIN ปัจจุบันไม่ถูกต้อง', '⚠️'); return; }
+          if (has && !/^\d{4,6}$/.test(cur)) { triggerToast('PIN ปัจจุบันไม่ถูกต้อง', '⚠️'); return; }
           if (!/^\d{6}$/.test(pin)) { triggerToast('PIN ต้องเป็นตัวเลข 6 หลัก', '⚠️'); return; }
           if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) { triggerToast('PIN นี้เดาง่ายเกินไป ลองตัวเลขอื่น', '⚠️'); return; }
           if (pin !== again) { triggerToast('PIN ทั้งสองช่องไม่ตรงกัน', '⚠️'); return; }
-          const needRecovery = !readRecovery();
-          const recId = cleanThaiId((document.getElementById('pinRecoveryIdInput') || {}).value);
-          const recBirth = (document.getElementById('pinRecoveryBirthInput') || {}).value;
-          if (needRecovery) {
-            const rp = recoveryProblem(recId, recBirth);
-            if (rp) { triggerToast(rp + ' (ใช้ตั้ง PIN ใหม่ถ้าลืม)', '⚠️'); return; }
-          }
-          const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-          const prev = readPinRecord();
           const chosenLock = parseInt((document.getElementById('pinAutoLockSelect') || {}).value, 10);
-          if (!writePinRecord({ salt, hash: hashPin(pin, salt), len: 6, autoLock: [0, 3, 5].includes(chosenLock) ? chosenLock : (prev ? autoLockMinutes() : 0) })) {
-            triggerToast('บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️');
-            return;
+          const autoLock = [0, 3, 5].includes(chosenLock) ? chosenLock : (prev ? autoLockMinutes() : 0);
+          const saveBtn = document.getElementById('pinSaveBtn');
+          pinFormBusy = true;
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = tr('กำลังบันทึก…', 'Saving…'); }
+          try {
+            let dek = null;
+            if (has) {
+              const r = await pinCheck(cur);
+              if (!r.ok) { triggerToast('PIN ปัจจุบันไม่ถูกต้อง', '⚠️'); return; }
+              dek = r.dek || null;
+            }
+            const oldKey = vaultKey;
+            if (vaultCryptoReady()) {
+              if (!dek) dek = vaultKey || await vaultNewDek();
+              const nrec = await vaultMakePinRecord(pin, dek, { len: 6, autoLock });
+              if (!writePinRecord(nrec)) { triggerToast('บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️'); return; }
+              vaultKey = dek;
+              dropPinRecovery();
+              saveState();
+              if (oldKey !== dek) convertSafetySnapshot(oldKey);
+            } else {
+              // no Web Crypto (not a https page): the PIN locks the screen only, as before 1.52
+              const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+              if (!writePinRecord({ salt, hash: hashPin(pin, salt), len: 6, autoLock })) { triggerToast('บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️'); return; }
+            }
+            clearPinInputs();
+            renderAll();
+            triggerToast(has ? 'เปลี่ยน PIN แล้ว'
+              : (vaultKey ? 'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง' : 'ตั้ง PIN แล้ว'), '🔒', { duration: 8000 });
+          } catch (err) {
+            triggerToast('บันทึก PIN ไม่สำเร็จ', '⚠️');
+          } finally {
+            pinFormBusy = false;
+            if (saveBtn) saveBtn.disabled = false;
+            renderPinSettings();
           }
-          if (needRecovery) writeRecovery(idLast4(recId), recBirth);
-          clearPinInputs();
-          renderAll();
-          triggerToast(has ? 'เปลี่ยน PIN แล้ว' : 'ตั้ง PIN แล้ว ถ้าลืม ใช้เลขบัตร 4 ตัวท้าย + วันเกิดตั้งใหม่ได้ที่หน้าล็อก', '🔒', { duration: 7000 });
         });
       }
 
       const pinRemoveBtnEl = document.getElementById('pinRemoveBtn');
       if (pinRemoveBtnEl) {
-        pinRemoveBtnEl.addEventListener('click', () => {
+        pinRemoveBtnEl.addEventListener('click', async () => {
+          if (pinFormBusyRemove) return;
           const cur = (document.getElementById('pinCurrentInput').value || '').trim();
-          if (!pinMatches(cur)) { triggerToast('ใส่ PIN ปัจจุบันในช่องแรกก่อน เพื่อปิดการล็อก', '⚠️'); return; }
-          writePinRecord(null);
-          writeRecovery(null);
-          clearPinInputs();
-          renderAll();
-          triggerToast('ปิดการล็อกด้วย PIN แล้ว (ลบข้อมูลกู้คืน PIN ด้วย)', '🔓');
+          pinFormBusyRemove = true;
+          try {
+            const r = await pinCheck(cur);
+            if (!r.ok) { triggerToast('ใส่ PIN ปัจจุบันในช่องแรกก่อน เพื่อปิดการล็อก', '⚠️'); return; }
+            const oldKey = vaultKey;
+            writePinRecord(null);
+            vaultForget(); // from now on the data is saved as plain JSON again
+            dropPinRecovery();
+            saveState();
+            if (oldKey) convertSafetySnapshot(oldKey);
+            clearPinInputs();
+            renderAll();
+            triggerToast('ปิดการล็อกด้วย PIN แล้ว ข้อมูลในเครื่องไม่ได้เข้ารหัสแล้ว', '🔓');
+          } finally { pinFormBusyRemove = false; }
         });
       }
+      var pinFormBusyRemove = false;
 
       const pinLockNowBtnEl = document.getElementById('pinLockNowBtn');
       if (pinLockNowBtnEl) pinLockNowBtnEl.addEventListener('click', () => lockApp());
@@ -478,83 +548,23 @@
         });
       }
 
-      // ----- personal info, PIN recovery, greetings -----
-      // Last 4 digits of the ID card + birthday, kept as a salted hash inside the app data (state.pinRecovery),
-      // so they are in the backup file and the IndexedDB copy too. Older records (v1) used all 13 digits.
-      const PIN_RECOVERY_KEY = 'jamnian_pin_recovery_v1'; // old separate key, moved into the app data at start
+      // ----- personal info, greetings -----
+      // 1.52: the "forgot PIN" recovery with the ID card's last 4 digits + birthday was removed. With the data encrypted by
+      // the PIN it would be a second, much easier way in. A forgotten PIN = clear this phone, then restore a backup file.
+      const PIN_RECOVERY_KEY = 'jamnian_pin_recovery_v1'; // very old separate key: removed
 
-      function readRecovery() {
-        const r = state && state.pinRecovery;
-        if (r && typeof r.hash === 'string' && typeof r.salt === 'string') return r;
-        try {
-          const old = JSON.parse(localStorage.getItem(PIN_RECOVERY_KEY) || 'null');
-          if (old && typeof old.hash === 'string' && typeof old.salt === 'string') return { salt: old.salt, hash: old.hash, v: 1 };
-        } catch (e) {}
-        return null;
-      }
-
-      function migrateRecoveryIntoState() {
-        try {
-          const raw = localStorage.getItem(PIN_RECOVERY_KEY);
-          if (!raw) return;
-          const old = JSON.parse(raw);
-          if (!(state.pinRecovery && state.pinRecovery.hash) && old && typeof old.hash === 'string' && typeof old.salt === 'string') {
-            state.pinRecovery = { salt: old.salt, hash: old.hash, v: 1 };
-            saveState();
-          }
-        } catch (e) {}
-      }
-
-      function writeRecovery(last4, birth) {
+      function dropPinRecovery() {
         try { localStorage.removeItem(PIN_RECOVERY_KEY); } catch (e) {}
-        if (!last4) {
-          state.pinRecovery = null;
-        } else {
-          const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-          state.pinRecovery = { salt, hash: hashPin(last4 + '|' + birth, salt), v: 2 };
-        }
-        markDataModified();
-        return true;
+        if (state && state.pinRecovery) state.pinRecovery = null;
       }
 
-      function cleanThaiId(raw) {
-        return String(raw || '').replace(/[\s-]/g, '');
-      }
-
-      // 4 digits, or all 13 (then the last 4 are used)
-      function idLast4(raw) {
-        const d = cleanThaiId(raw);
-        if (/^\d{4}$/.test(d)) return d;
-        if (/^\d{13}$/.test(d)) return d.slice(-4);
-        return '';
-      }
-
-      function recoveryProblem(raw, birth) {
-        if (!idLast4(raw)) return 'ใส่เลขบัตรประชาชน 4 ตัวท้าย (ตัวเลข 4 หลัก)';
-        if (!isDateStr(birth) || birth > todayStr) return 'เลือกวันเกิดให้ถูกต้อง';
-        return '';
-      }
-
-      function recoveryIsOld() {
-        const rec = readRecovery();
-        return !!rec && rec.v !== 2;
-      }
-
-      function recoveryMatches(raw, birth) {
-        const rec = readRecovery();
-        if (!rec) return false;
-        const d = cleanThaiId(raw);
-        if (rec.v === 2) {
-          const l4 = idLast4(d);
-          return !!l4 && hashPin(l4 + '|' + birth, rec.salt) === rec.hash;
-        }
-        return /^\d{13}$/.test(d) && hashPin(d + '|' + birth, rec.salt) === rec.hash;
-      }
-
-      function pinProblem(pin) {
-        if (!/^\d{6}$/.test(pin)) return 'PIN ต้องเป็นตัวเลข 6 หลัก';
-        if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) return 'PIN นี้เดาง่ายเกินไป ลองตัวเลขอื่น';
-        return '';
+      // (name kept: called at start) removes old recovery data left by earlier versions
+      function migrateRecoveryIntoState() {
+        let had = false;
+        try { had = !!localStorage.getItem(PIN_RECOVERY_KEY); } catch (e) {}
+        if (!had && !(state && state.pinRecovery)) return;
+        dropPinRecovery();
+        saveState();
       }
 
       function profileName() {
@@ -618,34 +628,6 @@
         const nameInput = document.getElementById('profileNameInput');
         if (nameInput && document.activeElement !== nameInput) nameInput.value = profileName();
         updateProfileNamePreview();
-        const hasPin = !!readPinRecord();
-        const hasRec = !!readRecovery();
-        const status = document.getElementById('profileRecoveryStatus');
-        if (status) {
-          status.textContent = !hasPin
-            ? 'ยังไม่ได้ตั้ง PIN'
-            : (!hasRec ? '⚠️ ยังไม่ได้ตั้ง'
-              : (recoveryIsOld() ? '⚠️ ตั้งไว้แบบเดิม 13 หลัก • บันทึกใหม่ด้วย 4 ตัวท้ายได้ด้านล่าง'
-                : '✅ ตั้งแล้ว (เลขบัตร 4 ตัวท้าย + วันเกิด)'));
-        }
-        const fields = document.getElementById('profileRecoveryFields');
-        const form = document.getElementById('profileRecoveryForm');
-        if (form) form.style.display = hasPin ? '' : 'none';
-        if (!hasPin || !hasRec) profileRecoveryEditing = false;
-        if (fields) fields.style.display = hasPin && (!hasRec || profileRecoveryEditing) ? '' : 'none';
-        const editBtn = document.getElementById('profileRecoveryEditBtn');
-        if (editBtn) editBtn.style.display = hasPin && hasRec && !profileRecoveryEditing ? '' : 'none';
-      }
-
-      var profileRecoveryEditing = false;
-      const profileRecoveryEditBtnEl = document.getElementById('profileRecoveryEditBtn');
-      if (profileRecoveryEditBtnEl) {
-        profileRecoveryEditBtnEl.addEventListener('click', () => {
-          profileRecoveryEditing = true;
-          renderProfileSettings();
-          const pinEl = document.getElementById('profileRecoveryPin');
-          if (pinEl) pinEl.focus();
-        });
       }
 
       function updateProfileNamePreview() {
@@ -669,63 +651,6 @@
         });
       }
 
-      const profileRecoveryFormEl = document.getElementById('profileRecoveryForm');
-      if (profileRecoveryFormEl) {
-        profileRecoveryFormEl.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const pin = (document.getElementById('profileRecoveryPin').value || '').trim();
-          const id = cleanThaiId(document.getElementById('profileRecoveryId').value);
-          const birth = document.getElementById('profileRecoveryBirth').value;
-          if (!pinMatches(pin)) { triggerToast('PIN ปัจจุบันไม่ถูกต้อง', '⚠️'); return; }
-          const problem = recoveryProblem(id, birth);
-          if (problem) { triggerToast(problem, '⚠️'); return; }
-          if (!writeRecovery(idLast4(id), birth)) { triggerToast('บันทึกไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️'); return; }
-          ['profileRecoveryPin', 'profileRecoveryId', 'profileRecoveryBirth'].forEach(x => { const el = document.getElementById(x); if (el) el.value = ''; });
-          profileRecoveryEditing = false;
-          renderAll();
-          triggerToast('บันทึกข้อมูลกู้คืน PIN แล้ว', '🪪');
-        });
-      }
-
-      // Forgot PIN on the lock screen: ID card number + birthday -> new PIN, data kept
-      let resetFailCount = 0;
-      let resetBlockedUntil = 0;
-      function resetPinWithRecovery() {
-        const err = document.getElementById('pinResetError');
-        const say = t => { if (err) err.textContent = t; };
-        if (Date.now() < resetBlockedUntil) { say(`ลองผิดหลายครั้ง รอ ${Math.ceil((resetBlockedUntil - Date.now()) / 1000)} วินาที`); return; }
-        const id = cleanThaiId(document.getElementById('pinResetId').value);
-        const birth = document.getElementById('pinResetBirth').value;
-        const pin = (document.getElementById('pinResetNew').value || '').trim();
-        const again = (document.getElementById('pinResetConfirm').value || '').trim();
-        const oldRec = recoveryIsOld();
-        const formatProblem = oldRec
-          ? (!/^\d{13}$/.test(id) ? 'ข้อมูลนี้ตั้งไว้แบบเดิม ครั้งนี้ใส่เลขบัตรครบ 13 หลัก' : (!isDateStr(birth) ? 'เลือกวันเกิดให้ถูกต้อง' : ''))
-          : recoveryProblem(id, birth);
-        if (formatProblem) { say(formatProblem); return; }
-        if (!recoveryMatches(id, birth)) {
-          resetFailCount++;
-          if (resetFailCount >= 5) { resetFailCount = 0; resetBlockedUntil = Date.now() + 60000; say('ข้อมูลไม่ตรง 5 ครั้ง รอ 60 วินาทีแล้วลองใหม่'); }
-          else say(`เลขบัตรหรือวันเกิดไม่ตรงกับที่ตั้งไว้ (เหลืออีก ${5 - resetFailCount} ครั้งก่อนต้องรอ)`);
-          return;
-        }
-        const p = pinProblem(pin);
-        if (p) { say(p); return; }
-        if (pin !== again) { say('PIN ใหม่ทั้งสองช่องไม่ตรงกัน'); return; }
-        const prev = readPinRecord();
-        const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-        if (!writePinRecord({ salt, hash: hashPin(pin, salt), len: 6, autoLock: prev ? autoLockMinutes() : 0 })) { say('บันทึก PIN ไม่สำเร็จ'); return; }
-        if (oldRec) writeRecovery(id.slice(-4), birth); // upgrade to the 4-digit form
-        resetFailCount = 0;
-        ['pinResetId', 'pinResetBirth', 'pinResetNew', 'pinResetConfirm'].forEach(x => { const el = document.getElementById(x); if (el) el.value = ''; });
-        say('');
-        unlockApp();
-        renderAll();
-        triggerToast('ตั้ง PIN ใหม่แล้ว ข้อมูลยังอยู่ครบ', '🔓', { duration: 6000 });
-      }
-      const pinResetBtnEl = document.getElementById('pinResetBtn');
-      if (pinResetBtnEl) pinResetBtnEl.addEventListener('click', resetPinWithRecovery);
-
       // ----- auto-lock: right away when leaving the app, or after 3 / 5 minutes without use -----
       let lastActiveAt = Date.now();
       function markActive() {
@@ -741,7 +666,7 @@
 
       // A PIN set earlier locks the app at start (the page is already covered by the class set in <head>).
       migrateRecoveryIntoState();
-      if (readPinRecord()) lockApp(); else document.documentElement.classList.remove('pin-locked');
+      if (readPinRecord() || vaultSealed) lockApp(); else document.documentElement.classList.remove('pin-locked');
 
       // localStorage lost after a restart, IndexedDB kept: bring the PIN back and lock before anything is shown.
       function finishPinRestore() { document.documentElement.classList.remove('pin-pending'); }

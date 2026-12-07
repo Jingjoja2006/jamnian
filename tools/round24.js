@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). "ข้อมูลส่วนตัว" + "ความเป็นส่วนตัว" merged into "ข้อมูลส่วนตัวและ PIN". Usage: node round24.js
-const { boot, sleep } = require('./harness');
+const { boot, sleep, pinIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = require('fs').existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -19,14 +19,11 @@ const shown = (w, el) => !!el && w.getComputedStyle(el).display !== 'none';
   ok(secs.length === 9 && !secs.includes('privacy') && secs.includes('profile') && secs.includes('about'), 'settings has 9 sections (with About), no separate privacy: ' + secs.join(','));
   const prof = d.querySelector('details[data-section="profile"]');
   ok(/ข้อมูลส่วนตัวและความปลอดภัย/.test(prof.querySelector('summary').textContent), 'title "ข้อมูลส่วนตัวและความปลอดภัย" (renamed in 1.47)');
-  const name = d.getElementById('profileNameInput'), pinForm = d.getElementById('pinForm'), rec = d.getElementById('profileRecoveryForm');
-  ok(prof.contains(name) && prof.contains(pinForm) && prof.contains(rec), 'name, PIN and recovery all in this section');
-  ok((name.compareDocumentPosition(pinForm) & 4) && (pinForm.compareDocumentPosition(rec) & 4), 'order: name, PIN, recovery');
-  ok(d.querySelectorAll('#pinRecoveryIdInput').length === 1 && d.querySelectorAll('#profileRecoveryId').length === 1, 'no duplicated ids');
+  const name = d.getElementById('profileNameInput'), pinForm = d.getElementById('pinForm');
+  ok(prof.contains(name) && prof.contains(pinForm), 'name and PIN both in this section');
+  ok(!!(name.compareDocumentPosition(pinForm) & 4), 'order: name, PIN');
+  ok(!d.getElementById('profileRecoveryForm') && !d.getElementById('pinRecoveryGroup') && !d.getElementById('pinRecoveryIdInput') && !d.getElementById('profileRecoveryId'), 'ID-card recovery removed (1.52)');
   ok(/คุณนัท • ไม่ได้ตั้ง PIN/.test(d.getElementById('settingsSummary-profile').textContent), 'summary: ' + d.getElementById('settingsSummary-profile').textContent);
-
-  // no PIN yet: only the PIN form asks the recovery data
-  ok(!shown(w, rec) && shown(w, d.getElementById('pinRecoveryGroup')), 'no PIN: recovery asked once, inside the PIN form');
 
   // old link names still open the section
   w.openSettingsSection('privacy'); await sleep(40);
@@ -34,22 +31,10 @@ const shown = (w, el) => !!el && w.getComputedStyle(el).display !== 'none';
 
   // set PIN
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(w, pinForm, 'submit'); await sleep(40);
+  fire(w, pinForm, 'submit'); await pinIdle(d);
   ok(!!w.localStorage.getItem('jamnian_pin_v1'), 'PIN set');
-  ok(/คุณนัท • ล็อกด้วย PIN$/.test(d.getElementById('settingsSummary-profile').textContent), 'summary after PIN: ' + d.getElementById('settingsSummary-profile').textContent);
-  ok(!shown(w, d.getElementById('pinRecoveryGroup')), 'recovery fields in the PIN form hidden once set');
-  ok(shown(w, rec) && !shown(w, d.getElementById('profileRecoveryFields')) && shown(w, d.getElementById('profileRecoveryEditBtn')), 'recovery folded: status + "เปลี่ยน" button only');
-
-  // change recovery
-  d.getElementById('profileRecoveryEditBtn').click(); await sleep(20);
-  ok(shown(w, d.getElementById('profileRecoveryFields')) && !shown(w, d.getElementById('profileRecoveryEditBtn')), '"เปลี่ยน" opens the fields');
-  const before = st(w).pinRecovery.hash;
-  d.getElementById('profileRecoveryPin').value = '258013';
-  d.getElementById('profileRecoveryId').value = '1111';
-  d.getElementById('profileRecoveryBirth').value = '1988-02-14';
-  fire(w, rec, 'submit'); await sleep(40);
-  ok(st(w).pinRecovery.hash !== before && !shown(w, d.getElementById('profileRecoveryFields')), 'saved and folded again');
+  ok(/คุณนัท • ล็อกด้วย PIN • เข้ารหัสแล้ว$/.test(d.getElementById('settingsSummary-profile').textContent), 'summary after PIN: ' + d.getElementById('settingsSummary-profile').textContent);
+  ok(!d.getElementById('profileRecoveryEditBtn') && !d.getElementById('profileRecoveryFields') && st(w) === null, 'no recovery controls after setting a PIN; data is encrypted');
 
   // the PIN still works with the lock
   d.getElementById('pinLockNowBtn').click(); await sleep(20);

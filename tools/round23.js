@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). Thai dates (พ.ศ./ค.ศ.), shorter settings texts, simpler backup. Usage: node round23.js
-const { boot, sleep } = require('./harness');
+const { boot, sleep, pinIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = require('fs').existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -57,15 +57,13 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   ok(d.querySelectorAll('#holidayUpcomingList li').length > 0, '3.2 holiday list kept');
   ok(/^เริ่ม /.test(text(d.getElementById('holidayPayPreview'))), '3.2 short next-cycle line: ' + text(d.getElementById('holidayPayPreview')));
   const prof = d.querySelector('details[data-section="profile"]');
-  const recForm = d.getElementById('profileRecoveryForm');
-  ok(text(recForm).length < 400 && /ใช้ตอนลืม PIN/.test(prof.textContent), '3.3 recovery text short (' + text(recForm).length + ' chars)');
+  ok(!d.getElementById('profileRecoveryForm') && !d.getElementById('pinRecoveryGroup') && !/ใช้ตอนลืม PIN|เลขบัตร/.test(prof.textContent), '3.3 ID-card recovery is gone from the personal info section');
   ok(!d.getElementById('privacyModeToggle') && !!d.getElementById('privacyToggleBtn'), '3.5 hide switch only in the header');
   const auto = d.getElementById('pinAutoLockSelect');
   ok(!auto.disabled, '3.4 auto-lock can be chosen before a PIN exists');
   auto.value = '5'; fire(w, auto, 'change'); await sleep(20);
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(w, d.getElementById('pinForm'), 'submit'); await sleep(40);
+  fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
   const rec = JSON.parse(w.localStorage.getItem('jamnian_pin_v1') || 'null');
   ok(rec && rec.autoLock === 5 && auto.value === '5', '3.4 chosen 5 minutes kept when the PIN is set');
 

@@ -26,16 +26,15 @@ const STATE = { schemaVersion: 8, savedAt: Date.now(), accounts: [{ id: 'main', 
   await dismiss();
   ok(await page.locator('#app-frame').isVisible(), 'app visible (no PIN yet)');
 
-  // set a PIN with ID last 4 digits + birthday
+  // set a PIN (data becomes encrypted)
   await page.evaluate(() => window.openSettingsSection('privacy'));
   await page.waitForTimeout(500);
   await page.fill('#pinNewInput', '258013');
   await page.fill('#pinConfirmInput', '258013');
-  await page.fill('#pinRecoveryIdInput', '4821');
-  await page.fill('#pinRecoveryBirthInput', '1988-02-14');
   await page.evaluate(() => document.getElementById('pinForm').requestSubmit());
-  await page.waitForTimeout(1200);
-  ok(await page.evaluate(() => !!localStorage.getItem('jamnian_pin_v1')), 'PIN set');
+  await page.waitForFunction(() => { const b = document.getElementById('pinSaveBtn'); return !!localStorage.getItem('jamnian_pin_v1') && b && !b.disabled; }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1200); // the IndexedDB copies (PIN record, encrypted data) are written a moment after localStorage
+  ok(await page.evaluate(() => { try { const r = JSON.parse(localStorage.getItem('jamnian_pin_v1')); return r.v === 2 && !r.hash && !!localStorage.getItem('jamnian_vault_v6') && !localStorage.getItem('jamnian_v5_clean'); } catch (e) { return false; } }), 'PIN set (v2 record, encrypted data, no plain copy)');
 
   // simulate a restart that wipes localStorage but keeps IndexedDB
   await page.evaluate(() => localStorage.clear());
@@ -44,40 +43,58 @@ const STATE = { schemaVersion: 8, savedAt: Date.now(), accounts: [{ id: 'main', 
   ok(await page.locator('#pinLockScreen').isVisible(), 'after the restart the PIN lock is back');
   ok(!(await page.locator('#app-frame').isVisible()), 'app content hidden behind the lock');
   for (const k of '258013') await page.click(`[data-pin-key="${k}"]`);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(2500);
   await dismiss();
   ok(!(await page.locator('#pinLockScreen').isVisible()) && await page.locator('#app-frame').isVisible(), 'same PIN unlocks, no need to set it again');
-  const s = await page.evaluate(() => JSON.parse(localStorage.getItem('jamnian_v5_clean')));
-  ok(s && s.transactions.length === 3, 'data came back from IndexedDB');
-  ok(s && s.pinRecovery && s.pinRecovery.v === 2, 'recovery (ID last 4 + birthday) came back too');
+  await page.waitForTimeout(1500); // the unlocked data is saved again (encrypted) right after the PIN
+  // open the saved (encrypted) data in the page with the PIN, the same way the app does
+  const s = await page.evaluate(async pin => {
+    const b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+    const rec = JSON.parse(localStorage.getItem('jamnian_pin_v1'));
+    const env = JSON.parse(localStorage.getItem('jamnian_vault_v6'));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(rec.salt), iterations: rec.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['unwrapKey']);
+    const dek = await crypto.subtle.unwrapKey('raw', b(rec.wrap.ct), kek, { name: 'AES-GCM', iv: b(rec.wrap.iv) }, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(env.iv) }, dek, b(env.ct))));
+  }, '258013').catch(e => ({ err: String(e) }));
+  ok(s && s.transactions && s.transactions.length === 3, 'data came back from IndexedDB (3 entries in the encrypted data) ' + (s && s.err || ''));
+  ok(await page.evaluate(() => !localStorage.getItem('jamnian_v5_clean') && !!localStorage.getItem('jamnian_vault_v6')), 'still no plain copy after unlocking');
   ok(await page.evaluate(() => !!localStorage.getItem('jamnian_pin_v1')), 'PIN written back to localStorage');
 
-  // second restart, then forget PIN -> reset with last 4 digits
+  // second restart, then forget PIN -> wipe
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(2500);
   ok(await page.locator('#pinLockScreen').isVisible(), 'second restart: still locked');
   await page.click('#pinForgetBtn');
-  await page.fill('#pinResetId', '4821');
-  await page.fill('#pinResetBirth', '1988-02-14');
-  await page.fill('#pinResetNew', '739104');
-  await page.fill('#pinResetConfirm', '739104');
-  await page.click('#pinResetBtn');
-  await page.waitForTimeout(800);
-  ok(!(await page.locator('#pinLockScreen').isVisible()), 'reset with last 4 digits + birthday works after a restart');
-
-  // removing the PIN removes the copy too
-  await dismiss();
-  await page.evaluate(() => window.openSettingsSection('privacy'));
-  await page.waitForTimeout(400);
-  await page.fill('#pinCurrentInput', '739104');
-  await page.click('#pinRemoveBtn');
-  await page.waitForTimeout(800);
+  await page.fill('#pinForgetConfirmInput', 'ล้าง');
+  await page.click('#pinForgetWipeBtn');
+  await page.waitForTimeout(2500);
+  ok(!(await page.locator('#pinLockScreen').isVisible()), 'forgot PIN: wipe opens the app with no lock ' + await page.evaluate(() => JSON.stringify({ locked: document.documentElement.className, keys: Object.keys(localStorage), err: (document.getElementById('pinLockError') || {}).textContent, forget: (document.getElementById('pinForgetPanel') || {}).style && document.getElementById('pinForgetPanel').style.display, inp: (document.getElementById('pinForgetConfirmInput') || {}).value, toast: (document.getElementById('toastMessage') || {}).textContent })));
+  ok(await page.evaluate(() => !localStorage.getItem('jamnian_pin_v1') && !localStorage.getItem('jamnian_vault_v6') && !localStorage.getItem('jamnian_pin_recovery_v1')), 'wipe removed the PIN record and the encrypted data');
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(2500);
-  ok(!(await page.locator('#pinLockScreen').isVisible()) && await page.locator('#app-frame').isVisible(), 'PIN removed: no lock after a restart');
-  ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
+  ok(!(await page.locator('#pinLockScreen').isVisible()), 'after the wipe the IndexedDB copy is gone too (no lock after a restart)');
+
+  // set a PIN again, then remove it: the copy goes too (the welcome screen shows after the wipe: skip it)
+  await page.evaluate(() => { const s = document.getElementById('wizardSkipBtn'); const w = document.getElementById('setupWizard'); if (w && w.style.display === 'flex' && s) s.click(); });
+  await page.waitForTimeout(500);
+  await dismiss();
+  await page.evaluate(() => window.openSettingsSection('privacy'));
+  await page.waitForTimeout(500);
+  await page.fill('#pinNewInput', '739104');
+  await page.fill('#pinConfirmInput', '739104');
+  await page.evaluate(() => document.getElementById('pinForm').requestSubmit());
+  await page.waitForFunction(() => !!localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinSaveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+  await page.fill('#pinCurrentInput', '739104');
+  await page.evaluate(() => document.getElementById('pinRemoveBtn').click());
+  await page.waitForFunction(() => !localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinRemoveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  ok(!(await page.locator('#pinLockScreen').isVisible()) && await page.locator('#app-frame').isVisible(), 'PIN removed: no lock after a restart');  ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
   await browser.close();
   console.log(`${which}: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

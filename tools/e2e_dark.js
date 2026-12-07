@@ -100,17 +100,17 @@ const lum = c => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return 255
   await page.waitForTimeout(400);
   await page.fill('#pinNewInput', '258013');
   await page.fill('#pinConfirmInput', '258013');
-  await page.fill('#pinRecoveryIdInput', '4821');
-  await page.fill('#pinRecoveryBirthInput', '1988-02-14');
   await page.evaluate(() => document.getElementById('pinForm').requestSubmit());
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => !!localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinSaveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await page.click('#pinLockNowBtn');
   await page.waitForTimeout(500);
   ok(await page.locator('#pinLockScreen').isVisible(), 'locked');
   ok(lum(await bg('#pinLockScreen')) < 30 && lum(await bg('#pinKeypadPanel')) < 50 && lum(await bg('#pinLockScreen .pin-key')) < 60, 'PIN screen is dark: ' + await bg('#pinLockScreen') + ' / ' + await bg('#pinKeypadPanel'));
   await shots('pin');
   for (const k of '258013') await page.click(`[data-pin-key="${k}"]`);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(300);
 
   // follow the phone
   await page.evaluate(() => window.openSettingsSection('display'));

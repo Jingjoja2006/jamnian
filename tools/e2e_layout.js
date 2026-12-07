@@ -131,8 +131,9 @@ const AUDIT = () => {
       await page.waitForTimeout(150);
     }
     // PIN screen + forgot panel
-    await page.evaluate(() => { document.getElementById('pinNewInput').value = '258013'; document.getElementById('pinConfirmInput').value = '258013'; document.getElementById('pinRecoveryIdInput').value = '4821'; document.getElementById('pinRecoveryBirthInput').value = '1988-02-14'; document.getElementById('pinForm').requestSubmit(); });
-    await page.waitForTimeout(400);
+    await page.evaluate(() => { document.getElementById('pinNewInput').value = '258013'; document.getElementById('pinConfirmInput').value = '258013'; document.getElementById('pinForm').requestSubmit(); });
+    await page.waitForFunction(() => !!localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinSaveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(300);
     await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
     await page.waitForTimeout(300);
     await look('pin');

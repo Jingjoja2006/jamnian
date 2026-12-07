@@ -1,6 +1,6 @@
 // JamNian dev tool (not needed on the phone). Round 34: bigger PIN keys, English leftovers, clear stats range, no language note, PIN lock in the backup. Usage: node round34.js
 const fs = require('fs');
-const { boot, sleep } = require('./harness');
+const { boot, sleep, allStorage, until, pinIdle, lockIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = fs.existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -35,8 +35,18 @@ async function restore(b, json) {
 async function setPin(b, pin) {
   const d = b.d;
   d.getElementById('pinNewInput').value = pin; d.getElementById('pinConfirmInput').value = pin;
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(b.w, d.getElementById('pinForm'), 'submit'); await sleep(60);
+  fire(b.w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
+}
+// a file made with a PIN is encrypted: the app asks for the file's PIN first
+async function restoreEnc(b, json, pin) {
+  await restore(b, json);
+  const m = b.d.getElementById('backupPinModal');
+  if (m && m.style.display === 'flex') {
+    b.d.getElementById('backupPinInput').value = pin;
+    fire(b.w, b.d.getElementById('backupPinForm'), 'submit');
+    await until(() => m.style.display === 'none', 8000);
+    await sleep(600);
+  }
 }
 
 (async () => {
@@ -86,46 +96,46 @@ async function setPin(b, pin) {
   b = await open(seeded(base({})), catcher(box));
   await setPin(b, '258013');
   const rec = JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1'));
-  ok(rec && rec.hash, 'PIN set');
+  ok(rec && rec.v === 2 && !rec.hash && rec.wrap, 'PIN set (v2 record: salt + wrapped key, no hash)');
   ok(await b.w.triggerExportVaultJson(false) === true && box.json, 'backup made');
   const file = JSON.parse(box.json);
-  ok(file.pinLock && file.pinLock.hash === rec.hash && file.pinLock.salt === rec.salt && !/258013/.test(box.json), 'backup holds the PIN lock (hash only, never the PIN)');
-  ok(file.pinRecovery && file.pinRecovery.hash, 'forgotten-PIN info still in the backup');
+  ok(file.jamnianBackup === 'encrypted-1' && file.pinLock && file.pinLock.v === 2 && file.pinLock.salt === rec.salt && !file.pinLock.hash && file.vault && !/258013/.test(box.json), 'backup file is encrypted and holds the PIN record (salt + wrapped key, never the PIN)');
+  ok(!file.pinRecovery && !/pinRecovery/.test(box.json) && !/Food|salary|Salary/.test(box.json), 'no forgotten-PIN info in the backup; entries not readable');
 
-  // new phone / app updated: nothing stored, restore the file
+  // new phone / app updated: nothing stored, restore the file (asks for the file's PIN)
   b = await open({});
   ok(!b.w.localStorage.getItem('jamnian_pin_v1'), 'new phone: no PIN');
-  await restore(b, box.json);
+  await restoreEnc(b, box.json, '258013');
   const got = JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1') || 'null');
-  ok(got && got.hash === rec.hash && got.len === 6, 'restore brings the PIN lock back');
+  ok(got && got.v === 2 && got.salt === rec.salt && got.len === 6, 'restore brings the PIN lock back');
   ok(/PIN lock restored from the file/.test(T(b.d.getElementById('toastMessage'))), 'toast says so: ' + T(b.d.getElementById('toastMessage')));
-  ok(!('pinLock' in st(b.w)), 'PIN record is not copied into the app data');
-  const store = {}; for (let i = 0; i < b.w.localStorage.length; i++) { const k = b.w.localStorage.key(i); store[k] = b.w.localStorage.getItem(k); }
+  ok(st(b.w) === null && !!b.w.localStorage.getItem('jamnian_vault_v6'), 'restored data is saved encrypted, no PIN record inside the app data');
+  const store = allStorage(b.w);
   b = await open(store);
   ok(b.d.documentElement.classList.contains('pin-locked'), 'next open asks for the PIN');
-  ['2', '5', '8', '0', '1', '3'].forEach(k => b.d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
+  ['2', '5', '8', '0', '1', '3'].forEach(k => b.d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(b.d);
   ok(!b.d.documentElement.classList.contains('pin-locked'), 'the old PIN opens it');
 
   // phone already has its own PIN: kept
   b = await open(seeded(base({})));
   await setPin(b, '369024');
-  const own = JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1')).hash;
-  await restore(b, box.json);
-  ok(JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1')).hash === own, 'a PIN set on this phone is not replaced by the file');
+  const own = JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1')).salt;
+  await restoreEnc(b, box.json, '258013');
+  ok(JSON.parse(b.w.localStorage.getItem('jamnian_pin_v1')).salt === own, 'a PIN set on this phone is not replaced by the file');
 
   // forgot the PIN -> clear -> restore: the forgotten PIN must not come back
   b = await open(store);
   b.d.getElementById('pinForgetBtn').click(); await sleep(30);
   const conf = b.d.getElementById('pinForgetConfirmInput');
-  if (conf) { conf.value = 'clear'; b.d.getElementById('pinForgetWipeBtn').click(); await sleep(80); }
-  ok(!b.w.localStorage.getItem('jamnian_pin_v1'), 'forgot PIN: data and PIN cleared');
-  await restore(b, box.json);
-  ok(!b.w.localStorage.getItem('jamnian_pin_v1') && st(b.w).transactions.length === 1, 'restore after "forgot PIN": data back, forgotten PIN not');
+  if (conf) { conf.value = 'clear'; b.d.getElementById('pinForgetWipeBtn').click(); await sleep(150); }
+  ok(!b.w.localStorage.getItem('jamnian_pin_v1') && !b.w.localStorage.getItem('jamnian_vault_v6'), 'forgot PIN: data and PIN cleared');
+  await restoreEnc(b, box.json, '258013');
+  ok(!b.w.localStorage.getItem('jamnian_pin_v1') && st(b.w) && st(b.w).transactions.length === 1, 'restore after "forgot PIN": data back (plain), forgotten PIN not');
   ok(!b.w.localStorage.getItem('jamnian_skip_backup_pin_v1'), 'one-time flag cleared');
 
   // old backup (no PIN inside): nothing breaks
   b = await open({});
-  const old = Object.assign({}, file); delete old.pinLock;
+  const old = base({}); // an old plain backup (no PIN inside)
   await restore(b, JSON.stringify(old));
   ok(!b.w.localStorage.getItem('jamnian_pin_v1') && st(b.w).transactions.length === 1 && b.errors.length === 0, 'old backup: restores, no PIN, no errors');
 

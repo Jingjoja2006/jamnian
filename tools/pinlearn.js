@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). PIN recovery with ID last 4 digits, keyword learning, food words. Usage: node pinlearn.js
-const { boot, sleep } = require('./harness');
+const { boot, sleep, readState, allStorage, until, pinIdle, lockIdle } = require('./harness');
 const crypto = require('crypto');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = require('fs').existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
@@ -13,7 +13,7 @@ const hashPin = (pin, salt) => { let h = salt + ':' + pin; for (let i = 0; i < 5
 const base = o => Object.assign({ schemaVersion: 8, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
   lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [] }, o);
 async function open(state, storage = {}) {
-  const b = boot(FILE, { beforeParse: freeze('2026-12-15'), storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, storage) });
+  const b = boot(FILE, { beforeParse: freeze('2026-12-15'), storage: Object.assign({ jamnian_wizard_v5_done: 'true' }, state ? { jamnian_v5_clean: JSON.stringify(state) } : {}, storage) });
   await sleep(450);
   return b;
 }
@@ -25,68 +25,43 @@ let lastAmt = 0;
 const lastTx = b => st(b.w).transactions.find(t => t.amount === lastAmt) || {};
 
 (async () => {
-  // ---------- 1. set PIN with last 4 digits, reset with them ----------
+  // ---------- 1. the ID-card + birthday recovery is gone; PIN is set without it ----------
   let b = await open(base());
   let { w, d } = b;
-  ok(/4 ตัวท้าย/.test(d.querySelector('label[for="pinRecoveryIdInput"]').textContent) && d.getElementById('pinRecoveryIdInput').maxLength === 4, 'PIN form asks the last 4 digits');
+  ok(!d.querySelector('label[for="pinRecoveryIdInput"]') && !d.getElementById('pinRecoveryIdInput') && !d.getElementById('profileRecoveryForm') && !d.getElementById('profileRecoveryStatus'), 'PIN form has no ID-card / birthday fields');
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(w, d.getElementById('pinForm'), 'submit'); await sleep(40);
-  let s = st(w);
-  ok(!!w.localStorage.getItem('jamnian_pin_v1') && s.pinRecovery && s.pinRecovery.v === 2, 'PIN set; recovery v2 in app data (= in the backup file)');
-  ok(/4 ตัวท้าย/.test(d.getElementById('profileRecoveryStatus').textContent), 'profile status mentions last 4 digits');
-  ok(/ติดไปกับข้อมูลที่สำรองไว้/.test(d.querySelector('details[data-section="profile"]').textContent), 'text says it is in the backup');
+  fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
+  let s = await readState(w, '258013');
+  ok(!!w.localStorage.getItem('jamnian_pin_v1') && s && !s.pinRecovery && st(w) === null, 'PIN set without recovery; data encrypted, no pinRecovery inside');
 
-  // reopen from the same data (like restoring a backup on a new phone where a PIN was set again)
-  b = await open(s, { jamnian_pin_v1: w.localStorage.getItem('jamnian_pin_v1') });
+  // reopen from the same saved data (encrypted)
+  b = await open(null, allStorage(w));
   ({ w, d } = b);
   ok(d.documentElement.classList.contains('pin-locked'), 'locked at start');
   d.getElementById('pinForgetBtn').click(); await sleep(20);
-  ok(d.getElementById('pinResetIdLabel').textContent === 'เลขบัตรประชาชน 4 ตัวท้าย' && d.getElementById('pinResetId').maxLength === 4, 'lock screen asks the last 4 digits');
-  const reset = async (id, birth, pin) => {
-    d.getElementById('pinResetId').value = id; d.getElementById('pinResetBirth').value = birth;
-    d.getElementById('pinResetNew').value = pin; d.getElementById('pinResetConfirm').value = pin;
-    d.getElementById('pinResetBtn').click(); await sleep(40);
-  };
-  await reset('4822', '1988-02-14', '739104');
-  ok(d.documentElement.classList.contains('pin-locked') && /ไม่ตรง/.test(d.getElementById('pinResetError').textContent), 'wrong last 4: still locked');
-  await reset('12', '1988-02-14', '739104');
-  ok(/4 ตัวท้าย/.test(d.getElementById('pinResetError').textContent), 'too short: asks for 4 digits');
-  await reset('4821', '1988-02-14', '739104');
-  ok(!d.documentElement.classList.contains('pin-locked'), 'right last 4 + birthday: unlocked with a new PIN');
-  const pinAfter = w.localStorage.getItem('jamnian_pin_v1');
-  b = await open(st(w), { jamnian_pin_v1: pinAfter });
-  ({ w, d } = b);
-  typePin(d, '739104'); await sleep(30);
-  ok(!d.documentElement.classList.contains('pin-locked'), 'new PIN works after reopening');
+  ok(!d.getElementById('pinResetId') && !d.getElementById('pinResetIdLabel') && !d.getElementById('pinResetBtn') && !d.getElementById('pinResetBox'), 'forgot PIN: no ID-card reset on the lock screen');
+  d.getElementById('pinForgetCancelBtn').click(); await sleep(20);
+  typePin(d, '258013'); await lockIdle(d);
+  ok(!d.documentElement.classList.contains('pin-locked'), 'right PIN opens the app');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
-  // ---------- 2. older 13-digit record: moved into the app data, needs 13 digits once, then upgraded ----------
+  // ---------- 2. older version with a recovery key: the key is removed, nothing reads it ----------
   const ID13 = '1234567890121';
   const oldRec = JSON.stringify({ salt: 'oldsalt', hash: hashPin(ID13 + '|1990-05-20', 'oldsalt') });
-  b = await open(base(), { jamnian_pin_v1: pinRec('258013'), jamnian_pin_recovery_v1: oldRec });
+  b = await open(base(), { jamnian_pin_v1: pinRec('258013'), jamnian_pin_recovery_v1: oldRec }); // old hash PIN: unlocks once, then upgraded
   ({ w, d } = b);
-  s = st(w);
-  ok(s.pinRecovery && s.pinRecovery.v === 1, 'old recovery copied into the app data');
-  d.getElementById('pinForgetBtn').click(); await sleep(20);
-  ok(/13 หลัก/.test(d.getElementById('pinResetIdLabel').textContent), 'lock screen asks 13 digits for the old record');
-  await reset('0121', '1990-05-20', '739104');
-  ok(d.documentElement.classList.contains('pin-locked') && /13 หลัก/.test(d.getElementById('pinResetError').textContent), 'old record: 4 digits not enough, says why');
-  await reset(ID13, '1990-05-20', '739104');
-  ok(!d.documentElement.classList.contains('pin-locked'), 'old record: 13 digits reset the PIN');
-  s = st(w);
-  ok(s.pinRecovery.v === 2 && !w.localStorage.getItem('jamnian_pin_recovery_v1'), 'record upgraded to last 4 digits');
-  b = await open(s, { jamnian_pin_v1: w.localStorage.getItem('jamnian_pin_v1') });
-  ({ w, d } = b);
-  d.getElementById('pinForgetBtn').click(); await sleep(20);
-  await reset('0121', '1990-05-20', '582039');
-  ok(!d.documentElement.classList.contains('pin-locked'), 'after the upgrade, last 4 digits work');
+  ok(!w.localStorage.getItem('jamnian_pin_recovery_v1') && !st(w).pinRecovery, 'old recovery key removed, not copied into the app data');
+  typePin(d, '258013'); await lockIdle(d);
+  ok(!d.documentElement.classList.contains('pin-locked'), 'old hash PIN still unlocks once');
+  await until(() => { try { return JSON.parse(w.localStorage.getItem('jamnian_pin_v1')).v === 2; } catch (e) { return false; } }, 8000);
+  await sleep(300);
+  ok(JSON.parse(w.localStorage.getItem('jamnian_pin_v1')).v === 2 && !w.localStorage.getItem('jamnian_pin_recovery_v1'), 'old PIN record upgraded, no recovery key');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
-  // ---------- 3. backup without the record keeps the current one; removing the PIN removes it ----------
+  // ---------- 3. a backup that still carries pinRecovery: the field is dropped ----------
   b = await open(base({ pinRecovery: { salt: 'x', hash: 'y', v: 2 } }));
   ({ w, d } = b);
-  ok(st(w).pinRecovery && st(w).pinRecovery.hash === 'y', 'record loaded from app data / backup file');
+  ok(!('pinRecovery' in st(w)) || !st(w).pinRecovery, 'pinRecovery from an old backup is dropped');
   ok(b.errors.length === 0, 'no errors (3): ' + JSON.stringify(b.errors));
 
   // ---------- 4. food words ----------

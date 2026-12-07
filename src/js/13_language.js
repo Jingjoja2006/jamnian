@@ -527,6 +527,22 @@
           '1. แตะ': '1. Tap', 'มุมขวาบนของ Chrome': 'at the top right of Chrome', '2. แตะ': '2. Tap', '"ติดตั้งแอป"': '"Install app"', 'หรือ': 'or',
           '"เพิ่มลงในหน้าจอหลัก"': '"Add to Home screen"', '3. เปิด JamNian จากไอคอนบนหน้าจอ': '3. Open JamNian from its icon on the home screen'
         });
+        // ----- 1.52: data encrypted with the PIN -----
+        Object.assign(W, {
+          'เข้ารหัสแล้ว': 'encrypted',
+          'ยังไม่ได้ตั้ง PIN • ตั้งแล้วข้อมูลในเครื่องจะถูกเข้ารหัสด้วย PIN': 'No PIN set • with a PIN, the data on this phone is encrypted',
+          '✅ เปิดใช้ PIN อยู่ • ข้อมูลในเครื่องเข้ารหัสด้วย PIN': '✅ PIN is on • the data on this phone is encrypted with it',
+          '🔐 เมื่อตั้ง PIN ข้อมูลในเครื่องและไฟล์สำรองจะถูกเข้ารหัสด้วย PIN': '🔐 With a PIN, the data on this phone and your backup files are encrypted with it.',
+          'ถ้าลืม PIN จะเปิดข้อมูลไม่ได้': 'A forgotten PIN cannot be recovered:',
+          'ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรองที่ไม่ได้ล็อก หรือไฟล์ที่จำ PIN ได้': 'you must clear the data and restore an unlocked backup, or one whose PIN you remember',
+          'ข้อมูลในเครื่องเข้ารหัสด้วย PIN จึงเปิดโดยไม่มี PIN ไม่ได้ วิธีเดียวคือ': 'The data on this phone is encrypted with the PIN and cannot be opened without it. The only way is to',
+          'แล้วกู้คืนจากไฟล์สำรองที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป': 'then restore a backup file on the welcome screen. Entries not backed up will be lost.',
+          'ไฟล์สำรองที่ทำตอนมี PIN ต้องใช้ PIN นั้นเปิด': 'A backup made while a PIN was on needs that PIN to open',
+          'ไฟล์สำรองนี้ล็อกด้วย PIN': 'This backup is locked with a PIN', 'ใส่ PIN ที่ใช้อยู่ตอนสำรองไฟล์นี้': 'Enter the PIN that was in use when this backup was made',
+          'เปิดไฟล์': 'Open file', 'สร้างไฟล์สำรองไม่สำเร็จ': 'Could not create the backup file', 'บันทึก PIN ไม่สำเร็จ': 'Could not save the PIN',
+          'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง': 'PIN set. Your data is now encrypted with it • a forgotten PIN means clearing the data and restoring a backup',
+          'ตั้ง PIN แล้ว': 'PIN set', 'ปิดการล็อกด้วย PIN แล้ว ข้อมูลในเครื่องไม่ได้เข้ารหัสแล้ว': 'PIN lock off. The data on this phone is no longer encrypted'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',

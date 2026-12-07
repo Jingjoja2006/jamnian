@@ -31,21 +31,8 @@
     <div id="pinForgetPanel" class="w-full max-w-xs bg-white border border-gold-border rounded-3xl shadow-soft px-5 py-6 space-y-4 text-center max-h-[92dvh] overflow-y-auto no-scrollbar" style="display: none;">
       <div class="w-14 h-14 bg-gold-tint border border-gold-border text-gold-deep rounded-2xl flex items-center justify-center mx-auto text-2xl" aria-hidden="true">🔑</div>
       <p class="text-lg font-bold text-obsidian">ลืม PIN</p>
-      <div id="pinResetBox" class="space-y-2.5 text-left">
-        <p class="text-sm text-neutral-700 leading-relaxed text-center">ใส่เลขบัตรประชาชน 4 ตัวท้ายและวันเกิดที่ตั้งไว้ แล้วตั้ง PIN ใหม่ ข้อมูลในแอปไม่หาย</p>
-        <label class="block text-sm font-bold text-obsidian" for="pinResetId" id="pinResetIdLabel">เลขบัตรประชาชน 4 ตัวท้าย</label>
-        <input type="text" id="pinResetId" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
-        <label class="block text-sm font-bold text-obsidian" for="pinResetBirth">วันเกิด</label>
-        <input type="date" id="pinResetBirth" class="input">
-        <label class="block text-sm font-bold text-obsidian" for="pinResetNew">PIN ใหม่ 6 หลัก</label>
-        <input type="password" id="pinResetNew" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
-        <label class="block text-sm font-bold text-obsidian" for="pinResetConfirm">ใส่ PIN ใหม่ซ้ำอีกครั้ง</label>
-        <input type="password" id="pinResetConfirm" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
-        <p id="pinResetError" class="text-sm text-rose-600 font-semibold min-h-[1.25rem]" role="alert"></p>
-        <button type="button" id="pinResetBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 rounded-xl cursor-pointer">ตั้ง PIN ใหม่</button>
-        <p class="text-xs text-neutral-600 text-center pt-2 border-t border-neutral-200">ถ้าจำเลขบัตรหรือวันเกิดที่ตั้งไว้ไม่ได้ ใช้วิธีด้านล่าง</p>
-      </div>
-      <p id="pinWipeText" class="text-sm text-neutral-700 leading-relaxed"><strong>ล้างข้อมูลทั้งหมดในเครื่องนี้</strong> แล้วกู้คืนข้อมูลที่สำรองไว้ที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป</p>
+      <p id="pinWipeText" class="text-sm text-neutral-700 leading-relaxed">ข้อมูลในเครื่องเข้ารหัสด้วย PIN จึงเปิดโดยไม่มี PIN ไม่ได้ วิธีเดียวคือ <strong>ล้างข้อมูลทั้งหมดในเครื่องนี้</strong> แล้วกู้คืนจากไฟล์สำรองที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป</p>
+      <p class="text-xs text-neutral-600 leading-relaxed">ไฟล์สำรองที่ทำตอนมี PIN ต้องใช้ PIN นั้นเปิด</p>
       <label class="block text-sm text-neutral-700" for="pinForgetConfirmInput">พิมพ์คำว่า "ล้าง" เพื่อยืนยัน</label>
       <input type="text" id="pinForgetConfirmInput" class="input text-center" autocomplete="off">
       <button type="button" id="pinForgetWipeBtn" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl cursor-pointer">ล้างข้อมูลและ PIN</button>

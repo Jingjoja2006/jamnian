@@ -58,11 +58,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.waitForTimeout(400);
   await page.fill('#pinNewInput', '258013');
   await page.fill('#pinConfirmInput', '258013');
-  await page.fill('#pinRecoveryIdInput', '1234567890121');
-  await page.fill('#pinRecoveryBirthInput', '1990-05-20');
   await page.click('#pinSaveBtn');
-  await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !!localStorage.getItem('jamnian_pin_v1')), 'PIN saved');
+  await page.waitForFunction(() => !!localStorage.getItem('jamnian_pin_v1') && !document.getElementById('pinSaveBtn').disabled, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!localStorage.getItem('jamnian_pin_v1') && !!localStorage.getItem('jamnian_vault_v6') && !localStorage.getItem('jamnian_v5_clean')), 'PIN saved, data encrypted (no plain copy)');
 
   // reopen: lock shown, nothing of the app visible
   await page.reload({ waitUntil: 'load' });
@@ -72,10 +71,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('app-frame')).visibility === 'hidden'), 'reopen: app hidden behind the lock');
   await page.screenshot({ path: path.join(__dirname, `e2e_${which}_privacy_lock.png`) });
   for (const k of ['1', '1', '2', '2', '3', '3']) await page.click(`[data-pin-key="${k}"]`);
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => !/Checking|กำลังตรวจ/.test(document.getElementById('pinLockError').textContent) && /ไม่ถูกต้อง|Wrong/.test(document.getElementById('pinLockError').textContent), null, { timeout: 15000 }).catch(() => {});
   ok(await page.locator('#pinLockScreen').isVisible(), 'wrong PIN keeps it locked');
   for (const k of ['2', '5', '8', '0', '1', '3']) await page.click(`[data-pin-key="${k}"]`);
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(300);
   ok(!(await page.locator('#pinLockScreen').isVisible()), 'right PIN opens the app');
   await dismiss();
   ok(/1,234/.test(await page.evaluate(() => document.getElementById('screen-chat').innerText)), 'app usable after unlock (amount visible again)');
@@ -84,6 +84,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
   await page.waitForTimeout(200);
   await page.keyboard.type('258013');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   ok(!(await page.locator('#pinLockScreen').isVisible()), 'keyboard digits unlock too');
   ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));

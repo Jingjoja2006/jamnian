@@ -1,0 +1,117 @@
+      // ---------- 🔐 1.52: data encrypted with the PIN (Web Crypto) ----------
+      // With a PIN set, the saved data is AES-GCM ciphertext. A random data key (DEK) locks the data; the PIN, stretched with
+      // PBKDF2-SHA256 (600,000 rounds), locks the DEK ("wrap"). Changing the PIN only re-wraps the DEK. There is no other
+      // way to open the data: a forgotten PIN means clearing the phone and restoring a backup file (that also needs its PIN).
+      // Encrypted data lives under its own keys, so an older app version never overwrites it with empty data.
+      var VAULT_LS_KEY = 'jamnian_vault_v6';   // localStorage: { enc:'jn1', iv, ct, savedAt }
+      var VAULT_IDB_KEY = 'vault_state';       // IndexedDB copy of the same envelope
+      var VAULT_PIN_LS_KEY = 'jamnian_pin_v1'; // the PIN record (same key as before; v:2 records hold the wrapped DEK)
+      var VAULT_KDF_ITER = 600000;
+      var vaultKey = null;    // the DEK while the data is open; null when there is no PIN (data saved as plain JSON)
+      var vaultSealed = null; // { local, idb } encrypted envelopes read at start and not opened yet (waiting for the PIN)
+      var vaultSaveSeq = 0;
+
+      function vaultCryptoReady() {
+        try { return !!(window.crypto && window.crypto.subtle && typeof window.crypto.getRandomValues === 'function' && typeof TextEncoder === 'function'); }
+        catch (e) { return false; }
+      }
+      function vaultB64(buf) {
+        const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+        let s = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return btoa(s);
+      }
+      function vaultUnB64(str) {
+        const s = atob(String(str || ''));
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+        return out;
+      }
+      function vaultRandom(n) { return window.crypto.getRandomValues(new Uint8Array(n)); }
+      function isVaultEnvelope(o) {
+        return !!o && typeof o === 'object' && o.enc === 'jn1' && typeof o.iv === 'string' && typeof o.ct === 'string';
+      }
+      function isVaultPinRecord(rec) {
+        return !!rec && typeof rec === 'object' && rec.v === 2 && typeof rec.salt === 'string' &&
+          !!rec.wrap && typeof rec.wrap.iv === 'string' && typeof rec.wrap.ct === 'string';
+      }
+      async function vaultDeriveKek(pin, saltB64, iter) {
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: vaultUnB64(saltB64), iterations: iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+      }
+      function vaultNewDek() {
+        return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+      }
+      // A new PIN record for this DEK (no hash of the PIN is kept: the only check is opening the wrapped key)
+      async function vaultMakePinRecord(pin, dek, extra) {
+        const salt = vaultB64(vaultRandom(16));
+        const kek = await vaultDeriveKek(pin, salt, VAULT_KDF_ITER);
+        const iv = vaultRandom(12);
+        const wrapped = await crypto.subtle.wrapKey('raw', dek, kek, { name: 'AES-GCM', iv });
+        return Object.assign({ v: 2, kdf: 'PBKDF2-SHA256', iter: VAULT_KDF_ITER, salt, wrap: { iv: vaultB64(iv), ct: vaultB64(wrapped) }, len: 6 }, extra || {});
+      }
+      // The DEK if the PIN is right, otherwise null
+      async function vaultOpenPinRecord(rec, pin) {
+        if (!isVaultPinRecord(rec) || !vaultCryptoReady()) return null;
+        try {
+          const iter = Number(rec.iter) > 0 ? Number(rec.iter) : VAULT_KDF_ITER;
+          const kek = await vaultDeriveKek(pin, rec.salt, iter);
+          return await crypto.subtle.unwrapKey('raw', vaultUnB64(rec.wrap.ct), kek, { name: 'AES-GCM', iv: vaultUnB64(rec.wrap.iv) },
+            { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+        } catch (e) { return null; }
+      }
+      async function vaultEncryptText(dek, text, savedAt) {
+        const iv = vaultRandom(12);
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, dek, new TextEncoder().encode(text));
+        return { enc: 'jn1', iv: vaultB64(iv), ct: vaultB64(ct), savedAt: Number(savedAt) || 0 };
+      }
+      async function vaultDecryptText(dek, env) {
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vaultUnB64(env.iv) }, dek, vaultUnB64(env.ct));
+        return new TextDecoder().decode(pt);
+      }
+      // Writes the current data encrypted (the newest save wins), and removes the plain copies
+      function vaultWriteState(onFail) {
+        const seq = ++vaultSaveSeq;
+        const key = vaultKey;
+        const text = JSON.stringify(state);
+        const savedAt = state.savedAt;
+        vaultEncryptText(key, text, savedAt).then(env => {
+          if (seq !== vaultSaveSeq || key !== vaultKey) return;
+          let ok = true;
+          try { localStorage.setItem(VAULT_LS_KEY, JSON.stringify(env)); } catch (e) { ok = false; }
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          if (idbBootDone) { idbPut(VAULT_IDB_KEY, env); idbPut('app_state', null); }
+          if (!ok && onFail) onFail();
+        }).catch(() => { if (onFail) onFail(); });
+      }
+      // The PIN was switched off (or the phone was cleared): forget the key and the encrypted copies
+      function vaultForget() {
+        vaultKey = null;
+        vaultSealed = null;
+        vaultSaveSeq++;
+        try { localStorage.removeItem(VAULT_LS_KEY); } catch (e) {}
+        idbPut(VAULT_IDB_KEY, null);
+      }
+      // Open the data read at start with the DEK. true = opened (state now holds it)
+      async function vaultOpenSealed(dek) {
+        if (!vaultSealed) return true;
+        const list = [vaultSealed.local, vaultSealed.idb].filter(isVaultEnvelope).sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+        for (const env of list) {
+          try {
+            const parsed = JSON.parse(await vaultDecryptText(dek, env));
+            vaultSealed = null;
+            vaultKey = dek;
+            state = createFreshDefaultState();
+            hydrateParsedState(parsed);
+            runStartupMigrations();
+            syncFormControlsFromState();
+            saveState();
+            renderAll();
+            if (typeof updateChatPreview === 'function') updateChatPreview(false);
+            if (typeof refreshSnapshotUI === 'function') refreshSnapshotUI();
+            return true;
+          } catch (e) {}
+        }
+        return false;
+      }

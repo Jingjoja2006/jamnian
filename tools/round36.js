@@ -1,6 +1,6 @@
 // JamNian dev tool (not needed on the phone). Round 36: light vibration on PIN keys; messages at the bottom, tap to close. Usage: node round36.js
 const fs = require('fs');
-const { boot, sleep } = require('./harness');
+const { boot, sleep, readState, until, pinIdle, lockIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = fs.existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -29,33 +29,36 @@ const shown = d => d.getElementById('toastNotification').classList.contains('opa
   ok(d.getElementById('pinHapticsToggle').checked && st(w).pinHaptics !== false, 'vibration on by default');
   // set a PIN, lock, unlock by tapping the switches (what a finger hits)
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(w, d.getElementById('pinForm'), 'submit'); await sleep(60);
+  fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
   d.getElementById('pinLockNowBtn').click(); await sleep(40);
   ok(d.documentElement.classList.contains('pin-locked'), 'locked');
   vib.length = 0;
-  ['1', '1', '1', '1', '1', '1'].forEach(k => d.querySelector(`[data-pin-key="${k}"] .pin-haptic`).click()); await sleep(30);
+  ['1', '1', '1', '1', '1', '1'].forEach(k => d.querySelector(`[data-pin-key="${k}"] .pin-haptic`).click()); await lockIdle(d);
   ok(vib.filter(p => p === 12).length === 6 && vib.some(p => Array.isArray(p)), 'tick on every key, longer buzz on a wrong PIN: ' + JSON.stringify(vib));
   ok(/ไม่ถูกต้อง/.test(T(d.getElementById('pinLockError'))), 'wrong PIN message');
   ['2', '5', '8', '0'].forEach(k => d.querySelector(`[data-pin-key="${k}"] .pin-haptic`).click());
   d.querySelector('[data-pin-key="del"] .pin-haptic').click();
-  ['0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"] .pin-haptic`).click()); await sleep(30);
+  ['0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"] .pin-haptic`).click()); await lockIdle(d);
   ok(!d.documentElement.classList.contains('pin-locked'), 'tapping the switches (incl. delete) enters the PIN and unlocks');
   // plain clicks on the key (keyboard / old tests) still work
   d.getElementById('pinLockNowBtn').click(); await sleep(30);
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(30);
+  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(d);
   ok(!d.documentElement.classList.contains('pin-locked'), 'clicking the key itself also works');
 
   // ---------- 2. switch it off ----------
   const tg = d.getElementById('pinHapticsToggle');
   tg.checked = false; fire(w, tg, 'change'); await sleep(30);
-  ok(st(w).pinHaptics === false && [...d.querySelectorAll('.pin-haptic')].every(s => s.style.pointerEvents === 'none'), 'off: saved, switches no longer take the tap');
+  await sleep(200);
+  ok((await readState(w, '258013')).pinHaptics === false && [...d.querySelectorAll('.pin-haptic')].every(s => s.style.pointerEvents === 'none'), 'off: saved, switches no longer take the tap');
   d.getElementById('pinLockNowBtn').click(); await sleep(30);
   vib.length = 0;
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(30);
+  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(d);
   ok(vib.length === 0 && !d.documentElement.classList.contains('pin-locked'), 'off: no vibration, PIN still works');
+  await sleep(200);
   const store = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); store[k] = w.localStorage.getItem(k); }
   b = await open(store, []);
+  // 1.52: the setting is inside the encrypted data: it is read once the PIN opens it
+  ['2', '5', '8', '0', '1', '3'].forEach(k => b.d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(b.d); await sleep(100);
   ok(b.d.getElementById('pinHapticsToggle').checked === false && b.d.querySelector('.pin-haptic').style.pointerEvents === 'none', 'off is remembered');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 

@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). Round 19: holidays list, stats range, type filter, auto-lock, personal info, PIN reset, greeting. Usage: node personal.js
-const { boot, sleep } = require('./harness');
+const { boot, sleep, readState, allStorage, until, pinIdle, lockIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = require('fs').existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -18,7 +18,7 @@ const tx = o => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8)
 const base = o => Object.assign({ schemaVersion: 7, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
   lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 25, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: '2026-12-31', name: 'หยุดบริษัท' }] }, transactions: [] }, o);
 async function open(state, day, extra) {
-  const b = boot(FILE, Object.assign({ beforeParse: clock(day || '2026-06-12', extra && extra.hour), storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, (extra && extra.storage) || {}) }));
+  const b = boot(FILE, Object.assign({ beforeParse: clock(day || '2026-06-12', extra && extra.hour), storage: Object.assign({ jamnian_wizard_v5_done: 'true' }, state ? { jamnian_v5_clean: JSON.stringify(state) } : {}, (extra && extra.storage) || {}) }));
   await sleep(450);
   b.d.getElementById('paycheckPromptModal').style.display = 'none';
   return b;
@@ -80,60 +80,43 @@ const VALID_ID = '1234567890121';
   ok(st(w).profile.name === 'นัท', 'name saved (in app data / backup)');
   ok(d.getElementById('headerGreeting').textContent === 'อรุณสวัสดิ์ คุณนัท', 'header greets with คุณ + name: ' + d.getElementById('headerGreeting').textContent);
   // set PIN: recovery fields are required the first time
-  const setPin = async (pin, id, birth) => {
+  const setPin = async pin => {
     d.getElementById('pinNewInput').value = pin; d.getElementById('pinConfirmInput').value = pin;
-    d.getElementById('pinRecoveryIdInput').value = id; d.getElementById('pinRecoveryBirthInput').value = birth;
-    fire(w, d.getElementById('pinForm'), 'submit'); await sleep(40);
+    fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
   };
-  await setPin('258013', '', '');
-  ok(!w.localStorage.getItem('jamnian_pin_v1'), 'PIN not set without ID card number + birthday');
-  await setPin('258013', '012', '1990-05-20');
-  ok(!w.localStorage.getItem('jamnian_pin_v1') && /4 ตัวท้าย/.test(d.getElementById('toastMessage').textContent), 'ID must be the last 4 digits');
-  await setPin('258013', '0121', '1990-05-20');
-  const rec = st(w).pinRecovery;
-  ok(!!w.localStorage.getItem('jamnian_pin_v1') && rec && rec.hash && rec.v === 2, 'PIN and recovery (last 4 digits) saved in the app data, so also in the backup');
-  ok(!w.localStorage.getItem('jamnian_pin_recovery_v1') && !JSON.stringify(st(w)).includes('1990-05-20'), 'birthday stored only as a hash');
-  ok(d.getElementById('pinRecoveryGroup').style.display === 'none', 'recovery fields hidden once set');
-  ok(/ล็อกด้วย PIN$/.test(d.getElementById('settingsSummary-profile').textContent), 'profile summary: ' + d.getElementById('settingsSummary-profile').textContent);
-  const stateNow = st(w);
-  const store = { jamnian_pin_v1: w.localStorage.getItem('jamnian_pin_v1'), jamnian_pin_recovery_v1: w.localStorage.getItem('jamnian_pin_recovery_v1') };
+  const typeIn = async s => { s.split('').forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(d); };
+  ok(!d.getElementById('pinRecoveryGroup') && !d.getElementById('pinRecoveryIdInput') && !d.getElementById('profileRecoveryForm'), 'no ID-card / birthday fields (recovery removed)');
+  await setPin('258013');
+  const rec = JSON.parse(w.localStorage.getItem('jamnian_pin_v1') || 'null');
+  const stateNow = await readState(w, '258013');
+  ok(rec && rec.v === 2 && !rec.hash && rec.wrap && stateNow && !('pinRecovery' in stateNow && stateNow.pinRecovery), 'PIN saved as v2 record (no hash), no recovery data in the app data');
+  ok(!w.localStorage.getItem('jamnian_pin_recovery_v1') && st(w) === null && stateNow.profile.name === 'นัท', 'no recovery key; data encrypted (name still inside)');
+  ok(/ล็อกด้วย PIN • เข้ารหัสแล้ว$/.test(d.getElementById('settingsSummary-profile').textContent), 'profile summary: ' + d.getElementById('settingsSummary-profile').textContent);
+  const store = allStorage(w);
 
-  // ---------- 6. lock screen: welcome, reset with ID + birthday ----------
-  b = await open(stateNow, '2026-06-12', { storage: store, hour: 19 });
+  // ---------- 6. lock screen: welcome, forgot PIN = wipe only ----------
+  b = await open(null, '2026-06-12', { storage: store, hour: 19 });
   ({ w, d } = b);
-  ok(d.documentElement.classList.contains('pin-locked') && d.getElementById('pinLockWelcome').textContent === 'ยินดีต้อนรับกลับ คุณนัท', 'lock screen welcomes by name');
+  // 1.52: the name lives inside the encrypted data, so the lock screen cannot show it before the PIN is typed
+  ok(d.documentElement.classList.contains('pin-locked') && !/นัท/.test(d.getElementById('pinLockScreen').textContent), 'lock screen does not show the name (it is inside the encrypted data)');
   d.getElementById('pinForgetBtn').click(); await sleep(20);
-  ok(d.getElementById('pinResetBox').style.display !== 'none', 'reset with ID card offered');
-  const reset = async (id, birth, pin) => {
-    d.getElementById('pinResetId').value = id; d.getElementById('pinResetBirth').value = birth;
-    d.getElementById('pinResetNew').value = pin; d.getElementById('pinResetConfirm').value = pin;
-    d.getElementById('pinResetBtn').click(); await sleep(40);
-  };
-  await reset(VALID_ID, '1990-05-21', '739104');
-  ok(d.documentElement.classList.contains('pin-locked') && /ไม่ตรงกับที่ตั้งไว้/.test(d.getElementById('pinResetError').textContent), 'wrong birthday: still locked');
-  await reset(VALID_ID, '1990-05-20', '111111');
-  ok(d.documentElement.classList.contains('pin-locked') && /เดาง่าย/.test(d.getElementById('pinResetError').textContent), 'easy new PIN refused');
-  await reset(VALID_ID, '1990-05-20', '739104');
-  ok(!d.documentElement.classList.contains('pin-locked') && st(w).transactions.length === stateNow.transactions.length, 'right ID + birthday: new PIN, app open, data kept');
+  ok(!d.getElementById('pinResetBox') && !d.getElementById('pinResetBtn') && d.getElementById('pinForgetWipeBtn') && d.getElementById('pinForgetPanel').style.display !== 'none', 'forgot PIN offers only the wipe (no ID-card reset)');
+  d.getElementById('pinForgetCancelBtn').click(); await sleep(20);
+  await typeIn('258013');
+  ok(!d.documentElement.classList.contains('pin-locked') && (await until(() => st(w) === null)) , 'right PIN: app open, data still encrypted');
   await sleep(500);
-  ok(/สวัสดีตอนเย็น คุณนัท/.test(d.getElementById('toastMessage').textContent) || /ตั้ง PIN ใหม่แล้ว/.test(d.getElementById('toastMessage').textContent), 'greeting or reset message shown');
-  const store2 = { jamnian_pin_v1: w.localStorage.getItem('jamnian_pin_v1'), jamnian_pin_recovery_v1: w.localStorage.getItem('jamnian_pin_recovery_v1') };
-  b = await open(st(w), '2026-06-12', { storage: store2 });
-  ({ w, d } = b);
-  ['7', '3', '9', '1', '0', '4'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(20);
-  ok(!d.documentElement.classList.contains('pin-locked'), 'the new PIN works');
+  ok(/สวัสดีตอนเย็น คุณนัท/.test(d.getElementById('toastMessage').textContent), 'greeting shown: ' + d.getElementById('toastMessage').textContent);
+  const store2 = store;
   // 5 wrong tries -> wait
-  b.w.eval ? null : null;
   d.getElementById('pinLockNowBtn').click(); await sleep(10);
-  d.getElementById('pinForgetBtn').click(); await sleep(10);
-  for (let i = 0; i < 5; i++) await reset(VALID_ID, '1991-01-01', '739104');
-  await reset(VALID_ID, '1990-05-20', '582039');
-  ok(d.documentElement.classList.contains('pin-locked') && /รอ/.test(d.getElementById('pinResetError').textContent), '5 wrong tries: must wait');
+  for (let i = 0; i < 5; i++) await typeIn('739104');
+  await typeIn('258013');
+  ok(d.documentElement.classList.contains('pin-locked') && /รอ/.test(d.getElementById('pinLockError').textContent), '5 wrong tries: must wait');
 
   // ---------- 7. auto-lock after 3 minutes without use ----------
-  b = await open(st(w), '2026-06-12', { storage: store2 });
+  b = await open(null, '2026-06-12', { storage: store2 });
   ({ w, d } = b);
-  ['7', '3', '9', '1', '0', '4'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(20);
+  await typeIn('258013');
   const auto = d.getElementById('pinAutoLockSelect');
   ok([...auto.options].map(o => o.value).join() === '0,3,5', 'choices: right away / 3 min / 5 min');
   auto.value = '3'; fire(w, auto, 'change');
@@ -144,7 +127,7 @@ const VALID_ID = '1234567890121';
   ok(!d.documentElement.classList.contains('pin-locked'), 'using the app resets the timer');
   w.__shift = 5.2 * 60000; await sleep(5600);
   ok(d.documentElement.classList.contains('pin-locked'), 'locked after 3 minutes without use (app left open)');
-  ['7', '3', '9', '1', '0', '4'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(20);
+  await typeIn('258013');
   ok(!d.documentElement.classList.contains('pin-locked') && JSON.parse(w.localStorage.getItem('jamnian_pin_v1')).autoLock === 3, 'unlocked again; auto-lock still on (not switched off)');
   const setVis = v => { Object.defineProperty(d, 'visibilityState', { value: v, configurable: true }); fire(w, d, 'visibilitychange'); };
   setVis('hidden'); w.__shift += 4 * 60000; setVis('visible'); await sleep(20);
@@ -153,8 +136,9 @@ const VALID_ID = '1234567890121';
 
   // old "1 minute" choice becomes 3 minutes
   const oldRec = JSON.parse(store2.jamnian_pin_v1); oldRec.autoLock = 1;
-  b = await open(st(w), '2026-06-12', { storage: { jamnian_pin_v1: JSON.stringify(oldRec) } });
-  ['7', '3', '9', '1', '0', '4'].forEach(k => b.d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(20);
+  b = await open(null, '2026-06-12', { storage: Object.assign({}, store2, { jamnian_pin_v1: JSON.stringify(oldRec) }) });
+  ({ w, d } = b);
+  await typeIn('258013');
   ok(b.d.getElementById('pinAutoLockSelect').value === '3', 'old 1-minute setting shown as 3 minutes');
 
   // ---------- 8. welcome screen asks the name; no double "คุณ"; daily greeting ----------

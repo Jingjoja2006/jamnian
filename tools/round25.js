@@ -1,6 +1,6 @@
 // JamNian dev tool (not needed on the phone). English round 1: header, bottom menu, Settings, PIN lock screen. Usage: node round25.js
 const fs = require('fs');
-const { boot, sleep } = require('./harness');
+const { boot, sleep, readState, allStorage, pinIdle, lockIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = fs.existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -14,7 +14,7 @@ const base = o => Object.assign({ schemaVersion: 8, savedAt: 1, dateEra: 'be', a
   transactions: [tx('a', '2026-12-01'), tx('b', '2020-01-01')], profile: { name: 'นัท' } }, o);
 const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
 async function open(state, extra = {}) {
-  const b = boot(FILE, { thaiDates: true, beforeParse: freeze('2026-12-15'), storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, extra) });
+  const b = boot(FILE, { thaiDates: true, beforeParse: freeze('2026-12-15'), storage: Object.assign({ jamnian_wizard_v5_done: 'true' }, state ? { jamnian_v5_clean: JSON.stringify(state) } : {}, extra) });
   await sleep(500);
   return b;
 }
@@ -61,32 +61,32 @@ const thaiLeft = (d, sel) => {
 
   // PIN lock screen
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '4821'; d.getElementById('pinRecoveryBirthInput').value = '1988-02-14';
-  fire(w, d.getElementById('pinForm'), 'submit'); await sleep(50);
+  fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
+  const typeIn = async s => { s.split('').forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(d); };
   ok(/✅ PIN (is )?on/.test(T(d.getElementById('pinStatusText'))) && /PIN lock on/.test(T(d.getElementById('settingsSummary-profile'))), 'PIN texts after setting a PIN');
   d.getElementById('pinLockNowBtn').click(); await sleep(50);
   ok(/Enter your 6-digit PIN to open the app/.test(T(d.getElementById('pinLockHint'))), 'lock hint: ' + T(d.getElementById('pinLockHint')));
-  ['1', '1', '2', '2', '3', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
+  await typeIn('112233');
   ok(/Wrong PIN \(4 tries left/.test(T(d.getElementById('pinLockError'))), 'lock error: ' + T(d.getElementById('pinLockError')));
   d.getElementById('pinForgetBtn').click(); await sleep(40);
-  ok(T(d.getElementById('pinResetIdLabel')) === 'Last 4 digits of your Thai ID card' && /Type "clear" to confirm/.test(T(d.getElementById('pinLockScreen'))), 'forgot-PIN panel in English');
+  ok(!d.getElementById('pinResetIdLabel') && /Type "clear" to confirm/.test(T(d.getElementById('pinLockScreen'))), 'forgot-PIN panel in English');
   const lockLeft = thaiLeft(d, '#pinLockScreen').filter(t => /[ก-๛]/.test(t.replace(/นัท/g, '')));
   ok(lockLeft.length === 0, 'no Thai left on the lock screen (apart from the name): ' + JSON.stringify(lockLeft));
   d.getElementById('pinForgetCancelBtn').click(); await sleep(20);
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
+  await typeIn('258013');
   ok(!d.documentElement.classList.contains('pin-locked'), 'unlock works');
 
   // reopen in English
-  const pinRec = w.localStorage.getItem('jamnian_pin_v1');
-  b = await open(st(w), { jamnian_pin_v1: pinRec });
+  await sleep(300);
+  b = await open(null, allStorage(w));
   ({ w, d } = b);
   ok(/Enter your 6-digit PIN/.test(T(d.getElementById('pinLockHint'))) && /Home/.test(T(d.querySelector('nav'))), 'English from the start after reopening');
-  ok(/Welcome back, นัท/.test(T(d.getElementById('pinLockWelcome'))), 'welcome: ' + T(d.getElementById('pinLockWelcome')));
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
+  ok(!/นัท/.test(T(d.getElementById('pinLockWelcome'))), 'the name is inside the encrypted data: not shown on the lock screen: ' + T(d.getElementById('pinLockWelcome')));
+  await typeIn('258013');
 
   // back to Thai
-  d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(80);
-  ok(st(w).lang === 'th' && d.documentElement.lang === 'th', 'Thai saved');
+  d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(300);
+  ok((await readState(w, '258013')).lang === 'th' && d.documentElement.lang === 'th', 'Thai saved');
   ok(/หน้าหลัก/.test(T(d.querySelector('nav'))) && !/Home/.test(T(d.querySelector('nav'))), 'menu back in Thai');
   ok(/งบกิน ฿9,000.00 • ตัดรอบวันที่ 25/.test(T(d.getElementById('settingsSummary-budget'))) && /25 พ.ย. 69/.test(T(d.getElementById('budgetCyclePreviewText'))), 'summaries and Thai dates back');
   ok(d.getElementById('newAccountName').getAttribute('placeholder') === 'เช่น บัญชีเงินออม', 'placeholder back in Thai');

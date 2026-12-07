@@ -11,7 +11,7 @@
             ? `งบกิน ${thb(b.amount)} • ช่วง ${fmtDate(b.startDate)} ถึง ${fmtDate(b.endDate)}`
             : `${!budgetLimited() ? 'ไม่จำกัดงบกิน' : (b.amount > 0 ? 'งบกิน ' + thb(b.amount) : 'ยังไม่ได้ตั้งงบกิน')} • ตัดรอบวันที่ ${b.startDay}`);
           set('accounts', `${state.accounts.length} บัญชี • สกุลเงิน ${enabledCurrencies().join(', ')}`);
-          set('profile', (displayName() || 'ยังไม่ได้ใส่ชื่อ') + ' • ' + (!readPinRecord() ? 'ไม่ได้ตั้ง PIN' : (readRecovery() ? 'ล็อกด้วย PIN' : 'ล็อกด้วย PIN • ⚠️ ยังไม่ได้ตั้งข้อมูลตอนลืม PIN')));
+          set('profile', (displayName() || 'ยังไม่ได้ใส่ชื่อ') + ' • ' + (!readPinRecord() ? 'ไม่ได้ตั้ง PIN' : (vaultKey ? 'ล็อกด้วย PIN • เข้ารหัสแล้ว' : 'ล็อกด้วย PIN')));
           const instActive = (state.installments || []).filter(i => !i.finishedDate);
           set('installments', instActive.length > 0 ? `ผ่อนอยู่ ${instActive.length} รายการ` : ((state.installments || []).length > 0 ? 'ผ่อนจบหมดแล้ว 🎉' : 'ยังไม่มีรายการผ่อน'));
           set('recurring', state.recurring.length > 0 ? `${state.recurring.length} รายการ` : 'ยังไม่มีรายการ');

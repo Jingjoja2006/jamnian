@@ -101,7 +101,7 @@
         if (idbBootDone) return;
         idbBootDone = true;
 
-        if (recovered && typeof recovered === 'object') {
+        if (recovered && typeof recovered === 'object' && !vaultSealed && !vaultKey) {
           const recoveredIsNewer = (Number(recovered.savedAt) || 0) > loadedSavedAt;
           const localIsEmpty = state.transactions.length === 0;
           const recoveredHasData = Array.isArray(recovered.transactions) && recovered.transactions.length > 0;
@@ -125,7 +125,8 @@
         } catch (e) {}
 
         // Data exists but the "wizard done" flag was lost (storage partly cleared): do not re-run the wizard over real data.
-        if (!isWizardDone && state.transactions.length > 0) {
+        // (1.52: data still locked by the PIN counts as real data too)
+        if (!isWizardDone && (state.transactions.length > 0 || vaultSealed)) {
           isWizardDone = true;
           try { localStorage.setItem(WIZARD_KEY, 'true'); } catch (e) {}
         }
@@ -135,6 +136,17 @@
         }
       }
 
-      readIndexedDBMirror(finishBoot);
+      // 1.52: the encrypted IndexedDB copy is read first. It is opened with the PIN together with the localStorage copy
+      // (the newer one wins); if localStorage lost everything, it alone brings the data back after the PIN.
+      idbGet(VAULT_IDB_KEY, function (venv) {
+        if (isVaultEnvelope(venv) && !vaultKey) {
+          if (vaultSealed) vaultSealed.idb = venv;
+          else if (!state.transactions.length) {
+            vaultSealed = { local: null, idb: venv };
+            lockApp();
+          }
+        }
+        readIndexedDBMirror(finishBoot);
+      });
       setTimeout(function () { finishBoot(null); }, 4000);
     })();

@@ -29,8 +29,10 @@
         });
 
         resetConfirmBtn.addEventListener('click', () => {
-          takeSafetySnapshot('การล้างข้อมูลทั้งหมด');
+          // 1.52: the reset also switches the PIN off, so the undo copy is kept the plain way (no key would open it)
           writePinRecord(null);
+          vaultForget();
+          takeSafetySnapshot('การล้างข้อมูลทั้งหมด');
           try {
             localStorage.removeItem('jamnian_pin_v1');
             localStorage.removeItem('jamnian_pin_recovery_v1');

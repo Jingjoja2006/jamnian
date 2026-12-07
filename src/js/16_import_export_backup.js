@@ -93,7 +93,9 @@
 
       window.triggerExportVaultJson = async function(fromWizard) {
         // Build the file with "backed up" markers, but only commit them to the live state once delivery is confirmed.
-        const jsonString = buildBackupJson(true);
+        let jsonString;
+        try { jsonString = await buildBackupJson(true); }
+        catch (e) { triggerToast('สร้างไฟล์สำรองไม่สำเร็จ', '⚠️'); return false; }
         const fileName = 'JamNian_Vault.json';
 
         let delivered = false;
@@ -179,7 +181,9 @@
         reader.onload = function (evt) {
           try {
             const parsed = JSON.parse(evt.target.result);
-            if (isBackupData(parsed)) startRestore(parsed, 'file');
+            pendingVaultAdopt = null;
+            if (isEncryptedBackup(parsed)) askPinForBackup(parsed);
+            else if (isBackupData(parsed)) startRestore(parsed, 'file');
             else {
               showPortabilityNotice('รูปแบบไฟล์ฐานข้อมูล (.json) ไม่ถูกต้อง', true);
               triggerToast('รูปแบบไฟล์ .json ไม่ถูกต้อง', '⚠️');
@@ -193,8 +197,10 @@
         reader.readAsText(file);
       });
 
-      // The backup file content. The PIN lock goes in as its salted hash only.
-      function buildBackupJson(pretty) {
+      // The backup file content.
+      // 1.52: with a PIN, the file is encrypted with the same data key, and carries the PIN-wrapped key: opening the file
+      // needs the PIN that was in use when it was made. Without a PIN the file is plain JSON, as before.
+      async function buildBackupJson(pretty) {
         const exportedState = Object.assign({}, state, {
           unsavedChangesCount: 0,
           vaultInitialized: true,
@@ -202,10 +208,78 @@
           lastVaultExportDate: todayStr,
           savedAt: Date.now()
         });
+        delete exportedState.pinRecovery;
         const pinRec = readPinRecord();
-        if (isPinRecord(pinRec)) exportedState.pinLock = pinRec;
+        if (vaultKey && isVaultPinRecord(pinRec)) {
+          const env = await vaultEncryptText(vaultKey, JSON.stringify(exportedState), exportedState.savedAt);
+          const lock = { v: 2, kdf: pinRec.kdf, iter: pinRec.iter, salt: pinRec.salt, wrap: pinRec.wrap, len: pinRec.len, autoLock: pinRec.autoLock };
+          return JSON.stringify({ jamnianBackup: 'encrypted-1', appVersion: APP_VERSION, savedAt: exportedState.savedAt,
+            count: state.transactions.length, pinLock: lock, vault: env }, null, pretty ? 2 : 0);
+        }
+        if (isPinRecord(pinRec) && !isVaultPinRecord(pinRec)) exportedState.pinLock = pinRec;
         return JSON.stringify(exportedState, null, pretty ? 2 : 0);
       }
+      function isEncryptedBackup(parsed) {
+        return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && isVaultEnvelope(parsed.vault);
+      }
+
+      // ----- 1.52: opening an encrypted backup file: ask for the PIN it was made with -----
+      var pendingVaultAdopt = null; // { rec, dek } from the file, used by applyRestore when this phone has no PIN
+      let encryptedBackupPending = null;
+      let backupPinFails = 0, backupPinBlockedUntil = 0, backupPinBusy = false;
+      function askPinForBackup(parsed) {
+        encryptedBackupPending = parsed;
+        const m = document.getElementById('backupPinModal');
+        const input = document.getElementById('backupPinInput');
+        const err = document.getElementById('backupPinError');
+        if (!m || !input) { triggerToast('เปิดไฟล์ที่ล็อกด้วย PIN ไม่ได้', '⚠️'); return; }
+        input.value = '';
+        input.maxLength = parsed.pinLock.len === 4 ? 4 : 6;
+        if (err) err.textContent = '';
+        m.style.display = 'flex';
+        setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
+      }
+      function closeBackupPinModal() {
+        encryptedBackupPending = null;
+        const m = document.getElementById('backupPinModal');
+        if (m) m.style.display = 'none';
+      }
+      async function submitBackupPin() {
+        const parsed = encryptedBackupPending;
+        const input = document.getElementById('backupPinInput');
+        const err = document.getElementById('backupPinError');
+        const say = t => { if (err) err.textContent = t; };
+        if (!parsed || !input || backupPinBusy) return;
+        if (Date.now() < backupPinBlockedUntil) { say(tr('ใส่ผิดหลายครั้ง รอ ' + Math.ceil((backupPinBlockedUntil - Date.now()) / 1000) + ' วินาที', 'Too many tries. Wait ' + Math.ceil((backupPinBlockedUntil - Date.now()) / 1000) + ' s')); return; }
+        const pin = (input.value || '').trim();
+        if (!/^\d{4,6}$/.test(pin)) { say(tr('ใส่ PIN ที่ใช้ตอนสำรองไฟล์นี้', 'Enter the PIN used when this file was made')); return; }
+        backupPinBusy = true;
+        say(tr('กำลังเปิดไฟล์…', 'Opening the file…'));
+        try {
+          const dek = await vaultOpenPinRecord(parsed.pinLock, pin);
+          if (!dek) {
+            backupPinFails++;
+            input.value = '';
+            if (backupPinFails >= 5) { backupPinFails = 0; backupPinBlockedUntil = Date.now() + 30000; say(tr('ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่', 'Wrong 5 times. Wait 30 seconds')); }
+            else say(tr('PIN ไม่ตรงกับไฟล์นี้', 'This PIN does not open the file'));
+            return;
+          }
+          let data;
+          try { data = JSON.parse(await vaultDecryptText(dek, parsed.vault)); }
+          catch (e) { say(tr('ไฟล์เสีย อ่านข้อมูลไม่ได้', 'The file is damaged')); return; }
+          if (!isBackupData(data)) { say(tr('ไฟล์เสีย อ่านข้อมูลไม่ได้', 'The file is damaged')); return; }
+          backupPinFails = 0;
+          closeBackupPinModal();
+          pendingVaultAdopt = { rec: parsed.pinLock, dek };
+          startRestore(data, 'file');
+        } finally { backupPinBusy = false; }
+      }
+      (function wireBackupPin() {
+        const form = document.getElementById('backupPinForm');
+        if (form) form.addEventListener('submit', e => { e.preventDefault(); submitBackupPin(); });
+        const cancel = document.getElementById('backupPinCancelBtn');
+        if (cancel) cancel.addEventListener('click', closeBackupPinModal);
+      })();
 
       // ----- home: backup status card (one tap) -----
       var BACKUP_REMIND_HOUR = 8; // the morning reminder appears from 08:00
@@ -406,8 +480,8 @@
         const go = mode => { const p = pendingRestore; pendingRestore = null; close(); if (p) applyRestore(p.parsed, mode, p.source); };
         document.getElementById('restoreMergeBtn').addEventListener('click', () => go('merge'));
         document.getElementById('restoreReplaceBtn').addEventListener('click', () => go('replace'));
-        document.getElementById('restoreCancelBtn').addEventListener('click', () => { pendingRestore = null; close(); });
-        m.addEventListener('click', e => { if (e.target === m) { pendingRestore = null; close(); } });
+        document.getElementById('restoreCancelBtn').addEventListener('click', () => { pendingRestore = null; pendingVaultAdopt = null; close(); });
+        m.addEventListener('click', e => { if (e.target === m) { pendingRestore = null; pendingVaultAdopt = null; close(); } });
       })();
 
       // lists joined by id: the phone's own items win, items only in the file are added
@@ -422,7 +496,6 @@
 
       function applyRestore(parsed, mode, source) {
         takeSafetySnapshot('การกู้คืนจากไฟล์');
-        const keptRecovery = state.pinRecovery;
         const localCopy = JSON.parse(JSON.stringify(state));
         const localUnsaved = Number(state.unsavedChangesCount) || 0;
         state = createFreshDefaultState();
@@ -438,15 +511,19 @@
           ['goals', 'installments', 'recurring', 'favorites', 'tags', 'accounts'].forEach(k => { if (Array.isArray(state[k]) || Array.isArray(fromFile[k])) state[k] = mergeById(state[k], fromFile[k]).list; });
           if (state.budget && fromFile.budget) state.budget.customHolidays = mergeById(state.budget.customHolidays, fromFile.budget.customHolidays, 'date').list;
           if (Array.isArray(fromFile.currencies)) state.currencies = Array.from(new Set((state.currencies || []).concat(fromFile.currencies)));
-          if (!state.pinRecovery && fromFile.pinRecovery) state.pinRecovery = fromFile.pinRecovery;
           if (!state.profile || !state.profile.name) state.profile = fromFile.profile || state.profile;
         }
-        if (!state.pinRecovery && keptRecovery) state.pinRecovery = keptRecovery; // older backup files have none
         // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
         let pinRestored = false;
         let skipBackupPin = false;
         try { skipBackupPin = localStorage.getItem('jamnian_skip_backup_pin_v1') === '1'; localStorage.removeItem('jamnian_skip_backup_pin_v1'); } catch (e) {}
-        if (!skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock)) {
+        const adopt = pendingVaultAdopt;
+        pendingVaultAdopt = null;
+        if (adopt && !skipBackupPin && !isPinRecord(readPinRecord())) {
+          // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
+          pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
+          if (pinRestored) { vaultKey = adopt.dek; convertSafetySnapshot(null); }
+        } else if (!adopt && !skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock) && !isVaultPinRecord(parsed.pinLock)) {
           const p = parsed.pinLock;
           const rec = { salt: p.salt, hash: p.hash };
           if (p.len === 4 || p.len === 6) rec.len = p.len;

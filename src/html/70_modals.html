@@ -117,6 +117,22 @@
     </div>
   </div>
 
+  <!-- 1.52: a backup file made while a PIN was on is encrypted: ask for that PIN -->
+  <div id="backupPinModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 122;" role="dialog" aria-modal="true" aria-labelledby="backupPinTitle">
+    <form id="backupPinForm" class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3" novalidate>
+      <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto text-2xl border bg-gold-tint border-gold-border" aria-hidden="true">🔐</div>
+      <p id="backupPinTitle" class="text-lg font-bold text-obsidian text-center">ไฟล์สำรองนี้ล็อกด้วย PIN</p>
+      <p class="text-sm text-neutral-700 text-center leading-relaxed">ใส่ PIN ที่ใช้อยู่ตอนสำรองไฟล์นี้</p>
+      <label class="sr-only" for="backupPinInput">PIN</label>
+      <input type="password" id="backupPinInput" class="input text-center tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+      <p id="backupPinError" class="text-sm text-rose-600 font-semibold min-h-[1.25rem] text-center" role="alert"></p>
+      <div class="flex gap-2.5">
+        <button type="button" id="backupPinCancelBtn" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer">ยกเลิก</button>
+        <button type="submit" id="backupPinOkBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer">เปิดไฟล์</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Restore choice: merge (default, nothing is lost) or replace everything -->
   <div id="restoreChoiceModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 121;" role="dialog" aria-modal="true" aria-labelledby="restoreChoiceTitle">
     <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3">

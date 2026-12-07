@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). Hide amounts instantly; showing them again needs the PIN. Usage: node reveal.js
-const { boot, sleep } = require('./harness');
+const { boot, sleep, readState, allStorage, lockIdle, pinIdle } = require('./harness');
 const LOCAL = require('path').join(__dirname, '..', 'JamNian.html');
 const FILE = require('fs').existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
 let pass = 0, failN = 0;
@@ -24,41 +24,43 @@ const visible = d => d.getElementById('screen-chat').textContent;
 
   // set a PIN
   d.getElementById('pinNewInput').value = '258013'; d.getElementById('pinConfirmInput').value = '258013';
-  d.getElementById('pinRecoveryIdInput').value = '1234567890121'; d.getElementById('pinRecoveryBirthInput').value = '1990-05-20';
-  fire(w, d.getElementById('pinForm'), 'submit'); await sleep(40);
+  fire(w, d.getElementById('pinForm'), 'submit'); await pinIdle(d);
   ok(!!w.localStorage.getItem('jamnian_pin_v1'), 'PIN set');
+  const pm = async () => { await sleep(150); const s = await readState(w, '258013'); return s && s.privacyMode; }; // the saved data is encrypted now
+  const typeIn = async s => { s.split('').forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await lockIdle(d); };
 
   // ---------- with PIN ----------
   d.getElementById('privacyToggleBtn').click(); await sleep(40);
-  ok(st(w).privacyMode === true && !d.documentElement.classList.contains('pin-locked'), 'hide: instant, no PIN asked');
+  ok((await pm()) === true && !d.documentElement.classList.contains('pin-locked'), 'hide: instant, no PIN asked');
   d.getElementById('privacyToggleBtn').click(); await sleep(40);
-  ok(d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true, 'show: PIN screen first, amounts still hidden');
+  ok(d.documentElement.classList.contains('pin-locked') && (await pm()) === true, 'show: PIN screen first, amounts still hidden');
   ok(/แสดงยอดเงิน/.test(d.getElementById('pinLockHint').textContent) && d.getElementById('pinCancelBtn').style.display !== 'none', 'PIN screen says why, and can be cancelled');
   ok(d.getElementById('pinForgetBtn').style.visibility === 'hidden', '"ลืม PIN" not offered for showing amounts');
   d.getElementById('pinCancelBtn').click(); await sleep(30);
-  ok(!d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true && !/1,234/.test(visible(d)), 'cancel: back to the app, still hidden');
+  ok(!d.documentElement.classList.contains('pin-locked') && (await pm()) === true && !/1,234/.test(visible(d)), 'cancel: back to the app, still hidden');
   d.getElementById('privacyToggleBtn').click(); await sleep(30);
-  ['1', '1', '2', '2', '3', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(20);
-  ok(d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true, 'wrong PIN: still hidden');
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
-  ok(!d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === false && /1,234/.test(visible(d)), 'right PIN: amounts shown');
+  await typeIn('112233');
+  ok(d.documentElement.classList.contains('pin-locked') && (await pm()) === true, 'wrong PIN: still hidden');
+  await typeIn('258013'); await sleep(100);
+  ok(!d.documentElement.classList.contains('pin-locked') && (await pm()) === false && /1,234/.test(visible(d)), 'right PIN: amounts shown');
 
   // the switch is no longer in settings: the header 👁 is the only control
   ok(!d.getElementById('privacyModeToggle'), 'no hide switch in settings');
   d.getElementById('privacyToggleBtn').click(); await sleep(30);
-  ok(st(w).privacyMode === true, 'header button hides instantly');
+  ok((await pm()) === true, 'header button hides instantly');
   d.getElementById('privacyToggleBtn').click(); await sleep(30);
-  ok(d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true, 'showing again asks the PIN');
+  ok(d.documentElement.classList.contains('pin-locked') && (await pm()) === true, 'showing again asks the PIN');
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(20);
-  ok(!d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true, 'Escape cancels too');
+  ok(!d.documentElement.classList.contains('pin-locked') && (await pm()) === true, 'Escape cancels too');
 
   // reopening the app: normal lock first (not the "show amounts" screen)
-  b = boot(FILE, { beforeParse: freeze('2026-06-12'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(st(w)), jamnian_pin_v1: w.localStorage.getItem('jamnian_pin_v1'), jamnian_pin_recovery_v1: w.localStorage.getItem('jamnian_pin_recovery_v1') } });
+  await sleep(300);
+  b = boot(FILE, { beforeParse: freeze('2026-06-12'), storage: Object.assign({ jamnian_wizard_v5_done: 'true' }, allStorage(w)) });
   await sleep(450);
   ({ w, d } = b);
   ok(/เปิดแอป/.test(d.getElementById('pinLockHint').textContent) && d.getElementById('pinCancelBtn').style.display === 'none' && d.getElementById('pinForgetBtn').style.visibility !== 'hidden', 'opening the app: normal lock, no cancel, "ลืม PIN" available');
-  ['2', '5', '8', '0', '1', '3'].forEach(k => d.querySelector(`[data-pin-key="${k}"]`).click()); await sleep(40);
-  ok(!d.documentElement.classList.contains('pin-locked') && st(w).privacyMode === true, 'unlocking the app keeps amounts hidden');
+  await typeIn('258013'); await sleep(100);
+  ok(!d.documentElement.classList.contains('pin-locked') && (await pm()) === true, 'unlocking the app keeps amounts hidden');
 
   // look: same colours as the app
   const scr = d.getElementById('pinLockScreen');
