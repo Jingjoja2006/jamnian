@@ -6,7 +6,7 @@
     "test": "node tools/ci_run.js"
   },
   "dependencies": {
-    "jsdom": "^31.0.1",
-    "playwright": "^1.65.1"
+    "jsdom": "31.0.1",
+    "playwright": "1.65.1"
   }
 }

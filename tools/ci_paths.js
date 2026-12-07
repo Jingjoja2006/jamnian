@@ -11,7 +11,6 @@ const swaps = [
   ["'d:/JamNian/JamNian.html'", JSON.stringify(APP)],
   ["'d:/JamNian/pwa'", JSON.stringify(path.join(ROOT, 'pwa').replace(/\\/g, '/'))],
   ["'d:/JamNian'", JSON.stringify(ROOT.replace(/\\/g, '/'))],
-  ["'C:/Users/Natt/AppData/Local/Temp/jt/kawin.json'", JSON.stringify(path.join(TOOLS, 'kawin.json').replace(/\\/g, '/'))],
   // no Microsoft Edge on GitHub's machines: Chromium (what Edge is built on) is used instead
   ["{ channel: 'msedge' }", '{}']
 ];

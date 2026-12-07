@@ -7,3 +7,10 @@ tools/*.xlsx
 tools/*vault*.json
 tools/e2e_bad.json
 tools/ci_results.txt
+tools/quick_results.txt
+# never publish secrets or logs by accident (the publish step adds every file in this folder)
+.env*
+*.pem
+*.key
+*.p12
+*.log

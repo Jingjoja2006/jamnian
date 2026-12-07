@@ -67,14 +67,14 @@
           const clean = {
             id,
             date,
-            note: String(t.note == null ? '' : t.note),
+            note: String(t.note == null ? '' : t.note).slice(0, 500),
             amount,
-            tagId: String(t.tagId == null ? 'other' : t.tagId),
-            tagName: String(t.tagName == null ? '' : t.tagName),
+            tagId: String(t.tagId == null ? 'other' : t.tagId).slice(0, 80),
+            tagName: String(t.tagName == null ? '' : t.tagName).slice(0, 100),
             tagColor: safeColor(t.tagColor, '#404040'),
             type,
-            accountId: String(t.accountId == null ? '' : t.accountId),
-            accountName: String(t.accountName == null ? '' : t.accountName),
+            accountId: String(t.accountId == null ? '' : t.accountId).slice(0, 80),
+            accountName: String(t.accountName == null ? '' : t.accountName).slice(0, 100),
             currency: normalizeCurrencyCode(t.currency)
           };
           if (type === 'transfer' || t.toAccountId) {
@@ -98,10 +98,10 @@
           seen.add(id);
           const clean = {
             id,
-            name: String(t.name).trim(),
+            name: String(t.name).trim().slice(0, 100),
             type: t.type === 'income' ? 'income' : 'expense',
             color: safeColor(t.color, '#C59B47'),
-            keywords: Array.isArray(t.keywords) ? t.keywords.map(k => String(k == null ? '' : k).trim()).filter(Boolean) : []
+            keywords: Array.isArray(t.keywords) ? t.keywords.slice(0, 2000).map(k => String(k == null ? '' : k).trim().slice(0, 60)).filter(Boolean) : []
           };
           if (typeof t.inLiving === 'boolean') clean.inLiving = t.inLiving;
           out.push(clean);
@@ -215,24 +215,26 @@
         if (!parsed || typeof parsed !== 'object') return;
         state.schemaVersion = (typeof parsed.schemaVersion === 'number') ? parsed.schemaVersion : 0;
         if (typeof parsed.savedAt === 'number') state.savedAt = parsed.savedAt;
-        if (Array.isArray(parsed.quarantine)) state.quarantine = parsed.quarantine.slice(-200);
+        // 1.57: limits, so a hand-made or broken file cannot fill the phone (far above real use)
+        const smallItem = x => { try { return JSON.stringify(x).length <= 2000; } catch (e) { return false; } };
+        if (Array.isArray(parsed.quarantine)) state.quarantine = parsed.quarantine.slice(-200).filter(smallItem);
         if (Array.isArray(parsed.transactions)) {
-          const res = sanitizeTransactions(parsed.transactions);
+          const res = sanitizeTransactions(parsed.transactions.slice(0, 100000));
           state.transactions = res.list;
           if (res.rejected.length > 0) {
-            state.quarantine = (Array.isArray(state.quarantine) ? state.quarantine : []).concat(res.rejected).slice(-200);
+            state.quarantine = (Array.isArray(state.quarantine) ? state.quarantine : []).concat(res.rejected.filter(smallItem)).slice(-200);
           }
         }
         if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
-          const tags = sanitizeTags(parsed.tags);
+          const tags = sanitizeTags(parsed.tags.slice(0, 300));
           if (tags.length > 0) state.tags = tags;
         }
         if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
-          const accounts = sanitizeAccounts(parsed.accounts);
+          const accounts = sanitizeAccounts(parsed.accounts.slice(0, 50));
           if (accounts.length > 0) state.accounts = accounts;
         }
-        if (Array.isArray(parsed.favorites)) state.favorites = sanitizeFavorites(parsed.favorites);
-        if (Array.isArray(parsed.recurring)) state.recurring = sanitizeRecurring(parsed.recurring);
+        if (Array.isArray(parsed.favorites)) state.favorites = sanitizeFavorites(parsed.favorites.slice(0, 200));
+        if (Array.isArray(parsed.recurring)) state.recurring = sanitizeRecurring(parsed.recurring.slice(0, 200));
         if (Array.isArray(parsed.readNotificationKeys)) {
           state.readNotificationKeys = parsed.readNotificationKeys.filter(k => typeof k === 'string').slice(-300);
         }
@@ -272,6 +274,7 @@
         if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
         if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
         if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
+        // (a restore from a file keeps this phone's address instead: see applyRestore)
         if (typeof parsed.botHolidaysUrl === 'string' && /^https:\/\//i.test(parsed.botHolidaysUrl.trim())) {
           state.botHolidaysUrl = parsed.botHolidaysUrl.trim().slice(0, 300);
         }

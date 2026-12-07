@@ -162,7 +162,7 @@
 
       // Accepts {holidays:[{date, nameTh|name}]} or a plain array of {date, name}
       function parseHolidayPayload(data) {
-        const list = Array.isArray(data) ? data : (data && Array.isArray(data.holidays) ? data.holidays : []);
+        const list = (Array.isArray(data) ? data : (data && Array.isArray(data.holidays) ? data.holidays : [])).slice(0, 600);
         const map = {};
         let count = 0;
         list.forEach(h => {
@@ -217,7 +217,14 @@
             const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
             if (timer) clearTimeout(timer);
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            const parsed = parseHolidayPayload(await res.json());
+            // 1.57: a holiday list is a few kB; anything over 1 MB is not one
+            let data;
+            if (typeof res.text === 'function') {
+              const body = await res.text();
+              if (body.length > 1024 * 1024) throw new Error('ข้อมูลใหญ่เกินไป');
+              data = JSON.parse(body);
+            } else data = await res.json();
+            const parsed = parseHolidayPayload(data);
             if (parsed.count < 5) throw new Error('ข้อมูลไม่ครบ');
             applySyncedHolidays(parsed.map);
             state.botHolidaysSyncedAt = Date.now();

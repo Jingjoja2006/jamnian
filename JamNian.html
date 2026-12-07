@@ -30,7 +30,8 @@
 
   <!-- Chart.js & SheetJS -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- 1.58: xlsx-js-style = SheetJS 0.18.5 with cell styles (bold headers, colours) for the Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
   <!-- Tailwind Custom Config: Obsidian Black + Champagne Gold Luxury Theme -->
   <script>
@@ -1707,6 +1708,7 @@
             <button type="button" id="backupNowBtn" onclick="triggerExportVaultJson()" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-base font-bold py-3.5 rounded-xl transition active:scale-95 cursor-pointer">💾 สำรองข้อมูลตอนนี้</button>
             <button type="button" onclick="triggerImportVaultJson()" class="w-full bg-white hover:bg-neutral-50 text-obsidian border border-gold-border text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">📲 กู้คืนข้อมูลจากไฟล์</button>
             <p class="text-xs text-neutral-600 leading-relaxed">กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud หรือในเครื่อง</p>
+            <p id="backupShareWarning" class="text-xs text-rose-700 font-semibold leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้</p>
           </div>
           <button type="button" id="restoreSnapshotBtn" style="display: none;" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold py-3 px-3 rounded-xl transition cursor-pointer"></button>
 
@@ -1927,6 +1929,48 @@
     </div>
   </div>
 
+  <!-- 1.58: Excel export: choose the period first -->
+  <div id="excelExportModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 120;" role="dialog" aria-modal="true" aria-labelledby="xpTitle">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3 max-h-[92dvh] overflow-y-auto no-scrollbar">
+      <p id="xpTitle" class="text-lg font-bold text-obsidian text-center">📊 ส่งออก Excel</p>
+      <p class="text-sm font-bold text-obsidian">ช่วงเวลา</p>
+      <div id="xpModeBtns" class="grid grid-cols-2 gap-2">
+        <button type="button" data-xp-mode="month" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รายเดือน</button>
+        <button type="button" data-xp-mode="year" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รายปี</button>
+        <button type="button" data-xp-mode="cycle" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รอบเงินเดือน</button>
+        <button type="button" data-xp-mode="custom" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">กำหนดช่วง</button>
+      </div>
+      <div id="xpMonthGroup">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpMonth">เดือน</label>
+        <select id="xpMonth" class="select"></select>
+      </div>
+      <div id="xpYearGroup" style="display: none;">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpYear">ปี</label>
+        <select id="xpYear" class="select"></select>
+      </div>
+      <div id="xpCycleGroup" style="display: none;">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpCycle">รอบเงินเดือน</label>
+        <select id="xpCycle" class="select"></select>
+      </div>
+      <div id="xpCustomGroup" class="grid grid-cols-2 gap-2" style="display: none;">
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="xpStart">ตั้งแต่</label>
+          <input type="date" id="xpStart" class="input text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="xpEnd">ถึง</label>
+          <input type="date" id="xpEnd" class="input text-sm">
+        </div>
+      </div>
+      <p id="xpCount" class="text-sm font-bold text-center text-obsidian" aria-live="polite"></p>
+      <p class="text-xs text-neutral-600 text-center">ในไฟล์มี 2 แผ่น: สรุป (ภาพรวม หมวดหมู่ รายเดือน) และรายการทั้งหมด</p>
+      <div class="flex gap-2.5">
+        <button type="button" id="xpCancelBtn" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer">ยกเลิก</button>
+        <button type="button" id="xpOkBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">ส่งออก</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 1.56: choose a category when the app could not tell (the entry would go to "อื่นๆ") -->
   <div id="tagPickModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 120;" role="dialog" aria-modal="true" aria-labelledby="tagPickTitle">
     <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3 max-h-[88dvh] flex flex-col">
@@ -2127,7 +2171,10 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.56';
+    var APP_VERSION = '1.58';
+    // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
+    // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
+    var SECURITY_MIN_VERSION = '1.57';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2569,9 +2616,17 @@
         const wrapped = await crypto.subtle.wrapKey('raw', dek, kek, { name: 'AES-GCM', iv });
         return Object.assign({ v: 2, kdf: 'PBKDF2-SHA256', iter: VAULT_KDF_ITER, salt, wrap: { iv: vaultB64(iv), ct: vaultB64(wrapped) }, len: 6 }, extra || {});
       }
+      // 1.57: the rounds come from the record (a backup file can carry its own). Too few would be weak, too many would
+      // freeze the phone, so only 100,000 to 2,000,000 are accepted (missing = the app's own 600,000).
+      function vaultIterOk(iter) {
+        if (iter == null) return true;
+        const n = Number(iter);
+        return Number.isInteger(n) && n >= 100000 && n <= 2000000;
+      }
       // The DEK if the PIN is right, otherwise null
       async function vaultOpenPinRecord(rec, pin) {
         if (!isVaultPinRecord(rec) || !vaultCryptoReady()) return null;
+        if (!vaultIterOk(rec.iter)) return null;
         try {
           const iter = Number(rec.iter) > 0 ? Number(rec.iter) : VAULT_KDF_ITER;
           const kek = await vaultDeriveKek(pin, rec.salt, iter);
@@ -2722,14 +2777,14 @@
           const clean = {
             id,
             date,
-            note: String(t.note == null ? '' : t.note),
+            note: String(t.note == null ? '' : t.note).slice(0, 500),
             amount,
-            tagId: String(t.tagId == null ? 'other' : t.tagId),
-            tagName: String(t.tagName == null ? '' : t.tagName),
+            tagId: String(t.tagId == null ? 'other' : t.tagId).slice(0, 80),
+            tagName: String(t.tagName == null ? '' : t.tagName).slice(0, 100),
             tagColor: safeColor(t.tagColor, '#404040'),
             type,
-            accountId: String(t.accountId == null ? '' : t.accountId),
-            accountName: String(t.accountName == null ? '' : t.accountName),
+            accountId: String(t.accountId == null ? '' : t.accountId).slice(0, 80),
+            accountName: String(t.accountName == null ? '' : t.accountName).slice(0, 100),
             currency: normalizeCurrencyCode(t.currency)
           };
           if (type === 'transfer' || t.toAccountId) {
@@ -2753,10 +2808,10 @@
           seen.add(id);
           const clean = {
             id,
-            name: String(t.name).trim(),
+            name: String(t.name).trim().slice(0, 100),
             type: t.type === 'income' ? 'income' : 'expense',
             color: safeColor(t.color, '#C59B47'),
-            keywords: Array.isArray(t.keywords) ? t.keywords.map(k => String(k == null ? '' : k).trim()).filter(Boolean) : []
+            keywords: Array.isArray(t.keywords) ? t.keywords.slice(0, 2000).map(k => String(k == null ? '' : k).trim().slice(0, 60)).filter(Boolean) : []
           };
           if (typeof t.inLiving === 'boolean') clean.inLiving = t.inLiving;
           out.push(clean);
@@ -2870,24 +2925,26 @@
         if (!parsed || typeof parsed !== 'object') return;
         state.schemaVersion = (typeof parsed.schemaVersion === 'number') ? parsed.schemaVersion : 0;
         if (typeof parsed.savedAt === 'number') state.savedAt = parsed.savedAt;
-        if (Array.isArray(parsed.quarantine)) state.quarantine = parsed.quarantine.slice(-200);
+        // 1.57: limits, so a hand-made or broken file cannot fill the phone (far above real use)
+        const smallItem = x => { try { return JSON.stringify(x).length <= 2000; } catch (e) { return false; } };
+        if (Array.isArray(parsed.quarantine)) state.quarantine = parsed.quarantine.slice(-200).filter(smallItem);
         if (Array.isArray(parsed.transactions)) {
-          const res = sanitizeTransactions(parsed.transactions);
+          const res = sanitizeTransactions(parsed.transactions.slice(0, 100000));
           state.transactions = res.list;
           if (res.rejected.length > 0) {
-            state.quarantine = (Array.isArray(state.quarantine) ? state.quarantine : []).concat(res.rejected).slice(-200);
+            state.quarantine = (Array.isArray(state.quarantine) ? state.quarantine : []).concat(res.rejected.filter(smallItem)).slice(-200);
           }
         }
         if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
-          const tags = sanitizeTags(parsed.tags);
+          const tags = sanitizeTags(parsed.tags.slice(0, 300));
           if (tags.length > 0) state.tags = tags;
         }
         if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
-          const accounts = sanitizeAccounts(parsed.accounts);
+          const accounts = sanitizeAccounts(parsed.accounts.slice(0, 50));
           if (accounts.length > 0) state.accounts = accounts;
         }
-        if (Array.isArray(parsed.favorites)) state.favorites = sanitizeFavorites(parsed.favorites);
-        if (Array.isArray(parsed.recurring)) state.recurring = sanitizeRecurring(parsed.recurring);
+        if (Array.isArray(parsed.favorites)) state.favorites = sanitizeFavorites(parsed.favorites.slice(0, 200));
+        if (Array.isArray(parsed.recurring)) state.recurring = sanitizeRecurring(parsed.recurring.slice(0, 200));
         if (Array.isArray(parsed.readNotificationKeys)) {
           state.readNotificationKeys = parsed.readNotificationKeys.filter(k => typeof k === 'string').slice(-300);
         }
@@ -2927,6 +2984,7 @@
         if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
         if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
         if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
+        // (a restore from a file keeps this phone's address instead: see applyRestore)
         if (typeof parsed.botHolidaysUrl === 'string' && /^https:\/\//i.test(parsed.botHolidaysUrl.trim())) {
           state.botHolidaysUrl = parsed.botHolidaysUrl.trim().slice(0, 300);
         }
@@ -4864,7 +4922,7 @@
 
       // Accepts {holidays:[{date, nameTh|name}]} or a plain array of {date, name}
       function parseHolidayPayload(data) {
-        const list = Array.isArray(data) ? data : (data && Array.isArray(data.holidays) ? data.holidays : []);
+        const list = (Array.isArray(data) ? data : (data && Array.isArray(data.holidays) ? data.holidays : [])).slice(0, 600);
         const map = {};
         let count = 0;
         list.forEach(h => {
@@ -4919,7 +4977,14 @@
             const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
             if (timer) clearTimeout(timer);
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            const parsed = parseHolidayPayload(await res.json());
+            // 1.57: a holiday list is a few kB; anything over 1 MB is not one
+            let data;
+            if (typeof res.text === 'function') {
+              const body = await res.text();
+              if (body.length > 1024 * 1024) throw new Error('ข้อมูลใหญ่เกินไป');
+              data = JSON.parse(body);
+            } else data = await res.json();
+            const parsed = parseHolidayPayload(data);
             if (parsed.count < 5) throw new Error('ข้อมูลไม่ครบ');
             applySyncedHolidays(parsed.map);
             state.botHolidaysSyncedAt = Date.now();
@@ -6004,7 +6069,7 @@
           id: 'tag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
           type: isIncome ? 'income' : 'expense',
-          color: newTagColor.value || '#C59B47',
+          color: safeColor(newTagColor.value, '#C59B47'),
           keywords
         };
         if (!isIncome && livingEl) newTag.inLiving = !!livingEl.checked; // 1.55: chosen in the form
@@ -6055,7 +6120,7 @@
               id: incoming.id || ('tag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
               name: String(incoming.name).trim(),
               type: incoming.type === 'income' ? 'income' : 'expense',
-              color: incoming.color || '#C59B47',
+              color: safeColor(incoming.color, '#C59B47'), // 1.57: same colour check as everywhere else
               keywords: Array.isArray(incoming.keywords)
                 ? incoming.keywords.map(k => String(k || '').trim()).filter(Boolean)
                 : []
@@ -7078,6 +7143,16 @@
           'เลือกหมวดหมู่': 'Choose a category', 'อื่นๆ ไว้ก่อน': 'Keep as Other',
           'แอปจะจำคำนี้ไว้ ครั้งหน้าใส่หมวดให้เอง': 'The app remembers this word and picks the category next time'
         });
+        // ----- 1.58: Excel export -----
+        Object.assign(W, {
+          '📊 ส่งออก Excel': '📊 Export to Excel', 'ช่วงเวลา': 'Period', 'รายเดือน': 'Monthly', 'รายปี': 'Yearly',
+          'รอบเงินเดือน': 'Pay cycle', 'กำหนดช่วง': 'Custom dates', 'เดือน': 'Month', 'ปี': 'Year', 'ตั้งแต่': 'From', 'ส่งออก': 'Export',
+          'ในไฟล์มี 2 แผ่น: สรุป (ภาพรวม หมวดหมู่ รายเดือน) และรายการทั้งหมด': 'The file has 2 sheets: Summary (totals, categories, months) and all entries'
+        });
+        // ----- 1.57: security -----
+        Object.assign(W, {
+          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้': '🔐 Keep your backup files to yourself. Even locked with a PIN, a 6-digit PIN can be guessed by an expert who gets the file.'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',
@@ -7951,11 +8026,12 @@
         return '"' + text.replace(/"/g, '""') + '"';
       }
 
-      function exportCsvFile(exportDate) {
+      // 1.58: list = the entries of the chosen period (fallback when the Excel library could not load)
+      function exportCsvFile(exportDate, list) {
         const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)'];
         const csvLines = [
           headers.join(','),
-          ...state.transactions.map(t => [
+          ...(Array.isArray(list) ? list : state.transactions).map(t => [
             csvCell(t.date),
             csvCell(t.accountName || 'บัญชีหลัก'),
             csvCell(t.toAccountName || ''),
@@ -7978,63 +8054,8 @@
         showPortabilityNotice('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', false);
       }
 
-      exportExcelBtn.addEventListener('click', async () => {
-        const exportDate = getLocalTodayStr();
-        const rows = state.transactions.map(t => ({
-          'วันที่ (Date)': t.date,
-          'บัญชีต้นทาง (Account)': t.accountName || 'บัญชีหลัก',
-          'ไปยังบัญชีปลายทาง (To Account)': t.toAccountName || '',
-          'รายการ (Description)': t.note,
-          'หมวดหมู่ (Tag)': t.tagName,
-          'ประเภท (Type)': t.type === 'income' ? 'รายรับ' : (t.type === 'transfer' ? 'โอนเงิน' : 'รายจ่าย'),
-          'สกุลเงิน (Currency)': normalizeCurrencyCode(t.currency),
-          'จำนวนเงิน (Amount)': t.amount,
-          'เป้าหมายออม (Goal)': t.goalId ? goalNameById(t.goalId) : ''
-        }));
-
-        if (typeof XLSX === 'undefined') {
-          exportCsvFile(exportDate);
-          return;
-        }
-
-        try {
-          const worksheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{
-            'วันที่ (Date)': exportDate,
-            'บัญชีต้นทาง (Account)': '',
-            'ไปยังบัญชีปลายทาง (To Account)': '',
-            'รายการ (Description)': '',
-            'หมวดหมู่ (Tag)': '',
-            'ประเภท (Type)': 'รายจ่าย',
-            'สกุลเงิน (Currency)': 'THB',
-            'จำนวนเงิน (Amount)': 0
-          }]);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, 'Transactions');
-          const fileName = `JamNian_บันทึก_${exportDate}.xlsx`;
-
-          // On iPhone a plain download is often blocked inside viewer apps, so offer the share sheet first.
-          let delivered = false;
-          try {
-            if (navigator.canShare && typeof File !== 'undefined') {
-              const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-              const file = new File([data], fileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file] });
-                delivered = true;
-              }
-            }
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === 'AbortError') {
-              showPortabilityNotice('ยกเลิกการส่งออก Excel', true);
-              return;
-            }
-          }
-          if (!delivered) XLSX.writeFile(workbook, fileName);
-          showPortabilityNotice('เตรียมไฟล์ Excel (.xlsx) เรียบร้อยแล้ว', false);
-        } catch (err) {
-          exportCsvFile(exportDate);
-        }
-      });
+      // 1.58: the button first asks for the period (see 16b_excel_export.js)
+      exportExcelBtn.addEventListener('click', () => window.openExcelExport());
 
       window.triggerExportVaultJson = async function(fromWizard) {
         // Build the file with "backed up" markers, but only commit them to the live state once delivery is confirmed.
@@ -8109,7 +8130,8 @@
           wizardStatus.className = 'text-xs text-emerald-700 font-bold text-center pt-0.5';
         }
         showPortabilityNotice('สำรองข้อมูลเรียบร้อย', false);
-        triggerToast('สำรองข้อมูลแล้ว ✅', '💾');
+        // 1.57: with a PIN the file is locked by it; remind to keep the file private
+        triggerToast('สำรองข้อมูลแล้ว ✅' + (vaultKey ? tr(' • ไฟล์ล็อกด้วย PIN เก็บไว้กับตัว อย่าส่งให้คนอื่น', ' • locked with your PIN: keep it to yourself, do not send it to anyone') : ''), '💾', vaultKey ? { duration: 6000 } : undefined);
         return true;
       };
 
@@ -8121,6 +8143,13 @@
       jsonFileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        // 1.57: a real backup is far below this (about 1 MB for 5,000 entries); a huge file could freeze the phone
+        if (file.size > 20 * 1024 * 1024) {
+          jsonFileInput.value = '';
+          showPortabilityNotice('ไฟล์ใหญ่เกินไป ไม่ใช่ไฟล์สำรองของ JamNian', true);
+          triggerToast(tr('ไฟล์ใหญ่เกินไป (เกิน 20 MB) ไม่ใช่ไฟล์สำรองของ JamNian', 'File too large (over 20 MB): not a JamNian backup'), '⚠️');
+          return;
+        }
 
         const reader = new FileReader();
         reader.onload = function (evt) {
@@ -8161,11 +8190,12 @@
           return JSON.stringify({ jamnianBackup: 'encrypted-1', appVersion: APP_VERSION, savedAt: exportedState.savedAt,
             count: state.transactions.length, pinLock: lock, vault: env }, null, pretty ? 2 : 0);
         }
-        if (isPinRecord(pinRec) && !isVaultPinRecord(pinRec)) exportedState.pinLock = pinRec;
+        // 1.57: a plain backup no longer carries the old-style PIN hash (it could be guessed from the file)
+        delete exportedState.pinLock;
         return JSON.stringify(exportedState, null, pretty ? 2 : 0);
       }
       function isEncryptedBackup(parsed) {
-        return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && isVaultEnvelope(parsed.vault);
+        return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && vaultIterOk(parsed.pinLock.iter) && isVaultEnvelope(parsed.vault);
       }
 
       // ----- 1.52: opening an encrypted backup file: ask for the PIN it was made with -----
@@ -8441,6 +8471,8 @@
 
       function applyRestore(parsed, mode, source) {
         takeSafetySnapshot('การกู้คืนจากไฟล์');
+        // 1.57: the holiday feed address is a setting of this phone; a file (maybe not the user's own) cannot change it
+        const keepHolidayUrl = state.botHolidaysUrl || '';
         const localCopy = JSON.parse(JSON.stringify(state));
         const localUnsaved = Number(state.unsavedChangesCount) || 0;
         state = createFreshDefaultState();
@@ -8468,13 +8500,10 @@
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
           pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
           if (pinRestored) { vaultKey = adopt.dek; convertSafetySnapshot(null); }
-        } else if (!adopt && !skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock) && !isVaultPinRecord(parsed.pinLock)) {
-          const p = parsed.pinLock;
-          const rec = { salt: p.salt, hash: p.hash };
-          if (p.len === 4 || p.len === 6) rec.len = p.len;
-          if (typeof p.autoLock === 'number' && Number.isFinite(p.autoLock)) rec.autoLock = p.autoLock;
-          pinRestored = writePinRecord(rec);
         }
+        // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
+        // it would lock this phone with a PIN its owner does not know. Set a PIN in Settings after restoring instead.
+        state.botHolidaysUrl = keepHolidayUrl;
         runStartupMigrations();
         // merge: entries made on this phone after the file may still need a backup
         state.unsavedChangesCount = mode === 'merge' ? localUnsaved : 0;
@@ -8489,6 +8518,345 @@
         triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว' : ''), '📲');
       }
 
+      // --- 📊 1.58: Excel export ---
+      // The user picks a period (month, year, pay cycle or own dates). The workbook has two sheets:
+      // "สรุป" (totals, categories, months) and "รายการ" (every entry with separate income / expense / transfer columns
+      // and a total row). Cells are written one by one: text is always a text cell (so "=..." never becomes a formula),
+      // dates are real Excel dates, amounts are numbers with #,##0.00. Styles need the xlsx-js-style build of SheetJS.
+      let xpMode = 'month';
+      const XP_GOLD = 'C59B47', XP_DARK = '121212', XP_LINE = 'D4D4D4';
+
+      function xpMonthsWithData() {
+        const months = new Set([todayStr.slice(0, 7)]);
+        state.transactions.forEach(t => { if (isDateStr(t.date)) months.add(t.date.slice(0, 7)); });
+        return Array.from(months).sort().reverse().slice(0, 120);
+      }
+      function xpYearsWithData() {
+        const years = new Set([todayStr.slice(0, 4)]);
+        state.transactions.forEach(t => { if (isDateStr(t.date)) years.add(t.date.slice(0, 4)); });
+        return Array.from(years).sort().reverse();
+      }
+      // this pay cycle and the 11 before it (one cycle only when the budget uses fixed dates)
+      function xpCycles() {
+        const out = [];
+        const seen = new Set();
+        let ref = todayStr;
+        for (let i = 0; i < 12; i++) {
+          const win = getBudgetDateWindow(ref);
+          if (!win || !isDateStr(win.start) || !isDateStr(win.end) || seen.has(win.start)) break;
+          seen.add(win.start);
+          out.push({ start: win.start, end: win.end });
+          if (state.budget.mode === 'customRange') break;
+          ref = addDaysStr(win.start, -1);
+        }
+        return out;
+      }
+      function xpLastDay(ym) {
+        const y = parseInt(ym.slice(0, 4), 10), m = parseInt(ym.slice(5, 7), 10);
+        return ym + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+      }
+      // the chosen period: { start, end, label, fileTag }
+      function xpRange() {
+        const val = id => (document.getElementById(id) || {}).value || '';
+        if (xpMode === 'year') {
+          const y = /^\d{4}$/.test(val('xpYear')) ? val('xpYear') : todayStr.slice(0, 4);
+          return { start: y + '-01-01', end: y + '-12-31', label: yearLabel(y), fileTag: y };
+        }
+        if (xpMode === 'cycle') {
+          const [s, e] = val('xpCycle').split('|');
+          const c = isDateStr(s) && isDateStr(e) ? { start: s, end: e } : (xpCycles()[0] || { start: todayStr, end: todayStr });
+          return { start: c.start, end: c.end, label: tr('รอบเงินเดือน ', 'Pay cycle ') + fmtDate(c.start) + ' – ' + fmtDate(c.end), fileTag: c.start + '_' + c.end };
+        }
+        if (xpMode === 'custom') {
+          let s = val('xpStart'), e = val('xpEnd');
+          if (!isDateStr(s)) s = todayStr;
+          if (!isDateStr(e)) e = todayStr;
+          if (s > e) { const t = s; s = e; e = t; }
+          return { start: s, end: e, label: fmtDate(s) + ' – ' + fmtDate(e), fileTag: s + '_' + e };
+        }
+        const ym = /^\d{4}-\d{2}$/.test(val('xpMonth')) ? val('xpMonth') : todayStr.slice(0, 7);
+        return { start: ym + '-01', end: xpLastDay(ym), label: fmtMonth(ym), fileTag: ym };
+      }
+      function xpEntries(r) {
+        return state.transactions.filter(t => isDateStr(t.date) && t.date >= r.start && t.date <= r.end)
+          .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      }
+
+      function renderExcelExport() {
+        document.querySelectorAll('#xpModeBtns [data-xp-mode]').forEach(b => {
+          const on = b.getAttribute('data-xp-mode') === xpMode;
+          b.className = 'xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition ' +
+            (on ? 'bg-obsidian text-gold-satin border-gold/40' : 'bg-white text-obsidian border-neutral-300');
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+        show('xpMonthGroup', xpMode === 'month');
+        show('xpYearGroup', xpMode === 'year');
+        show('xpCycleGroup', xpMode === 'cycle');
+        show('xpCustomGroup', xpMode === 'custom');
+        const r = xpRange();
+        const n = xpEntries(r).length;
+        const count = document.getElementById('xpCount');
+        if (count) count.textContent = n ? tr(`${r.label} • พบ ${n} รายการ`, `${r.label} • ${n} ${n === 1 ? 'entry' : 'entries'}`) : tr(`${r.label} • ไม่มีรายการในช่วงนี้`, `${r.label} • no entries in this period`);
+        const okBtn = document.getElementById('xpOkBtn');
+        if (okBtn) okBtn.disabled = n === 0;
+        if (typeof syncDateLabels === 'function') syncDateLabels();
+      }
+
+      window.openExcelExport = function () {
+        const m = document.getElementById('excelExportModal');
+        if (!m) return;
+        const fill = (id, items) => { const el = document.getElementById(id); if (el) el.innerHTML = items.map(([v, t]) => `<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join(''); };
+        fill('xpMonth', xpMonthsWithData().map(ym => [ym, fmtMonth(ym)]));
+        fill('xpYear', xpYearsWithData().map(y => [y, yearLabel(y)]));
+        const cycles = xpCycles();
+        fill('xpCycle', cycles.map((c, i) => [c.start + '|' + c.end, (i === 0 ? tr('รอบนี้: ', 'This cycle: ') : '') + fmtDate(c.start) + ' – ' + fmtDate(c.end)]));
+        const s = document.getElementById('xpStart'), e = document.getElementById('xpEnd');
+        if (s && !isDateStr(s.value)) s.value = cycles[0] ? cycles[0].start : todayStr.slice(0, 8) + '01';
+        if (e && !isDateStr(e.value)) e.value = todayStr;
+        xpMode = 'month';
+        renderExcelExport();
+        m.style.display = 'flex';
+      };
+      function closeExcelExport() {
+        const m = document.getElementById('excelExportModal');
+        if (m) m.style.display = 'none';
+      }
+      (function wireExcelExport() {
+        const box = document.getElementById('xpModeBtns');
+        if (box) box.addEventListener('click', e => {
+          const b = e.target.closest('[data-xp-mode]');
+          if (!b) return;
+          xpMode = b.getAttribute('data-xp-mode');
+          renderExcelExport();
+        });
+        ['xpMonth', 'xpYear', 'xpCycle', 'xpStart', 'xpEnd'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.addEventListener('change', renderExcelExport); el.addEventListener('input', renderExcelExport); }
+        });
+        const cancel = document.getElementById('xpCancelBtn');
+        if (cancel) cancel.addEventListener('click', closeExcelExport);
+        const ok = document.getElementById('xpOkBtn');
+        if (ok) ok.addEventListener('click', async () => {
+          const r = xpRange();
+          const list = xpEntries(r);
+          if (!list.length) return;
+          closeExcelExport();
+          await exportExcelFile(r, list);
+        });
+        closeOnOutsideTap('excelExportModal', closeExcelExport);
+      })();
+
+      // ----- the workbook -----
+      function xpColName(i) {
+        let s = '';
+        for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+        return s;
+      }
+      function xpNewSheet() { return { __maxR: 0, __maxC: 0 }; }
+      // r, c start at 0. Text stays text (t:'s'), numbers are numbers, { date } becomes an Excel date, { f } a formula.
+      function xpSet(ws, r, c, v, s, z) {
+        const cell = {};
+        if (v && typeof v === 'object' && v.date) {
+          const p = v.date.split('-').map(Number);
+          cell.t = 'n'; cell.v = (Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(1899, 11, 30)) / 86400000; cell.z = 'dd/mm/yyyy';
+        } else if (v && typeof v === 'object' && v.f) {
+          cell.t = 'n'; cell.v = Number(v.v) || 0; cell.f = v.f;
+        } else if (typeof v === 'number' && Number.isFinite(v)) {
+          cell.t = 'n'; cell.v = v;
+        } else {
+          cell.t = 's'; cell.v = String(v == null ? '' : v);
+        }
+        if (z) cell.z = z;
+        if (s) cell.s = s;
+        ws[xpColName(c) + (r + 1)] = cell;
+        ws.__maxR = Math.max(ws.__maxR, r);
+        ws.__maxC = Math.max(ws.__maxC, c);
+        return cell;
+      }
+      function xpFinish(ws, cols) {
+        ws['!ref'] = 'A1:' + xpColName(ws.__maxC) + (ws.__maxR + 1);
+        ws['!cols'] = cols.map(w => ({ wch: w }));
+        delete ws.__maxR; delete ws.__maxC;
+        return ws;
+      }
+      const XP_MONEY = '#,##0.00';
+      const xpStyle = {
+        title: { font: { bold: true, sz: 16, color: { rgb: XP_DARK } } },
+        sub: { font: { sz: 11, color: { rgb: '525252' } } },
+        section: { font: { bold: true, sz: 12, color: { rgb: '85651F' } } },
+        head: { font: { bold: true, color: { rgb: XP_DARK } }, fill: { patternType: 'solid', fgColor: { rgb: 'EADBC0' } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { bottom: { style: 'thin', color: { rgb: XP_GOLD } } } },
+        row: { border: { bottom: { style: 'hair', color: { rgb: XP_LINE } } } },
+        total: { font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'FBF7EE' } }, border: { top: { style: 'thin', color: { rgb: XP_GOLD } } } },
+        income: { font: { bold: true, color: { rgb: '047857' } } },
+        expense: { font: { bold: true, color: { rgb: 'BE123C' } } },
+        bold: { font: { bold: true } }
+      };
+      function xpTypeName(t) { return t.type === 'income' ? tr('รายรับ', 'Income') : (t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : (isSavingsTx(t) ? tr('เงินออม', 'Savings') : tr('รายจ่าย', 'Expense'))); }
+
+      // The numbers for the summary (baht only; other currencies are counted and listed in "รายการ")
+      function xpSummary(list) {
+        const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
+        const sum = f => Math.round(thb.filter(f).reduce((a, t) => a + (Number(t.amount) || 0), 0) * 100) / 100;
+        const income = sum(t => t.type === 'income');
+        const savings = sum(t => isSavingsTx(t));
+        const expense = sum(t => t.type === 'expense' && !isSavingsTx(t));
+        const cats = new Map();
+        thb.filter(t => t.type === 'expense' && !isSavingsTx(t)).forEach(t => {
+          const tag = state.tags.find(x => x.id === t.tagId);
+          const key = t.tagId || 'other';
+          const c = cats.get(key) || { name: tag ? tag.name : (t.tagName || tr('อื่นๆ', 'Other')), count: 0, amount: 0 };
+          c.count++; c.amount += Number(t.amount) || 0;
+          cats.set(key, c);
+        });
+        const months = new Map();
+        thb.forEach(t => {
+          const ym = t.date.slice(0, 7);
+          const m = months.get(ym) || { income: 0, expense: 0, savings: 0 };
+          const a = Number(t.amount) || 0;
+          if (t.type === 'income') m.income += a;
+          else if (isSavingsTx(t)) m.savings += a;
+          else if (t.type === 'expense') m.expense += a;
+          months.set(ym, m);
+        });
+        return {
+          income, expense, savings, net: Math.round((income - expense - savings) * 100) / 100,
+          cats: Array.from(cats.values()).sort((a, b) => b.amount - a.amount),
+          months: Array.from(months.entries()).sort((a, b) => a[0].localeCompare(b[0])),
+          otherCurrency: list.length - thb.length
+        };
+      }
+
+      function buildExcelSheets(r, list) {
+        const S = xpSummary(list);
+        // ---------- sheet 1: สรุป ----------
+        const ws = xpNewSheet();
+        let row = 0;
+        xpSet(ws, row++, 0, tr('JamNian • สรุปรายรับรายจ่าย', 'JamNian • Income & expense summary'), xpStyle.title);
+        xpSet(ws, row++, 0, tr('ช่วง: ', 'Period: ') + r.label + ' (' + fmtDate(r.start) + ' – ' + fmtDate(r.end) + ')', xpStyle.sub);
+        xpSet(ws, row++, 0, tr('ส่งออกเมื่อ ', 'Exported ') + fmtDate(todayStr) + tr(' • ทั้งหมด ', ' • ') + list.length + tr(' รายการ', ' entries'), xpStyle.sub);
+        if (S.otherCurrency) xpSet(ws, row++, 0, tr(`มี ${S.otherCurrency} รายการเป็นสกุลเงินอื่น ไม่นับในสรุปนี้ (ดูในแผ่น "รายการ")`, `${S.otherCurrency} entries in other currencies are not in this summary (see "Entries")`), xpStyle.sub);
+        row++;
+        xpSet(ws, row++, 0, tr('ภาพรวม (บาท)', 'Overview (THB)'), xpStyle.section);
+        [[tr('รายรับ', 'Income'), S.income, xpStyle.income], [tr('รายจ่าย', 'Expenses'), S.expense, xpStyle.expense],
+          [tr('เงินออม', 'Savings'), S.savings, null], [tr('คงเหลือ', 'Left'), S.net, xpStyle.bold]].forEach(([k, v, st]) => {
+          xpSet(ws, row, 0, k, xpStyle.row);
+          xpSet(ws, row, 1, v, Object.assign({}, xpStyle.row, st || {}), XP_MONEY);
+          row++;
+        });
+        row++;
+        xpSet(ws, row++, 0, tr('รายจ่ายตามหมวดหมู่ (บาท)', 'Expenses by category (THB)'), xpStyle.section);
+        [tr('หมวดหมู่', 'Category'), tr('รายการ', 'Entries'), tr('ยอดเงิน', 'Amount'), tr('% ของรายจ่าย', '% of expenses')].forEach((h, c) => xpSet(ws, row, c, h, xpStyle.head));
+        row++;
+        const catFirst = row;
+        S.cats.forEach(c => {
+          xpSet(ws, row, 0, c.name, xpStyle.row);
+          xpSet(ws, row, 1, c.count, xpStyle.row, '#,##0');
+          xpSet(ws, row, 2, Math.round(c.amount * 100) / 100, xpStyle.row, XP_MONEY);
+          xpSet(ws, row, 3, S.expense > 0 ? c.amount / S.expense : 0, xpStyle.row, '0%');
+          row++;
+        });
+        if (S.cats.length) {
+          xpSet(ws, row, 0, tr('รวม', 'Total'), xpStyle.total);
+          xpSet(ws, row, 1, { f: `SUM(B${catFirst + 1}:B${row})`, v: S.cats.reduce((a, c) => a + c.count, 0) }, xpStyle.total, '#,##0');
+          xpSet(ws, row, 2, { f: `SUM(C${catFirst + 1}:C${row})`, v: S.expense }, xpStyle.total, XP_MONEY);
+          xpSet(ws, row, 3, S.expense > 0 ? 1 : 0, xpStyle.total, '0%');
+          row++;
+        } else {
+          xpSet(ws, row++, 0, tr('ไม่มีรายจ่ายในช่วงนี้', 'No expenses in this period'), xpStyle.sub);
+        }
+        if (S.months.length > 1) {
+          row++;
+          xpSet(ws, row++, 0, tr('แยกรายเดือน (บาท)', 'By month (THB)'), xpStyle.section);
+          [tr('เดือน', 'Month'), tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expenses'), tr('เงินออม', 'Savings'), tr('คงเหลือ', 'Left')].forEach((h, c) => xpSet(ws, row, c, h, xpStyle.head));
+          row++;
+          const mFirst = row;
+          S.months.forEach(([ym, m]) => {
+            xpSet(ws, row, 0, fmtMonth(ym), xpStyle.row);
+            xpSet(ws, row, 1, Math.round(m.income * 100) / 100, xpStyle.row, XP_MONEY);
+            xpSet(ws, row, 2, Math.round(m.expense * 100) / 100, xpStyle.row, XP_MONEY);
+            xpSet(ws, row, 3, Math.round(m.savings * 100) / 100, xpStyle.row, XP_MONEY);
+            xpSet(ws, row, 4, { f: `B${row + 1}-C${row + 1}-D${row + 1}`, v: m.income - m.expense - m.savings }, xpStyle.row, XP_MONEY);
+            row++;
+          });
+          xpSet(ws, row, 0, tr('รวม', 'Total'), xpStyle.total);
+          ['B', 'C', 'D', 'E'].forEach((col, i) => xpSet(ws, row, i + 1, { f: `SUM(${col}${mFirst + 1}:${col}${row})`, v: [S.income, S.expense, S.savings, S.net][i] }, xpStyle.total, XP_MONEY));
+          row++;
+        }
+        const summary = xpFinish(ws, [30, 14, 16, 14, 16]);
+        summary['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+
+        // ---------- sheet 2: รายการ ----------
+        const we = xpNewSheet();
+        const heads = [tr('วันที่', 'Date'), tr('ประเภท', 'Type'), tr('หมวดหมู่', 'Category'), tr('รายการ', 'Description'), tr('กระเป๋าเงิน', 'Wallet'),
+          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
+        heads.forEach((h, c) => xpSet(we, 0, c, h, xpStyle.head));
+        list.forEach((t, i) => {
+          const r2 = i + 1;
+          const a = Math.round((Number(t.amount) || 0) * 100) / 100;
+          xpSet(we, r2, 0, { date: t.date }, xpStyle.row);
+          xpSet(we, r2, 1, xpTypeName(t), xpStyle.row);
+          xpSet(we, r2, 2, t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : (t.tagName || ''), xpStyle.row);
+          xpSet(we, r2, 3, t.note || '', xpStyle.row);
+          xpSet(we, r2, 4, (t.accountName || '') + (t.type === 'transfer' && t.toAccountName ? ' → ' + t.toAccountName : ''), xpStyle.row);
+          xpSet(we, r2, 5, t.type === 'income' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 6, t.type === 'expense' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 7, t.type === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 8, normalizeCurrencyCode(t.currency), xpStyle.row);
+          xpSet(we, r2, 9, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
+        });
+        const last = list.length + 1; // last data row (1-based)
+        const totalRow = list.length + 1; // 0-based index of the total row
+        const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
+        const thbSum = type => Math.round(thb.filter(t => t.type === type).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
+        xpSet(we, totalRow, 0, tr('รวม (บาท)', 'Total (THB)'), xpStyle.total);
+        for (let c = 1; c <= 9; c++) if (c < 5 || c > 7) xpSet(we, totalRow, c, '', xpStyle.total);
+        [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'transfer']].forEach(([col, c, type]) => {
+          xpSet(we, totalRow, c, { f: `SUMIF($I$2:$I$${last},"THB",${col}2:${col}${last})`, v: thbSum(type) }, xpStyle.total, XP_MONEY);
+        });
+        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 9, 18]);
+        entries['!autofilter'] = { ref: 'A1:J' + last };
+        return { summary, entries, totals: S };
+      }
+
+      function xpFileName(r) { return 'JamNian_' + String(r.fileTag).replace(/[^\w-]/g, '_') + '.xlsx'; }
+
+      async function exportExcelFile(r, list) {
+        if (typeof XLSX === 'undefined' || !XLSX.utils || typeof XLSX.utils.book_new !== 'function') {
+          exportCsvFile(todayStr, list);
+          return;
+        }
+        try {
+          const sheets = buildExcelSheets(r, list);
+          const workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, sheets.summary, tr('สรุป', 'Summary'));
+          XLSX.utils.book_append_sheet(workbook, sheets.entries, tr('รายการ', 'Entries'));
+          const fileName = xpFileName(r);
+          // On iPhone a plain download is often blocked inside viewer apps, so offer the share sheet first.
+          let delivered = false;
+          try {
+            if (navigator.canShare && typeof File !== 'undefined') {
+              const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+              const file = new File([data], fileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file] });
+                delivered = true;
+              }
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') {
+              showPortabilityNotice('ยกเลิกการส่งออก Excel', true);
+              return;
+            }
+          }
+          if (!delivered) XLSX.writeFile(workbook, fileName);
+          showPortabilityNotice(tr(`ส่งออก Excel แล้ว: ${r.label} • ${list.length} รายการ`, `Excel exported: ${r.label} • ${list.length} entries`), false);
+          triggerToast(tr(`ส่งออก Excel แล้ว ${list.length} รายการ`, `Excel exported: ${list.length} entries`), '📊');
+        } catch (err) {
+          exportCsvFile(todayStr, list);
+        }
+      }
       // --- ↩️ SAFETY SNAPSHOT RESTORE ---
       let snapshotArmed = false;
       let snapshotArmTimer = null;
@@ -10266,8 +10634,30 @@
       let appLocked = false;
       let pinEntry = '';
       let pinPurpose = 'unlock'; // 'unlock' = open the app, 'reveal' = show amounts again
+      // 1.57: wrong tries are kept in storage, so closing and reopening the app does not reset them.
+      // Every 5 wrong tries in a row: wait 30 s, then 1, 2, 4 ... minutes (at most 30). A right PIN clears it.
+      const PIN_TRIES_KEY = 'jamnian_pin_tries_v1';
       let pinFailCount = 0;
       let pinBlockedUntil = 0;
+      let pinFailTotal = 0;
+      try {
+        const t = JSON.parse(localStorage.getItem(PIN_TRIES_KEY) || 'null');
+        if (t && typeof t === 'object') {
+          pinFailTotal = Math.max(0, Math.min(10000, Number(t.n) || 0));
+          pinFailCount = pinFailTotal % 5;
+          pinBlockedUntil = Math.min(Number(t.until) || 0, Date.now() + 30 * 60000);
+        }
+      } catch (e) {}
+      function savePinTries() {
+        try {
+          if (!pinFailTotal && !pinBlockedUntil) localStorage.removeItem(PIN_TRIES_KEY);
+          else localStorage.setItem(PIN_TRIES_KEY, JSON.stringify({ n: pinFailTotal, until: pinBlockedUntil }));
+        } catch (e) {}
+      }
+      function pinWaitText(ms) {
+        const s = Math.ceil(ms / 1000);
+        return s >= 90 ? tr(Math.ceil(s / 60) + ' นาที', Math.ceil(s / 60) + ' min') : tr(s + ' วินาที', s + ' s');
+      }
 
       function sha256Hex(ascii) {
         // compact SHA-256 (works without crypto.subtle, which some HTML viewers do not offer)
@@ -10425,6 +10815,9 @@
         appLocked = false;
         pinEntry = '';
         pinFailCount = 0;
+        pinFailTotal = 0;
+        pinBlockedUntil = 0;
+        savePinTries();
         document.documentElement.classList.remove('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
@@ -10437,7 +10830,7 @@
         if (!appLocked || pinChecking) return;
         const err = document.getElementById('pinLockError');
         if (Date.now() < pinBlockedUntil) {
-          if (err) err.textContent = `ใส่ผิดหลายครั้ง รอ ${Math.ceil((pinBlockedUntil - Date.now()) / 1000)} วินาที`;
+          if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(pinBlockedUntil - Date.now());
           return;
         }
         if (key === 'del') { pinEntry = pinEntry.slice(0, -1); renderPinDots(); return; }
@@ -10473,15 +10866,20 @@
       }
       function pinWrong(err) {
         pinFailCount++;
+        pinFailTotal++;
         pinEntry = '';
         renderPinDots();
         pinBuzz([70, 50, 70]); // wrong PIN: a longer buzz where the phone allows it (Android)
         if (pinFailCount >= 5) {
-          pinBlockedUntil = Date.now() + 30000;
+          const rounds = Math.floor(pinFailTotal / 5); // 1st block 30 s, then 1, 2, 4 ... min, at most 30 min
+          const wait = Math.min(30000 * Math.pow(2, rounds - 1), 30 * 60000);
+          pinBlockedUntil = Date.now() + wait;
           pinFailCount = 0;
-          if (err) err.textContent = 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่';
-        } else if (err) {
-          err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
+          savePinTries();
+          if (err) err.textContent = rounds === 1 ? 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่' : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+        } else {
+          savePinTries();
+          if (err) err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
         }
       }
 
@@ -11673,6 +12071,12 @@
             reloading = true;
             location.reload();
           });
+          // "1.9" < "1.10": compares the numbers, not the text
+          const versionLess = (a, b) => {
+            const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+            for (let i = 0; i < Math.max(pa.length, pb.length); i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0); }
+            return false;
+          };
           const offerUpdate = worker => {
             if (!worker || !hadController) return;
             const show = v => triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
@@ -11680,7 +12084,23 @@
             try {
               const ch = new MessageChannel();
               let done = false;
-              ch.port1.onmessage = e => { if (done) return; done = true; const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : ''; show(v && v !== APP_VERSION ? v : ''); };
+              ch.port1.onmessage = e => {
+                if (done) return;
+                done = true;
+                const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : '';
+                const minSafe = e.data && /^\d+\.\d+$/.test(e.data.minSafe || '') ? e.data.minSafe : '';
+                // 1.57: the new version fixes a security problem in this one: update now, without waiting for a tap
+                // (unless something is being typed: then the usual message, so nothing typed is lost)
+                if (minSafe && versionLess(APP_VERSION, minSafe)) {
+                  const typing = chatInput && chatInput.value.trim();
+                  if (!typing) {
+                    triggerToast(tr('กำลังอัปเดตความปลอดภัย…', 'Installing a security update…'), '🔒', { duration: 4000 });
+                    worker.postMessage({ type: 'SKIP_WAITING' });
+                    return;
+                  }
+                }
+                show(v && v !== APP_VERSION ? v : '');
+              };
               worker.postMessage({ type: 'VERSION' }, [ch.port2]);
               setTimeout(() => { if (!done) { done = true; show(''); } }, 800);
             } catch (e) { show(''); }

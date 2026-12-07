@@ -1,13 +1,14 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = 'dfc0b1d3b6d5';
-const APP_VERSION = '1.56';
+const VERSION = '0d997d318319';
+const APP_VERSION = '1.58';
+const MIN_SAFE = '1.57';
 const CACHE = 'jamnian-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icons/icon.png'];
 const CDN = [
   "https://cdn.tailwindcss.com/3.4.17",
   "https://unpkg.com/lucide@1.83.0",
   "https://cdn.jsdelivr.net/npm/chart.js@4.6.2",
-  "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+  "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js",
   "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
 ];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -29,8 +30,10 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('message', event => {
+  // only pages of this app (same origin, controlled windows) can ask
+  if (!event.source || event.source.type !== 'window') return;
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
-  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION });
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION, minSafe: MIN_SAFE });
 });
 
 self.addEventListener('activate', event => {

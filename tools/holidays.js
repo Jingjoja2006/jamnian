@@ -1,6 +1,6 @@
 const fs = require('fs');
 const { boot, sleep } = require('./harness');
-const feed = JSON.parse(fs.readFileSync('C:/Users/Natt/AppData/Local/Temp/jt/kawin.json', 'utf8'));
+const feed = JSON.parse(fs.readFileSync(require('path').join(__dirname, 'kawin.json'), 'utf8')); // saved copy of the holiday feed
 let pass = 0, failN = 0;
 const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
 const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');

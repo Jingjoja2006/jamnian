@@ -54,9 +54,17 @@
         const wrapped = await crypto.subtle.wrapKey('raw', dek, kek, { name: 'AES-GCM', iv });
         return Object.assign({ v: 2, kdf: 'PBKDF2-SHA256', iter: VAULT_KDF_ITER, salt, wrap: { iv: vaultB64(iv), ct: vaultB64(wrapped) }, len: 6 }, extra || {});
       }
+      // 1.57: the rounds come from the record (a backup file can carry its own). Too few would be weak, too many would
+      // freeze the phone, so only 100,000 to 2,000,000 are accepted (missing = the app's own 600,000).
+      function vaultIterOk(iter) {
+        if (iter == null) return true;
+        const n = Number(iter);
+        return Number.isInteger(n) && n >= 100000 && n <= 2000000;
+      }
       // The DEK if the PIN is right, otherwise null
       async function vaultOpenPinRecord(rec, pin) {
         if (!isVaultPinRecord(rec) || !vaultCryptoReady()) return null;
+        if (!vaultIterOk(rec.iter)) return null;
         try {
           const iter = Number(rec.iter) > 0 ? Number(rec.iter) : VAULT_KDF_ITER;
           const kek = await vaultDeriveKek(pin, rec.salt, iter);

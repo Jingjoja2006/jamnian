@@ -96,11 +96,20 @@ async function open(state, extra) {
   ok(s5.accounts[0].currency === 'THB', 'currency of a wallet with entries is not changed');
 
   // ---- 6. CSV export neutralises spreadsheet formulas ----
+  // 1.58: the Excel button opens a period picker; choose "own dates" with a wide range, then press the export button
+  const exportAll = async (bb) => {
+    const dd = bb.d, ww = bb.w;
+    dd.getElementById('exportExcelBtn').click(); await sleep(30);
+    dd.querySelector('#xpModeBtns [data-xp-mode="custom"]').click(); await sleep(20);
+    for (const [id, v] of [['xpStart', '2000-01-01'], ['xpEnd', '2099-12-31']]) { dd.getElementById(id).value = v; fire(ww, dd.getElementById(id), 'change'); }
+    await sleep(20);
+    dd.getElementById('xpOkBtn').click(); await sleep(150);
+  };
   let captured = null;
   b = await open(base({ transactions: [tx({ note: '=HYPERLINK("http://x")', amount: 5 }), tx({ note: '+1+1', amount: 6 }), tx({ note: 'ปกติ "quote"', amount: 7 })] }), {
     beforeParse(w) { w.XLSX = undefined; w.URL.createObjectURL = blob => { captured = blob; return 'blob:x'; }; w.URL.revokeObjectURL = () => {}; }
   });
-  b.d.getElementById('exportExcelBtn').click(); await sleep(100);
+  await exportAll(b);
   ok(!!captured, 'CSV fallback produced a file when XLSX is unavailable');
   if (captured) {
     const text = await new Promise(res => { const fr = new b.w.FileReader(); fr.onload = () => res(fr.result); fr.readAsText(captured); });
@@ -112,15 +121,15 @@ async function open(state, extra) {
   let written = 0, shared = 0, sharedName = '';
   const xlsxStub = (w) => { w.XLSX.write = () => new Uint8Array([1, 2, 3]); w.XLSX.writeFile = () => { written++; }; };
   b = await open(base({ transactions: [tx({})] }), { beforeParse(w) { xlsxStub(w); Object.defineProperty(w.navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(w.navigator, 'share', { value: async (o) => { shared++; sharedName = o.files[0].name; }, configurable: true }); } });
-  b.d.getElementById('exportExcelBtn').click(); await sleep(100);
+  await exportAll(b);
   ok(shared === 1 && written === 0 && /\.xlsx$/.test(sharedName), 'xlsx goes to the share sheet: ' + sharedName);
   written = 0; shared = 0;
   b = await open(base({ transactions: [tx({})] }), { beforeParse(w) { xlsxStub(w); Object.defineProperty(w.navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(w.navigator, 'share', { value: async () => { const e = new Error('x'); e.name = 'AbortError'; throw e; }, configurable: true }); } });
-  b.d.getElementById('exportExcelBtn').click(); await sleep(100);
+  await exportAll(b);
   ok(written === 0 && /ยกเลิก/.test(b.d.getElementById('portabilityStatus').textContent), 'cancelling the share sheet does not trigger a second download');
   written = 0;
   b = await open(base({ transactions: [tx({})] }), { beforeParse(w) { xlsxStub(w); } });
-  b.d.getElementById('exportExcelBtn').click(); await sleep(100);
+  await exportAll(b);
   ok(written === 1, 'without share support it falls back to a file download');
 
   ok(b.errors.length === 0, 'no runtime errors: ' + JSON.stringify(b.errors));

@@ -97,7 +97,7 @@
           id: 'tag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
           type: isIncome ? 'income' : 'expense',
-          color: newTagColor.value || '#C59B47',
+          color: safeColor(newTagColor.value, '#C59B47'),
           keywords
         };
         if (!isIncome && livingEl) newTag.inLiving = !!livingEl.checked; // 1.55: chosen in the form
@@ -148,7 +148,7 @@
               id: incoming.id || ('tag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
               name: String(incoming.name).trim(),
               type: incoming.type === 'income' ? 'income' : 'expense',
-              color: incoming.color || '#C59B47',
+              color: safeColor(incoming.color, '#C59B47'), // 1.57: same colour check as everywhere else
               keywords: Array.isArray(incoming.keywords)
                 ? incoming.keywords.map(k => String(k || '').trim()).filter(Boolean)
                 : []

@@ -46,9 +46,13 @@ const version = crypto.createHash('sha256').update(html).update(JSON.stringify(m
 const av = html.match(/var APP_VERSION = '(\d+\.\d+)'/);
 if (!av) throw new Error('APP_VERSION not found in JamNian.html');
 const appVersion = av[1];
+// 1.57: the oldest version without known security problems; older phones update by themselves
+const ms = html.match(/var SECURITY_MIN_VERSION = '(\d+\.\d+)'/);
+const minSafe = ms ? ms[1] : '';
 const sw = `// JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
 const VERSION = '${version}';
 const APP_VERSION = '${appVersion}';
+const MIN_SAFE = '${minSafe}';
 const CACHE = 'jamnian-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icons/icon.png'];
 const CDN = ${JSON.stringify(cdn, null, 2)};
@@ -71,8 +75,10 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('message', event => {
+  // only pages of this app (same origin, controlled windows) can ask
+  if (!event.source || event.source.type !== 'window') return;
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
-  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION });
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION, minSafe: MIN_SAFE });
 });
 
 self.addEventListener('activate', event => {

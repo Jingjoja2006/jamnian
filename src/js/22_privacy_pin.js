@@ -6,8 +6,30 @@
       let appLocked = false;
       let pinEntry = '';
       let pinPurpose = 'unlock'; // 'unlock' = open the app, 'reveal' = show amounts again
+      // 1.57: wrong tries are kept in storage, so closing and reopening the app does not reset them.
+      // Every 5 wrong tries in a row: wait 30 s, then 1, 2, 4 ... minutes (at most 30). A right PIN clears it.
+      const PIN_TRIES_KEY = 'jamnian_pin_tries_v1';
       let pinFailCount = 0;
       let pinBlockedUntil = 0;
+      let pinFailTotal = 0;
+      try {
+        const t = JSON.parse(localStorage.getItem(PIN_TRIES_KEY) || 'null');
+        if (t && typeof t === 'object') {
+          pinFailTotal = Math.max(0, Math.min(10000, Number(t.n) || 0));
+          pinFailCount = pinFailTotal % 5;
+          pinBlockedUntil = Math.min(Number(t.until) || 0, Date.now() + 30 * 60000);
+        }
+      } catch (e) {}
+      function savePinTries() {
+        try {
+          if (!pinFailTotal && !pinBlockedUntil) localStorage.removeItem(PIN_TRIES_KEY);
+          else localStorage.setItem(PIN_TRIES_KEY, JSON.stringify({ n: pinFailTotal, until: pinBlockedUntil }));
+        } catch (e) {}
+      }
+      function pinWaitText(ms) {
+        const s = Math.ceil(ms / 1000);
+        return s >= 90 ? tr(Math.ceil(s / 60) + ' นาที', Math.ceil(s / 60) + ' min') : tr(s + ' วินาที', s + ' s');
+      }
 
       function sha256Hex(ascii) {
         // compact SHA-256 (works without crypto.subtle, which some HTML viewers do not offer)
@@ -165,6 +187,9 @@
         appLocked = false;
         pinEntry = '';
         pinFailCount = 0;
+        pinFailTotal = 0;
+        pinBlockedUntil = 0;
+        savePinTries();
         document.documentElement.classList.remove('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
@@ -177,7 +202,7 @@
         if (!appLocked || pinChecking) return;
         const err = document.getElementById('pinLockError');
         if (Date.now() < pinBlockedUntil) {
-          if (err) err.textContent = `ใส่ผิดหลายครั้ง รอ ${Math.ceil((pinBlockedUntil - Date.now()) / 1000)} วินาที`;
+          if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(pinBlockedUntil - Date.now());
           return;
         }
         if (key === 'del') { pinEntry = pinEntry.slice(0, -1); renderPinDots(); return; }
@@ -213,15 +238,20 @@
       }
       function pinWrong(err) {
         pinFailCount++;
+        pinFailTotal++;
         pinEntry = '';
         renderPinDots();
         pinBuzz([70, 50, 70]); // wrong PIN: a longer buzz where the phone allows it (Android)
         if (pinFailCount >= 5) {
-          pinBlockedUntil = Date.now() + 30000;
+          const rounds = Math.floor(pinFailTotal / 5); // 1st block 30 s, then 1, 2, 4 ... min, at most 30 min
+          const wait = Math.min(30000 * Math.pow(2, rounds - 1), 30 * 60000);
+          pinBlockedUntil = Date.now() + wait;
           pinFailCount = 0;
-          if (err) err.textContent = 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่';
-        } else if (err) {
-          err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
+          savePinTries();
+          if (err) err.textContent = rounds === 1 ? 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่' : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+        } else {
+          savePinTries();
+          if (err) err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
         }
       }
 

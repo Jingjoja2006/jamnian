@@ -99,7 +99,8 @@ async function setPinForm(w, d, cur, pin) {
   await typePin(w, d, '000111');
   await until(() => /ไม่ถูกต้อง/.test(T(d.getElementById('pinLockError'))));
   ok(locked(d) && /PIN ไม่ถูกต้อง/.test(T(d.getElementById('pinLockError'))), 'wrong PIN: still locked: ' + T(d.getElementById('pinLockError')));
-  ok(JSON.stringify(LS(w)) === JSON.stringify(stored), 'nothing written while locked');
+  { const now = LS(w); delete now.jamnian_pin_tries_v1; // 1.57: only the wrong-try counter may be saved while locked
+    ok(JSON.stringify(now) === JSON.stringify(stored), 'nothing written while locked (except the wrong-try counter)'); }
   await typePin(w, d, '482913');
   await until(() => !locked(d));
   ok(!locked(d), 'right PIN: unlocked');

@@ -553,6 +553,16 @@
           'เลือกหมวดหมู่': 'Choose a category', 'อื่นๆ ไว้ก่อน': 'Keep as Other',
           'แอปจะจำคำนี้ไว้ ครั้งหน้าใส่หมวดให้เอง': 'The app remembers this word and picks the category next time'
         });
+        // ----- 1.58: Excel export -----
+        Object.assign(W, {
+          '📊 ส่งออก Excel': '📊 Export to Excel', 'ช่วงเวลา': 'Period', 'รายเดือน': 'Monthly', 'รายปี': 'Yearly',
+          'รอบเงินเดือน': 'Pay cycle', 'กำหนดช่วง': 'Custom dates', 'เดือน': 'Month', 'ปี': 'Year', 'ตั้งแต่': 'From', 'ส่งออก': 'Export',
+          'ในไฟล์มี 2 แผ่น: สรุป (ภาพรวม หมวดหมู่ รายเดือน) และรายการทั้งหมด': 'The file has 2 sheets: Summary (totals, categories, months) and all entries'
+        });
+        // ----- 1.57: security -----
+        Object.assign(W, {
+          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้': '🔐 Keep your backup files to yourself. Even locked with a PIN, a 6-digit PIN can be guessed by an expert who gets the file.'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',

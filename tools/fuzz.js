@@ -69,7 +69,7 @@ const BAD_TEXT = /NaN|undefined|Infinity|\[object/;
       ui: () => { const b = pick([...d.querySelectorAll('.ui-scale-btn')]); click(b); const tg = d.getElementById('simpleModeToggle'); if (r() < 0.3) { tg.checked = !tg.checked; fire(tg, 'change'); } click(d.querySelector('#screen-settings .ui-scale-btn[data-scale="' + pick(['normal', 'large', 'xlarge']) + '"]')); },
       wizard: () => { w.openSetupWizard(); for (let i = 0; i < int(4); i++) click(d.getElementById(pick(['wizardNextBtn', 'wizardBackBtn']))); if (r() < 0.5) click(d.getElementById('wizardSkipBtn')); else if (r() < 0.5) { setVal('wizardSalaryInput', pick(['35000', '0', 'x'])); setVal('wizardBudgetInput', pick(['10000', '-1'])); setVal('wizardCycleDayInput', pick(['1', '29', '99'])); setVal('wizardAccountNameInput', pick(['หลัก', '', '<b>'])); setVal('wizardCurrencySelect', pick(['THB', 'USD'])); click(d.getElementById('wizardNextBtn')); } },
       exportJson: () => { w.triggerExportVaultJson(false); },
-      exportExcel: () => { click(d.getElementById('exportExcelBtn')); },
+      exportExcel: () => { click(d.getElementById('exportExcelBtn')); click(d.querySelector('#xpModeBtns [data-xp-mode="' + pick(['month', 'year', 'cycle', 'custom']) + '"]')); setVal('xpStart', pick(['2000-01-01', '2026-11-01', '', '2026-12-31'])); setVal('xpEnd', pick(['2099-12-31', '2026-11-30', '', '2026-01-01'])); click(d.getElementById(r() < 0.8 ? 'xpOkBtn' : 'xpCancelBtn')); },
       importJson: () => {
         const payloads = [
           JSON.stringify(st()),

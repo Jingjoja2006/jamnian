@@ -6,11 +6,12 @@
         return '"' + text.replace(/"/g, '""') + '"';
       }
 
-      function exportCsvFile(exportDate) {
+      // 1.58: list = the entries of the chosen period (fallback when the Excel library could not load)
+      function exportCsvFile(exportDate, list) {
         const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)'];
         const csvLines = [
           headers.join(','),
-          ...state.transactions.map(t => [
+          ...(Array.isArray(list) ? list : state.transactions).map(t => [
             csvCell(t.date),
             csvCell(t.accountName || 'บัญชีหลัก'),
             csvCell(t.toAccountName || ''),
@@ -33,63 +34,8 @@
         showPortabilityNotice('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', false);
       }
 
-      exportExcelBtn.addEventListener('click', async () => {
-        const exportDate = getLocalTodayStr();
-        const rows = state.transactions.map(t => ({
-          'วันที่ (Date)': t.date,
-          'บัญชีต้นทาง (Account)': t.accountName || 'บัญชีหลัก',
-          'ไปยังบัญชีปลายทาง (To Account)': t.toAccountName || '',
-          'รายการ (Description)': t.note,
-          'หมวดหมู่ (Tag)': t.tagName,
-          'ประเภท (Type)': t.type === 'income' ? 'รายรับ' : (t.type === 'transfer' ? 'โอนเงิน' : 'รายจ่าย'),
-          'สกุลเงิน (Currency)': normalizeCurrencyCode(t.currency),
-          'จำนวนเงิน (Amount)': t.amount,
-          'เป้าหมายออม (Goal)': t.goalId ? goalNameById(t.goalId) : ''
-        }));
-
-        if (typeof XLSX === 'undefined') {
-          exportCsvFile(exportDate);
-          return;
-        }
-
-        try {
-          const worksheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{
-            'วันที่ (Date)': exportDate,
-            'บัญชีต้นทาง (Account)': '',
-            'ไปยังบัญชีปลายทาง (To Account)': '',
-            'รายการ (Description)': '',
-            'หมวดหมู่ (Tag)': '',
-            'ประเภท (Type)': 'รายจ่าย',
-            'สกุลเงิน (Currency)': 'THB',
-            'จำนวนเงิน (Amount)': 0
-          }]);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, 'Transactions');
-          const fileName = `JamNian_บันทึก_${exportDate}.xlsx`;
-
-          // On iPhone a plain download is often blocked inside viewer apps, so offer the share sheet first.
-          let delivered = false;
-          try {
-            if (navigator.canShare && typeof File !== 'undefined') {
-              const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-              const file = new File([data], fileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file] });
-                delivered = true;
-              }
-            }
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === 'AbortError') {
-              showPortabilityNotice('ยกเลิกการส่งออก Excel', true);
-              return;
-            }
-          }
-          if (!delivered) XLSX.writeFile(workbook, fileName);
-          showPortabilityNotice('เตรียมไฟล์ Excel (.xlsx) เรียบร้อยแล้ว', false);
-        } catch (err) {
-          exportCsvFile(exportDate);
-        }
-      });
+      // 1.58: the button first asks for the period (see 16b_excel_export.js)
+      exportExcelBtn.addEventListener('click', () => window.openExcelExport());
 
       window.triggerExportVaultJson = async function(fromWizard) {
         // Build the file with "backed up" markers, but only commit them to the live state once delivery is confirmed.
@@ -164,7 +110,8 @@
           wizardStatus.className = 'text-xs text-emerald-700 font-bold text-center pt-0.5';
         }
         showPortabilityNotice('สำรองข้อมูลเรียบร้อย', false);
-        triggerToast('สำรองข้อมูลแล้ว ✅', '💾');
+        // 1.57: with a PIN the file is locked by it; remind to keep the file private
+        triggerToast('สำรองข้อมูลแล้ว ✅' + (vaultKey ? tr(' • ไฟล์ล็อกด้วย PIN เก็บไว้กับตัว อย่าส่งให้คนอื่น', ' • locked with your PIN: keep it to yourself, do not send it to anyone') : ''), '💾', vaultKey ? { duration: 6000 } : undefined);
         return true;
       };
 
@@ -176,6 +123,13 @@
       jsonFileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        // 1.57: a real backup is far below this (about 1 MB for 5,000 entries); a huge file could freeze the phone
+        if (file.size > 20 * 1024 * 1024) {
+          jsonFileInput.value = '';
+          showPortabilityNotice('ไฟล์ใหญ่เกินไป ไม่ใช่ไฟล์สำรองของ JamNian', true);
+          triggerToast(tr('ไฟล์ใหญ่เกินไป (เกิน 20 MB) ไม่ใช่ไฟล์สำรองของ JamNian', 'File too large (over 20 MB): not a JamNian backup'), '⚠️');
+          return;
+        }
 
         const reader = new FileReader();
         reader.onload = function (evt) {
@@ -216,11 +170,12 @@
           return JSON.stringify({ jamnianBackup: 'encrypted-1', appVersion: APP_VERSION, savedAt: exportedState.savedAt,
             count: state.transactions.length, pinLock: lock, vault: env }, null, pretty ? 2 : 0);
         }
-        if (isPinRecord(pinRec) && !isVaultPinRecord(pinRec)) exportedState.pinLock = pinRec;
+        // 1.57: a plain backup no longer carries the old-style PIN hash (it could be guessed from the file)
+        delete exportedState.pinLock;
         return JSON.stringify(exportedState, null, pretty ? 2 : 0);
       }
       function isEncryptedBackup(parsed) {
-        return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && isVaultEnvelope(parsed.vault);
+        return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && vaultIterOk(parsed.pinLock.iter) && isVaultEnvelope(parsed.vault);
       }
 
       // ----- 1.52: opening an encrypted backup file: ask for the PIN it was made with -----
@@ -496,6 +451,8 @@
 
       function applyRestore(parsed, mode, source) {
         takeSafetySnapshot('การกู้คืนจากไฟล์');
+        // 1.57: the holiday feed address is a setting of this phone; a file (maybe not the user's own) cannot change it
+        const keepHolidayUrl = state.botHolidaysUrl || '';
         const localCopy = JSON.parse(JSON.stringify(state));
         const localUnsaved = Number(state.unsavedChangesCount) || 0;
         state = createFreshDefaultState();
@@ -523,13 +480,10 @@
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
           pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
           if (pinRestored) { vaultKey = adopt.dek; convertSafetySnapshot(null); }
-        } else if (!adopt && !skipBackupPin && !isPinRecord(readPinRecord()) && isPinRecord(parsed.pinLock) && !isVaultPinRecord(parsed.pinLock)) {
-          const p = parsed.pinLock;
-          const rec = { salt: p.salt, hash: p.hash };
-          if (p.len === 4 || p.len === 6) rec.len = p.len;
-          if (typeof p.autoLock === 'number' && Number.isFinite(p.autoLock)) rec.autoLock = p.autoLock;
-          pinRestored = writePinRecord(rec);
         }
+        // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
+        // it would lock this phone with a PIN its owner does not know. Set a PIN in Settings after restoring instead.
+        state.botHolidaysUrl = keepHolidayUrl;
         runStartupMigrations();
         // merge: entries made on this phone after the file may still need a backup
         state.unsavedChangesCount = mode === 'merge' ? localUnsaved : 0;

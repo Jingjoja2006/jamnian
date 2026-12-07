@@ -117,6 +117,48 @@
     </div>
   </div>
 
+  <!-- 1.58: Excel export: choose the period first -->
+  <div id="excelExportModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 120;" role="dialog" aria-modal="true" aria-labelledby="xpTitle">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3 max-h-[92dvh] overflow-y-auto no-scrollbar">
+      <p id="xpTitle" class="text-lg font-bold text-obsidian text-center">📊 ส่งออก Excel</p>
+      <p class="text-sm font-bold text-obsidian">ช่วงเวลา</p>
+      <div id="xpModeBtns" class="grid grid-cols-2 gap-2">
+        <button type="button" data-xp-mode="month" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รายเดือน</button>
+        <button type="button" data-xp-mode="year" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รายปี</button>
+        <button type="button" data-xp-mode="cycle" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">รอบเงินเดือน</button>
+        <button type="button" data-xp-mode="custom" class="xp-mode text-sm font-bold py-2.5 min-h-[44px] rounded-xl border cursor-pointer transition">กำหนดช่วง</button>
+      </div>
+      <div id="xpMonthGroup">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpMonth">เดือน</label>
+        <select id="xpMonth" class="select"></select>
+      </div>
+      <div id="xpYearGroup" style="display: none;">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpYear">ปี</label>
+        <select id="xpYear" class="select"></select>
+      </div>
+      <div id="xpCycleGroup" style="display: none;">
+        <label class="block text-sm font-bold text-obsidian mb-1" for="xpCycle">รอบเงินเดือน</label>
+        <select id="xpCycle" class="select"></select>
+      </div>
+      <div id="xpCustomGroup" class="grid grid-cols-2 gap-2" style="display: none;">
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="xpStart">ตั้งแต่</label>
+          <input type="date" id="xpStart" class="input text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-obsidian mb-1" for="xpEnd">ถึง</label>
+          <input type="date" id="xpEnd" class="input text-sm">
+        </div>
+      </div>
+      <p id="xpCount" class="text-sm font-bold text-center text-obsidian" aria-live="polite"></p>
+      <p class="text-xs text-neutral-600 text-center">ในไฟล์มี 2 แผ่น: สรุป (ภาพรวม หมวดหมู่ รายเดือน) และรายการทั้งหมด</p>
+      <div class="flex gap-2.5">
+        <button type="button" id="xpCancelBtn" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer">ยกเลิก</button>
+        <button type="button" id="xpOkBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">ส่งออก</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 1.56: choose a category when the app could not tell (the entry would go to "อื่นๆ") -->
   <div id="tagPickModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 120;" role="dialog" aria-modal="true" aria-labelledby="tagPickTitle">
     <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up space-y-3 max-h-[88dvh] flex flex-col">

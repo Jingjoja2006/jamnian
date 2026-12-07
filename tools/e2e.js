@@ -126,17 +126,32 @@ async function chat(page, text) {
   await page.screenshot({ path: path.join(OUT, `e2e_${which}_4_history.png`) });
 
   // ---------- 5. Excel export, then read the real file ----------
-  const [xdl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#exportExcelBtn')]);
+  // 1.58: the button opens a period picker; choose the whole year (holds today's entries), then export
+  await page.click('#exportExcelBtn');
+  await page.waitForSelector('#excelExportModal', { state: 'visible', timeout: 5000 });
+  await page.click('#xpModeBtns [data-xp-mode="year"]');
+  ok(!(await page.locator('#xpOkBtn').isDisabled()) && /3/.test(await page.locator('#xpCount').textContent()), 'period picker counts 3 entries: ' + (await page.locator('#xpCount').textContent()).trim());
+  const [xdl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#xpOkBtn')]);
   const xlsxPath = path.join(OUT, `e2e_${which}_report` + path.extname(xdl.suggestedFilename() || '.xlsx'));
   await xdl.saveAs(xlsxPath);
   const xb64 = fs.readFileSync(xlsxPath).toString('base64');
   ok(fs.statSync(xlsxPath).size > 1000 && /\.xlsx$/i.test(xdl.suggestedFilename()), 'Excel file downloaded: ' + xdl.suggestedFilename() + ' ' + fs.statSync(xlsxPath).size + ' bytes');
   const sheet = await page.evaluate(b64 => {
-    const wb = XLSX.read(b64, { type: 'base64' });
-    return { sheets: wb.SheetNames, rows: XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]) };
+    const wb = XLSX.read(b64, { type: 'base64', cellStyles: true });
+    const E = wb.Sheets['รายการ'];
+    const a1 = E && E.A1;
+    const s = a1 && a1.s;
+    const styleInfo = s ? JSON.stringify(s) : '';
+    return { sheets: wb.SheetNames, rows: E ? XLSX.utils.sheet_to_json(E) : [], styleInfo, hasA1: !!a1 };
   }, xb64);
-  const goalRow = sheet.rows.find(r => r['จำนวนเงิน (Amount)'] === 500);
-  ok(sheet.rows.length === 3 && goalRow && goalRow['เป้าหมายออม (Goal)'] === 'ไปญี่ปุ่น', 'Excel content readable, goal column filled: sheets=' + sheet.sheets.join('|') + ' rows=' + sheet.rows.length);
+  const goalRow = sheet.rows.find(r => r['เป้าหมายออม'] === 'ไปญี่ปุ่น');
+  const entryRows = sheet.rows.filter(r => r['รายการ'] !== undefined && r['รายการ'] !== '');
+  ok(sheet.sheets.join('|') === 'สรุป|รายการ' && entryRows.length === 3 && goalRow && [goalRow['รายจ่าย'], goalRow['โอนเงิน']].includes(500), 'Excel content readable, sheet "รายการ", goal column filled: sheets=' + sheet.sheets.join('|') + ' rows=' + entryRows.length);
+  ok(sheet.rows.some(r => String(r['วันที่']).startsWith('รวม')), 'total row present');
+  // style (bold header): only checked when the library hands styles back on read
+  if (/"bold":true|"b":1|"b":true/.test(sheet.styleInfo)) ok(true, 'header cell is bold');
+  else if (sheet.styleInfo) { ok(/EADBC0/i.test(sheet.styleInfo), 'header cell keeps its style in the real file (fill colour; bold flag is not read back by the library)'); }
+  else console.log('  note: library does not expose styles on read, bold check skipped');
 
   // ---------- 6. JSON backup from Settings ----------
   await openSection(page, 'backup');

@@ -68,6 +68,12 @@
             reloading = true;
             location.reload();
           });
+          // "1.9" < "1.10": compares the numbers, not the text
+          const versionLess = (a, b) => {
+            const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+            for (let i = 0; i < Math.max(pa.length, pb.length); i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0); }
+            return false;
+          };
           const offerUpdate = worker => {
             if (!worker || !hadController) return;
             const show = v => triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
@@ -75,7 +81,23 @@
             try {
               const ch = new MessageChannel();
               let done = false;
-              ch.port1.onmessage = e => { if (done) return; done = true; const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : ''; show(v && v !== APP_VERSION ? v : ''); };
+              ch.port1.onmessage = e => {
+                if (done) return;
+                done = true;
+                const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : '';
+                const minSafe = e.data && /^\d+\.\d+$/.test(e.data.minSafe || '') ? e.data.minSafe : '';
+                // 1.57: the new version fixes a security problem in this one: update now, without waiting for a tap
+                // (unless something is being typed: then the usual message, so nothing typed is lost)
+                if (minSafe && versionLess(APP_VERSION, minSafe)) {
+                  const typing = chatInput && chatInput.value.trim();
+                  if (!typing) {
+                    triggerToast(tr('กำลังอัปเดตความปลอดภัย…', 'Installing a security update…'), '🔒', { duration: 4000 });
+                    worker.postMessage({ type: 'SKIP_WAITING' });
+                    return;
+                  }
+                }
+                show(v && v !== APP_VERSION ? v : '');
+              };
               worker.postMessage({ type: 'VERSION' }, [ch.port2]);
               setTimeout(() => { if (!done) { done = true; show(''); } }, 800);
             } catch (e) { show(''); }

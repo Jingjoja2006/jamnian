@@ -30,7 +30,8 @@
 
   <!-- Chart.js & SheetJS -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- 1.58: xlsx-js-style = SheetJS 0.18.5 with cell styles (bold headers, colours) for the Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
   <!-- Tailwind Custom Config: Obsidian Black + Champagne Gold Luxury Theme -->
   <script>
@@ -101,6 +102,7 @@
 <!-- @include js/14_charts_table.js -->
 <!-- @include js/15_edit_modal.js -->
 <!-- @include js/16_import_export_backup.js -->
+<!-- @include js/16b_excel_export.js -->
 <!-- @include js/17_restore_confirm_delete.js -->
 <!-- @include js/18_notifications.js -->
 <!-- @include js/19_reset_wizard.js -->
