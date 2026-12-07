@@ -2106,7 +2106,7 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.52';
+    var APP_VERSION = '1.53';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2504,6 +2504,9 @@
       var vaultKey = null;    // the DEK while the data is open; null when there is no PIN (data saved as plain JSON)
       var vaultSealed = null; // { local, idb } encrypted envelopes read at start and not opened yet (waiting for the PIN)
       var vaultSaveSeq = 0;
+      // 1.53: set once the encrypted data was cleared or the PIN switched off in this session. A start-up read of the
+      // IndexedDB copy that comes back later (it was asked for before the clearing) must not bring the old data back.
+      var vaultForgotten = false;
 
       function vaultCryptoReady() {
         try { return !!(window.crypto && window.crypto.subtle && typeof window.crypto.getRandomValues === 'function' && typeof TextEncoder === 'function'); }
@@ -2581,6 +2584,7 @@
       }
       // The PIN was switched off (or the phone was cleared): forget the key and the encrypted copies
       function vaultForget() {
+        vaultForgotten = true;
         vaultKey = null;
         vaultSealed = null;
         vaultSaveSeq++;
@@ -10112,7 +10116,9 @@
         return pinRecordMemo;
       }
 
+      let pinRecordWritten = false; // 1.53: the PIN was set, changed or cleared in this session
       function writePinRecord(rec) {
+        pinRecordWritten = true;
         pinRecordMemo = rec || null;
         idbPut('pin_record', rec || null);
         try {
@@ -10704,6 +10710,8 @@
       function finishPinRestore() { document.documentElement.classList.remove('pin-pending'); }
       idbGet('pin_record', function (saved) {
         const local = readPinRecord();
+        // 1.53: a PIN cleared (or changed) before this late answer arrived stays as it is now
+        if (pinRecordWritten) { finishPinRestore(); return; }
         if (!local && isPinRecord(saved)) {
           pinRecordMemo = saved;
           try { localStorage.setItem(PIN_KEY, JSON.stringify(saved)); } catch (e) {}
@@ -11470,7 +11478,7 @@
         if (idbBootDone) return;
         idbBootDone = true;
 
-        if (recovered && typeof recovered === 'object' && !vaultSealed && !vaultKey) {
+        if (recovered && typeof recovered === 'object' && !vaultSealed && !vaultKey && !vaultForgotten) {
           const recoveredIsNewer = (Number(recovered.savedAt) || 0) > loadedSavedAt;
           const localIsEmpty = state.transactions.length === 0;
           const recoveredHasData = Array.isArray(recovered.transactions) && recovered.transactions.length > 0;
@@ -11508,7 +11516,7 @@
       // 1.52: the encrypted IndexedDB copy is read first. It is opened with the PIN together with the localStorage copy
       // (the newer one wins); if localStorage lost everything, it alone brings the data back after the PIN.
       idbGet(VAULT_IDB_KEY, function (venv) {
-        if (isVaultEnvelope(venv) && !vaultKey) {
+        if (isVaultEnvelope(venv) && !vaultKey && !vaultForgotten) {
           if (vaultSealed) vaultSealed.idb = venv;
           else if (!state.transactions.length) {
             vaultSealed = { local: null, idb: venv };

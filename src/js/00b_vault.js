@@ -10,6 +10,9 @@
       var vaultKey = null;    // the DEK while the data is open; null when there is no PIN (data saved as plain JSON)
       var vaultSealed = null; // { local, idb } encrypted envelopes read at start and not opened yet (waiting for the PIN)
       var vaultSaveSeq = 0;
+      // 1.53: set once the encrypted data was cleared or the PIN switched off in this session. A start-up read of the
+      // IndexedDB copy that comes back later (it was asked for before the clearing) must not bring the old data back.
+      var vaultForgotten = false;
 
       function vaultCryptoReady() {
         try { return !!(window.crypto && window.crypto.subtle && typeof window.crypto.getRandomValues === 'function' && typeof TextEncoder === 'function'); }
@@ -87,6 +90,7 @@
       }
       // The PIN was switched off (or the phone was cleared): forget the key and the encrypted copies
       function vaultForget() {
+        vaultForgotten = true;
         vaultKey = null;
         vaultSealed = null;
         vaultSaveSeq++;

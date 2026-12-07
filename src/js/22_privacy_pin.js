@@ -80,7 +80,9 @@
         return pinRecordMemo;
       }
 
+      let pinRecordWritten = false; // 1.53: the PIN was set, changed or cleared in this session
       function writePinRecord(rec) {
+        pinRecordWritten = true;
         pinRecordMemo = rec || null;
         idbPut('pin_record', rec || null);
         try {
@@ -672,6 +674,8 @@
       function finishPinRestore() { document.documentElement.classList.remove('pin-pending'); }
       idbGet('pin_record', function (saved) {
         const local = readPinRecord();
+        // 1.53: a PIN cleared (or changed) before this late answer arrived stays as it is now
+        if (pinRecordWritten) { finishPinRestore(); return; }
         if (!local && isPinRecord(saved)) {
           pinRecordMemo = saved;
           try { localStorage.setItem(PIN_KEY, JSON.stringify(saved)); } catch (e) {}

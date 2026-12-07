@@ -9,7 +9,9 @@ if (!fs.existsSync(path.join(REPO, '.git'))) { console.log('[X] ' + REPO + ' is 
 const runList = fs.readFileSync(path.join(__dirname, 'ci_run.js'), 'utf8');
 const tests = [...new Set([...runList.matchAll(/'([a-z0-9_]+\.js)/g)].map(m => m[1]))];
 const helpers = ['harness.js', 'pw_fast.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'build_app.js', 'sync_repo.js', 'quick_check.js'];
-const extras = ['kawin.json', 'GOOGLE_DRIVE_SETUP.md'];
+const extras = ['kawin.json'];
+// files that are no longer used: removed from the repo copy too
+for (const old of ['GOOGLE_DRIVE_SETUP.md']) { try { fs.unlinkSync(path.join(REPO, 'tools', old)); } catch (e) {} }
 // d:\JamNian\tools is the only source of the tests. (It used to take newer copies from the scratch folder JT,
 // which could silently replace a test edited here with an old copy.)
 void JT;

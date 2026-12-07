@@ -101,7 +101,7 @@
         if (idbBootDone) return;
         idbBootDone = true;
 
-        if (recovered && typeof recovered === 'object' && !vaultSealed && !vaultKey) {
+        if (recovered && typeof recovered === 'object' && !vaultSealed && !vaultKey && !vaultForgotten) {
           const recoveredIsNewer = (Number(recovered.savedAt) || 0) > loadedSavedAt;
           const localIsEmpty = state.transactions.length === 0;
           const recoveredHasData = Array.isArray(recovered.transactions) && recovered.transactions.length > 0;
@@ -139,7 +139,7 @@
       // 1.52: the encrypted IndexedDB copy is read first. It is opened with the PIN together with the localStorage copy
       // (the newer one wins); if localStorage lost everything, it alone brings the data back after the PIN.
       idbGet(VAULT_IDB_KEY, function (venv) {
-        if (isVaultEnvelope(venv) && !vaultKey) {
+        if (isVaultEnvelope(venv) && !vaultKey && !vaultForgotten) {
           if (vaultSealed) vaultSealed.idb = venv;
           else if (!state.transactions.length) {
             vaultSealed = { local: null, idb: venv };
