@@ -50,7 +50,8 @@ async function open(state) {
   const modal0 = d.getElementById('notificationCenterModal');
   ok(!d.getElementById('notifyPrefsOpenBtn') && !/⚙️/.test(T(modal0.querySelector('.border-b'))), 'no ⚙️ button in the header of จำเนียรบอก');
   ok(/🔔 เลือกเรื่องที่ให้จำเนียรบอก/.test(T(d.querySelector('#notifyPrefsBox > summary'))), 'choices box kept: ' + T(d.querySelector('#notifyPrefsBox > summary')));
-  ok(/สำรองข้อมูลตอนนี้/.test(T(modal0)), 'backup button still at the bottom');
+  // 1.49: the footer has only "รับทราบ" (the backup button was removed)
+  ok(!/สำรองข้อมูลตอนนี้/.test(T(modal0)) && /รับทราบ/.test(T(modal0)), 'footer: only รับทราบ, no backup button');
   w.closeNotificationCenterModal();
   w.openSettingsSection('notify'); await sleep(30);
   ok(d.getElementById('notifyPrefsBox').open, 'old "notify" link still opens the choices');
@@ -71,7 +72,8 @@ async function open(state) {
   const hist = T(d.getElementById('screen-list'));
   ok(/All entries/.test(hist) && /📊 Today/.test(hist) && /Spent/.test(hist), 'history in English');
   for (const p of ['monthly', 'yearly', 'custom']) { d.querySelector(`.period-segment-btn[data-period="${p}"]`).click(); await sleep(60); }
-  ok(/to 15-Dec-26/.test(T(d.getElementById('activePeriodDescription'))), 'custom range label: ' + T(d.getElementById('activePeriodDescription')));
+  // 1.47: a custom range starts as the whole pay cycle
+  ok(/\d{1,2}-[A-Z][a-z]{2}-\d{2} to \d{1,2}-[A-Z][a-z]{2}-\d{2}/.test(T(d.getElementById('activePeriodDescription'))), 'custom range label in English: ' + T(d.getElementById('activePeriodDescription')));
   console.log('  info: history left: ' + JSON.stringify(thaiLeft(d, '#screen-list')));
   ok(thaiLeft(d, '#screen-list').length === 0, 'no Thai left in history (apart from user data)');
 
@@ -90,7 +92,7 @@ async function open(state) {
   d.getElementById('notifyPrefsBox').open = true; await sleep(20);
   const modal = d.getElementById('notificationCenterModal');
   ok(/Payday is here, นัท!/.test(T(modal)), 'alerts in English');
-  ok(/Mark as read/.test(T(modal)), 'alerts buttons in English: ' + T(modal).slice(-120));
+  ok(/Got it/.test(T(modal)), 'alerts buttons in English: ' + T(modal).slice(-120)); // 1.49: "Mark as read" became "Got it"
   console.log('  info: alerts left: ' + JSON.stringify(thaiLeft(d, '#notificationCenterModal')));
   ok(thaiLeft(d, '#notificationCenterModal').length === 0, 'no Thai left in จำเนียรบอก');
   w.closeNotificationCenterModal();
