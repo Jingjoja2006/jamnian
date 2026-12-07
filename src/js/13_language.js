@@ -548,6 +548,11 @@
           '🍽️ สวิตช์ "ค่ากิน" เปิด = รายจ่ายหมวดนี้นับรวมในงบกิน และในช่อง ค่ากิน ของเงินเดือนรอบนี้': '🍽️ "Food" switch on = this category counts toward the food budget and the Food box of this pay cycle',
           'นับเป็นค่ากิน': 'Counts as food', 'นับรวมในงบกิน (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)': 'Counts toward the food budget (switch off for things like rent or school fees)'
         });
+        // ----- 1.56: choose a category for an unknown word -----
+        Object.assign(W, {
+          'เลือกหมวดหมู่': 'Choose a category', 'อื่นๆ ไว้ก่อน': 'Keep as Other',
+          'แอปจะจำคำนี้ไว้ ครั้งหน้าใส่หมวดให้เอง': 'The app remembers this word and picks the category next time'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',

@@ -273,6 +273,7 @@
           chatInput.value = '';
           chatInput.style.height = 'auto';
           overrideTagSelect.value = 'auto';
+          previewPickedTag = '';
           markDataModified();
           updateChatPreview(false);
           renderAll();
@@ -372,12 +373,19 @@
           currency: chosenCurrency
         };
 
+        // 1.56: a category chosen with the button for a word the app did not know: remember the word
+        let learned = '';
+        if (previewPickedTag && chosenTag.id === previewPickedTag && parsed.tag && parsed.tag.id === 'other') {
+          learned = learnKeywordFromEdit(parsed.note, chosenTag);
+        }
+        previewPickedTag = '';
+
         state.transactions.unshift(newTx);
         chatInput.value = '';
         overrideTagSelect.value = 'auto';
         markDataModified();
         updateChatPreview(false);
         renderAll();
-        triggerToast(`บันทึก "${newTx.note}" (${formatValueByCurrency(newTx.amount, chosenCurrency)}) เรียบร้อย`, '✨');
+        savedEntryToast(newTx, parsed.tag, learned, chosenTag, chosenCurrency);
       });
 

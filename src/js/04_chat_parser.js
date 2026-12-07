@@ -236,12 +236,31 @@
           previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">กรุณาใส่จำนวนเงินมากกว่า 0</span>`;
         }
 
+        // 1.56: the app could not tell the category (it would be "อื่นๆ"): offer a button to choose one.
+        // After choosing, the chosen category stays a button so it can be changed again.
+        const couldNotTell = parsed.valid && overrideId === 'auto' && finalTag.id === 'other' && !parsed.hasExplicitTag && pickableTags().length > 0;
+        const pickedHere = parsed.valid && previewPickedTag && overrideId === previewPickedTag;
+        if (couldNotTell) {
+          previewTagBadge.innerHTML = `
+            <button type="button" id="previewPickTagBtn" class="bg-amber-50 border border-amber-300 px-3 py-1.5 min-h-[36px] rounded-full inline-flex items-center gap-1.5 text-xs text-amber-900 font-bold cursor-pointer active:scale-95 transition">
+              ❓ ${escapeHtml(tr('อื่นๆ • เลือกหมวด', 'Other • choose a category'))} ▾
+            </button>
+          `;
+        } else if (pickedHere) {
+          previewTagBadge.innerHTML = `
+            <button type="button" id="previewPickTagBtn" class="bg-white border px-3 py-1.5 min-h-[36px] rounded-full inline-flex items-center gap-1.5 text-xs text-obsidian font-bold cursor-pointer active:scale-95 transition" style="border-color:${escapeHtml(finalTag.color)};">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escapeHtml(finalTag.color)}"></span>
+              ${escapeHtml(finalTag.name)} • ${escapeHtml(tr('เปลี่ยน', 'change'))} ▾
+            </button>
+          `;
+        } else {
         previewTagBadge.innerHTML = `
           <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-obsidian font-bold" style="border-color:${escapeHtml(finalTag.color)};">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escapeHtml(finalTag.color)}"></span>
             ${escapeHtml(finalTag.name)} (${typeLabel})
           </span>
         `;
+        }
 
         // Savings preview: tell which goal the money goes to before sending
         if (parsed.valid) {

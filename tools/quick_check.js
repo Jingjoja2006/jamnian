@@ -10,7 +10,7 @@ const APP = path.join(TOOLS, '..', 'JamNian.html');
 // d:\JamNian\node_modules first: Windows clears the Temp folder now and then (it removed a jsdom file in 1.47),
 // so the old scratch copy is only a fallback. Reinstall with: npm.cmd install --no-save jsdom@31.0.1 playwright@1.65.1
 const MODULES = [path.join(TOOLS, '..', 'node_modules'), 'C:/Users/Natt/AppData/Local/Temp/jt/node_modules'].filter(p => fs.existsSync(p));
-const UNIT = ['fuzz.js', 'v155.js', 'v154.js', 'v153.js', 'v152.js', 'v151.js', 'v150.js', 'v149.js', 'v148.js', 'v147.js', 'receipt.js', 'v146.js', 'v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js'];
+const UNIT = ['fuzz.js', 'v156.js', 'v155.js', 'v154.js', 'v153.js', 'v152.js', 'v151.js', 'v150.js', 'v149.js', 'v148.js', 'v147.js', 'receipt.js', 'v146.js', 'v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js'];
 // longest first, so the slow ones are not left running alone at the end
 const BROWSER = ['e2e.js webkit', 'e2e_layout.js webkit', 'e2e_dates.js webkit', 'e2e_pwa.js'];
 // how many tests run at the same time: app tests use one CPU core each; two browsers at once is the most a laptop handles well
