@@ -2073,13 +2073,9 @@
         </div>
       </details>
 
-      <div class="pt-2 border-t border-neutral-100 flex gap-2.5">
-        <button type="button" onclick="triggerExportVaultJson(); closeNotificationCenterModal();" class="w-2/3 bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">
-          💾 สำรองข้อมูลตอนนี้
-        </button>
-        <button type="button" onclick="acknowledgeAllNotifications()" class="w-1/3 bg-neutral-100 hover:bg-neutral-200 text-obsidian font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">
-          รับทราบ (อ่านแล้ว)
-        </button>
+      <!-- 1.49: one button only (the backup button was removed on request) -->
+      <div class="pt-2 border-t border-neutral-100">
+        <button type="button" id="notifyAckBtn" onclick="acknowledgeAllNotifications()" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">รับทราบ</button>
       </div>
     </div>
   </div>
@@ -2134,7 +2130,7 @@
 
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
-    var APP_VERSION = '1.48';
+    var APP_VERSION = '1.49';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -3803,6 +3799,8 @@
         const hints = document.getElementById('chatHintsContainer');
         const toggle = document.getElementById('settingsShowFavoritesToggle');
         if (panel) panel.style.display = show ? 'block' : 'none';
+        // 1.49: one or the other on home: the quick-add buttons, or (when they are switched off) the "ใช้บ่อย" chips
+        if (hints) hints.style.display = show ? 'none' : 'flex';
         if (toggle) toggle.checked = show;
       }
 
@@ -3826,6 +3824,7 @@
           state.showFavorites = settingsShowFavoritesToggle.checked;
           saveState();
           syncFavoritesPanelVisibility();
+          if (typeof renderChatHints === 'function') renderChatHints();
         });
       }
 
@@ -3907,10 +3906,23 @@
         settingsFavoritesList.querySelectorAll('[data-remove-fav]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-remove-fav');
-            state.favorites = state.favorites.filter(f => f.id !== id);
-            saveState();
-            renderFavorites();
-            triggerToast('ลบปุ่มลัดแล้ว', '🗑️');
+            const fav = state.favorites.find(f => f.id === id);
+            if (!fav) return;
+            // 1.49: asks first, like every other delete
+            openActionConfirm({
+              tone: 'danger',
+              icon: '🗑️',
+              title: 'ลบปุ่มลัดนี้ใช่หรือไม่?',
+              lines: [fav.title + ' • ' + formatValueByCurrency(fav.amount, 'THB'), 'รายการที่บันทึกด้วยปุ่มนี้แล้วยังอยู่ครบ'],
+              confirmLabel: 'ลบปุ่มลัด',
+              onConfirm: () => {
+                state.favorites = state.favorites.filter(f => f.id !== id);
+                saveState();
+                renderFavorites();
+                updateSettingsSummaries();
+                triggerToast('ลบปุ่มลัดแล้ว', '🗑️');
+              }
+            });
           });
         });
       }
@@ -6372,7 +6384,7 @@
           // stats
           '📊 สรุปยอดและสถิติ': '📊 Totals & stats', 'รอบนี้': 'This cycle', 'รอบที่แล้ว': 'Last cycle', 'เดือนนี้': 'This month', 'ทั้งปี': 'This year', 'ถึงวันสุดท้ายวันที่': 'To',
           'มุมมองกระเป๋าเงิน / บัญชี': 'Wallet / account', '🌐 ทุกกระเป๋าเงิน (ภาพรวมสุทธิ)': '🌐 All wallets (overall)', 'สกุลเงินที่แสดง': 'Currency shown',
-          'ช่วงเวลาที่เลือก': 'Selected period', 'รายรับรวม': 'Total income', 'รายจ่ายรวม': 'Total spending', 'คงเหลือสุทธิ': 'Net', '🐷 ออมได้ในช่วงนี้': '🐷 Saved in this period',
+          'ช่วงเวลาที่เลือก': 'Selected period', 'รายรับรวม': 'Total income', 'รายจ่ายรวม': 'Total spending', 'คงเหลือสุทธิ': 'Net', '🐷 ออมได้ในช่วงนี้': '🐷 Saved in this period', 'ออมได้ในช่วงนี้': 'Saved in this period',
           'ช่วงเวลาลัด': 'Quick ranges', 'สัดส่วนรายจ่ายตามหมวดหมู่': 'Spending by category', 'ยังไม่มีข้อมูลในช่วงนี้': 'No data for this period',
           // จำเนียรบอก
           'ไม่ต้องเตือนเรื่องนี้อีก': 'Do not remind me about this', 'ไม่มีข้อความแจ้งเตือนใหม่ค้างอยู่': 'No new alerts', 'คุณอ่านข้อความทั้งหมดเรียบร้อยแล้ว': 'You have read everything',
@@ -6381,7 +6393,7 @@
           'บิลรายเดือนใกล้ถึงกำหนด': 'Monthly bills coming up', 'สรุปเมื่อจบรอบงบ': 'Summary at the end of a cycle', 'ความคืบหน้าเป้าหมายออมเงิน': 'Savings goal progress',
           'รายการที่ยังไม่มีหมวดหมู่': 'Entries without a category', 'เตือนสำรองข้อมูล': 'Backup reminders', 'ถึงรอบเงินเดือนออก': 'Payday',
           'วันหยุดธนาคารและการเลื่อนรอบงบ': 'Bank holidays and moved cycles', 'รายการผ่อน (ก่อนวันตัด งวดสุดท้าย ผ่อนจบ)': 'Installments (due soon, last one, paid off)',
-          'รับทราบ (อ่านแล้ว)': 'Mark as read', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
+          'รับทราบ (อ่านแล้ว)': 'Mark as read', 'รับทราบ': 'Got it', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
           'ดูเป้าหมายออม': 'See goals', 'ดูรายงานรอบนั้น': 'See that cycle', 'ไปหน้าบันทึก': 'Go to Home', 'ดูวันหยุด': 'See holidays', 'ไปหน้าซิงก์': 'Go to sync', 'ดูการตั้งค่า': 'See settings',
           'ดูบิล': 'See bills', 'ดูรายการผ่อน': 'See installments', 'ไปดู': 'Show me', 'ไปตั้งค่า': 'Open Settings', 'เลิกทำ': 'Undo',
           'งบกินใช้เกินวงเงินแล้ว!': 'Food budget exceeded!', 'งบกินใกล้แตะวงเงิน (80%+)': 'Food budget almost used (80%+)', 'ใช้เกินงบวันนี้แล้ว': "Over today's budget",
@@ -6702,6 +6714,10 @@
           'เงินเดือนรอบนี้': 'This pay cycle', 'แตะช่องเพื่อดูรายการ': 'Tap a box to see its entries',
           '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
+        });
+        // ----- 1.49 -----
+        Object.assign(W, {
+          'ลบปุ่มลัดนี้ใช่หรือไม่?': 'Delete this quick-add button?', 'รายการที่บันทึกด้วยปุ่มนี้แล้วยังอยู่ครบ': 'Entries already saved with it stay', 'ลบปุ่มลัด': 'Delete button'
         });
         // ----- 1.47: welcome screen (name required, food budget switch) -----
         Object.assign(W, {
@@ -7144,7 +7160,7 @@
                 <div class="text-base font-bold text-obsidian tracking-tight mt-0.5 fit-amt ${stat.balance >= 0 ? 'text-obsidian' : 'text-rose-600'}">${formatValueByCurrency(stat.balance, curr)}</div>
               </div>
               <div class="bg-gold-tint/50 p-2.5 rounded-xl border border-gold-border">
-                <div class="text-xs text-neutral-600">🐷 ออมได้ในช่วงนี้</div>
+                <div class="text-xs text-neutral-600">ออมได้ในช่วงนี้</div>
                 <div class="text-base font-bold text-gold-deep tracking-tight mt-0.5 fit-amt">${formatValueByCurrency(stat.savings, curr)}</div>
               </div>
             </div>
@@ -9376,7 +9392,7 @@
         if (chatHintsDefaultHtml === null) chatHintsDefaultHtml = box.innerHTML;
         const list = frequentEntries();
         const sig = list.join('|');
-        box.style.display = 'flex';
+        box.style.display = state.showFavorites !== false ? 'none' : 'flex'; // 1.49: only when the quick-add buttons are off
         if (sig === chatHintsSig && box.childElementCount > 0) return;
         chatHintsSig = sig;
         if (list.length === 0) { box.innerHTML = chatHintsDefaultHtml; return; }
@@ -10722,8 +10738,8 @@
         const from = document.getElementById('screen-reports').classList.contains('active') ? 'screen-reports' : 'screen-list';
         if (from !== target) {
           if (target === 'screen-reports') {
-            const r = historyRangeNow();
-            statsStartDate.value = r.start; statsEndDate.value = r.end; statsRangeKind = '';
+            // 1.49: the charts always open on "รอบนี้" (this pay cycle), with that button highlighted
+            applyStatsRange('cycle', false);
             if (statsAccountSelect && [...statsAccountSelect.options].some(o => o.value === state.accountFilter)) statsAccountSelect.value = state.accountFilter;
           } else {
             const r = historyRangeNow();

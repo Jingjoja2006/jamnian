@@ -49,7 +49,8 @@ async function open(state, extra) {
   const mi = d.getElementById('historyMonthInput'); mi.value = '2026-11'; fire(w, mi, 'change'); await sleep(30);
   tab('screen-list', 'screen-reports').click(); await sleep(80);
   ok(d.getElementById('screen-reports').classList.contains('active') && navs[1].classList.contains('active'), 'charts view open, รายงาน still highlighted');
-  ok(d.getElementById('statsStartDate').value === '2026-11-01' && d.getElementById('statsEndDate').value === '2026-11-30', 'charts use the same month: ' + d.getElementById('statsStartDate').value + ' - ' + d.getElementById('statsEndDate').value);
+  // 1.49: the charts always open on "รอบนี้" (cycle day 1: 1 Dec up to today 15 Dec)
+  ok(d.getElementById('statsStartDate').value === '2026-12-01' && d.getElementById('statsEndDate').value === '2026-12-15' && d.querySelector('[data-stats-range="cycle"]').classList.contains('active'), 'charts open on this cycle: ' + d.getElementById('statsStartDate').value + ' - ' + d.getElementById('statsEndDate').value);
   // and back
   d.querySelector('[data-stats-range="cycle"]').click(); await sleep(60);
   tab('screen-reports', 'screen-list').click(); await sleep(80);

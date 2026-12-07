@@ -9,7 +9,8 @@ const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null')
 function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
 const tx = (id, date, note, amount, o = {}) => Object.assign({ id, date, note, amount, type: 'expense', tagId: 'food', tagName: 'อาหารและเครื่องดื่ม', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
 const base = o => Object.assign({ schemaVersion: 9, savedAt: 1, dateEra: 'be', lang: 'th', accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
-  lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [], favorites: [] }, o);
+  lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [], favorites: [],
+  showFavorites: false }, o); // 1.49: the "ใช้บ่อย" chips show only when the quick-add buttons are off
 const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
 async function open(state, extra = {}) {
   const b = boot(FILE, { thaiDates: true, beforeParse: freeze('2026-12-15'), storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, extra) });
@@ -55,7 +56,7 @@ const chips = d => [...d.querySelectorAll('#chatHintsContainer .hint-chip')].map
   ok(c[0] === 'กาแฟ 60' && c.length === 4, 'most used first with its latest amount: ' + c.join(' | '));
   ok(c.includes('ข้าวมันไก่ 50') && c.includes('วิน 20') && (c.includes('โบนัส +2000') || c.includes('coffee 6 USD') || c.includes('Coffee 5 USD')), 'others by count, income gets +, foreign currency gets its code: ' + c.join(' | '));
   ok(!c.some(x => /ชานม|ของเก่า|ผ่อน|ค่าน้ำ/.test(x)), 'no favourite, nothing older than 60 days, no installment lines, nothing used once');
-  ok(d.getElementById('quickFavoritesPanel').style.display !== 'none' && d.getElementById('chatHintsContainer').style.display === 'flex', 'chips show together with the quick-add buttons');
+  ok(d.getElementById('quickFavoritesPanel').style.display === 'none' && d.getElementById('chatHintsContainer').style.display === 'flex', '1.49: quick-add buttons off: chips instead');
   const n0 = st(w).transactions.length;
   d.querySelector('#chatHintsContainer .hint-chip').click(); await sleep(30);
   ok(d.getElementById('chatInput').value === 'กาแฟ 60' && st(w).transactions.length === n0, 'tapping a chip fills the box and saves nothing yet');

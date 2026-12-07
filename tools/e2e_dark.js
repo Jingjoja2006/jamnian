@@ -10,7 +10,7 @@ const tx = (id, date, note, amount) => ({ id, date, note, amount, type: 'expense
 const today = new Date(); const ds = n => { const x = new Date(today.getTime() - n * 86400000); return x.toISOString().slice(0, 10); };
 const STATE = { schemaVersion: 9, savedAt: Date.now(), accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
   lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false },
-  goals: [{ id: 'g1', name: 'Japan', target: 30000, keywords: [], start: '' }],
+  goals: [{ id: 'g1', name: 'Japan', target: 30000, keywords: [], start: '' }], showFavorites: false,
   transactions: [tx('a', ds(0), 'กาแฟ', 65), tx('b', ds(1), 'กาแฟ', 60), tx('c', ds(2), 'ข้าวมันไก่', 50), tx('d', ds(3), 'ข้าวมันไก่', 55)] };
 const lum = c => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return 255; const [r, g, b] = m.map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 

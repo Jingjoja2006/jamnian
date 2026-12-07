@@ -148,8 +148,9 @@ async function chat(page, text) {
   s = await state(page);
   ok(s.everExported === true && s.unsavedChangesCount === 0, 'backup marked as done after the download');
   // backup from the notification center button too
-  const [ndl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.evaluate(() => { openNotificationCenterModal(); document.querySelector('#notificationCenterModal button[onclick*="triggerExportVaultJson"]').click(); })]);
-  ok(ndl.suggestedFilename() === 'JamNian_Vault.json', 'backup button in จำเนียรบอก downloads the file');
+  // 1.49: จำเนียรบอก has no backup button any more, only "รับทราบ"
+  const nb = await page.evaluate(() => { openNotificationCenterModal(); const m = document.getElementById('notificationCenterModal'); const r = { backup: !!m.querySelector('.pt-2 button[onclick*="triggerExportVaultJson"]'), ack: (document.getElementById('notifyAckBtn') || {}).textContent }; closeNotificationCenterModal(); return r; });
+  ok(!nb.backup && /รับทราบ/.test(nb.ack || '') && !/อ่านแล้ว/.test(nb.ack || ''), 'จำเนียรบอก: only "รับทราบ": ' + JSON.stringify(nb));
   // close and reopen the app (same storage): data stays, salary prompt answered "later" does not come back
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(2500);
