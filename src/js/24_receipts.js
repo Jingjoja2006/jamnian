@@ -380,12 +380,16 @@
         renderInstallHelp();
         syncDateLabels();
         renderNotifyPrefs();
-        processMonthlyPaycheckAutomation();
-        processMonthlyRecurringBills();
-        if (processInstallments() > 0) {
-          renderBudgetSection();
-          renderAnalyticsAndTable();
-          updateSettingsSummaries();
+        // 1.54: not while the data is still locked by the PIN: the app then only holds empty start-up data, so it would
+        // ask for this cycle's salary (or post bills) for data it cannot see. They run right after the PIN opens it.
+        if (!vaultSealed) {
+          processMonthlyPaycheckAutomation();
+          processMonthlyRecurringBills();
+          if (processInstallments() > 0) {
+            renderBudgetSection();
+            renderAnalyticsAndTable();
+            updateSettingsSummaries();
+          }
         }
         renderInstallmentsHome();
         renderInstallmentsSettings();

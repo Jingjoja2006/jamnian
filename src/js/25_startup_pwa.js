@@ -143,6 +143,8 @@
           if (vaultSealed) vaultSealed.idb = venv;
           else if (!state.transactions.length) {
             vaultSealed = { local: null, idb: venv };
+            vaultApplyUi(venv.ui);
+            applyUiPrefs();
             lockApp();
           }
         }

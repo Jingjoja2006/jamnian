@@ -371,7 +371,10 @@
       // 1.52: encrypted data (PIN set) is kept aside until the PIN opens it; nothing is saved over it meanwhile
       try {
         const venv = JSON.parse(localStorage.getItem(VAULT_LS_KEY) || 'null');
-        if (isVaultEnvelope(venv)) vaultSealed = { local: venv, idb: null };
+        if (isVaultEnvelope(venv)) {
+          vaultSealed = { local: venv, idb: null };
+          vaultApplyUi(venv.ui);
+        }
       } catch (e) {}
       try {
         const raw = vaultSealed ? null : localStorage.getItem(STORAGE_KEY);

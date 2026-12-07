@@ -79,8 +79,12 @@
         const key = vaultKey;
         const text = JSON.stringify(state);
         const savedAt = state.savedAt;
+        // 1.54: display settings stay readable next to the ciphertext, so the PIN lock screen already looks the way the
+        // user set the app (dark mode, language, text size). They say nothing about the user's money.
+        const ui = { theme: state.theme, lang: state.lang, uiScale: state.uiScale, simpleMode: state.simpleMode, dateEra: state.dateEra, pinHaptics: state.pinHaptics };
         vaultEncryptText(key, text, savedAt).then(env => {
           if (seq !== vaultSaveSeq || key !== vaultKey) return;
+          env.ui = ui;
           let ok = true;
           try { localStorage.setItem(VAULT_LS_KEY, JSON.stringify(env)); } catch (e) { ok = false; }
           try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -97,6 +101,21 @@
         try { localStorage.removeItem(VAULT_LS_KEY); } catch (e) {}
         idbPut(VAULT_IDB_KEY, null);
       }
+      // 1.54: while the data is locked, the lock screen uses the display settings saved next to it.
+      // Data saved by 1.52-1.53 has none yet: then the theme comes from its own small key (as the <head> script does).
+      function vaultApplyUi(ui) {
+        if (!ui || typeof ui !== 'object') {
+          try { const t = localStorage.getItem('jamnian_theme_v1'); if (t === 'dark' || t === 'system') state.theme = t; } catch (e) {}
+          return;
+        }
+        if (ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system') state.theme = ui.theme;
+        if (ui.lang === 'th' || ui.lang === 'en') state.lang = ui.lang;
+        if (ui.uiScale === 'normal' || ui.uiScale === 'large' || ui.uiScale === 'xlarge') state.uiScale = ui.uiScale;
+        if (typeof ui.simpleMode === 'boolean') state.simpleMode = ui.simpleMode;
+        if (ui.dateEra === 'be' || ui.dateEra === 'ce' || ui.dateEra === 'en') state.dateEra = ui.dateEra;
+        if (typeof ui.pinHaptics === 'boolean') state.pinHaptics = ui.pinHaptics;
+      }
+
       // Open the data read at start with the DEK. true = opened (state now holds it)
       async function vaultOpenSealed(dek) {
         if (!vaultSealed) return true;
