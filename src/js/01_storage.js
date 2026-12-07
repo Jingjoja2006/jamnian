@@ -299,6 +299,7 @@
         state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
+        state.installHelpHiddenOn = isDateStr(parsed.installHelpHiddenOn) ? parsed.installHelpHiddenOn : '';
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
         if (typeof parsed.goalName === 'string') state.goalName = parsed.goalName.slice(0, 40);
         if (typeof parsed.goalTarget === 'number' && Number.isFinite(parsed.goalTarget) && parsed.goalTarget >= 0) state.goalTarget = parsed.goalTarget;

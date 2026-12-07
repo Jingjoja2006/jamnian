@@ -650,6 +650,13 @@
             <p>2. เลื่อนลงแล้วแตะ <strong>"เพิ่มไปยังหน้าจอโฮม"</strong></p>
             <p>3. แตะ <strong>"เพิ่ม"</strong> แล้วเปิด JamNian จากไอคอนบนหน้าจอโฮม</p>
             <p class="text-xs text-neutral-600">ใช้ได้แม้ไม่มีอินเทอร์เน็ต และเปิดเต็มจอเหมือนแอปทั่วไป</p>
+            <p id="installHelpRisk" class="text-xs text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">⚠️ ถ้าใช้ใน Safari โดยไม่เพิ่มลงหน้าจอโฮม แล้วไม่ได้เปิดแอป 7 วัน Safari อาจลบข้อมูลทั้งหมดทิ้ง</p>
+          </div>
+          <div id="installHelpAndroid" class="space-y-1.5 text-sm text-neutral-700 leading-relaxed" style="display: none;">
+            <p>1. แตะ <span class="inline-block px-1.5 rounded border border-neutral-300 font-bold">⋮</span> มุมขวาบนของ Chrome</p>
+            <p>2. แตะ <strong>"ติดตั้งแอป"</strong> หรือ <strong>"เพิ่มลงในหน้าจอหลัก"</strong></p>
+            <p>3. เปิด JamNian จากไอคอนบนหน้าจอ</p>
+            <p class="text-xs text-neutral-600">ใช้ได้แม้ไม่มีอินเทอร์เน็ต และเปิดเต็มจอเหมือนแอปทั่วไป</p>
           </div>
           <div id="installHelpInApp" class="space-y-2 text-sm text-neutral-700 leading-relaxed" style="display: none;">
             <p>ตอนนี้เปิดอยู่ในแอปอื่น (เช่น LINE) ซึ่งติดตั้งไม่ได้ แตะ <strong>⋯</strong> มุมบนแล้วเลือก <strong>"เปิดใน Safari"</strong> หรือคัดลอกลิงก์ไปวางใน Safari</p>
@@ -2131,7 +2138,7 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.50';
+    var APP_VERSION = '1.51';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2498,6 +2505,7 @@
           pinHaptics: true,
           firstBackupTipShown: false,
           installHelpHidden: false,
+          installHelpHiddenOn: '',
           goalName: '',
           goalTarget: 0,
           goalStart: '',
@@ -2817,6 +2825,7 @@
         state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
+        state.installHelpHiddenOn = isDateStr(parsed.installHelpHiddenOn) ? parsed.installHelpHiddenOn : '';
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
         if (typeof parsed.goalName === 'string') state.goalName = parsed.goalName.slice(0, 40);
         if (typeof parsed.goalTarget === 'number' && Number.isFinite(parsed.goalTarget) && parsed.goalTarget >= 0) state.goalTarget = parsed.goalTarget;
@@ -6697,6 +6706,12 @@
           'สำรองล่าสุด เมื่อวาน': 'Last backup yesterday', 'การกู้คืนข้อมูล': 'a restore',
           'จดครบ 5 รายการแล้ว สำรองเก็บไว้กันข้อมูลหาย: แตะสำรอง → "บันทึกไปยังไฟล์" → iCloud Drive': '5 entries so far. Back up so nothing is lost: tap Back up → "Save to Files" → iCloud Drive'
         });
+        // ----- 1.51: install card (Safari data-loss warning, Android steps) -----
+        Object.assign(W, {
+          '⚠️ ถ้าใช้ใน Safari โดยไม่เพิ่มลงหน้าจอโฮม แล้วไม่ได้เปิดแอป 7 วัน Safari อาจลบข้อมูลทั้งหมดทิ้ง': '⚠️ If you use it in Safari without adding it to the Home Screen and do not open it for 7 days, Safari may delete all the data',
+          '1. แตะ': '1. Tap', 'มุมขวาบนของ Chrome': 'at the top right of Chrome', '2. แตะ': '2. Tap', '"ติดตั้งแอป"': '"Install app"', 'หรือ': 'or',
+          '"เพิ่มลงในหน้าจอหลัก"': '"Add to Home screen"', '3. เปิด JamNian จากไอคอนบนหน้าจอ': '3. Open JamNian from its icon on the home screen'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',
@@ -7791,10 +7806,12 @@
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const days = daysSinceBackup();
         // shown once a day from 8:00 in the morning, only when there is something new; gone once backed up today
-        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR;
+        // 1.51: more than 7 days without a backup: shown at any hour, with the number of days as the title
+        const overdue = days !== null && days > 7 && unsaved > 0;
+        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR && !overdue;
         if (days === 0 || (unsaved === 0 && days !== null) || beforeEight) { card.style.display = 'none'; return; }
         const tone = days === null || days > 7 ? 'bad' : 'warn';
-        const t = 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
+        const t = overdue ? tr('⚠️ ไม่ได้สำรองข้อมูลมา ' + days + ' วันแล้ว', '⚠️ No backup for ' + days + ' days') : 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
         const s = (days === null ? 'ยังไม่เคยสำรองข้อมูล' : (days === 1 ? 'สำรองล่าสุด เมื่อวาน' : 'สำรองล่าสุด ' + days + ' วันก่อน')) + (unsaved > 0 ? ' • มีรายการใหม่ ' + unsaved + ' รายการ' : '');
         const b = 'สำรอง';
         const cls = { warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
@@ -7859,19 +7876,28 @@
       function renderInstallHelp() {
         const card = document.getElementById('installHelpCard');
         if (!card) return;
-        const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-        const show = location.protocol === 'https:' && phone && !runningAsApp() && !state.installHelpHidden;
+        const ua = navigator.userAgent || '';
+        const phone = /iPhone|iPad|iPod|Android/i.test(ua);
+        // 1.51: "ซ่อน" hides the card for 7 days only. A browser that is not installed may lose the data
+        // (Safari clears a site's storage after 7 days without a visit), so the card comes back.
+        if (state.installHelpHidden && !isDateStr(state.installHelpHiddenOn)) { state.installHelpHiddenOn = todayStr; state.installHelpHidden = false; saveState(); }
+        const hiddenOn = state.installHelpHiddenOn;
+        const hiddenNow = isDateStr(hiddenOn) && (parseLocalDate(todayStr) - parseLocalDate(hiddenOn)) / 86400000 < 7;
+        const show = location.protocol === 'https:' && phone && !runningAsApp() && !hiddenNow;
         card.style.display = show ? '' : 'none';
         if (!show) return;
         const inApp = inAppBrowser();
+        const android = /Android/i.test(ua);
         const sf = document.getElementById('installHelpSafari');
+        const an = document.getElementById('installHelpAndroid');
         const ia = document.getElementById('installHelpInApp');
-        if (sf) sf.style.display = inApp ? 'none' : '';
+        if (sf) sf.style.display = !inApp && !android ? '' : 'none';
+        if (an) an.style.display = !inApp && android ? '' : 'none';
         if (ia) ia.style.display = inApp ? '' : 'none';
       }
       (function wireInstallHelp() {
         const hide = document.getElementById('installHelpHideBtn');
-        if (hide) hide.addEventListener('click', () => { state.installHelpHidden = true; saveState(); renderInstallHelp(); });
+        if (hide) hide.addEventListener('click', () => { state.installHelpHiddenOn = todayStr; state.installHelpHidden = false; saveState(); renderInstallHelp(); });
         const copy = document.getElementById('installCopyLinkBtn');
         if (copy) copy.addEventListener('click', async () => {
           const url = location.origin + location.pathname;

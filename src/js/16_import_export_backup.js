@@ -227,10 +227,12 @@
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const days = daysSinceBackup();
         // shown once a day from 8:00 in the morning, only when there is something new; gone once backed up today
-        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR;
+        // 1.51: more than 7 days without a backup: shown at any hour, with the number of days as the title
+        const overdue = days !== null && days > 7 && unsaved > 0;
+        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR && !overdue;
         if (days === 0 || (unsaved === 0 && days !== null) || beforeEight) { card.style.display = 'none'; return; }
         const tone = days === null || days > 7 ? 'bad' : 'warn';
-        const t = 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
+        const t = overdue ? tr('⚠️ ไม่ได้สำรองข้อมูลมา ' + days + ' วันแล้ว', '⚠️ No backup for ' + days + ' days') : 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
         const s = (days === null ? 'ยังไม่เคยสำรองข้อมูล' : (days === 1 ? 'สำรองล่าสุด เมื่อวาน' : 'สำรองล่าสุด ' + days + ' วันก่อน')) + (unsaved > 0 ? ' • มีรายการใหม่ ' + unsaved + ' รายการ' : '');
         const b = 'สำรอง';
         const cls = { warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
@@ -295,19 +297,28 @@
       function renderInstallHelp() {
         const card = document.getElementById('installHelpCard');
         if (!card) return;
-        const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-        const show = location.protocol === 'https:' && phone && !runningAsApp() && !state.installHelpHidden;
+        const ua = navigator.userAgent || '';
+        const phone = /iPhone|iPad|iPod|Android/i.test(ua);
+        // 1.51: "ซ่อน" hides the card for 7 days only. A browser that is not installed may lose the data
+        // (Safari clears a site's storage after 7 days without a visit), so the card comes back.
+        if (state.installHelpHidden && !isDateStr(state.installHelpHiddenOn)) { state.installHelpHiddenOn = todayStr; state.installHelpHidden = false; saveState(); }
+        const hiddenOn = state.installHelpHiddenOn;
+        const hiddenNow = isDateStr(hiddenOn) && (parseLocalDate(todayStr) - parseLocalDate(hiddenOn)) / 86400000 < 7;
+        const show = location.protocol === 'https:' && phone && !runningAsApp() && !hiddenNow;
         card.style.display = show ? '' : 'none';
         if (!show) return;
         const inApp = inAppBrowser();
+        const android = /Android/i.test(ua);
         const sf = document.getElementById('installHelpSafari');
+        const an = document.getElementById('installHelpAndroid');
         const ia = document.getElementById('installHelpInApp');
-        if (sf) sf.style.display = inApp ? 'none' : '';
+        if (sf) sf.style.display = !inApp && !android ? '' : 'none';
+        if (an) an.style.display = !inApp && android ? '' : 'none';
         if (ia) ia.style.display = inApp ? '' : 'none';
       }
       (function wireInstallHelp() {
         const hide = document.getElementById('installHelpHideBtn');
-        if (hide) hide.addEventListener('click', () => { state.installHelpHidden = true; saveState(); renderInstallHelp(); });
+        if (hide) hide.addEventListener('click', () => { state.installHelpHiddenOn = todayStr; state.installHelpHidden = false; saveState(); renderInstallHelp(); });
         const copy = document.getElementById('installCopyLinkBtn');
         if (copy) copy.addEventListener('click', async () => {
           const url = location.origin + location.pathname;

@@ -521,6 +521,12 @@
           'สำรองล่าสุด เมื่อวาน': 'Last backup yesterday', 'การกู้คืนข้อมูล': 'a restore',
           'จดครบ 5 รายการแล้ว สำรองเก็บไว้กันข้อมูลหาย: แตะสำรอง → "บันทึกไปยังไฟล์" → iCloud Drive': '5 entries so far. Back up so nothing is lost: tap Back up → "Save to Files" → iCloud Drive'
         });
+        // ----- 1.51: install card (Safari data-loss warning, Android steps) -----
+        Object.assign(W, {
+          '⚠️ ถ้าใช้ใน Safari โดยไม่เพิ่มลงหน้าจอโฮม แล้วไม่ได้เปิดแอป 7 วัน Safari อาจลบข้อมูลทั้งหมดทิ้ง': '⚠️ If you use it in Safari without adding it to the Home Screen and do not open it for 7 days, Safari may delete all the data',
+          '1. แตะ': '1. Tap', 'มุมขวาบนของ Chrome': 'at the top right of Chrome', '2. แตะ': '2. Tap', '"ติดตั้งแอป"': '"Install app"', 'หรือ': 'or',
+          '"เพิ่มลงในหน้าจอหลัก"': '"Add to Home screen"', '3. เปิด JamNian จากไอคอนบนหน้าจอ': '3. Open JamNian from its icon on the home screen'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',
