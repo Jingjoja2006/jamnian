@@ -68,7 +68,7 @@ async function restoreEnc(b, json, pin) {
   const set = T(d.getElementById('screen-settings'));
   ok(/No holidays of your own yet/.test(set) && /Type: 50 USD • \$50/.test(set) && !/ดอลลาร์สหรัฐ/.test(set), 'holidays empty text and currency typing help in English');
   ok(/💵 Main account \(cash\)/.test(T(d.getElementById('transactionAccountSelect'))), 'default wallet name shown in English: ' + T(d.getElementById('transactionAccountSelect')));
-  ok(/\(food, lunch\.\.\.\)/.test(T(d.getElementById('tagListContainer'))) && !/\(ข้าว/.test(T(d.getElementById('tagListContainer'))), 'category keyword hints in English');
+  ok(/food, lunch, dinner/.test(T(d.getElementById('tagListContainer'))) && !/\(ข้าว/.test(T(d.getElementById('tagListContainer'))), 'category keyword hints in English');
   const hol = T(d.getElementById('holidayUpcomingList'));
   ok(/Constitution Day/.test(hol) && /New Year's Eve/.test(hol) && !/วันรัฐธรรมนูญ/.test(hol), 'holiday names in English: ' + hol.slice(0, 120));
   ok(st(w).accounts[0].name === '💵 บัญชีหลัก (เงินสด)', 'stored wallet name unchanged');

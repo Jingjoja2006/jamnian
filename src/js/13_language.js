@@ -543,6 +543,11 @@
           'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง': 'PIN set. Your data is now encrypted with it • a forgotten PIN means clearing the data and restoring a backup',
           'ตั้ง PIN แล้ว': 'PIN set', 'ปิดการล็อกด้วย PIN แล้ว ข้อมูลในเครื่องไม่ได้เข้ารหัสแล้ว': 'PIN lock off. The data on this phone is no longer encrypted'
         });
+        // ----- 1.55: categories as rows with a "ค่ากิน" switch -----
+        Object.assign(W, {
+          '🍽️ สวิตช์ "ค่ากิน" เปิด = รายจ่ายหมวดนี้นับรวมในงบกิน และในช่อง ค่ากิน ของเงินเดือนรอบนี้': '🍽️ "Food" switch on = this category counts toward the food budget and the Food box of this pay cycle',
+          'นับเป็นค่ากิน': 'Counts as food', 'นับรวมในงบกิน (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)': 'Counts toward the food budget (switch off for things like rent or school fees)'
+        });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {
           'เกี่ยวกับแอป': 'About', 'ผู้จัดทำ': 'Made by', 'เวอร์ชัน': 'Version',

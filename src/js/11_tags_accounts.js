@@ -3,41 +3,65 @@
         tagListContainer.innerHTML = state.tags.map(tag => {
           const isDefaultOther = tag.id === 'other';
           const countsInLiving = tagCountsInLiving(tag.id);
-          const kwText = tag.keywords && tag.keywords.length > 0
-            ? ((kws => kws.length ? ` (${kws.slice(0, 2).join(', ')}${kws.length > 2 ? '...' : ''})` : '')(!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k))))))
-            : '';
+          const kws = tag.keywords && tag.keywords.length > 0
+            ? (!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k)))))
+            : [];
+          const kwText = kws.length ? kws.slice(0, 3).join(', ') + (kws.length > 3 ? '…' : '') : '';
+          // 1.55: one row per category: name and words, then the "ค่ากิน" switch (expense categories), then delete
+          const hasSwitch = tag.type !== 'income' && tag.id !== 'savings';
+          const id = escapeHtml(tag.id);
           return `
-            <span class="bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700">
-              <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${escapeHtml(tag.color)}"></span>
-              <span>${escapeHtml(tag.name)}<small class="text-neutral-500 font-normal ml-0.5">${escapeHtml(kwText)}</small></span>
-              ${(tag.type !== 'income' && tag.id !== 'savings') ? `<button type="button" class="text-xs font-bold px-1.5 py-0.5 rounded-full border cursor-pointer ${countsInLiving ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-neutral-100 border-neutral-300 text-neutral-500'}" data-toggle-living="${escapeHtml(tag.id)}" title="นับรวมในงบกิน" aria-label="สลับการนับรวมในงบกิน">🍽️${countsInLiving ? '✓' : '✗'}</button>` : ''}
-              ${!isDefaultOther ? `<button type="button" class="text-neutral-500 hover:text-rose-600 font-bold ml-1 leading-none cursor-pointer" data-remove-tag="${escapeHtml(tag.id)}" aria-label="ลบหมวดหมู่">×</button>` : ''}
-            </span>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-white border border-neutral-200 rounded-2xl pl-3 pr-1.5 py-2" data-tag-row="${id}">
+              <span class="w-3 h-3 rounded-full inline-block shrink-0" style="background:${escapeHtml(tag.color)}" aria-hidden="true"></span>
+              <span class="min-w-[7rem] flex-1">
+                <span class="block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
+                ${kwText ? `<span class="block text-xs text-neutral-500 truncate">${escapeHtml(kwText)}</span>` : ''}
+                ${tag.type === 'income' ? `<span class="block text-xs text-emerald-700 font-semibold">${tr('รายรับ', 'Income')}</span>` : ''}
+              </span>
+              ${hasSwitch ? `<label class="flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
+                <span class="text-xs font-bold text-neutral-700">${tr('ค่ากิน', 'Food')}</span>
+                <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นค่ากิน', 'Count "' + tag.name + '" as food'))}">
+                <span class="jn-switch" aria-hidden="true"></span>
+              </label>` : ''}
+              ${!isDefaultOther ? `<button type="button" class="shrink-0 w-10 h-10 rounded-xl text-neutral-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer" data-remove-tag="${id}" aria-label="${escapeHtml(tr('ลบหมวดหมู่ ' + tag.name, 'Delete category ' + tag.name))}">🗑️</button>` : '<span class="w-10 shrink-0" aria-hidden="true"></span>'}
+            </div>
           `;
         }).join('');
 
+        // 1.55: deleting asks first, like every other list in the app
         tagListContainer.querySelectorAll('[data-remove-tag]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-remove-tag');
-            state.tags = state.tags.filter(t => t.id !== id);
-            if (state.tagFilter === id) state.tagFilter = 'all';
-            saveState();
-            renderTags();
-            updateChatPreview(false);
-            renderAnalyticsAndTable();
+            const tag = state.tags.find(t => t.id === id);
+            if (!tag) return;
+            const used = state.transactions.filter(t => t.tagId === id).length;
+            openActionConfirm({
+              title: tr('ลบหมวดหมู่นี้ใช่หรือไม่?', 'Delete this category?'),
+              lines: [tag.name].concat(used ? [tr('มี ' + used + ' รายการที่ใช้หมวดนี้อยู่', used + (used === 1 ? ' entry uses' : ' entries use') + ' this category')] : []),
+              tone: 'danger', confirmLabel: tr('ลบ', 'Delete'),
+              onConfirm: () => {
+                state.tags = state.tags.filter(t => t.id !== id);
+                if (state.tagFilter === id) state.tagFilter = 'all';
+                saveState();
+                renderTags();
+                updateChatPreview(false);
+                renderAnalyticsAndTable();
+                triggerToast(tr('ลบหมวดหมู่ "' + tag.name + '" แล้ว', 'Category "' + tag.name + '" deleted'), '🗑️');
+              }
+            });
           });
         });
 
-        tagListContainer.querySelectorAll('[data-toggle-living]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-toggle-living');
+        tagListContainer.querySelectorAll('[data-toggle-living]').forEach(input => {
+          input.addEventListener('change', () => {
+            const id = input.getAttribute('data-toggle-living');
             const tag = state.tags.find(t => t.id === id);
             if (!tag) return;
-            tag.inLiving = !tagCountsInLiving(id);
+            tag.inLiving = !!input.checked;
             saveState();
             renderTags();
             renderBudgetSection();
-            triggerToast(tag.inLiving ? `นับ "${tag.name}" ในงบกินแล้ว` : `ไม่นับ "${tag.name}" ในงบกินแล้ว`, '🍽️');
+            triggerToast(tag.inLiving ? tr(`นับ "${tag.name}" เป็นค่ากินแล้ว`, `"${tag.name}" now counts as food`) : tr(`ไม่นับ "${tag.name}" เป็นค่ากินแล้ว`, `"${tag.name}" no longer counts as food`), '🍽️');
           });
         });
 
@@ -67,21 +91,33 @@
           .map(s => s.trim())
           .filter(Boolean);
 
-        state.tags.push({
+        const isIncome = newTagType.value === 'income';
+        const livingEl = document.getElementById('newTagLiving');
+        const newTag = {
           id: 'tag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
-          type: newTagType.value === 'income' ? 'income' : 'expense',
+          type: isIncome ? 'income' : 'expense',
           color: newTagColor.value || '#C59B47',
           keywords
-        });
+        };
+        if (!isIncome && livingEl) newTag.inLiving = !!livingEl.checked; // 1.55: chosen in the form
+        state.tags.push(newTag);
 
         newTagName.value = '';
         newTagKeywords.value = '';
+        if (livingEl) livingEl.checked = true;
         saveState();
         renderTags();
         updateChatPreview(false);
         triggerToast('เพิ่มหมวดหมู่ใหม่สำเร็จ');
       });
+      // 1.55: the "ค่ากิน" switch in the form is only for expense categories
+      function syncNewTagLiving() {
+        const g = document.getElementById('newTagLivingGroup');
+        if (g) g.style.display = newTagType.value === 'income' ? 'none' : '';
+      }
+      newTagType.addEventListener('change', syncNewTagLiving);
+      syncNewTagLiving();
 
       // Keywords Auto-Sync & Retroactive Fix
       function mergeKeywordsIntoTags(newTagsList, silent) {
