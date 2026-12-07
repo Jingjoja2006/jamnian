@@ -1,0 +1,28 @@
+    <!-- Bottom Tab Bar Navigation -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-neutral-200/80 px-2 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] z-30 shrink-0">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="switchScreen('screen-chat')" data-screen="screen-chat" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 active transition cursor-pointer bg-transparent border-0">
+          <i data-lucide="message-square-code" class="w-6 h-6 nav-icon"></i>
+          <span class="text-sm">หน้าหลัก</span>
+        </button>
+
+        <!-- 1.45: History and Stats are one tab, "รายงาน" (entries / charts inside) -->
+        <button type="button" data-screen="screen-list" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
+          <i data-lucide="line-chart" class="w-6 h-6 nav-icon"></i>
+          <span class="text-sm">รายงาน</span>
+        </button>
+
+        <button type="button" onclick="switchScreen('screen-plan')" data-screen="screen-plan" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
+          <i data-lucide="target" class="w-6 h-6 nav-icon"></i>
+          <span class="text-sm">วางแผน</span>
+        </button>
+
+        <button type="button" onclick="switchScreen('screen-settings')" data-screen="screen-settings" class="nav-item flex flex-col items-center gap-1 py-1.5 px-1 transition cursor-pointer bg-transparent border-0">
+          <i data-lucide="settings" class="w-6 h-6 nav-icon"></i>
+          <span class="text-sm">ตั้งค่า</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+

@@ -1,0 +1,326 @@
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #EDEDED;
+      color: #121212;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Screen visibility rules */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    /* Unified Form Controls — Senior-Friendly Large Size */
+    .input,
+    .select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.45;
+      color: #121212;
+      background-color: #FFFFFF;
+      border: 1.5px solid #D4D4D4;
+      border-radius: 14px;
+      padding: 11px 14px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: #C59B47;
+      box-shadow: 0 0 0 3px rgba(197, 155, 71, 0.15);
+    }
+
+    /* Bottom Navigation Active State */
+    .nav-item {
+      color: #6B7280;
+      font-weight: 500;
+    }
+    .nav-item.active {
+      color: #121212;
+      font-weight: 700;
+    }
+    .nav-item.active .nav-icon {
+      color: #C59B47;
+    }
+
+    /* Segmented Period Tabs Active State */
+    .period-segment-btn, .seg-btn {
+      color: #737373;
+      background: transparent;
+      transition: all 0.15s ease;
+    }
+    .period-segment-btn.active, .seg-btn.active {
+      background-color: #121212;
+      color: #D4AF37;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(18, 18, 18, 0.18);
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Obsidian Black + Champagne Gold Luxury Card Surface */
+    .hero-luxury-bg {
+      background: radial-gradient(125% 110% at 100% 0%, rgba(197, 155, 71, 0.24) 0%, rgba(26, 26, 26, 0.96) 45%, #121212 100%);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sheetSlideUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .animate-sheet {
+      animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Text size (everything in rem scales with this) */
+    html { font-size: 16px; }
+    html[data-scale="large"] { font-size: 18px; }
+    html[data-scale="xlarge"] { font-size: 20px; }
+
+    /* Comfortable touch targets and visible focus */
+    button { min-height: 44px; }
+    .tap-44 { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    :focus-visible { outline: 3px solid #C59B47; outline-offset: 2px; }
+    .ui-scale-btn, .era-btn, .lang-btn {
+      min-height: 56px; border: 2px solid #D4D4D4; background: #FFFFFF; color: #121212;
+      border-radius: 14px; cursor: pointer; text-align: center; padding: 6px 4px; transition: all 0.15s ease;
+    }
+    .ui-scale-btn.active, .era-btn.active, .lang-btn.active { background: #121212; color: #D4AF37; border-color: #121212; }
+    body.simple-mode .adv-only { display: none !important; }
+    body.simple-mode .adv-only.force-show { display: block !important; }
+    .simple-only { display: none; }
+    /* hide/show amounts button: gold line icon (round 42) */
+    #privacyToggleBtn { color: #A6802F; }
+    #privacyToggleBtn.bg-obsidian { color: #D4AF37; }
+    html.theme-dark #privacyToggleBtn { color: #D4AF37; }
+    /* last backup line at the bottom of home */
+    #homeBackupStatus { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; padding: 0.5rem 0.75rem; min-height: 40px;
+      font-size: 0.8rem; line-height: 1.3; color: #525252; background: transparent; border: 0; cursor: pointer; text-align: center; }
+    #homeBackupStatus.is-behind { color: #B45309; font-weight: 600; }
+    /* Settings → About: the QR stays black on white in every theme so phones can scan it */
+    .about-qr, html.theme-dark .about-qr { background: #FFFFFF !important; border: 1px solid #E8DCC0; border-radius: 16px; padding: 12px; width: 196px; height: 196px; margin: 0 auto; }
+    .about-qr svg { display: block; width: 100%; height: 100%; }
+    /* header date: the greeting gives up its space first; on a very narrow phone with big text the date then uses a
+       shorter form (set in renderGreeting), and as a last resort is cut, so it never pokes out of the header */
+    /* (flex-shrink 1000 : 1, not 1 : 0.0001: when the shrink factors left add up to less than 1, a browser shrinks only
+       that share of the overflow, which left the date 1px outside on a 320px phone with extra large text) */
+    #headerGreeting { flex: 0 1000 auto; }
+    .header-date { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* 1.45: the boxes on the home salary card can be tapped */
+    .cf-tile { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .cf-tile:active { transform: scale(0.97); }
+    .cf-tile { position: relative; padding-right: 1.4rem !important; }
+    /* 1.47: box title on one line (cut with "…" if needed), share of income on the right */
+    .cf-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
+    .cf-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cf-pct { flex-shrink: 0; font-weight: 700; color: #525252; font-variant-numeric: tabular-nums; }
+    html.theme-dark .cf-pct { color: #D4D4D4; }
+    .cf-tile::after { content: '›'; position: absolute; right: 0.55rem; bottom: 0.6rem; font-size: 1.15rem; line-height: 1; color: #A3A3A3; pointer-events: none; }
+    html.theme-dark #homeBackupStatus { color: #A3A3A3; }
+    html.theme-dark #homeBackupStatus.is-behind { color: #F59E0B; }
+    /* On/off switch with a small word inside: grey "ปิด/OFF" when off, gold "เปิด/ON" when on (round 42) */
+    .jn-switch { position: relative; display: inline-block; flex-shrink: 0; width: 3.7rem; height: 1.9rem; border-radius: 9999px; background: #D4D4D4; transition: background-color 0.2s ease; }
+    .jn-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.9rem - 6px); height: calc(1.9rem - 6px); border-radius: 9999px; background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28); transition: transform 0.2s ease; }
+    .jn-switch::before { content: 'ปิด'; position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); font-size: 0.66rem; font-weight: 800; line-height: 1; color: #525252; letter-spacing: 0.02em; }
+    html[lang="en"] .jn-switch::before { content: 'OFF'; }
+    input:checked + .jn-switch { background: #C59B47; }
+    input:checked + .jn-switch::after { transform: translateX(calc(3.7rem - 1.9rem)); }
+    input:checked + .jn-switch::before { content: 'เปิด'; right: auto; left: 0.55rem; color: #121212; }
+    html[lang="en"] input:checked + .jn-switch::before { content: 'ON'; }
+    input:focus-visible + .jn-switch { outline: 3px solid #C59B47; outline-offset: 2px; }
+    html.theme-dark .jn-switch { background: #45454A; }
+    html.theme-dark .jn-switch::before { color: #D4D4D4; }
+    html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
+    html.theme-dark input:checked + .jn-switch::before { color: #121212; }
+    #monthlyCashflowCard.is-collapsed > .cf-head { border-bottom-color: transparent; padding-bottom: 0; }
+    #monthlyCashflowCard.is-collapsed #cashflowChevron { transform: rotate(-90deg); }
+    #installmentsCard.is-collapsed > .inst-head { border-bottom-color: transparent; padding-bottom: 0; }
+    #installmentsCard.is-collapsed #installmentsChevron { transform: rotate(-90deg); }
+    body.simple-mode .simple-only { display: block; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+
+    /* Settings accordion */
+    details.settings-section > summary { list-style: none; -webkit-tap-highlight-color: transparent; }
+    details.settings-section > summary::-webkit-details-marker { display: none; }
+    details.settings-section > summary:active { background: #FBF7EE; }
+    details.settings-section .settings-chevron { transition: transform 0.2s ease; }
+    details.settings-section[open] .settings-chevron { transform: rotate(180deg); }
+    details.settings-section[open] > summary { background: #FBF7EE; }
+    /* Open section: its header stays pinned at the top while scrolling through that section, then scrolls away with it.
+       The card's overflow-hidden would stop sticky from working, so an open card lets overflow show and the header gets its own rounded top. */
+    details.settings-section[open] { overflow: visible; }
+    details.settings-section[open] > summary {
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-radius: 1.5rem 1.5rem 0 0;
+      border-bottom: 1px solid #EADBC0;
+      box-shadow: 0 6px 14px -8px rgba(18, 18, 18, 0.25);
+    }
+    /* Narrow phones: the bell keeps Jamnian's face and the badge, the word "จำเนียรบอก" makes room for the app name */
+    @media (max-width: 420px) {
+      #notificationBellBtn .bell-label { display: none; }
+      #notificationBellBtn { padding-right: 0.375rem; }
+    }
+    /* PIN lock */
+    #pinLockScreen { display: none; z-index: 2147483000; }
+    html.pin-locked #pinLockScreen { display: flex !important; }
+    html.pin-locked #app-frame, html.pin-locked #toastNotification { visibility: hidden !important; }
+    html.pin-pending #app-frame, html.pin-pending #toastNotification { visibility: hidden !important; }
+    #pinLockScreen .pin-key { width: 4.25rem; height: 4.25rem; border-radius: 9999px; background: #FAFAFA; border: 1px solid #EADBC0; color: #121212; font-size: 1.55rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 12px -2px rgba(18, 18, 18, 0.06); }
+    #pinLockScreen .pin-key:active { background: #FBF7EE; border-color: #C59B47; }
+    #pinLockScreen .pin-key:focus-visible { outline: 2px solid #C59B47; outline-offset: 2px; }
+    #pinLockScreen .pin-key.pin-key-small { font-size: 0.85rem; white-space: nowrap; }
+    /* ---------- Dark theme (html.theme-dark) ---------- */
+    .theme-btn {
+      min-height: 56px; border: 2px solid #D4D4D4; background: #FFFFFF; color: #121212;
+      border-radius: 14px; cursor: pointer; text-align: center; padding: 6px 4px; transition: all 0.15s ease;
+    }
+    .theme-btn.active { background: #121212; color: #D4AF37; border-color: #121212; }
+    #notificationBellBtn .jn-badge { position: absolute; top: -6px; right: -6px; }
+    html.theme-dark { color-scheme: dark; }
+    html.theme-dark body { background-color: #000000 !important; color: #F2F2F2; }
+    html.theme-dark .bg-canvas, html.theme-dark .bg-canvas\/90 { background-color: #0E0E10 !important; }
+    html.theme-dark .bg-white { background-color: #1C1C1E !important; }
+    html.theme-dark .bg-white\/95 { background-color: rgba(28, 28, 30, 0.95) !important; }
+    html.theme-dark .bg-neutral-50, html.theme-dark .bg-neutral-50\/60 { background-color: #242427 !important; }
+    html.theme-dark .bg-neutral-100 { background-color: #2A2A2D !important; }
+    html.theme-dark .bg-neutral-200 { background-color: #3A3A3E !important; }
+    html.theme-dark .bg-neutral-300 { background-color: #4A4A4F !important; }
+    html.theme-dark .bg-gold-tint { background-color: #2A2418 !important; }
+    html.theme-dark .bg-gold-tint\/50, html.theme-dark .bg-gold-tint\/60 { background-color: rgba(52, 43, 24, 0.75) !important; }
+    html.theme-dark .bg-amber-50, html.theme-dark .bg-amber-50\/60 { background-color: #2E2512 !important; }
+    html.theme-dark .bg-rose-50, html.theme-dark .bg-rose-50\/50 { background-color: #331A1D !important; }
+    html.theme-dark .bg-emerald-50, html.theme-dark .bg-emerald-50\/50, html.theme-dark .bg-emerald-50\/70, html.theme-dark .bg-emerald-100\/70 { background-color: #13291F !important; }
+    html.theme-dark .bg-violet-50 { background-color: #241D33 !important; }
+    html.theme-dark .bg-obsidian { background-color: #2C2C30 !important; }
+    html.theme-dark .hover\:bg-obsidian-soft:hover { background-color: #36363A !important; }
+    html.theme-dark .hover\:bg-neutral-50:hover, html.theme-dark .hover\:bg-neutral-200:hover { background-color: #2E2E32 !important; }
+    html.theme-dark .hover\:bg-gold-tint:hover, html.theme-dark .hover\:bg-gold-tint\/50:hover { background-color: #342B18 !important; }
+    html.theme-dark .hover\:bg-amber-100:hover, html.theme-dark .hover\:bg-rose-50:hover, html.theme-dark .hover\:bg-rose-100:hover { background-color: #3A2226 !important; }
+    html.theme-dark .text-obsidian, html.theme-dark .hover\:text-obsidian:hover { color: #F2F2F2 !important; }
+    html.theme-dark .text-neutral-800 { color: #E5E5E5 !important; }
+    html.theme-dark .text-neutral-700, html.theme-dark .hover\:text-neutral-700:hover { color: #D4D4D4 !important; }
+    html.theme-dark .text-neutral-600 { color: #B5B5B5 !important; }
+    html.theme-dark .text-neutral-500 { color: #9A9A9A !important; }
+    html.theme-dark .text-gold-deep { color: #D9B65F !important; }
+    html.theme-dark .text-amber-700, html.theme-dark .text-amber-800, html.theme-dark .text-amber-900 { color: #F3C86B !important; }
+    html.theme-dark .text-rose-600, html.theme-dark .text-rose-700 { color: #F58A96 !important; }
+    html.theme-dark .text-emerald-700, html.theme-dark .text-emerald-800 { color: #6FD3A5 !important; }
+    html.theme-dark .bg-gold .text-obsidian, html.theme-dark .bg-gold.text-obsidian, html.theme-dark .bg-gold-satin .text-obsidian { color: #121212 !important; }
+    html.theme-dark .border-neutral-100 { border-color: #2A2A2D !important; }
+    html.theme-dark .border-neutral-200, html.theme-dark .border-neutral-200\/70, html.theme-dark .border-neutral-200\/80 { border-color: #333336 !important; }
+    html.theme-dark .border-neutral-300 { border-color: #45454A !important; }
+    html.theme-dark .border-gold-border, html.theme-dark .border-gold-border\/50, html.theme-dark .border-gold-border\/60, html.theme-dark .border-gold-border\/70, html.theme-dark .hover\:border-gold-border:hover { border-color: #4A3F28 !important; }
+    html.theme-dark .border-amber-200, html.theme-dark .border-amber-200\/70, html.theme-dark .border-amber-200\/80, html.theme-dark .border-amber-300 { border-color: #5A4A20 !important; }
+    html.theme-dark .border-rose-100, html.theme-dark .border-rose-200 { border-color: #5A2A30 !important; }
+    html.theme-dark .border-emerald-100, html.theme-dark .border-emerald-200, html.theme-dark .border-emerald-200\/70 { border-color: #24503C !important; }
+    html.theme-dark .border-violet-200 { border-color: #44385E !important; }
+    html.theme-dark .shadow-card, html.theme-dark .shadow-soft { box-shadow: 0 2px 14px -4px rgba(0, 0, 0, 0.6) !important; }
+    html.theme-dark .input, html.theme-dark .select { color: #F2F2F2; background-color: #242427; border-color: #45454A; }
+    html.theme-dark .input::placeholder { color: #8A8A8F; }
+    html.theme-dark .nav-item { color: #9A9A9A; }
+    html.theme-dark .nav-item.active { color: #F2F2F2; }
+    html.theme-dark .period-segment-btn, html.theme-dark .seg-btn { color: #B5B5B5; }
+    /* the chosen tab must stand out clearly: gold with dark text */
+    html.theme-dark .period-segment-btn.active, html.theme-dark .seg-btn.active { background-color: #D4AF37; color: #121212; font-weight: 700; box-shadow: 0 2px 10px rgba(212, 175, 55, 0.35); }
+    html.theme-dark .ui-scale-btn, html.theme-dark .era-btn, html.theme-dark .lang-btn, html.theme-dark .theme-btn { background: #242427; color: #F2F2F2; border-color: #45454A; }
+    html.theme-dark .ui-scale-btn.active, html.theme-dark .era-btn.active, html.theme-dark .lang-btn.active, html.theme-dark .theme-btn.active { background: #0E0E10; color: #D4AF37; border-color: #C59B47; }
+    html.theme-dark details.settings-section > summary:active, html.theme-dark details.settings-section[open] > summary { background: #2A2418; }
+    html.theme-dark details.settings-section[open] > summary { border-bottom-color: #4A3F28; }
+    html.theme-dark #pinLockScreen .pin-key { background: #242427; border-color: #4A3F28; color: #F2F2F2; }
+    html.theme-dark #pinLockScreen .pin-key:active { background: #2A2418; }
+    /* the logo is a picture on white, so it keeps a small white frame */
+    html.theme-dark .logo-wrap, html.theme-dark img.bg-white { background-color: #FFFFFF !important; }
+    html.theme-dark .bg-white:has(> img.object-contain) { background-color: #FFFFFF !important; }
+    /* ---------- Layout safety ---------- */
+    /* Grid cells may shrink below their content (Tailwind/CSS default is "as wide as the content"), so nothing pushes out of a card */
+    .grid > * { min-width: 0; }
+    /* iPhone Safari gives date boxes a fixed native width that ignores width:100% and pokes out of the frame */
+    input[type="date"].input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 2.9em; text-align: left; }
+    input[type="date"].input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.45em; }
+    /* month boxes (History → Monthly) had no such fix and poked out of the frame on iPhone */
+    input[type="month"].input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 2.9em;
+      box-sizing: border-box; text-align: left; font-size: max(16px, 1rem) !important; white-space: nowrap; overflow: hidden; }
+    input[type="month"].input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.45em; }
+    /* Date boxes show the app's own short date ("27 พ.ย. 69") on one line. The phone's own text is hidden but the
+       box keeps 16px text, so iPhone does not zoom in when it is tapped; the shown date is a little smaller. */
+    .date-wrap { position: relative; display: block; min-width: 0; max-width: 100%; }
+    .date-wrap > input[type="date"] { white-space: nowrap; overflow: hidden; color: transparent !important; -webkit-text-fill-color: transparent !important; font-size: max(16px, 1rem) !important; }
+    .date-wrap > input[type="date"]::-webkit-date-and-time-value { white-space: nowrap; color: transparent; }
+    .date-wrap > input[type="date"]::-webkit-datetime-edit { color: transparent; }
+    .date-label { position: absolute; inset: 0; display: flex; align-items: center; gap: 0.35em; padding: 0 15.5px; pointer-events: none;
+      font-size: 0.95rem; font-weight: 600; color: #121212; white-space: nowrap; overflow: hidden; }
+    .date-label > .dl-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .date-label > .dl-icon { margin-left: auto; font-size: 0.95em; opacity: 0.7; flex-shrink: 0; }
+    .date-label.is-empty { color: #737373; font-weight: 500; }
+    html.theme-dark .date-label { color: #F2F2F2; }
+    html.theme-dark .date-label.is-empty { color: #9A9A9A; }
+    /* Money amounts stay on one line; fitAmounts() makes the font smaller when the box is too narrow */
+    .fit-amt { display: block; white-space: nowrap; max-width: 100%; }
+    /* PIN keys shrink with the panel on small phones / extra-large text */
+    #pinLockScreen .pin-key { width: 100%; max-width: 4.25rem; height: auto; aspect-ratio: 1 / 1; margin: 0 auto; }
+    /* Bigger keypad: the panel uses most of the screen and the keys grow with it (round 34) */
+    #pinKeypadPanel { max-width: 26rem; }
+    /* each key carries an invisible native switch; the finger taps it so iPhone plays its tick (round 36) */
+    #pinLockScreen .pin-key { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+    #pinLockScreen .pin-haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; clip-path: inset(0 round 9999px); }
+    #pinKeypad { width: 100%; column-gap: 1rem; row-gap: 0.85rem; }
+    #pinLockScreen #pinKeypad .pin-key { max-width: 5.5rem; font-size: 2rem; }
+    #pinLockScreen #pinKeypad .pin-key.pin-key-small { font-size: 0.85rem; white-space: normal; line-height: 1.15; padding: 0 6px; text-align: center; overflow-wrap: anywhere; }
+    #pinLockScreen #pinLockDots span { width: 1.15rem; height: 1.15rem; }
+    @media (max-height: 700px) { #pinLockScreen #pinKeypad .pin-key { max-width: 4.75rem; font-size: 1.75rem; } #pinKeypad { row-gap: 0.6rem; } }
+    /* Bottom menu: five equal slots; labels shrink a little on very narrow screens */
+    nav .nav-item { flex: 1 1 0; min-width: 0; }
+    nav .nav-item > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(0.65rem, 3.6vw, 0.875rem); }
+    /* Category chips: long names wrap inside the chip */
+    #tagListContainer > span { max-width: 100%; flex-wrap: wrap; }
+    #tagListContainer > span > span:not(.rounded-full) { min-width: 0; overflow-wrap: anywhere; }

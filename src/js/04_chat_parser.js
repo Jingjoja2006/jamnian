@@ -1,0 +1,308 @@
+      // --- 💬 SMART CHAT PARSER (SUPPORTS MULTI-CURRENCY WITHOUT SPACES LIKE 75USD) ---
+      let userManuallyChangedCurrency = false;
+
+      function getSelectedAccountDefaultCurrency() {
+        const acc = state.accounts.find(a => a.id === transactionAccountSelect.value) || state.accounts[0];
+        return acc ? normalizeCurrencyCode(acc.currency) : 'THB';
+      }
+
+      function getFallbackTag() {
+        return state.tags.find(t => t.id === 'other') || state.tags[0] || {
+          id: 'other',
+          name: 'อื่นๆ',
+          type: 'expense',
+          color: '#404040'
+        };
+      }
+
+      // Length of the keyword if it matches the note, otherwise 0.
+      // Very short latin keywords (ot, nt, sf, mk ...) must match as a whole word so they do not hit unrelated words.
+      function keywordMatchLength(lowerNote, keyword) {
+        const k = String(keyword == null ? '' : keyword).toLowerCase().trim();
+        if (!k) return 0;
+        if (/^[a-z0-9]{1,3}$/.test(k)) {
+          return new RegExp('(^|[^a-z0-9])' + k + '(?![a-z0-9])').test(lowerNote) ? k.length : 0;
+        }
+        return lowerNote.includes(k) ? k.length : 0;
+      }
+
+      function parseChatMessage(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) return null;
+
+        let explicitTag = null;
+        const hashMatch = text.match(/#([^\s]+)/);
+        if (hashMatch) {
+          const hashName = hashMatch[1].toLowerCase();
+          explicitTag = state.tags.find(t => t.name.toLowerCase().includes(hashName));
+        }
+
+        // Currency typed in the text (code, symbol or Thai word). Words of currencies that are not switched on
+        // are still recognised, so the entry is stopped instead of silently being saved as baht.
+        const textNoTags = text.replace(/#[^\s]+/g, ' ');
+        let detectedCurrency = detectCurrencyInText(textNoTags);
+
+        let cleaned = stripCurrencyTokens(textNoTags)
+          .replace(/บาท|บ\.|\bbaht\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        // "7-11" is a shop name, not a number or a minus sign
+        cleaned = cleaned.replace(/7\s*-\s*11|7\s*-?\s*eleven|seven\s*eleven/gi, 'เซเว่น');
+
+        // Past-date words: "เมื่อวาน" (yesterday) and "เมื่อวานซืน" (two days ago)
+        let dateShift = 0;
+        const dateWord = cleaned.match(/เมื่อวานซืน|วานซืน|เมื่อวานนี้|เมื่อวาน|วานนี้|the day before yesterday|day before yesterday|yesterday/i);
+        if (dateWord) {
+          dateShift = /ซืน|before/i.test(dateWord[0]) ? -2 : -1;
+          cleaned = cleaned.replace(dateWord[0], ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        // Amount shortcuts: 1.5k, 2พัน, 3หมื่น, 1แสน
+        cleaned = cleaned.replace(
+          /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k(?![a-z0-9])|พัน(?![ก-๛])|หมื่น(?![ก-๛])|แสน(?![ก-๛]))/gi,
+          (m, num, unit) => {
+            const base = parseFloat(num.replace(/,/g, ''));
+            const mult = /^k/i.test(unit) ? 1000 : (unit.indexOf('พัน') === 0 ? 1000 : (unit.indexOf('หมื่น') === 0 ? 10000 : 100000));
+            return String(Math.round(base * mult * 100) / 100);
+          }
+        );
+
+        const numberRegex = /([+-]?\d+(?:,\d{3})*(?:\.\d+)?)/g;
+        let match;
+        let lastMatch = null;
+        let numberCount = 0;
+        while ((match = numberRegex.exec(cleaned)) !== null) {
+          lastMatch = match;
+          numberCount++;
+        }
+
+        if (!lastMatch) {
+          return {
+            valid: false,
+            note: cleaned || text,
+            amount: 0,
+            detectedCurrency,
+            dateShift,
+            multipleNumbers: false,
+            tag: explicitTag || getFallbackTag()
+          };
+        }
+
+        const rawNumberStr = lastMatch[0];
+        const parsedVal = parseFloat(rawNumberStr.replace(/,/g, ''));
+        const amount = Math.abs(parsedVal);
+
+        const beforeNum = cleaned.slice(0, lastMatch.index);
+        const afterNum = cleaned.slice(lastMatch.index + rawNumberStr.length);
+        const notePart = (beforeNum + ' ' + afterNum).replace(/\s+/g, ' ').trim() || 'รายการทั่วไป';
+
+        let matchedTag = explicitTag;
+        const isExplicitIncome = rawNumberStr.startsWith('+');
+
+        if (!matchedTag && !isExplicitIncome) {
+          const lowerNote = notePart.toLowerCase();
+          if (/น้ำมัน|เติมน้ำมัน|ค่าน้ำมัน|น้ำมันรถ|แก๊สรถ|lpg|ngv|ค่าทางด่วน|ทางด่วน|ค่าจอดรถ|ที่จอดรถ/i.test(lowerNote)) {
+            matchedTag = state.tags.find(t => t.id === 'transport');
+          }
+        }
+
+        if (!matchedTag) {
+          // The longest matching keyword wins (ties go to the earlier category).
+          const lowerNote = notePart.toLowerCase();
+          let bestTag = null;
+          let bestLen = 0;
+          for (const tag of state.tags) {
+            if (isExplicitIncome && tag.type !== 'income') continue;
+            if (tag.name.toLowerCase() === lowerNote) {
+              bestTag = tag;
+              bestLen = Infinity;
+              break;
+            }
+            if (Array.isArray(tag.keywords)) {
+              for (const kw of tag.keywords) {
+                const len = keywordMatchLength(lowerNote, kw);
+                if (len > bestLen) {
+                  bestLen = len;
+                  bestTag = tag;
+                }
+              }
+            }
+          }
+          matchedTag = bestTag;
+        }
+
+        if (!matchedTag) {
+          if (isExplicitIncome) {
+            matchedTag = state.tags.find(t => t.type === 'income') || getFallbackTag();
+          } else {
+            matchedTag = getFallbackTag();
+          }
+        }
+
+        return {
+          valid: Number.isFinite(amount) && amount > 0,
+          note: notePart,
+          amount,
+          detectedCurrency,
+          dateShift,
+          multipleNumbers: numberCount > 1,
+          tag: matchedTag,
+          hasExplicitTag: !!explicitTag,
+          isExplicitIncome
+        };
+      }
+
+      function extractChatLines(rawText) {
+        if (!rawText) return [];
+        return rawText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      }
+
+      function updateChatPreview(showValidationError) {
+        const val = chatInput.value;
+        const overrideId = overrideTagSelect.value;
+        const lines = extractChatLines(val);
+
+        if (lines.length > 1) {
+          const parsedLines = lines.map(l => parseChatMessage(l)).filter(p => p && p.valid);
+          if (parsedLines.length === 0) {
+            previewText.innerHTML = '<span class="text-rose-600 font-bold">ไม่พบตัวเลขจำนวนเงินในข้อความที่วาง</span>';
+            previewTagBadge.innerHTML = '';
+            return;
+          }
+
+          const totalSum = parsedLines.reduce((s, p) => s + p.amount, 0);
+          const sampleCurr = parsedLines[0].detectedCurrency || (userManuallyChangedCurrency ? transactionCurrencySelect.value : getSelectedAccountDefaultCurrency());
+
+          previewText.innerHTML = `📦 วางข้อความยาว: ตรวจพบ <strong class="text-obsidian">${parsedLines.length} รายการ</strong> • ยอดรวม <strong class="text-obsidian tabular-nums">${formatMoneyRaw(totalSum, sampleCurr)}</strong>`;
+          previewTagBadge.innerHTML = `
+            <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1 text-xs text-gold-deep font-bold">
+              ✨ แตกบันทึกแยก ${parsedLines.length} รายการ
+            </span>
+          `;
+          return;
+        }
+
+        const parsed = parseChatMessage(val);
+
+        if (!parsed) {
+          if (!userManuallyChangedCurrency) {
+            transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+          }
+          if (showValidationError) {
+            previewText.innerHTML = '<span class="text-rose-600 font-bold">กรุณาพิมพ์ชื่อรายการและตัวเลข เช่น "กาแฟ 65"</span>';
+          } else {
+            previewText.textContent = 'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65';
+          }
+          previewTagBadge.innerHTML = '';
+          return;
+        }
+
+        if (parsed.detectedCurrency && !isCurrencyEnabled(parsed.detectedCurrency)) {
+          previewText.innerHTML = `<span class="text-rose-600 font-bold">สกุลเงิน ${escapeHtml(parsed.detectedCurrency)} ยังไม่ได้เปิดใช้</span> • เพิ่มได้ที่ ตั้งค่า → สกุลเงิน`;
+          previewTagBadge.innerHTML = '';
+          return;
+        }
+
+        const effectiveCurrency = parsed.detectedCurrency
+          ? parsed.detectedCurrency
+          : (userManuallyChangedCurrency ? transactionCurrencySelect.value : getSelectedAccountDefaultCurrency());
+
+        transactionCurrencySelect.value = effectiveCurrency;
+
+        if (overrideId === 'transfer') {
+          previewText.innerHTML = `โอนเงิน: <strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>`;
+          previewTagBadge.innerHTML = `
+            <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-amber-700 font-bold border-amber-300">
+              <span class="w-2.5 h-2.5 rounded-full inline-block bg-amber-500"></span>
+              โอนเงินข้ามบัญชี
+            </span>
+          `;
+          return;
+        }
+
+        let finalTag = parsed.tag;
+        if (overrideId !== 'auto' && overrideId !== 'transfer') {
+          const found = state.tags.find(t => t.id === overrideId);
+          if (found) finalTag = found;
+        }
+
+        const typeLabel = finalTag.type === 'income' ? 'รายรับ' : 'รายจ่าย';
+        if (parsed.valid) {
+          const dateHint = parsed.dateShift ? ` • 📅 ${parsed.dateShift === -1 ? 'เมื่อวาน' : 'เมื่อวานซืน'}` : '';
+          const numberHint = parsed.multipleNumbers ? ' <span class="text-amber-700 font-bold">(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)</span>' : '';
+          previewText.innerHTML = `<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>${dateHint}${numberHint}`;
+        } else {
+          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">กรุณาใส่จำนวนเงินมากกว่า 0</span>`;
+        }
+
+        previewTagBadge.innerHTML = `
+          <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-obsidian font-bold" style="border-color:${escapeHtml(finalTag.color)};">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escapeHtml(finalTag.color)}"></span>
+            ${escapeHtml(finalTag.name)} (${typeLabel})
+          </span>
+        `;
+
+        // Savings preview: tell which goal the money goes to before sending
+        if (parsed.valid) {
+          const goalHit = goalHitForParsed(parsed);
+          const savingsIntent = overrideId === 'auto' && checkIsSavingsIntent(val);
+          if (goalHit || savingsIntent) {
+            const goals = state.goals || [];
+            let label = '🐷 เงินออมและเงินเก็บ';
+            if (goalHit) label += ' • 🎯 ' + goalHit.name;
+            else if (goals.length === 1) label += ' • 🎯 ' + goals[0].name;
+            else if (goals.length >= 2) label += ' • จะถามว่าเข้าเป้าหมายไหน';
+            previewTagBadge.innerHTML = `
+              <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-gold-deep font-bold break-words">
+                ${escapeHtml(label)}
+              </span>
+            `;
+          }
+        }
+      }
+
+      chatInput.addEventListener('input', () => {
+        chatInput.style.height = 'auto';
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 160) + 'px';
+        updateChatPreview(false);
+      });
+      chatInput.addEventListener('focus', () => {
+        setTimeout(() => {
+          const mainScroll = document.getElementById('main-scroll');
+          if (mainScroll) {
+            if (typeof mainScroll.scrollTo === 'function') mainScroll.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 150);
+      });
+      overrideTagSelect.addEventListener('change', () => {
+        const isTransfer = overrideTagSelect.value === 'transfer';
+        transferToAccountGroup.style.display = isTransfer ? 'block' : 'none';
+        currencySelectorGroup.style.display = isTransfer ? 'none' : 'block';
+        updateChatPreview(false);
+      });
+
+      transactionCurrencySelect.addEventListener('change', () => {
+        userManuallyChangedCurrency = true;
+        updateChatPreview(false);
+      });
+
+      transactionAccountSelect.addEventListener('change', () => {
+        userManuallyChangedCurrency = false;
+        transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+        updateChatPreview(false);
+      });
+
+      // one listener for the box: the chips are rebuilt from what you type most often
+      const chatHintsBoxEl = document.getElementById('chatHintsContainer');
+      if (chatHintsBoxEl) chatHintsBoxEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.hint-chip');
+        if (!btn) return;
+        {
+          userManuallyChangedCurrency = false;
+          chatInput.value = btn.getAttribute('data-sample');
+          chatInput.focus();
+          updateChatPreview(false);
+        }
+      });
+

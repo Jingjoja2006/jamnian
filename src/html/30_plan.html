@@ -1,0 +1,162 @@
+      <!-- =========================================================
+           SCREEN: 🎯 วางแผน (goals, installments, monthly bills)
+      ========================================================== -->
+      <section id="screen-plan" class="screen p-5 space-y-4 animate-fade-up">
+        <div id="planSummaryCard" class="hero-luxury-bg rounded-3xl p-5 text-white shadow-soft border border-gold/30 space-y-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-gold/20 text-gold-satin border border-gold/40 px-2.5 py-1 rounded-full">🎯 แผนการเงินรายเดือน</span>
+          <p class="text-xs text-neutral-300">ภาระประจำต่อเดือน (บิล + ผ่อน)</p>
+          <p id="planCommitTotal" class="text-2xl font-bold tracking-tight tabular-nums">฿0.00</p>
+          <p id="planCommitBreakdown" class="text-sm text-neutral-200"></p>
+          <p id="planSalaryLine" class="text-sm text-gold-satin font-semibold" style="display: none;"></p>
+          <!-- 1.47: fixed costs as a share of the salary, and this cycle's savings -->
+          <div id="planRatioBox" class="space-y-1.5 pt-1" style="display: none;">
+            <div class="h-2 bg-white/15 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+              <div id="planRatioFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
+            </div>
+            <p class="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+              <span id="planRatioText" class="text-neutral-200"></span>
+              <span id="planRatioLevel" class="font-bold"></span>
+            </p>
+            <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
+          </div>
+          <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
+        </div>
+        <p class="text-sm text-neutral-600 leading-relaxed px-1">แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)</p>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="goal">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🐷</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">เป้าหมายออมเงิน</span>
+              <span id="settingsSummary-goal" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+            <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 พิมพ์ชื่อเป้าหมาย + จำนวนเงิน เช่น <strong>"ญี่ปุ่น 500"</strong></p>
+            <div id="goalsList" class="space-y-2"></div>
+            <form id="goalForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+              <p id="goalFormTitle" class="text-sm font-bold text-obsidian">+ เพิ่มเป้าหมายใหม่</p>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="goalNameInput">ชื่อเป้าหมาย</label>
+                <input type="text" id="goalNameInput" class="input" placeholder="เช่น ไปญี่ปุ่น, ซื้อโทรศัพท์" maxlength="40" autocomplete="off">
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="goalTargetInput">จำนวนเงินเป้าหมาย (บาท)</label>
+                <input type="number" inputmode="decimal" id="goalTargetInput" class="input" placeholder="เช่น 30000" min="1" step="any">
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="goalKeywordsInput">คำอื่นที่พิมพ์แล้วเข้าเป้าหมายนี้ (ไม่บังคับ)</label>
+                <input type="text" id="goalKeywordsInput" class="input" placeholder="เช่น japan, โตเกียว (คั่นด้วยจุลภาค)" maxlength="200" autocomplete="off">
+                <p class="text-xs text-neutral-600 mt-1 leading-relaxed">ไม่บังคับ ชื่อเป้าหมายใช้ได้อยู่แล้ว</p>
+              </div>
+              <div class="flex gap-2.5">
+                <button type="button" id="goalCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
+                <button type="submit" id="goalSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มเป้าหมาย</button>
+              </div>
+            </form>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="installments">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">💳</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">รายการผ่อน</span>
+              <span id="settingsSummary-installments" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+            <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบกิน</p>
+            <div id="installmentsList" class="space-y-2"></div>
+
+            <details id="installmentsDoneBox" class="bg-white border border-neutral-200 rounded-2xl" style="display: none;">
+              <summary class="px-3.5 py-3 min-h-[44px] cursor-pointer text-sm font-bold text-obsidian select-none">✅ ผ่อนจบแล้ว (<span id="installmentsDoneCount">0</span>)</summary>
+              <div id="installmentsDoneList" class="px-3.5 pb-3.5 space-y-2"></div>
+            </details>
+
+            <form id="addInstallmentForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+              <p id="installmentFormTitle" class="text-sm font-bold text-obsidian">+ เพิ่มรายการผ่อน</p>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentTitle">ผ่อนอะไร</label>
+                <input type="text" id="newInstallmentTitle" class="input" placeholder="เช่น มือถือ, คอมพิวเตอร์" maxlength="40" autocomplete="off">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentTotal">ยอดรวมที่ต้องผ่อน</label>
+                  <input type="number" inputmode="decimal" id="newInstallmentTotal" class="input" placeholder="เช่น 24000" min="1" step="any">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentMonths">ผ่อนกี่เดือน</label>
+                  <input type="number" inputmode="numeric" id="newInstallmentMonths" class="input" placeholder="เช่น 10" min="1" max="120">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentDay">ตัดทุกวันที่</label>
+                  <input type="number" inputmode="numeric" id="newInstallmentDay" class="input" placeholder="1–31" min="1" max="31">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentPaid">จ่ายไปแล้ว (งวด)</label>
+                  <input type="number" inputmode="numeric" id="newInstallmentPaid" class="input" placeholder="0 = เพิ่งเริ่ม" min="0">
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentAccount">จ่ายจากกระเป๋า</label>
+                <select id="newInstallmentAccount" class="select"></select>
+              </div>
+              <p id="newInstallmentPreview" class="text-sm font-semibold text-gold-deep" aria-live="polite"></p>
+              <div class="flex gap-2.5">
+                <button type="button" id="installmentCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
+                <button type="submit" id="installmentSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มรายการผ่อน</button>
+              </div>
+            </form>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="recurring">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">📅</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">บิลรายเดือนตัดอัตโนมัติ</span>
+              <span id="settingsSummary-recurring" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+          <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 แอปจดบิลให้เองทุกเดือนตามวันที่ตั้งไว้</p>
+          <div id="settingsRecurringList" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <form id="addRecurringForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+            <p id="recurringFormTitle" class="text-sm font-bold text-obsidian">+ เพิ่มบิลรายเดือน</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringTitle">ชื่อบิลรายเดือน</label>
+                <input type="text" id="newRecurringTitle" class="input" placeholder="เช่น ค่าไฟ, เน็ต" required>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringAmount">จำนวนเงิน</label>
+                <input type="number" inputmode="decimal" id="newRecurringAmount" class="input" placeholder="จำนวนเงิน" min="0.01" step="any" required>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringAccount">ตัดจากบัญชี</label>
+                <select id="newRecurringAccount" class="select"></select>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringDay">ตัดทุกวันที่ (1-31)</label>
+                <input type="number" inputmode="numeric" id="newRecurringDay" class="input" placeholder="1-31" min="1" max="31" required>
+              </div>
+            </div>
+            <div class="flex gap-2.5">
+              <button type="button" id="recurringCancelEditBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ยกเลิกแก้ไข</button>
+              <button type="submit" id="recurringSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มบิลรายเดือน</button>
+            </div>
+          </form>
+          </div>
+        </details>
+
+      </section>
+

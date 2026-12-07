@@ -1,0 +1,530 @@
+      <!-- =========================================================
+           SCREEN 4: ⚙️ ตั้งค่า (Settings, Accounts, Budgets, Favorites, Recurring)
+      ========================================================== -->
+      <section id="screen-settings" class="screen p-5 space-y-4 animate-fade-up">
+        <p class="simple-only text-xs text-neutral-600 leading-relaxed px-1">โหมดง่าย: ซ่อนหมวดที่ไม่ค่อยใช้ไว้ (หมวดหมู่ สกุลเงิน) ปิดโหมดง่ายได้ที่ "การแสดงผล"</p>
+
+        <h2 class="settings-group-title text-sm font-bold text-neutral-600 px-1 pt-3">💰 เงินและรอบเงินเดือน</h2>
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="budget">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🎯</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">งบประมาณและวันตัดรอบ</span>
+              <span id="settingsSummary-budget" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+          <!-- 1.46: the food budget switch lives here (was on the home card in 1.45). Off = no budget box. -->
+          <label class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 cursor-pointer select-none">
+            <span class="min-w-0">
+              <span class="block text-sm font-bold text-obsidian">จำกัดงบกิน</span>
+              <span id="budgetLimitHint" class="block text-xs text-neutral-600 leading-snug"></span>
+            </span>
+            <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
+            <span class="jn-switch" aria-hidden="true"></span>
+          </label>
+          <div id="budgetAmountGroup">
+            <label class="block text-sm font-bold text-obsidian mb-1" for="budgetAmountInput">🍽️ งบกินที่จำกัดไว้ต่อรอบ (บาท)</label>
+            <input type="number" inputmode="decimal" id="budgetAmountInput" class="input font-bold text-gold-deep disabled:opacity-50 disabled:cursor-not-allowed" min="0" step="100" placeholder="ไม่ตั้งก็ได้">
+            <p id="budgetAmountOffNote" class="text-xs text-neutral-600 mt-1" style="display: none;">เปิด "จำกัดงบกิน" ก่อน จึงจะใส่งบกินได้</p>
+          </div>
+          <div class="adv-only"> <label class="block text-sm font-bold text-obsidian mb-1" for="budgetCycleMode">รูปแบบการกำหนดวัน</label>
+            <select id="budgetCycleMode" class="select">
+              <option value="cycleDay">วันเริ่มรอบของทุกเดือน</option>
+              <option value="customRange">ช่วงวันที่เริ่มต้น-สิ้นสุด</option>
+            </select>
+          </div>
+
+          <div id="cycleDayGroup" class="space-y-3">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="budgetStartDay">วันเริ่มรอบงบ / เงินเดือนออก (วันที่ 1 - 31)</label>
+              <input type="number" inputmode="numeric" id="budgetStartDay" class="input" min="1" max="31" value="1">
+            </div>
+            <label class="flex items-start gap-2.5 p-3 bg-neutral-50 border border-neutral-200 rounded-xl cursor-pointer hover:bg-gold-tint/50 transition">
+              <input type="checkbox" id="budgetWeekendRollbackInput" class="mt-1 w-4 h-4 rounded text-gold focus:ring-gold cursor-pointer" checked>
+              <div class="text-sm">
+                <span class="font-bold text-obsidian block">🏛️ เลื่อนเป็นวันทำการก่อนหน้า หากตรงกับวันหยุด ธปท. หรือเสาร์-อาทิตย์</span>
+              </div>
+            </label>
+
+            <!-- Live Cycle Preview Card inside Settings -->
+            <div class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl text-sm space-y-1">
+              <span class="font-bold text-obsidian flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-gold-deep"></i>
+                รอบการตัดงบประมาณปัจจุบัน:
+              </span>
+              <p id="budgetCyclePreviewText" class="text-neutral-800 leading-relaxed font-medium">
+                ยึดวันเริ่มต้นวันที่ 29 เป็นหลัก: รอบปัจจุบันเริ่ม 29 พ.ย. ➔ ตัดรอบเริ่มรอบใหม่วันที่ 29 ธ.ค.
+              </p>
+            </div>
+
+          </div>
+
+          <div id="customRangeGroup" class="grid grid-cols-2 gap-3" style="display: none;">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="budgetStartDate">วันที่เริ่มตั้งงบ</label>
+              <input type="date" id="budgetStartDate" class="input">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="budgetEndDate">ถึงวันที่</label>
+              <input type="date" id="budgetEndDate" class="input">
+            </div>
+          </div>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="holidays">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🏛️</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">วันหยุด</span>
+              <span id="settingsSummary-holidays" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+            <div class="bg-white border border-neutral-200 p-3.5 rounded-2xl space-y-1.5">
+              <span class="text-sm font-bold text-obsidian block">📆 รอบงบถัดไป</span>
+              <p id="holidayPayPreview" class="text-sm text-neutral-800 leading-relaxed"></p>
+            </div>
+
+            <!-- Bank Holiday Auto-Sync Card -->
+            <div class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-3">
+              <span class="text-sm font-bold text-obsidian flex items-center gap-1.5">🏛️ วันหยุดธนาคาร (ธปท.)</span>
+              <p id="holidaySyncStatus" class="text-xs text-neutral-700 leading-relaxed"></p>
+              <button type="button" id="holidaySyncBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">🔄 ซิงก์วันหยุดธนาคารตอนนี้</button>
+              <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                <span class="text-sm text-obsidian font-semibold">ซิงก์อัตโนมัติเมื่อมีอินเทอร์เน็ต</span>
+                <input type="checkbox" id="holidayAutoToggle" class="w-5 h-5 rounded text-gold cursor-pointer" checked>
+              </label>
+              <div class="adv-only">
+                <label class="block text-xs font-bold text-obsidian mb-1" for="holidayUrlInput">ลิงก์ข้อมูลสำรอง (ไม่บังคับ)</label>
+                <input type="url" id="holidayUrlInput" class="input py-2 text-sm" placeholder="https://... (JSON รูปแบบเดียวกัน)" autocomplete="off">
+              </div>
+            </div>
+
+            <!-- Custom Holidays Manager Card -->
+            <div class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-2xl space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-obsidian flex items-center gap-1.5">
+                  📅 วันหยุดที่เพิ่มเอง
+                </span>
+                <span id="customHolidaysCountBadge" class="text-xs font-bold text-gold-deep bg-white border border-gold-border px-2.5 py-0.5 rounded-full">
+                  0 วัน
+                </span>
+              </div>
+
+              <div id="customHolidaysListContainer" class="flex flex-wrap gap-2 pt-0.5"></div>
+
+              <form id="addCustomHolidayForm" class="pt-2 border-t border-neutral-200 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-xs font-bold text-obsidian mb-1" for="newHolidayDate">วันที่หยุด</label>
+                    <input type="date" id="newHolidayDate" class="input py-2 text-sm" required>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-obsidian mb-1" for="newHolidayName">ชื่อวันหยุด</label>
+                    <input type="text" id="newHolidayName" class="input py-2 text-sm" placeholder="เช่น วันหยุดพิเศษ ครม., หยุดบริษัท" required>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2 px-4 rounded-xl transition cursor-pointer">
+                    + เพิ่มวันหยุดพิเศษ
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white border border-neutral-200 p-3.5 rounded-2xl space-y-2">
+              <span class="text-sm font-bold text-obsidian block">🗓️ วันหยุดที่จะถึง (ธปท. และที่เพิ่มเอง)</span>
+              <ul id="holidayUpcomingList" class="text-sm text-neutral-800 space-y-1"></ul>
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="accounts">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">💼</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">กระเป๋าเงินและสกุลเงิน</span>
+              <span id="settingsSummary-accounts" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+<div class="flex flex-wrap gap-2" id="accountListContainer"></div>
+
+          <form id="addAccountForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountName">ชื่อบัญชี</label>
+                <input type="text" id="newAccountName" class="input" placeholder="เช่น บัญชีเงินออม" required>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountCurrency">สกุลเงิน</label>
+                <select id="newAccountCurrency" class="select">
+                <option value="THB">THB (฿) - บาทไทย</option>
+                <option value="USD">USD ($) - ดอลลาร์สหรัฐ</option>
+              </select>
+              </div>
+            </div>
+            <div class="text-right">
+              <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-[0.98] cursor-pointer">
+                + เพิ่มบัญชี
+              </button>
+            </div>
+          </form>
+          <div id="currencySubsection" class="adv-only pt-4 border-t border-neutral-200 space-y-4">
+            <p class="text-sm font-bold text-obsidian">💱 สกุลเงิน</p>
+            <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 ใช้ได้ทันที: <strong>THB</strong> และ <strong>USD</strong> ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบกิน เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้</p>
+            <div id="currencyList" class="space-y-2"></div>
+            <form id="addCurrencyForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newCurrencySelect">เพิ่มสกุลเงิน</label>
+                <select id="newCurrencySelect" class="select"></select>
+              </div>
+              <div id="newCurrencyCustomGroup" style="display: none;">
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newCurrencyCustomCode">รหัสสกุลเงิน 3 ตัวอักษร</label>
+                <input type="text" id="newCurrencyCustomCode" class="input uppercase" maxlength="3" placeholder="เช่น NZD" autocomplete="off" autocapitalize="characters">
+              </div>
+              <div class="text-right">
+                <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-[0.98] cursor-pointer">+ เพิ่มสกุลเงิน</button>
+              </div>
+            </form>
+          </div>
+          </div>
+        </details>
+
+        <h2 class="settings-group-title text-sm font-bold text-neutral-600 px-1 pt-3">✏️ การบันทึก</h2>
+        <details class="adv-only settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="tags">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🏷️</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">หมวดหมู่</span>
+              <span id="settingsSummary-tags" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+<p class="text-xs text-neutral-600 leading-relaxed">🍽️ ✓ = นับรวมในงบกิน • ✗ = ไม่นับ (แตะที่ป้ายเพื่อสลับ)</p>
+          <div class="flex flex-wrap gap-2" id="tagListContainer"></div>
+
+          <form id="addTagForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newTagName">ชื่อหมวดหมู่</label>
+                <input type="text" id="newTagName" class="input" placeholder="เช่น สุขภาพ" required>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newTagType">ประเภท</label>
+                <select id="newTagType" class="select">
+                  <option value="expense">รายจ่าย</option>
+                  <option value="income">รายรับ</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="newTagKeywords">คำค้นหา (คั่นด้วยจุลภาค ,)</label>
+              <input type="text" id="newTagKeywords" class="input" placeholder="เช่น ยา, คลินิก, หมอ">
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-2">
+                <label class="text-sm font-bold text-obsidian" for="newTagColor">สีป้าย:</label>
+                <input type="color" id="newTagColor" value="#C59B47" class="w-9 h-9 rounded-lg cursor-pointer border border-neutral-300 bg-white p-0.5">
+              </div>
+              <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-95 cursor-pointer">
+                + เพิ่มหมวดหมู่
+              </button>
+            </div>
+          </form>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="favorites">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">⚡</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">ปุ่มลัดบันทึกด่วน</span>
+              <span id="settingsSummary-favorites" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+<div class="flex items-center justify-between bg-neutral-50 p-3 rounded-2xl border border-neutral-200 select-none">
+            <div>
+              <span class="text-sm font-bold text-obsidian block">แสดงแผงปุ่มลัดบนหน้าแรก</span>
+              <span class="text-xs text-neutral-600">หากปิด จะแสดงตัวอย่างสั้น ๆ ใต้ช่องแชทแทน</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer select-none">
+              <input type="checkbox" id="settingsShowFavoritesToggle" class="sr-only peer cursor-pointer" checked>
+              <span class="jn-switch" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div id="settingsFavoritesList" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <form id="addFavoriteForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="newFavoriteTitle">ชื่อรายการปุ่มลัด</label>
+              <input type="text" id="newFavoriteTitle" class="input" placeholder="เช่น กาแฟ, วิน, ราเมง" required>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newFavoriteAmount">จำนวนเงิน</label>
+                <input type="number" inputmode="decimal" id="newFavoriteAmount" class="input" placeholder="เช่น 65" min="0.01" step="any" required>
+              </div>
+            </div>
+            <div class="text-right">
+              <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition cursor-pointer">
+                + เพิ่มปุ่มลัด
+              </button>
+            </div>
+          </form>
+          </div>
+        </details>
+
+        <h2 class="settings-group-title text-sm font-bold text-neutral-600 px-1 pt-3">📱 แอปและข้อมูล</h2>
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="profile">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">👤</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">ข้อมูลส่วนตัวและความปลอดภัย</span>
+              <span id="settingsSummary-profile" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+            <div class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-2.5">
+              <label class="block text-sm font-bold text-obsidian" for="profileNameInput">ชื่อของคุณ</label>
+              <input type="text" id="profileNameInput" class="input" placeholder="เช่น นัท (แอปจะเรียกว่า คุณนัท)" maxlength="40" autocomplete="off">
+              <p id="profileNamePreview" class="text-xs text-neutral-600"></p>
+              <div class="text-right">
+                <button type="button" id="profileNameSaveBtn" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl cursor-pointer active:scale-95 transition">บันทึกชื่อ</button>
+              </div>
+            </div>
+
+            <form id="pinForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+              <div>
+                <span class="text-sm font-bold text-obsidian block">🔢 ล็อกแอปด้วย PIN 6 หลัก</span>
+                <p id="pinStatusText" class="text-xs text-neutral-700 mt-0.5"></p>
+              </div>
+              <div id="pinCurrentGroup" style="display: none;">
+                <label class="block text-sm font-bold text-obsidian mb-1" for="pinCurrentInput">PIN ปัจจุบัน</label>
+                <input type="password" id="pinCurrentInput" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinNewInput">PIN ใหม่</label>
+                  <input type="password" id="pinNewInput" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinConfirmInput">ใส่ซ้ำอีกครั้ง</label>
+                  <input type="password" id="pinConfirmInput" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+                </div>
+              </div>
+              <div id="pinRecoveryGroup" class="space-y-2.5 bg-white border border-gold-border rounded-xl p-3">
+                <p class="text-xs text-neutral-700 leading-relaxed">🪪 ใช้ตอนลืม PIN</p>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinRecoveryIdInput">เลขบัตรประชาชน 4 ตัวท้าย</label>
+                  <input type="text" id="pinRecoveryIdInput" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="pinRecoveryBirthInput">วันเกิด</label>
+                  <input type="date" id="pinRecoveryBirthInput" class="input">
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="pinAutoLockSelect">ล็อกอัตโนมัติ</label>
+                <select id="pinAutoLockSelect" class="select">
+                  <option value="0">ทันทีที่ออกจากแอป</option>
+                  <option value="3">ไม่ได้ใช้งาน 3 นาที (หรือออกจากแอปนานกว่านั้น)</option>
+                  <option value="5">ไม่ได้ใช้งาน 5 นาที (หรือออกจากแอปนานกว่านั้น)</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="submit" id="pinSaveBtn" class="flex-1 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ตั้ง PIN</button>
+                <button type="button" id="pinLockNowBtn" style="display: none;" class="flex-1 bg-white border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">🔒 ล็อกตอนนี้</button>
+                <button type="button" id="pinRemoveBtn" style="display: none;" class="w-full bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">ปิดการล็อกด้วย PIN</button>
+              </div>
+              <label class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-neutral-200 cursor-pointer select-none">
+                <span class="min-w-0">
+                  <span class="text-sm font-bold text-obsidian block">สั่นเมื่อกด PIN</span>
+                  <span class="text-xs text-neutral-600 block">แตะปุ่ม PIN แล้วเครื่องสั่นเบา ๆ (iPhone iOS 18 ขึ้นไป และ Android)</span>
+                </span>
+                <input type="checkbox" id="pinHapticsToggle" class="w-5 h-5 rounded text-gold cursor-pointer shrink-0" checked>
+              </label>
+              <p class="text-xs text-neutral-600 leading-relaxed">ซ่อนยอดเงินได้ที่ปุ่มรูปตามุมขวาบน</p>
+            </form>
+
+            <form id="profileRecoveryForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" novalidate>
+              <div>
+                <span class="text-sm font-bold text-obsidian block">🪪 ใช้ตอนลืม PIN</span>
+                <p id="profileRecoveryStatus" class="text-xs text-neutral-700 mt-0.5"></p>
+              </div>
+              <button type="button" id="profileRecoveryEditBtn" class="w-full bg-white border border-neutral-300 text-obsidian text-sm font-bold py-2.5 rounded-xl cursor-pointer active:scale-95 transition" style="display: none;">เปลี่ยนเลขบัตร / วันเกิด</button>
+              <div id="profileRecoveryFields" class="space-y-3">
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryPin">PIN ปัจจุบัน</label>
+                  <input type="password" id="profileRecoveryPin" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryId">เลขบัตรประชาชน 4 ตัวท้าย</label>
+                  <input type="text" id="profileRecoveryId" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
+                </div>
+                <div>
+                  <label class="block text-sm font-bold text-obsidian mb-1" for="profileRecoveryBirth">วันเกิด</label>
+                  <input type="date" id="profileRecoveryBirth" class="input">
+                </div>
+                <div class="text-right">
+                  <button type="submit" class="bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl cursor-pointer active:scale-95 transition">บันทึก</button>
+                </div>
+              </div>
+              <p class="text-xs text-neutral-600 leading-relaxed">🔐 เก็บแบบเข้ารหัส ไม่มีใครเปิดดูได้ • ติดไปกับข้อมูลที่สำรองไว้ด้วย</p>
+            </form>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="display">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🔤</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">การแสดงผล</span>
+              <span id="settingsSummary-display" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+            <div>
+              <span class="block text-sm font-bold text-obsidian mb-2">🌐 ภาษา / Language</span>
+              <div class="grid grid-cols-2 gap-2" role="group" aria-label="ภาษา / Language">
+                <button type="button" class="lang-btn" data-lang="th"><span class="text-base font-bold block">ไทย</span></button>
+                <button type="button" class="lang-btn" data-lang="en"><span class="text-base font-bold block">English</span></button>
+              </div>
+            </div>
+            <div>
+              <span class="block text-sm font-bold text-obsidian mb-2">ขนาดตัวอักษร</span>
+              <div class="grid grid-cols-3 gap-2" role="group" aria-label="ขนาดตัวอักษร">
+                <button type="button" class="ui-scale-btn" data-scale="normal"><span class="text-base font-bold block">ก</span><span class="text-xs block">ปกติ</span></button>
+                <button type="button" class="ui-scale-btn" data-scale="large"><span class="text-xl font-bold block">ก</span><span class="text-xs block">ใหญ่</span></button>
+                <button type="button" class="ui-scale-btn" data-scale="xlarge"><span class="text-2xl font-bold block">ก</span><span class="text-xs block">ใหญ่มาก</span></button>
+              </div>
+            </div>
+            <div>
+              <span class="block text-sm font-bold text-obsidian mb-2">ธีม</span>
+              <div class="grid grid-cols-3 gap-2" role="group" aria-label="ธีม">
+                <button type="button" class="theme-btn" data-theme="light"><span class="text-xl block">☀️</span><span class="text-xs block">สว่าง</span></button>
+                <button type="button" class="theme-btn" data-theme="dark"><span class="text-xl block">🌙</span><span class="text-xs block">มืด</span></button>
+                <button type="button" class="theme-btn" data-theme="system"><span class="text-xl block">📱</span><span class="text-xs block">ตามเครื่อง</span></button>
+              </div>
+            </div>
+            <div id="eraRow">
+              <span class="block text-sm font-bold text-obsidian mb-2">ปีที่แสดงในวันที่</span>
+              <div class="grid grid-cols-2 gap-2" role="group" aria-label="ปีที่แสดงในวันที่">
+                <button type="button" class="era-btn" data-era="be"><span class="text-base font-bold block">พ.ศ.</span><span class="text-xs block" data-era-example="be"></span></button>
+                <button type="button" class="era-btn" data-era="ce"><span class="text-base font-bold block">ค.ศ.</span><span class="text-xs block" data-era-example="ce"></span></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 select-none">
+              <div>
+                <span class="text-sm font-bold text-obsidian block">โหมดง่าย</span>
+                <span class="text-xs text-neutral-600">ปิดเพื่อแสดงหมวดหมู่ สกุลเงิน และตัวเลือกขั้นสูง</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer select-none">
+                <input type="checkbox" id="simpleModeToggle" class="sr-only peer cursor-pointer" aria-label="โหมดง่าย">
+                <span class="jn-switch" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="backup">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">💾</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">ข้อมูลและการสำรอง</span>
+              <span id="settingsSummary-backup" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+          <div id="backupCard" class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-2.5">
+            <p id="lastBackupInfoText" class="text-sm font-bold text-obsidian leading-relaxed"></p>
+            <button type="button" id="backupNowBtn" onclick="triggerExportVaultJson()" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-base font-bold py-3.5 rounded-xl transition active:scale-95 cursor-pointer">💾 สำรองข้อมูลตอนนี้</button>
+            <button type="button" onclick="triggerImportVaultJson()" class="w-full bg-white hover:bg-neutral-50 text-obsidian border border-gold-border text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">📲 กู้คืนข้อมูลจากไฟล์</button>
+            <p class="text-xs text-neutral-600 leading-relaxed">กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud หรือในเครื่อง</p>
+          </div>
+          <button type="button" id="restoreSnapshotBtn" style="display: none;" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold py-3 px-3 rounded-xl transition cursor-pointer"></button>
+
+          <!-- Old-data maintenance: nothing is deleted until the user presses the button -->
+          <div id="retentionBox" class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-2xl space-y-3">
+            <div>
+              <span class="text-sm font-bold text-obsidian block">🧹 บำรุงรักษาข้อมูลย้อนหลัง</span>
+              <p id="dataUsageText" class="text-xs text-neutral-700 mt-0.5"></p>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="retentionSelect">เก็บรายการไว้ย้อนหลัง</label>
+              <select id="retentionSelect" class="select">
+                <option value="5">5 ปีล่าสุด</option>
+                <option value="3">3 ปีล่าสุด</option>
+              </select>
+            </div>
+            <p id="retentionPreview" class="text-sm text-neutral-800 leading-relaxed" aria-live="polite"></p>
+            <button type="button" id="retentionDeleteBtn" class="w-full bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"></button>
+            <p class="text-xs text-neutral-600 leading-relaxed">แอปไม่ลบเอง • เงินออมของเป้าหมายที่ยังไม่ครบจะเก็บไว้</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <button type="button" class="w-full bg-white hover:bg-neutral-50 border border-neutral-300 text-obsidian text-sm font-bold py-3 rounded-xl shadow-card transition active:scale-95 cursor-pointer" id="openWizardBtn">
+              🔄 ตั้งค่าเริ่มต้นใหม่อีกครั้ง
+            </button>
+            <button type="button" onclick="triggerFactoryResetModal()" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">
+              🧹 ล้างข้อมูลทั้งหมดเพื่อเริ่มเครื่องใหม่
+            </button>
+          </div>
+          </div>
+        </details>
+
+        <!-- About: who made it, version, QR to share the app -->
+        <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="about">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">ℹ️</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">เกี่ยวกับแอป</span>
+              <span id="settingsSummary-about" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-3 border-t border-neutral-100 text-center">
+            <div>
+              <span class="block text-lg font-bold text-obsidian">JamNian</span>
+              <span class="block text-sm text-neutral-600">บันทึกรายรับ-รายจ่ายอัจฉริยะ</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-left">
+              <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
+                <span class="block text-xs text-neutral-600">ผู้จัดทำ</span>
+                <span id="aboutMakerName" class="block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
+              </div>
+              <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
+                <span class="block text-xs text-neutral-600">เวอร์ชัน</span>
+                <span id="aboutVersionText" class="block text-sm font-bold text-obsidian"></span>
+              </div>
+            </div>
+            <div class="bg-gold-tint/50 border border-gold-border rounded-2xl p-3.5 space-y-2.5">
+              <span class="block text-sm font-bold text-obsidian">📲 สแกนเพื่อดาวน์โหลดแอป</span>
+              <div id="aboutQr" class="about-qr" role="img" aria-label="QR code jingjoja2006.github.io/jamnian"><svg viewBox="0 0 29 29" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><path fill="#141414" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM28 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM23 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM20 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM0 19h1v1h-1zM2 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM22 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM15 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM9 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM19 27h1v1h-1zM22 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM28 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM26 28h1v1h-1z"/></svg></div>
+              <span class="block text-sm font-bold text-gold-deep break-all">jingjoja2006.github.io/jamnian</span>
+              <button type="button" id="shareAppBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-base font-bold py-3.5 rounded-xl transition active:scale-95 cursor-pointer">📤 แชร์แอปให้เพื่อน</button>
+              <p class="text-xs text-neutral-600 leading-relaxed">ให้เพื่อนสแกน QR หรือส่งลิงก์ไป ข้อมูลของคุณไม่ได้ส่งไปด้วย</p>
+            </div>
+          </div>
+        </details>
+
+      </section>
+
+      <footer id="appFooter" class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6"><span id="appMakerPrefix">พัฒนาโดย</span> <span id="appMakerName">ณัฐฏ์ ทรัพย์อมรพันธ์</span><span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
+
+    </main>
+

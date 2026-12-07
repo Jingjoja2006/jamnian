@@ -1,0 +1,432 @@
+      // ---------- Data sanitising (protects the app from corrupt or hand-edited vault files) ----------
+      function safeId(value, fallback) {
+        const s = String(value == null ? '' : value).replace(/[^\w.\-]/g, '_');
+        return s || fallback;
+      }
+
+      function safeColor(value, fallback) {
+        return /^#[0-9a-fA-F]{3,8}$/.test(String(value || '')) ? String(value) : fallback;
+      }
+
+      function toNumberOrNull(v) {
+        if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+        if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
+        return null;
+      }
+
+      function sanitizeGoals(list) {
+        const seen = new Set();
+        const out = [];
+        (Array.isArray(list) ? list : []).forEach((g, i) => {
+          if (!g || typeof g !== 'object') return;
+          const name = String(g.name == null ? '' : g.name).trim().slice(0, 40);
+          const target = toNumberOrNull(g.target);
+          if (!name || target === null || target <= 0) return;
+          if (out.some(x => x.name.toLowerCase() === name.toLowerCase())) return;
+          let id = safeId(g.id, 'goal_imp_' + i);
+          while (seen.has(id)) id += '_';
+          seen.add(id);
+          const keywords = Array.isArray(g.keywords)
+            ? g.keywords.map(k => String(k == null ? '' : k).trim().slice(0, 30)).filter(k => k.length >= 2).slice(0, 10)
+            : [];
+          out.push({ id, name, target, keywords, start: isDateStr(g.start) ? g.start : '' });
+        });
+        return out.slice(0, 20);
+      }
+
+      // Data from before multi-goals had one goal (goalName/goalTarget/goalStart). Turn it into goals[0].
+      function migrateSingleGoalToGoals() {
+        const name = String(state.goalName || '').trim().slice(0, 40);
+        const target = Number(state.goalTarget) || 0;
+        if (name && target > 0 && state.goals.length === 0) {
+          const start = isDateStr(state.goalStart) ? state.goalStart : '';
+          const id = 'goal_legacy';
+          state.goals.push({ id, name, target, keywords: [], start });
+          state.transactions.forEach(t => {
+            if (!t.goalId && normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t) && (!start || t.date >= start)) t.goalId = id;
+          });
+        }
+        state.goalName = '';
+        state.goalTarget = 0;
+        state.goalStart = '';
+      }
+
+      function sanitizeTransactions(list) {
+        const seen = new Set();
+        const out = [];
+        const rejected = [];
+        list.forEach((t, i) => {
+          if (!t || typeof t !== 'object') { rejected.push(t); return; }
+          const amount = toNumberOrNull(t.amount);
+          const date = typeof t.date === 'string' ? t.date.slice(0, 10) : '';
+          if (amount === null || amount <= 0 || !isDateStr(date)) { rejected.push(t); return; }
+          let id = safeId(t.id, 'tx_imp_' + i);
+          while (seen.has(id)) id += '_';
+          seen.add(id);
+          const type = (t.type === 'income' || t.type === 'transfer') ? t.type : 'expense';
+          const clean = {
+            id,
+            date,
+            note: String(t.note == null ? '' : t.note),
+            amount,
+            tagId: String(t.tagId == null ? 'other' : t.tagId),
+            tagName: String(t.tagName == null ? '' : t.tagName),
+            tagColor: safeColor(t.tagColor, '#404040'),
+            type,
+            accountId: String(t.accountId == null ? '' : t.accountId),
+            accountName: String(t.accountName == null ? '' : t.accountName),
+            currency: normalizeCurrencyCode(t.currency)
+          };
+          if (type === 'transfer' || t.toAccountId) {
+            clean.toAccountId = String(t.toAccountId == null ? '' : t.toAccountId);
+            clean.toAccountName = String(t.toAccountName == null ? '' : t.toAccountName);
+          }
+          if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
+          if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
+          out.push(clean);
+        });
+        return { list: out, rejected };
+      }
+
+      function sanitizeTags(list) {
+        const seen = new Set();
+        const out = [];
+        list.forEach((t, i) => {
+          if (!t || typeof t !== 'object' || !String(t.name == null ? '' : t.name).trim()) return;
+          let id = safeId(t.id, 'tag_imp_' + i);
+          while (seen.has(id)) id += '_';
+          seen.add(id);
+          const clean = {
+            id,
+            name: String(t.name).trim(),
+            type: t.type === 'income' ? 'income' : 'expense',
+            color: safeColor(t.color, '#C59B47'),
+            keywords: Array.isArray(t.keywords) ? t.keywords.map(k => String(k == null ? '' : k).trim()).filter(Boolean) : []
+          };
+          if (typeof t.inLiving === 'boolean') clean.inLiving = t.inLiving;
+          out.push(clean);
+        });
+        const otherIdx = out.findIndex(t => t.id === 'other');
+        if (otherIdx === -1) {
+          out.push({ id: 'other', name: 'อื่นๆ', type: 'expense', color: '#404040', keywords: [] });
+        } else if (otherIdx !== out.length - 1) {
+          out.push(out.splice(otherIdx, 1)[0]);
+        }
+        return out;
+      }
+
+      function sanitizeAccounts(list) {
+        const seen = new Set();
+        const out = [];
+        list.forEach((a, i) => {
+          if (!a || typeof a !== 'object') return;
+          let id = safeId(a.id, 'acc_imp_' + i);
+          while (seen.has(id)) id += '_';
+          seen.add(id);
+          out.push({
+            id,
+            name: String(a.name == null ? '' : a.name).trim() || ('บัญชี ' + (out.length + 1)),
+            currency: normalizeCurrencyCode(a.currency)
+          });
+        });
+        return out;
+      }
+
+      function sanitizeFavorites(list) {
+        const out = [];
+        list.forEach((f, i) => {
+          if (!f || typeof f !== 'object') return;
+          const amount = toNumberOrNull(f.amount);
+          const title = String(f.title == null ? '' : f.title).trim();
+          if (!title || amount === null || amount <= 0) return;
+          out.push({ id: safeId(f.id, 'fav_imp_' + i), title, amount });
+        });
+        return out;
+      }
+
+      function sanitizeRecurring(list) {
+        const out = [];
+        list.forEach((r, i) => {
+          if (!r || typeof r !== 'object') return;
+          const amount = toNumberOrNull(r.amount);
+          const title = String(r.title == null ? '' : r.title).trim();
+          const day = parseInt(r.dayOfMonth, 10);
+          if (!title || amount === null || amount <= 0 || !Number.isFinite(day)) return;
+          out.push({
+            id: safeId(r.id, 'rec_imp_' + i),
+            title,
+            amount,
+            accountId: String(r.accountId == null ? '' : r.accountId),
+            dayOfMonth: Math.min(Math.max(day, 1), 31),
+            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : ''
+          });
+        });
+        return out;
+      }
+
+      function sanitizeInstallments(list) {
+        const out = [];
+        const seen = new Set();
+        (Array.isArray(list) ? list : []).forEach((r, i) => {
+          if (!r || typeof r !== 'object') return;
+          const title = String(r.title == null ? '' : r.title).trim().slice(0, 40);
+          const total = toNumberOrNull(r.total);
+          const months = parseInt(r.months, 10);
+          const day = parseInt(r.dayOfMonth, 10);
+          if (!title || total === null || total <= 0 || !(months >= 1 && months <= 120) || !(day >= 1 && day <= 31)) return;
+          let id = safeId(r.id, 'inst_imp_' + i);
+          while (seen.has(id)) id += '_';
+          seen.add(id);
+          const paid = Math.min(Math.max(parseInt(r.paidCount, 10) || 0, 0), months);
+          out.push({
+            id, title, total: Math.round(total * 100) / 100, months, dayOfMonth: day,
+            accountId: String(r.accountId == null ? '' : r.accountId),
+            paidCount: paid,
+            startDate: isDateStr(r.startDate) ? r.startDate : todayStr,
+            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : '',
+            finishedDate: isDateStr(r.finishedDate) ? r.finishedDate : (paid >= months ? (isDateStr(r.startDate) ? r.startDate : todayStr) : ''),
+            paidOff: r.paidOff === true
+          });
+        });
+        return out.slice(0, 100);
+      }
+
+      function sanitizeBudget(base, b) {
+        const nb = Object.assign({}, base);
+        const amount = toNumberOrNull(b.amount);
+        if (amount !== null && amount >= 0) nb.amount = amount;
+        const salary = toNumberOrNull(b.salaryAmount);
+        if (salary !== null && salary >= 0) nb.salaryAmount = salary;
+        const startDay = toNumberOrNull(b.startDay);
+        if (startDay !== null) nb.startDay = Math.min(Math.max(Math.round(startDay), 1), 31);
+        if (b.mode === 'cycleDay' || b.mode === 'customRange') nb.mode = b.mode;
+        if (isDateStr(b.startDate)) nb.startDate = b.startDate;
+        if (isDateStr(b.endDate)) nb.endDate = b.endDate;
+        nb.weekendRollback = typeof b.weekendRollback === 'boolean' ? b.weekendRollback : true;
+        if (typeof b.limitOn === 'boolean') nb.limitOn = b.limitOn; else delete nb.limitOn;
+        nb.customHolidays = Array.isArray(b.customHolidays)
+          ? b.customHolidays.filter(h => h && isDateStr(h.date)).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name) }))
+          : [];
+        nb.excludedHolidays = Array.isArray(b.excludedHolidays) ? b.excludedHolidays.filter(isDateStr) : [];
+        return nb;
+      }
+
+      function hydrateParsedState(parsed) {
+        if (!parsed || typeof parsed !== 'object') return;
+        state.schemaVersion = (typeof parsed.schemaVersion === 'number') ? parsed.schemaVersion : 0;
+        if (typeof parsed.savedAt === 'number') state.savedAt = parsed.savedAt;
+        if (Array.isArray(parsed.quarantine)) state.quarantine = parsed.quarantine.slice(-200);
+        if (Array.isArray(parsed.transactions)) {
+          const res = sanitizeTransactions(parsed.transactions);
+          state.transactions = res.list;
+          if (res.rejected.length > 0) {
+            state.quarantine = (Array.isArray(state.quarantine) ? state.quarantine : []).concat(res.rejected).slice(-200);
+          }
+        }
+        if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
+          const tags = sanitizeTags(parsed.tags);
+          if (tags.length > 0) state.tags = tags;
+        }
+        if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+          const accounts = sanitizeAccounts(parsed.accounts);
+          if (accounts.length > 0) state.accounts = accounts;
+        }
+        if (Array.isArray(parsed.favorites)) state.favorites = sanitizeFavorites(parsed.favorites);
+        if (Array.isArray(parsed.recurring)) state.recurring = sanitizeRecurring(parsed.recurring);
+        if (Array.isArray(parsed.readNotificationKeys)) {
+          state.readNotificationKeys = parsed.readNotificationKeys.filter(k => typeof k === 'string').slice(-300);
+        }
+        if (parsed.budget && typeof parsed.budget === 'object') {
+          state.budget = sanitizeBudget(state.budget, parsed.budget);
+        }
+        if (typeof parsed.lastRecurringProcessedMonth === 'string') {
+          state.lastRecurringProcessedMonth = parsed.lastRecurringProcessedMonth;
+        }
+        // remembers that the salary prompt was already shown (or answered) for this cycle
+        if (parsed.lastSalaryProcessedCycle === '' || isDateStr(parsed.lastSalaryProcessedCycle)) {
+          state.lastSalaryProcessedCycle = parsed.lastSalaryProcessedCycle;
+        }
+        if (isDateStr(parsed.lastVaultExportDate)) {
+          state.lastVaultExportDate = parsed.lastVaultExportDate;
+        }
+        if (typeof parsed.everExported === 'boolean') {
+          state.everExported = parsed.everExported;
+        }
+        if (typeof parsed.unsavedChangesCount === 'number' && parsed.unsavedChangesCount >= 0) {
+          state.unsavedChangesCount = parsed.unsavedChangesCount;
+        }
+        if (typeof parsed.vaultInitialized === 'boolean') {
+          state.vaultInitialized = parsed.vaultInitialized;
+        }
+        if (typeof parsed.showFavorites === 'boolean') {
+          state.showFavorites = parsed.showFavorites;
+        }
+        if (parsed.botHolidays && typeof parsed.botHolidays === 'object' && !Array.isArray(parsed.botHolidays)) {
+          const clean = {};
+          Object.keys(parsed.botHolidays).slice(0, 600).forEach(d => {
+            if (isDateStr(d) && typeof parsed.botHolidays[d] === 'string') clean[d] = parsed.botHolidays[d].slice(0, 80);
+          });
+          state.botHolidays = clean;
+          invalidateHolidayCache();
+        }
+        if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
+        if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
+        if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
+        if (typeof parsed.botHolidaysUrl === 'string' && /^https:\/\//i.test(parsed.botHolidaysUrl.trim())) {
+          state.botHolidaysUrl = parsed.botHolidaysUrl.trim().slice(0, 300);
+        }
+        if (typeof parsed.botHolidaysStatus === 'string') state.botHolidaysStatus = parsed.botHolidaysStatus.slice(0, 200);
+        if (parsed.dailyAlertSeen && typeof parsed.dailyAlertSeen === 'object' && typeof parsed.dailyAlertSeen.date === 'string') {
+          state.dailyAlertSeen = { date: parsed.dailyAlertSeen.date.slice(0, 10), level: [0, 80, 100].includes(parsed.dailyAlertSeen.level) ? parsed.dailyAlertSeen.level : 0 };
+        }
+        if (typeof parsed.botHolidaysFailSince === 'number' && parsed.botHolidaysFailSince >= 0) state.botHolidaysFailSince = parsed.botHolidaysFailSince;
+        if (parsed.notifyPrefs && typeof parsed.notifyPrefs === 'object' && !Array.isArray(parsed.notifyPrefs)) {
+          const prefs = {};
+          ['budget', 'daily', 'pace', 'bills', 'summary', 'goal', 'uncategorized', 'backup', 'paycheck', 'holiday', 'installment'].forEach(k => {
+            if (typeof parsed.notifyPrefs[k] === 'boolean') prefs[k] = parsed.notifyPrefs[k];
+          });
+          state.notifyPrefs = prefs;
+        }
+        if (parsed.uiScale === 'normal' || parsed.uiScale === 'large' || parsed.uiScale === 'xlarge') state.uiScale = parsed.uiScale;
+        if (parsed.dateEra === 'be' || parsed.dateEra === 'ce' || parsed.dateEra === 'en') state.dateEra = parsed.dateEra;
+        state.lang = (parsed.lang === 'th' || parsed.lang === 'en') ? parsed.lang : 'th'; // older data had no English
+        if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') state.theme = parsed.theme;
+        state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
+        if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
+        if (typeof parsed.installmentsCollapsed === 'boolean') state.installmentsCollapsed = parsed.installmentsCollapsed;
+        if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
+        delete state.drive; // the cloud backup was removed (round 41): old backups may still carry its settings
+        state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
+        if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
+        if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
+        delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
+        if (typeof parsed.goalName === 'string') state.goalName = parsed.goalName.slice(0, 40);
+        if (typeof parsed.goalTarget === 'number' && Number.isFinite(parsed.goalTarget) && parsed.goalTarget >= 0) state.goalTarget = parsed.goalTarget;
+        if (typeof parsed.goalStart === 'string' && (parsed.goalStart === '' || isDateStr(parsed.goalStart))) state.goalStart = parsed.goalStart;
+        state.goals = sanitizeGoals(parsed.goals);
+        migrateSingleGoalToGoals();
+        const goalIds = new Set(state.goals.map(g => g.id));
+        state.transactions.forEach(t => { if (t.goalId && !goalIds.has(t.goalId)) delete t.goalId; });
+        state.currencies = sanitizeCurrencies(parsed.currencies);
+        if (typeof parsed.chartCurrency === 'string') state.chartCurrency = normalizeCurrencyCode(parsed.chartCurrency);
+        ensureCurrenciesInUse();
+        if (typeof parsed.privacyMode === 'boolean') state.privacyMode = parsed.privacyMode;
+        state.installments = sanitizeInstallments(parsed.installments);
+        state.planTabHintShown = parsed.planTabHintShown === true;
+        if (parsed.profile && typeof parsed.profile === 'object' && typeof parsed.profile.name === 'string') state.profile = { name: parsed.profile.name.trim().slice(0, 40) };
+        if (isDateStr(parsed.lastGreetDate)) state.lastGreetDate = parsed.lastGreetDate;
+        const pr = parsed.pinRecovery;
+        if (pr && typeof pr === 'object' && typeof pr.hash === 'string' && typeof pr.salt === 'string') {
+          state.pinRecovery = { salt: pr.salt.slice(0, 64), hash: pr.hash.slice(0, 128), v: pr.v === 2 ? 2 : 1 };
+        }
+      }
+
+      // ---------- IndexedDB (secondary copy + safety snapshot) ----------
+      function idbOpen(cb) {
+        try {
+          if (typeof indexedDB === 'undefined') { cb(null); return; }
+          const req = indexedDB.open('jamnian_vault_db', 1);
+          req.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = function (e) { cb(e.target.result); };
+          req.onerror = function () { cb(null); };
+          req.onblocked = function () { cb(null); };
+        } catch (err) {
+          cb(null);
+        }
+      }
+
+      function idbPut(key, value) {
+        idbOpen(function (db) {
+          if (!db) return;
+          try {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(value, key);
+            tx.oncomplete = function () { db.close(); };
+            tx.onerror = function () { db.close(); };
+            tx.onabort = function () { db.close(); };
+          } catch (err) {
+            try { db.close(); } catch (e) {}
+          }
+        });
+      }
+
+      function idbGet(key, cb) {
+        idbOpen(function (db) {
+          if (!db) { cb(null); return; }
+          try {
+            const req = db.transaction('kv', 'readonly').objectStore('kv').get(key);
+            req.onsuccess = function () { db.close(); cb(req.result || null); };
+            req.onerror = function () { db.close(); cb(null); };
+          } catch (err) {
+            try { db.close(); } catch (e) {}
+            cb(null);
+          }
+        });
+      }
+
+      function writeIndexedDBMirror(payload) { idbPut('app_state', payload); }
+      function readIndexedDBMirror(callback) { idbGet('app_state', callback); }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          hydrateParsedState(JSON.parse(raw));
+        }
+      } catch (e) {}
+
+      applyUiPrefs();
+
+      // While true, the IndexedDB copy is not overwritten (it is read first at startup, then synced).
+      let idbBootDone = false;
+      let storageFailureNotified = false;
+
+      function saveState() {
+        state.savedAt = Date.now();
+        let localOk = true;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          localOk = false;
+        }
+        if (idbBootDone) {
+          try { writeIndexedDBMirror(JSON.parse(JSON.stringify(state))); } catch (e) {}
+        }
+        if (!localOk && !storageFailureNotified) {
+          storageFailureNotified = true;
+          triggerToast('บันทึกในเครื่องไม่สำเร็จ (พื้นที่เต็ม) กรุณาสำรองข้อมูลตอนนี้', '⚠️');
+        } else if (localOk) {
+          storageFailureNotified = false;
+        }
+        updateSettingsSummaries();
+      }
+
+      // ---------- Safety snapshot (taken before restore-from-file and before factory reset) ----------
+      function takeSafetySnapshot(reason) {
+        try {
+          const payload = { reason: reason || 'การเปลี่ยนแปลง', takenAt: Date.now(), state: JSON.parse(JSON.stringify(state)) };
+          try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(payload)); } catch (e) {}
+          idbPut('safety_snapshot', payload);
+        } catch (e) {}
+        refreshSnapshotUI();
+      }
+
+      function readSafetySnapshot(cb) {
+        try {
+          const raw = localStorage.getItem(SNAPSHOT_KEY);
+          if (raw) { cb(JSON.parse(raw)); return; }
+        } catch (e) {}
+        idbGet('safety_snapshot', cb);
+      }
+
+      var dailyCheckPending = false;
+
+      function markDataModified() {
+        dailyCheckPending = true;
+        state.unsavedChangesCount = (Number(state.unsavedChangesCount) || 0) + 1;
+        saveState();
+        if (typeof maybeFirstBackupTip === 'function') setTimeout(maybeFirstBackupTip, 1800); // after the "saved" message
+      }
+

@@ -1,0 +1,326 @@
+      // ---------- Savings goals (many). A saving belongs to a goal through tx.goalId; it always stays in the savings category. ----------
+      const GOAL_NAME_PREFIXES = /^(ไป|ซื้อ|เก็บเงิน|เก็บ|ออมเงิน|ออม|เพื่อ|สำหรับ)\s*/;
+
+      // Words that route a typed entry to the goal: the name, the name without a leading verb ("ไปญี่ปุ่น" -> "ญี่ปุ่น"), and extra keywords.
+      function goalKeywordList(goal) {
+        const list = [];
+        const push = k => {
+          const v = String(k == null ? '' : k).trim().toLowerCase();
+          if (v.length >= 2 && !list.includes(v)) list.push(v);
+        };
+        push(goal.name);
+        push(String(goal.name || '').trim().replace(GOAL_NAME_PREFIXES, ''));
+        (Array.isArray(goal.keywords) ? goal.keywords : []).forEach(push);
+        return list;
+      }
+
+      // The goal whose keyword is the longest match inside the text (null when none matches)
+      function findGoalMatch(text) {
+        if (!Array.isArray(state.goals) || state.goals.length === 0) return null;
+        const lower = String(text || '').toLowerCase();
+        let best = null;
+        let bestLen = 0;
+        state.goals.forEach(goal => {
+          goalKeywordList(goal).forEach(kw => {
+            const len = keywordMatchLength(lower, kw);
+            if (len > bestLen) { best = goal; bestLen = len; }
+          });
+        });
+        return best ? { goal: best, len: bestLen } : null;
+      }
+
+      // Goal named in the text, unless a normal category keyword in the same text is longer
+      // (goal "ซื้อรถ" gives keyword "รถ", but "ค่ารถเมล์" should stay a travel expense).
+      function goalForNote(note) {
+        const hit = findGoalMatch(note);
+        if (!hit) return null;
+        const lower = String(note || '').toLowerCase();
+        let tagLen = 0;
+        (state.tags || []).forEach(t => {
+          if (t.id === 'savings' || !Array.isArray(t.keywords)) return;
+          t.keywords.forEach(k => { const l = keywordMatchLength(lower, k); if (l > tagLen) tagLen = l; });
+        });
+        return tagLen > hit.len ? null : hit.goal;
+      }
+
+      function getGoalProgress(goal) {
+        const saved = sumAmounts(state.transactions.filter(t =>
+          t.goalId === goal.id && normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)
+        ));
+        const target = Number(goal.target) || 0;
+        return {
+          id: goal.id,
+          name: goal.name,
+          target,
+          saved,
+          // floor: 29,900 of 30,000 is 99%, never a rounded-up 100% "reached"
+          pct: target > 0 ? Math.min(100, Math.floor((saved / target) * 100 + 1e-9)) : 0,
+          keywords: goalKeywordList(goal)
+        };
+      }
+
+      function getGoalsProgress() {
+        return (Array.isArray(state.goals) ? state.goals : []).map(getGoalProgress);
+      }
+
+      function goalNameById(id) {
+        if (!id) return 'ไม่ผูกเป้าหมาย';
+        const g = (state.goals || []).find(x => x.id === id);
+        return g ? g.name : 'ไม่ผูกเป้าหมาย';
+      }
+
+      // --- 💸 DAILY BUDGET (the allowance for today is fixed at the start of the day) ---
+      function getTodayLivingSpentTHB() {
+        return sumAmounts(state.transactions.filter(t =>
+          t.date === todayStr && normalizeCurrencyCode(t.currency) === 'THB' && isLivingExpense(t)
+        ));
+      }
+
+      // limit = (budget left before today) / (days left including today). Null when it makes no sense.
+      function getDailyBudgetInfo(win, budgetAmt, spentTHB) {
+        if (!(budgetAmt > 0)) return null;
+        const todaySpent = getTodayLivingSpentTHB();
+        const remainingDays = Math.max(1, daysBetweenStr(todayStr, win.end) + 1);
+        const limit = (budgetAmt - round2(spentTHB - todaySpent)) / remainingDays;
+        if (!(limit > 0)) return null;
+        const pct = (todaySpent / limit) * 100;
+        const remainingAfter = budgetAmt - spentTHB;
+        const daysAfter = remainingDays - 1;
+        const tomorrow = daysAfter > 0 ? Math.max(0, remainingAfter) / daysAfter : 0;
+        // Alerts only make sense while at least one more day remains after today
+        const level = remainingDays >= 2 ? (pct >= 100 ? 100 : (pct >= 80 ? 80 : 0)) : 0;
+        return { limit: round2(limit), todaySpent, pct, remainingDays, remainingAfter, tomorrow: round2(tomorrow), level };
+      }
+
+      function renderTodaySummary(windowInfo, spentTHB, budgetAmt) {
+        const mainEl = document.getElementById('todaySummaryMain');
+        if (!mainEl) return;
+        const subEl = document.getElementById('todaySummarySub');
+        const streakEl = document.getElementById('todaySummaryStreak');
+        const goalsBox = document.getElementById('todaySummaryGoals');
+        const barTrack = document.getElementById('todayBarTrack');
+        const barFill = document.getElementById('todayBarFill');
+        const thb = v => formatValueByCurrency(v, 'THB');
+
+        const daily = getDailyBudgetInfo(windowInfo, budgetAmt, spentTHB);
+        const todaySpent = daily ? daily.todaySpent : getTodayLivingSpentTHB();
+        mainEl.textContent = 'วันนี้ใช้ไป ' + thb(todaySpent);
+
+        if (subEl) {
+          if (daily) {
+            if (daily.pct >= 100) {
+              subEl.textContent = daily.remainingAfter > 0
+                ? '⚠️ เกินงบวันนี้ ' + thb(daily.todaySpent - daily.limit) + ' • พรุ่งนี้เหลือวันละ ' + thb(daily.tomorrow)
+                : '⚠️ งบรอบนี้หมดแล้ว (เกิน ' + thb(-daily.remainingAfter) + ')';
+              subEl.className = 'text-base text-amber-800 font-bold leading-snug';
+            } else {
+              subEl.textContent = 'งบวันนี้ ' + thb(daily.limit) + ' • เหลือวันนี้ ' + thb(daily.limit - daily.todaySpent);
+              subEl.className = (daily.pct >= 80 ? 'text-base text-amber-800 font-semibold' : 'text-base text-neutral-700') + ' leading-snug';
+            }
+          } else if (budgetAmt > 0) {
+            const diff = budgetAmt - spentTHB;
+            subEl.textContent = diff >= 0 ? 'งบรอบนี้เหลือ ' + thb(diff) : '⚠️ เกินงบรอบนี้ ' + thb(-diff) + ' แล้ว';
+            subEl.className = (diff >= 0 ? 'text-base text-neutral-700' : 'text-base text-amber-800 font-bold') + ' leading-snug';
+          } else {
+            subEl.textContent = budgetLimited()
+              ? 'ตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร'
+              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร';
+            subEl.className = 'text-base text-neutral-700 leading-snug';
+          }
+        }
+
+        const howEl = document.getElementById('todaySummaryHow');
+        if (howEl) {
+          howEl.style.display = daily ? 'block' : 'none';
+          howEl.textContent = daily
+            ? 'งบวันนี้ = งบกินที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)'
+            : '';
+        }
+
+        if (barTrack && barFill) {
+          if (daily) {
+            const w = Math.min(100, Math.round(daily.pct));
+            barTrack.style.display = 'block';
+            barTrack.setAttribute('aria-valuenow', String(w));
+            barFill.style.width = w + '%';
+            barFill.className = 'h-full rounded-full transition-all duration-500 ' + (daily.pct >= 100 ? 'bg-orange-500' : (daily.pct >= 80 ? 'bg-amber-500' : 'bg-gold'));
+          } else {
+            barTrack.style.display = 'none';
+          }
+        }
+
+        // One gentle toast per level per day, right after the entry that crossed the line
+        if (dailyCheckPending) {
+          dailyCheckPending = false;
+          const seen = (state.dailyAlertSeen && state.dailyAlertSeen.date === todayStr) ? Number(state.dailyAlertSeen.level) || 0 : 0;
+          if (daily && daily.level > seen && notifyEnabled('daily')) {
+            state.dailyAlertSeen = { date: todayStr, level: daily.level };
+            saveState();
+            const msg = daily.level === 100
+              ? 'เกินงบวันนี้แล้ว (ใช้ ' + thb(daily.todaySpent) + ' จาก ' + thb(daily.limit) + ')' + (daily.remainingAfter > 0 ? ' พรุ่งนี้เหลือวันละ ' + thb(daily.tomorrow) : '')
+              : 'ใช้ไป ' + Math.round(daily.pct) + '% ของงบวันนี้ เหลืออีก ' + thb(daily.limit - daily.todaySpent);
+            setTimeout(() => triggerToast(msg, daily.level === 100 ? '💸' : '🧮'), 1600);
+          }
+        }
+
+        if (streakEl) {
+          const streak = computeStreak();
+          if (streak.count >= 2) {
+            streakEl.textContent = '🔥 บันทึกต่อเนื่อง ' + streak.count + ' วัน' + (streak.todayDone ? '' : ' • วันนี้ยังไม่ได้บันทึก');
+          } else if (!streak.todayDone) {
+            streakEl.textContent = '✍️ วันนี้ยังไม่ได้บันทึกรายการ พิมพ์ในช่องด้านล่างได้เลย';
+          } else {
+            streakEl.textContent = '✅ บันทึกวันนี้แล้ว';
+          }
+        }
+
+        if (goalsBox) {
+          const goals = getGoalsProgress();
+          goalsBox.textContent = '';
+          goalsBox.style.display = goals.length > 0 ? 'block' : 'none';
+          goals.slice(0, 3).forEach(goal => {
+            const wrap = document.createElement('div');
+            wrap.className = 'space-y-1';
+            const label = document.createElement('p');
+            label.className = 'text-sm font-bold text-obsidian break-words';
+            label.textContent = '🎯 ' + goal.name + ': ' + thb(goal.saved) + ' / ' + thb(goal.target) + ' (' + goal.pct + '%)' + (goal.pct >= 100 ? ' 🏆' : '');
+            const track = document.createElement('div');
+            track.className = 'h-3 bg-neutral-200 rounded-full overflow-hidden';
+            track.setAttribute('role', 'progressbar');
+            track.setAttribute('aria-label', 'ความคืบหน้า ' + goal.name);
+            track.setAttribute('aria-valuemin', '0');
+            track.setAttribute('aria-valuemax', '100');
+            track.setAttribute('aria-valuenow', String(goal.pct));
+            const fill = document.createElement('div');
+            fill.className = 'h-full bg-gold rounded-full transition-all duration-500';
+            fill.style.width = goal.pct + '%';
+            track.appendChild(fill);
+            wrap.appendChild(label);
+            wrap.appendChild(track);
+            goalsBox.appendChild(wrap);
+          });
+          if (goals.length > 3) {
+            const more = document.createElement('p');
+            more.className = 'text-xs text-neutral-600';
+            more.textContent = 'และอีก ' + (goals.length - 3) + ' เป้าหมาย';
+            goalsBox.appendChild(more);
+          }
+          if (goals.length > 0) {
+            const link = document.createElement('button');
+            link.type = 'button';
+            link.className = 'text-sm font-bold text-gold-deep min-h-[44px] cursor-pointer';
+            link.textContent = 'ดูแผนการเงิน →';
+            link.addEventListener('click', () => openSettingsSection('goal'));
+            goalsBox.appendChild(link);
+          }
+        }
+      }
+
+      // --- 🎯 SAVINGS GOALS (several goals; typing a goal's name or keyword saves into it) ---
+      const goalFormEl = document.getElementById('goalForm');
+      const goalNameInputEl = document.getElementById('goalNameInput');
+      const goalTargetInputEl = document.getElementById('goalTargetInput');
+      const goalKeywordsInputEl = document.getElementById('goalKeywordsInput');
+      const goalCancelEditBtnEl = document.getElementById('goalCancelEditBtn');
+      const goalSaveBtnEl = document.getElementById('goalSaveBtn');
+      const goalsListEl = document.getElementById('goalsList');
+      let goalEditingId = null;
+
+      function resetGoalForm() {
+        goalEditingId = null;
+        if (goalNameInputEl) goalNameInputEl.value = '';
+        if (goalTargetInputEl) goalTargetInputEl.value = '';
+        if (goalKeywordsInputEl) goalKeywordsInputEl.value = '';
+        setPlanFormMode('goal', false, '+ เพิ่มเป้าหมายใหม่', 'แก้ไขเป้าหมาย', '+ เพิ่มเป้าหมาย');
+      }
+
+      function renderGoalsUI() {
+        if (!goalsListEl) return;
+        const thb = v => formatValueByCurrency(v, 'THB');
+        const goals = getGoalsProgress();
+        if (goals.length === 0) {
+          goalsListEl.innerHTML = '<p class="text-sm text-neutral-600 leading-relaxed">ยังไม่มีเป้าหมาย เพิ่มได้ด้านล่าง เช่น "ไปญี่ปุ่น" 30,000 บาท</p>';
+          return;
+        }
+        goalsListEl.innerHTML = goals.map(g => planItemCard({
+          title: `🎯 ${escapeHtml(g.name)}${g.pct >= 100 ? ' 🏆' : ''}`,
+          lines: [`${thb(g.saved)} / ${thb(g.target)} (${g.pct}%)`, `พิมพ์คำว่า: ${escapeHtml(g.keywords.slice(0, 6).join(' • '))}`],
+          bar: planBar(g.pct, 'ความคืบหน้า ' + g.name, 'bg-gold'),
+          buttons: [
+            planBtn('edit', 'data-goal-edit', g.id, '✏️ แก้ไข', 'แก้ไขเป้าหมาย ' + g.name),
+            planBtn('delete', 'data-goal-delete', g.id, '🗑️ ลบ', 'ลบเป้าหมาย ' + g.name)
+          ]
+        })).join('');
+      }
+
+      if (goalsListEl) {
+        goalsListEl.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-goal-edit]');
+          if (editBtn) {
+            const goal = state.goals.find(g => g.id === editBtn.getAttribute('data-goal-edit'));
+            if (!goal) return;
+            goalEditingId = goal.id;
+            goalNameInputEl.value = goal.name;
+            goalTargetInputEl.value = goal.target;
+            goalKeywordsInputEl.value = (goal.keywords || []).join(', ');
+            setPlanFormMode('goal', true, '+ เพิ่มเป้าหมายใหม่', 'แก้ไขเป้าหมาย', '+ เพิ่มเป้าหมาย');
+            return;
+          }
+          const delBtn = e.target.closest('[data-goal-delete]');
+          if (delBtn) {
+            const goal = state.goals.find(g => g.id === delBtn.getAttribute('data-goal-delete'));
+            if (!goal) return;
+            const info = getGoalProgress(goal);
+            openActionConfirm({
+              tone: 'danger',
+              icon: '🗑️',
+              title: 'ยืนยันที่จะลบเป้าหมายนี้ใช่หรือไม่?',
+              lines: [goal.name, 'ออมได้ ' + formatValueByCurrency(info.saved, 'THB') + ' จาก ' + formatValueByCurrency(info.target, 'THB'), 'รายการออมที่บันทึกไว้ยังอยู่ในหมวดเงินออม แต่ไม่ผูกกับเป้าหมายนี้อีก'],
+              confirmLabel: 'ลบเป้าหมาย',
+              onConfirm: () => {
+                state.goals = state.goals.filter(g => g.id !== goal.id);
+                state.transactions.forEach(t => { if (t.goalId === goal.id) delete t.goalId; });
+                if (goalEditingId === goal.id) resetGoalForm();
+                markDataModified();
+                renderAll();
+                triggerToast('ลบเป้าหมายแล้ว', '🗑️');
+              }
+            });
+          }
+        });
+      }
+
+      if (goalCancelEditBtnEl) goalCancelEditBtnEl.addEventListener('click', resetGoalForm);
+
+      if (goalFormEl) {
+        goalFormEl.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = (goalNameInputEl.value || '').trim().slice(0, 40);
+          const target = parseFloat(goalTargetInputEl.value);
+          const keywords = (goalKeywordsInputEl.value || '').split(/[,\n]/).map(s => s.trim().slice(0, 30)).filter(k => k.length >= 2).slice(0, 10);
+          if (!name || !(target > 0)) {
+            triggerToast('กรอกชื่อเป้าหมายและจำนวนเงินให้ครบก่อนนะ', '⚠️');
+            return;
+          }
+          if (state.goals.some(g => g.id !== goalEditingId && g.name.toLowerCase() === name.toLowerCase())) {
+            triggerToast('มีเป้าหมายชื่อนี้อยู่แล้ว', '⚠️');
+            return;
+          }
+          if (!goalEditingId && state.goals.length >= 20) {
+            triggerToast('ตั้งเป้าหมายได้สูงสุด 20 รายการ', '⚠️');
+            return;
+          }
+          if (goalEditingId) {
+            const goal = state.goals.find(g => g.id === goalEditingId);
+            if (goal) { goal.name = name; goal.target = target; goal.keywords = keywords; }
+          } else {
+            state.goals.push({ id: 'goal_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, target, keywords, start: todayStr });
+          }
+          const wasEditing = !!goalEditingId;
+          markDataModified();
+          resetGoalForm();
+          renderAll();
+          triggerToast(wasEditing ? 'แก้ไขเป้าหมายแล้ว' : 'ตั้งเป้าหมายออมเงินแล้ว', '🎯');
+        });
+      }
+

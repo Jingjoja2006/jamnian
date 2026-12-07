@@ -1,0 +1,140 @@
+      // --- Day rollover: refresh "today" when the app stays open (e.g. HTML Keep) past midnight ---
+      function refreshForNewDay() {
+        const newToday = getLocalTodayStr();
+        if (newToday === todayStr) return;
+        const old = todayStr;
+        todayStr = newToday;
+
+        if (entryDateInput && (!entryDateInput.value || entryDateInput.value === old)) entryDateInput.value = newToday;
+        if (statsEndDate && statsEndDate.value === old) statsEndDate.value = newToday;
+        if (statsRangeKind) applyStatsRange(statsRangeKind, false);
+        if (state.historySelectedDay === old) state.historySelectedDay = newToday;
+        if (state.historySelectedMonth === old.slice(0, 7)) state.historySelectedMonth = newToday.slice(0, 7);
+        if (state.historySelectedYear === old.slice(0, 4)) state.historySelectedYear = newToday.slice(0, 4);
+        if (state.historyCustomEnd === old) state.historyCustomEnd = newToday;
+
+        if (historyDayInput) historyDayInput.value = state.historySelectedDay || todayStr;
+        if (historyMonthInput) historyMonthInput.value = state.historySelectedMonth || todayStr.slice(0, 7);
+        if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || todayStr;
+        if (historyYearInput) {
+          const curY = parseInt(todayStr.slice(0, 4), 10);
+          let yearOpts = '';
+          for (let y = curY + 2; y >= curY - 4; y--) {
+            yearOpts += `<option value="${y}" ${String(y) === state.historySelectedYear ? 'selected' : ''}>${yearLabelFull(y)}</option>`;
+          }
+          historyYearInput.innerHTML = yearOpts;
+        }
+        renderAll();
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          refreshForNewDay();
+          maybeAutoSyncHolidays();
+        }
+      });
+      window.addEventListener('pageshow', refreshForNewDay);
+      window.addEventListener('focus', refreshForNewDay);
+      setInterval(refreshForNewDay, 60000);
+
+      // ---------- Startup ----------
+      // The IndexedDB copy is read first. It replaces the localStorage copy only if it is newer
+      // (or if localStorage lost its data), so a stale copy can never overwrite fresh data.
+      const loadedSavedAt = Number(state.savedAt) || 0;
+
+      runStartupMigrations();
+      renderAll();
+      setTimeout(maybeShowPlanTabHint, 2500);
+      setTimeout(maybeGreetToday, 1200);
+      updateChatPreview(false);
+
+      try {
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          navigator.storage.persist().catch(function () {});
+        }
+      } catch (e) {}
+
+      // ---------- Installable web app (PWA) ----------
+      // Only on a https address (or localhost for testing). In HTML Keep or a local file nothing happens.
+      // A new version waits until the user taps "Update", so nothing changes in the middle of typing.
+      (function setupPwa() {
+        try {
+          if (!('serviceWorker' in navigator)) return;
+          const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+          if (!secure) return;
+          const hadController = !!navigator.serviceWorker.controller;
+          let reloading = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || reloading) return; // first install: no reload needed
+            reloading = true;
+            location.reload();
+          });
+          const offerUpdate = worker => {
+            if (!worker || !hadController) return;
+            const show = v => triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
+            // ask the new version for its number (older versions do not answer: then no number)
+            try {
+              const ch = new MessageChannel();
+              let done = false;
+              ch.port1.onmessage = e => { if (done) return; done = true; const v = e.data && /^\d+\.\d+$/.test(e.data.version || '') ? e.data.version : ''; show(v && v !== APP_VERSION ? v : ''); };
+              worker.postMessage({ type: 'VERSION' }, [ch.port2]);
+              setTimeout(() => { if (!done) { done = true; show(''); } }, 800);
+            } catch (e) { show(''); }
+          };
+          navigator.serviceWorker.register('sw.js').then(reg => {
+            if (reg.waiting) offerUpdate(reg.waiting);
+            reg.addEventListener('updatefound', () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener('statechange', () => { if (nw.state === 'installed') offerUpdate(nw); });
+            });
+            // look for a new version each time the app comes back to the screen
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState !== 'visible') return;
+              if (reg.waiting) offerUpdate(reg.waiting); // closed the message last time: ask again
+              reg.update().catch(() => {});
+            });
+          }).catch(() => {});
+        } catch (e) {}
+      })();
+
+      function finishBoot(recovered) {
+        if (idbBootDone) return;
+        idbBootDone = true;
+
+        if (recovered && typeof recovered === 'object') {
+          const recoveredIsNewer = (Number(recovered.savedAt) || 0) > loadedSavedAt;
+          const localIsEmpty = state.transactions.length === 0;
+          const recoveredHasData = Array.isArray(recovered.transactions) && recovered.transactions.length > 0;
+          if (recoveredIsNewer || (localIsEmpty && recoveredHasData)) {
+            hydrateParsedState(recovered);
+            runStartupMigrations();
+          }
+        }
+        migrateRecoveryIntoState();
+
+        saveState();
+        syncFormControlsFromState();
+        renderAll();
+        updateChatPreview(false);
+        refreshSnapshotUI();
+        setTimeout(maybeAutoSyncHolidays, 1500);
+
+        let isWizardDone = false;
+        try {
+          isWizardDone = localStorage.getItem(WIZARD_KEY) === 'true';
+        } catch (e) {}
+
+        // Data exists but the "wizard done" flag was lost (storage partly cleared): do not re-run the wizard over real data.
+        if (!isWizardDone && state.transactions.length > 0) {
+          isWizardDone = true;
+          try { localStorage.setItem(WIZARD_KEY, 'true'); } catch (e) {}
+        }
+
+        if (!isWizardDone) {
+          window.openSetupWizard();
+        }
+      }
+
+      readIndexedDBMirror(finishBoot);
+      setTimeout(function () { finishBoot(null); }, 4000);
+    })();

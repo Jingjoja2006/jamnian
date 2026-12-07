@@ -1,0 +1,58 @@
+
+  <!-- PIN lock screen (shown before anything else when a PIN is set) -->
+  <div id="pinLockScreen" role="dialog" aria-modal="true" aria-label="ใส่ PIN เพื่อเปิดแอป" aria-hidden="true" class="fixed inset-0 bg-canvas flex-col items-center justify-center p-3 text-obsidian select-none overflow-y-auto">
+    <div id="pinKeypadPanel" class="w-full bg-white border border-gold-border rounded-3xl shadow-soft px-4 py-6 flex flex-col items-center gap-4">
+      <div class="logo-wrap w-16 h-16 rounded-2xl bg-white border border-gold/50 shadow-card overflow-hidden p-0.5 flex items-center justify-center">
+        <img id="pinLockLogo" alt="" class="w-full h-full object-contain">
+      </div>
+      <div class="text-center space-y-1">
+        <p class="text-lg font-bold text-obsidian">JamNian (จำเนียร)</p>
+        <p id="pinLockWelcome" class="text-base font-bold text-gold-deep" style="display: none;"></p>
+        <p id="pinLockHint" class="text-sm text-neutral-600">ใส่ PIN 6 หลักเพื่อเปิดแอป</p>
+      </div>
+      <div id="pinLockDots" class="flex gap-3" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p id="pinLockError" class="text-sm text-rose-600 font-semibold min-h-[1.5rem] text-center" role="alert"></p>
+      <div id="pinKeypad" class="grid grid-cols-3">
+        <button type="button" data-pin-key="1" class="pin-key">1</button>
+        <button type="button" data-pin-key="2" class="pin-key">2</button>
+        <button type="button" data-pin-key="3" class="pin-key">3</button>
+        <button type="button" data-pin-key="4" class="pin-key">4</button>
+        <button type="button" data-pin-key="5" class="pin-key">5</button>
+        <button type="button" data-pin-key="6" class="pin-key">6</button>
+        <button type="button" data-pin-key="7" class="pin-key">7</button>
+        <button type="button" data-pin-key="8" class="pin-key">8</button>
+        <button type="button" data-pin-key="9" class="pin-key">9</button>
+        <button type="button" id="pinForgetBtn" class="pin-key pin-key-small">ลืม PIN</button>
+        <button type="button" data-pin-key="0" class="pin-key">0</button>
+        <button type="button" data-pin-key="del" class="pin-key" aria-label="ลบตัวเลข">⌫</button>
+      </div>
+      <button type="button" id="pinCancelBtn" class="w-full text-sm font-bold text-neutral-600 hover:text-obsidian py-3 min-h-[44px] cursor-pointer" style="display: none;">ยกเลิก (ยอดเงินยังซ่อนอยู่)</button>
+    </div>
+    <div id="pinForgetPanel" class="w-full max-w-xs bg-white border border-gold-border rounded-3xl shadow-soft px-5 py-6 space-y-4 text-center max-h-[92dvh] overflow-y-auto no-scrollbar" style="display: none;">
+      <div class="w-14 h-14 bg-gold-tint border border-gold-border text-gold-deep rounded-2xl flex items-center justify-center mx-auto text-2xl" aria-hidden="true">🔑</div>
+      <p class="text-lg font-bold text-obsidian">ลืม PIN</p>
+      <div id="pinResetBox" class="space-y-2.5 text-left">
+        <p class="text-sm text-neutral-700 leading-relaxed text-center">ใส่เลขบัตรประชาชน 4 ตัวท้ายและวันเกิดที่ตั้งไว้ แล้วตั้ง PIN ใหม่ ข้อมูลในแอปไม่หาย</p>
+        <label class="block text-sm font-bold text-obsidian" for="pinResetId" id="pinResetIdLabel">เลขบัตรประชาชน 4 ตัวท้าย</label>
+        <input type="text" id="pinResetId" class="input tracking-wider" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234">
+        <label class="block text-sm font-bold text-obsidian" for="pinResetBirth">วันเกิด</label>
+        <input type="date" id="pinResetBirth" class="input">
+        <label class="block text-sm font-bold text-obsidian" for="pinResetNew">PIN ใหม่ 6 หลัก</label>
+        <input type="password" id="pinResetNew" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+        <label class="block text-sm font-bold text-obsidian" for="pinResetConfirm">ใส่ PIN ใหม่ซ้ำอีกครั้ง</label>
+        <input type="password" id="pinResetConfirm" class="input tracking-[0.5em]" inputmode="numeric" pattern="\d*" maxlength="6" autocomplete="off">
+        <p id="pinResetError" class="text-sm text-rose-600 font-semibold min-h-[1.25rem]" role="alert"></p>
+        <button type="button" id="pinResetBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 rounded-xl cursor-pointer">ตั้ง PIN ใหม่</button>
+        <p class="text-xs text-neutral-600 text-center pt-2 border-t border-neutral-200">ถ้าจำเลขบัตรหรือวันเกิดที่ตั้งไว้ไม่ได้ ใช้วิธีด้านล่าง</p>
+      </div>
+      <p id="pinWipeText" class="text-sm text-neutral-700 leading-relaxed"><strong>ล้างข้อมูลทั้งหมดในเครื่องนี้</strong> แล้วกู้คืนข้อมูลที่สำรองไว้ที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป</p>
+      <label class="block text-sm text-neutral-700" for="pinForgetConfirmInput">พิมพ์คำว่า "ล้าง" เพื่อยืนยัน</label>
+      <input type="text" id="pinForgetConfirmInput" class="input text-center" autocomplete="off">
+      <button type="button" id="pinForgetWipeBtn" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl cursor-pointer">ล้างข้อมูลและ PIN</button>
+      <button type="button" id="pinForgetCancelBtn" class="w-full text-neutral-600 font-bold py-3 cursor-pointer">กลับไปใส่ PIN</button>
+    </div>
+  </div>
+
+  <!-- Universal File Inputs: Always mounted at body level with opacity: 0 -->
+  <input type="file" id="jsonFileInput" accept=".json,application/json" style="position: fixed; top: -1000px; left: -1000px; opacity: 0; width: 1px; height: 1px; pointer-events: none;" aria-hidden="true">
+

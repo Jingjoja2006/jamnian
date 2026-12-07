@@ -1,0 +1,365 @@
+      // --- 🎯 BUDGET ENGINE & VAULT SNAPSHOT ALERTS ---
+      const NON_LIVING_DEFAULT_TAGS = ['bills', 'savings', 'family', 'installment'];
+
+      // A category counts toward the living ("งบกิน") budget unless the user switched it off
+      // (default: bills, savings and family do not count).
+      function tagCountsInLiving(tagId) {
+        const tag = state.tags.find(t => t.id === tagId);
+        if (tag && typeof tag.inLiving === 'boolean') return tag.inLiving;
+        return !NON_LIVING_DEFAULT_TAGS.includes(tagId);
+      }
+
+      function hasBillNote(t) {
+        return !!(t.note && t.note.toLowerCase().includes('บิล'));
+      }
+
+      function isSavingsTx(t) {
+        return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷'))) ||
+               (t.type === 'expense' && t.tagId === 'savings');
+      }
+
+      function isLivingExpense(t) {
+        return t.type === 'expense' && t.tagId !== 'savings' && tagCountsInLiving(t.tagId) && !hasBillNote(t);
+      }
+
+      function isFixedExpense(t) {
+        return t.type === 'expense' && t.tagId !== 'savings' && !isLivingExpense(t);
+      }
+
+      function getBackupDueInfo() {
+        const unsaved = Number(state.unsavedChangesCount) || 0;
+        const daysSinceExport = isDateStr(state.lastVaultExportDate)
+          ? Math.max(0, daysBetweenStr(state.lastVaultExportDate, todayStr))
+          : 0;
+        return {
+          unsaved,
+          daysSinceExport,
+          isQuarterlyDue: daysSinceExport >= 30 && state.transactions.length > 0,
+          hasAccumulatedChanges: unsaved >= 50,
+          hasSoftChanges: unsaved >= 20 && unsaved < 50,
+          neverBackedUp: !state.everExported && state.transactions.length >= 10
+        };
+      }
+
+      function getLivingSpentTHB(windowInfo) {
+        return sumAmounts(state.transactions.filter(t =>
+          t.date >= windowInfo.start && t.date <= windowInfo.end &&
+          normalizeCurrencyCode(t.currency) === 'THB' && isLivingExpense(t)
+        ));
+      }
+
+      // 1.47: a part as a whole-number share of income. null = no income to compare with (then nothing is shown).
+      // With "hide amounts" on the share is hidden too: a share plus one amount would give the other amounts away.
+      function pctOfIncome(part, income) {
+        if (!(Number(income) > 0)) return null;
+        return Math.round((Number(part) || 0) / income * 100);
+      }
+      function pctText(p) {
+        if (p === null || p === undefined) return '';
+        return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
+      }
+      // fixed costs (bills + installments) as a share of the salary: a gentle guide, not a rule
+      function burdenLevel(p) {
+        if (p === null) return null;
+        if (p < 50) return { cls: 'text-emerald-300', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 70) return { cls: 'text-amber-300', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
+        return { cls: 'text-rose-300', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+      }
+
+      // 1.45: the food budget limit can be switched off on the home card. Off = the whole salary can be spent:
+      // the money for food & living is then this cycle's income minus bills and savings.
+      // Older data has no switch: a budget that was set means "on".
+      function budgetLimited() {
+        const b = state.budget || {};
+        return typeof b.limitOn === 'boolean' ? b.limitOn : (Number(b.amount) || 0) > 0;
+      }
+      function cycleMoneyTHB(win) {
+        const txs = state.transactions.filter(t => t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB');
+        return {
+          income: sumAmounts(txs.filter(t => t.type === 'income')),
+          bills: sumAmounts(txs.filter(isFixedExpense)),
+          savings: sumAmounts(txs.filter(isSavingsTx)),
+          living: sumAmounts(txs.filter(isLivingExpense))
+        };
+      }
+      function effectiveBudgetTHB(win) {
+        if (budgetLimited()) return Math.max(0, Number(state.budget.amount) || 0);
+        const m = cycleMoneyTHB(win || getBudgetDateWindow());
+        return Math.max(0, round2(m.income - m.bills - m.savings));
+      }
+
+      function renderBudgetSection() {
+        try { renderHolidaySyncUI(); } catch (e) { /* holiday UI not ready yet during first load */ }
+        cycleDayGroup.style.display = state.budget.mode === 'cycleDay' ? 'block' : 'none';
+        customRangeGroup.style.display = state.budget.mode === 'customRange' ? 'grid' : 'none';
+
+        const emptyVaultBanner = document.getElementById('emptyVaultRestoreBanner');
+        if (emptyVaultBanner) {
+          const shouldShow = (state.transactions.length === 0) && (state.vaultInitialized !== true);
+          emptyVaultBanner.style.display = shouldShow ? 'block' : 'none';
+        }
+
+        const unsaved = Number(state.unsavedChangesCount) || 0;
+                const shortExportDate = isDateStr(state.lastVaultExportDate)
+          ? fmtDateShort(state.lastVaultExportDate)
+          : '';
+        const backupInfoEl = document.getElementById('lastBackupInfoText');
+        if (backupInfoEl) {
+          backupInfoEl.textContent = state.everExported && shortExportDate
+            ? (unsaved > 0
+              ? `⚠️ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • มีรายการใหม่ ${unsaved} รายการที่ยังไม่ได้สำรอง`
+              : `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • ข้อมูลล่าสุดแล้ว`)
+            : (state.transactions.length > 0
+              ? `⚠️ ยังไม่เคยสำรอง • ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว`
+              : 'ยังไม่มีรายการให้สำรอง');
+        }
+
+        const windowInfo = getBudgetDateWindow();
+        budgetPeriodLabel.textContent = windowInfo.label;
+
+        const cyclePreviewEl = document.getElementById('budgetCyclePreviewText');
+        if (cyclePreviewEl && windowInfo.previewText) {
+          cyclePreviewEl.textContent = windowInfo.previewText;
+        }
+
+                const spentTHB = getLivingSpentTHB(windowInfo);
+        const foreignCount = state.transactions.filter(t =>
+          t.date >= windowInfo.start && t.date <= windowInfo.end &&
+          normalizeCurrencyCode(t.currency) !== 'THB' && isLivingExpense(t)
+        ).length;
+
+        const limited = budgetLimited();
+        const budgetAmt = effectiveBudgetTHB(windowInfo);
+        budgetStatusText.textContent = `${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')}`;
+        const titleBadge = document.getElementById('budgetCardTitleBadge');
+        if (titleBadge) titleBadge.textContent = limited ? '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)' : '💰 เงินเหลือใช้รอบนี้';
+        const limitToggle = document.getElementById('budgetLimitToggle');
+        if (limitToggle) limitToggle.checked = limited;
+        const limitHint = document.getElementById('budgetLimitHint');
+        if (limitHint) limitHint.textContent = limited ? 'จำกัดงบกินตามที่ตั้งไว้' : 'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม';
+        // 1.46: no limit = no budget to type (the amount is kept, and comes back when the limit is switched on)
+        if (budgetAmountInput) budgetAmountInput.disabled = !limited;
+        const amountOffNote = document.getElementById('budgetAmountOffNote');
+        if (amountOffNote) amountOffNote.style.display = limited ? 'none' : 'block';
+
+        const warningBanner = document.getElementById('smartWarningBanner');
+        const warningText = document.getElementById('smartWarningText');
+        const oneTapSnapshotBtn = document.getElementById('oneTapSnapshotBtn');
+        
+        let alertMessages = [];
+        let showSnapshotBtn = false;
+        
+        if (budgetAmt > 0) {
+          const pct = (spentTHB / budgetAmt) * 100;
+          if (pct >= 100) {
+            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายเกินงบ! คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้แล้ว ${formatValueByCurrency(spentTHB - budgetAmt, 'THB')}`);
+          } else if (pct >= 80) {
+            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายใกล้เกินงบ! ยอดใช้จ่ายสะสมสูงถึง ${Math.round(pct)}% ของวงเงินแล้ว (${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')})`);
+          }
+        }
+
+        const { isQuarterlyDue, hasAccumulatedChanges } = getBackupDueInfo();
+
+        if (isQuarterlyDue || hasAccumulatedChanges) {
+          alertMessages.push(`💾 ถึงเวลาสำรองข้อมูล (${isQuarterlyDue ? 'ไม่ได้สำรองมา 1 เดือน' : `มีรายการใหม่ ${unsaved} รายการ`})`);
+          showSnapshotBtn = true;
+        }
+
+        if (alertMessages.length > 0) {
+          warningBanner.style.display = 'flex';
+          warningText.innerHTML = alertMessages.join('<br class="my-1">');
+          if (oneTapSnapshotBtn) {
+            oneTapSnapshotBtn.style.display = showSnapshotBtn ? 'block' : 'none';
+          }
+        } else {
+          warningBanner.style.display = 'none';
+          if (oneTapSnapshotBtn) oneTapSnapshotBtn.style.display = 'none';
+        }
+
+        if (budgetAmt <= 0) {
+          budgetBarFill.style.width = '0%';
+          budgetBarFill.className = 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
+          budgetRemainingText.textContent = limited
+            ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
+            : (cycleMoneyTHB(windowInfo).income > 0
+              ? 'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)'
+              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบกินในหน้าตั้งค่าเพื่อเริ่มติดตาม');
+          budgetPercentText.textContent = '0%';
+          const allowanceEl = document.getElementById('budgetDailyAllowanceText');
+          const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
+          const daysLeftNoBudget = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
+          if (allowanceLabelEl) allowanceLabelEl.textContent = '🗓️ เหลือเวลาในรอบนี้:';
+          if (allowanceEl) allowanceEl.textContent = `${daysLeftNoBudget} วัน (ถึง ${fmtDate(windowInfo.end)})`;
+        } else {
+          const pct = Math.min((spentTHB / budgetAmt) * 100, 100);
+          const rawPct = Math.round((spentTHB / budgetAmt) * 100);
+          budgetBarFill.style.width = pct + '%';
+          budgetPercentText.textContent = rawPct + '%';
+
+          const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
+          const diff = budgetAmt - spentTHB;
+          if (diff >= 0) {
+            budgetBarFill.className = rawPct > 80
+              ? 'h-full bg-amber-500 rounded-full transition-all duration-500'
+              : 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
+            budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
+          } else {
+            budgetBarFill.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+            budgetRemainingText.textContent = `เกินงบประมาณ ${formatValueByCurrency(Math.abs(diff), 'THB')}${foreignSuffix}`;
+          }
+
+          // This card is about the whole cycle. The per-day figure lives only in the "วันนี้" card, so the two never disagree.
+          const allowanceEl = document.getElementById('budgetDailyAllowanceText');
+          const allowanceBox = document.getElementById('budgetDailyAllowanceBox');
+          const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
+          if (allowanceEl) {
+            const remainingDays = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
+            const tone = diff < 0 ? 'text-rose-400' : (rawPct > 80 ? 'text-amber-300' : 'text-gold-satin');
+            if (allowanceBox) allowanceBox.className = 'mt-1 pt-2 border-t border-white/10 flex items-center justify-between text-xs font-semibold ' + tone;
+            allowanceEl.className = 'text-sm font-bold tabular-nums ' + (diff < 0 ? 'text-rose-400' : 'text-white');
+            if (allowanceLabelEl) allowanceLabelEl.textContent = diff < 0 ? '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:' : '🗓️ เหลือเวลาในรอบนี้:';
+            allowanceEl.textContent = `${remainingDays} วัน (ถึง ${fmtDate(windowInfo.end)})`;
+          }
+        }
+
+        // 1.46: no limit = the big number is the money left, the same number as "เงินเหลือ" on the salary card
+        // (in 1.45 it showed "spent / salary after bills and savings", which looked like a different total)
+        if (!limited) {
+          const m = cycleMoneyTHB(windowInfo);
+          const net = round2(m.income - m.bills - m.savings - m.living);
+          budgetStatusText.textContent = formatValueByCurrency(net, 'THB');
+          if (m.income > 0) {
+            budgetRemainingText.textContent = `ใช้กินไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
+          }
+        }
+
+        // Card 2 Cashflow Breakdown Calculations
+        const cashflowIncomeEl = document.getElementById('cashflowIncomeText');
+        const cashflowBillsEl = document.getElementById('cashflowBillsText');
+        const cashflowSavingsEl = document.getElementById('cashflowSavingsText');
+        const cashflowLivingEl = document.getElementById('cashflowLivingText');
+        const cashflowNetRemainingEl = document.getElementById('cashflowNetRemainingText');
+        const cashflowLivingBudgetSub = document.getElementById('cashflowLivingBudgetSub');
+        const cashflowSafeReserveSub = document.getElementById('cashflowSafeReserveSub');
+        const cashflowCycleTag = document.getElementById('cashflowCycleTag');
+
+        if (cashflowIncomeEl) {
+          const currentCycleTxs = state.transactions.filter(
+            t => t.date >= windowInfo.start && t.date <= windowInfo.end && normalizeCurrencyCode(t.currency) === 'THB'
+          );
+
+                    // Every expense falls into exactly one of: fixed (bills / family / switched-off categories), savings, living.
+          const totalIncome = sumAmounts(currentCycleTxs.filter(t => t.type === 'income'));
+          const totalBills = sumAmounts(currentCycleTxs.filter(isFixedExpense));
+          const totalSavings = sumAmounts(currentCycleTxs.filter(isSavingsTx));
+          const totalLiving = sumAmounts(currentCycleTxs.filter(isLivingExpense));
+
+          cashflowIncomeEl.textContent = formatValueByCurrency(totalIncome, 'THB');
+          cashflowBillsEl.textContent = `-${formatValueByCurrency(totalBills, 'THB')}`;
+          cashflowSavingsEl.textContent = `-${formatValueByCurrency(totalSavings, 'THB')}`;
+          cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
+          if (cashflowLivingBudgetSub) {
+            cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
+            cashflowLivingBudgetSub.style.display = limited ? '' : 'none';
+          }
+
+          const actualNet = round2(totalIncome - totalBills - totalSavings - totalLiving);
+          cashflowNetRemainingEl.textContent = formatValueByCurrency(actualNet, 'THB');
+          cashflowNetRemainingEl.className = actualNet >= 0
+            ? 'fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums'
+            : 'fit-amt max-w-[55%] text-right text-lg font-bold text-rose-400 tabular-nums';
+
+          const safeReserve = round2(totalIncome - totalBills - totalSavings - budgetAmt);
+          if (cashflowSafeReserveSub) {
+            cashflowSafeReserveSub.textContent = `หากกันงบกินไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
+            // no limit: the whole salary is the food money, so "if the full food budget is kept aside" says nothing
+            cashflowSafeReserveSub.style.display = limited ? '' : 'none';
+          }
+
+          // 1.47: each box as a share of this cycle's income, and how much of the income is already taken
+          const setPct = (id, part) => { const el = document.getElementById(id); if (el) el.textContent = pctText(pctOfIncome(part, totalIncome)); };
+          setPct('cashflowBillsPct', totalBills);
+          setPct('cashflowSavingsPct', totalSavings);
+          setPct('cashflowLivingPct', totalLiving);
+          const usedPct = pctOfIncome(round2(totalBills + totalSavings + totalLiving), totalIncome);
+          const usedText = document.getElementById('cashflowUsedText');
+          const usedTrack = document.getElementById('cashflowUsedTrack');
+          const usedFill = document.getElementById('cashflowUsedFill');
+          if (usedText) {
+            usedText.textContent = usedPct === null
+              ? tr('ลงเงินเดือนรอบนี้เพื่อดูว่าใช้ไปกี่ % ของรายรับ', "Enter this cycle's salary to see the % of income used")
+              : tr(`หักไปแล้ว ${pctText(usedPct)} ของรายรับ • เหลือ ${pctText(100 - usedPct)}`, `${pctText(usedPct)} of income used • ${pctText(100 - usedPct)} left`);
+          }
+          if (usedTrack && usedFill) {
+            usedTrack.style.display = usedPct === null ? 'none' : '';
+            const wpct = usedPct === null || isPrivacyOn() ? 0 : Math.min(100, Math.max(0, usedPct));
+            usedFill.style.width = wpct + '%';
+            usedTrack.setAttribute('aria-valuenow', String(wpct));
+            usedFill.className = 'h-full rounded-full transition-all duration-500 ' + (usedPct > 100 ? 'bg-rose-500' : (usedPct >= 70 ? 'bg-amber-400' : 'bg-gold'));
+          }
+          if (cashflowCycleTag) {
+            // the boxes carry a › so they read as tappable; the subtitle is just the cycle
+            cashflowCycleTag.textContent = tr('รอบ ', 'Cycle ') + `${fmtDateShort(windowInfo.start)} ~ ${fmtDateShort(windowInfo.end)}`;
+          }
+        }
+
+        // Salary button: usable once per cycle, from payday until this cycle's salary is entered
+        const payBtn = document.getElementById('cashflowPaycheckBtn');
+        const payHint = document.getElementById('cashflowPaycheckHint');
+        if (payBtn) {
+          const ss = salaryStatus();
+          payBtn.disabled = !ss.open;
+          payBtn.textContent = ss.open ? '💰 ลงเงินเดือนรอบนี้' : '✅ ลงเงินเดือนแล้ว';
+          if (payHint) {
+            payHint.style.display = ss.open ? 'none' : 'block';
+            payHint.textContent = ss.open ? '' : `ลงเงินเดือนรอบถัดไปได้วันที่ ${fmtDate(ss.win.nextStart)} • รายรับอื่นพิมพ์ในช่องแชท เช่น "โบนัส +5000"`;
+          }
+        }
+
+        renderTodaySummary(windowInfo, spentTHB, budgetAmt);
+        updateNotificationCenterBadge();
+      }
+
+      budgetAmountInput.addEventListener('input', () => {
+        const before = Number(state.budget.amount) || 0;
+        state.budget.amount = Math.max(0, parseFloat(budgetAmountInput.value) || 0);
+        // typing a budget where there was none means "limit it" (the home switch can still turn it off)
+        if (before <= 0 && state.budget.amount > 0) state.budget.limitOn = true;
+        saveState();
+        renderBudgetSection();
+      });
+
+      // (the salary is asked at each payday by the paycheck prompt; there is no salary field in Settings)
+
+      budgetCycleMode.addEventListener('change', () => {
+        state.budget.mode = budgetCycleMode.value;
+        saveState();
+        renderBudgetSection();
+      });
+
+      budgetStartDay.addEventListener('input', () => {
+        state.budget.startDay = Math.min(Math.max(parseInt(budgetStartDay.value, 10) || 1, 1), 31);
+        saveState();
+        renderBudgetSection();
+      });
+
+      if (budgetWeekendRollbackInput) {
+        budgetWeekendRollbackInput.addEventListener('change', () => {
+          state.budget.weekendRollback = budgetWeekendRollbackInput.checked;
+          saveState();
+          renderBudgetSection();
+        });
+      }
+
+      budgetStartDate.addEventListener('change', () => {
+        state.budget.startDate = budgetStartDate.value || todayStr;
+        saveState();
+        renderBudgetSection();
+      });
+
+      budgetEndDate.addEventListener('change', () => {
+        state.budget.endDate = budgetEndDate.value || todayStr;
+        saveState();
+        renderBudgetSection();
+      });
+

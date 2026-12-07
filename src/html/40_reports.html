@@ -1,0 +1,73 @@
+      <!-- =========================================================
+           SCREEN 3: 📊 รายงานและสถิติ (Statistics & Multi-Currency)
+      ========================================================== -->
+      <section id="screen-reports" class="screen p-5 space-y-4 animate-fade-up">
+        <div class="report-tabs grid grid-cols-2 gap-1 bg-neutral-100 p-1.5 rounded-2xl" role="group" aria-label="รายงาน">
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-list">📋 รายการ</button>
+          <button type="button" class="seg-btn report-tab py-2 text-sm rounded-xl cursor-pointer min-h-[44px]" data-report-view="screen-reports">📊 กราฟ</button>
+        </div>
+        <div class="bg-white border border-neutral-200/80 rounded-3xl p-4 shadow-soft space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-obsidian whitespace-nowrap">📊 สรุปยอดและสถิติ</h2>
+            <span id="reportsPeriodBadge" class="text-xs font-bold text-gold-deep bg-gold-tint border border-gold-border px-3 py-1 rounded-full max-w-full">ช่วงกำหนดเอง</span>
+          </div>
+
+          <!-- Quick ranges (default: this pay cycle up to today) -->
+          <div id="statsRangeBar" class="grid grid-cols-4 gap-1 bg-neutral-100 p-1.5 rounded-2xl" role="group" aria-label="ช่วงเวลาลัด">
+            <button type="button" class="seg-btn py-2 text-xs sm:text-sm rounded-xl cursor-pointer min-h-[44px]" data-stats-range="cycle">รอบนี้</button>
+            <button type="button" class="seg-btn py-2 text-xs sm:text-sm rounded-xl cursor-pointer min-h-[44px]" data-stats-range="prevcycle">รอบที่แล้ว</button>
+            <button type="button" class="seg-btn py-2 text-xs sm:text-sm rounded-xl cursor-pointer min-h-[44px]" data-stats-range="month">เดือนนี้</button>
+            <button type="button" class="seg-btn py-2 text-xs sm:text-sm rounded-xl cursor-pointer min-h-[44px]" data-stats-range="year">ทั้งปี</button>
+          </div>
+
+          <!-- Senior-Friendly Start and End Date Inputs -->
+          <div class="grid grid-cols-2 gap-3.5 bg-neutral-50 p-4 rounded-2xl border border-neutral-100">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="statsStartDate">เริ่มต้นวันที่</label>
+              <input type="date" id="statsStartDate" class="input">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="statsEndDate">ถึงวันสุดท้ายวันที่</label>
+              <input type="date" id="statsEndDate" class="input">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="statsAccountSelect">มุมมองกระเป๋าเงิน / บัญชี</label>
+              <select id="statsAccountSelect" class="select py-2 px-3 text-sm">
+                <option value="all">🌐 ทุกกระเป๋าเงิน (ภาพรวมสุทธิ)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="chartCurrencySelect">สกุลเงินที่แสดง</label>
+              <select id="chartCurrencySelect" class="select py-2 px-3 text-sm">
+                <option value="THB">THB (฿)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Multi-Currency KPI Cards Container -->
+          <div id="multiCurrencyKPIContainer" class="space-y-3"></div>
+
+          <!-- Transparent Transfer Flow Breakdown Container -->
+          <div id="transferFlowBreakdownContainer" class="space-y-2"></div>
+
+          <!-- Trend Bar Chart -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="trendChartTitle" class="text-sm font-bold text-obsidian mb-3">แนวโน้มรายรับ-รายจ่าย</h4>
+            <div class="relative h-[210px] w-full">
+              <canvas id="trendChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Category Breakdown Bar Chart -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="categoryChartTitle" class="text-sm font-bold text-obsidian mb-3">สัดส่วนรายจ่ายตามหมวดหมู่</h4>
+            <div class="relative h-[210px] w-full">
+              <canvas id="categoryChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+

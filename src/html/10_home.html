@@ -1,0 +1,298 @@
+      <!-- =========================================================
+           SCREEN 1: 💬 บันทึกด่วน (Quick Record Tab)
+      ========================================================== -->
+      <section id="screen-chat" class="screen active p-5 pb-3 space-y-4 animate-fade-up">
+
+        <!-- Auto-Detect Quick Restore / Vault Initializer Card -->
+        <div id="emptyVaultRestoreBanner" class="bg-gold-tint border border-gold-border rounded-2xl p-4 shadow-card space-y-3" style="display: none;">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-base font-bold text-obsidian flex items-center gap-1.5">
+                💾 มีข้อมูลจากเครื่องเดิมไหม?
+              </span>
+              <p class="text-sm text-neutral-700 mt-1 leading-relaxed">
+                ถ้าเคยสำรองไว้ กดกู้คืนได้เลย ถ้าเริ่มใหม่ กดปิดได้
+              </p>
+            </div>
+            <button type="button" onclick="dismissVaultBanner()" title="ปิดการแจ้งเตือนนี้" class="text-neutral-500 hover:text-obsidian text-xl font-bold px-1.5 cursor-pointer">×</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="triggerImportVaultJson()" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-3 rounded-xl transition active:scale-95 cursor-pointer">
+              📲 กู้คืนข้อมูล
+            </button>
+            <button type="button" onclick="triggerExportVaultJson()" class="bg-white hover:bg-neutral-50 text-obsidian border border-gold-border text-sm font-bold py-2.5 px-3 rounded-xl transition active:scale-95 cursor-pointer">
+              💾 สำรองข้อมูล
+            </button>
+          </div>
+        </div>
+
+        <!-- Install helper: shown only in a phone browser before the app is added to the home screen -->
+        <div id="installHelpCard" class="bg-white border-2 border-gold rounded-2xl p-4 shadow-card space-y-2.5" style="display: none;">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-base font-bold text-obsidian">📲 ติดตั้งเป็นแอป 3 ขั้น</p>
+            <button type="button" id="installHelpHideBtn" class="text-xs font-bold text-neutral-500 px-2 py-1 min-h-[36px] cursor-pointer">ซ่อน</button>
+          </div>
+          <div id="installHelpSafari" class="space-y-1.5 text-sm text-neutral-700 leading-relaxed">
+            <p>1. แตะปุ่มแชร์ <span class="inline-block px-1.5 rounded border border-neutral-300 font-bold">⬆︎</span> ที่แถบล่างของ Safari</p>
+            <p>2. เลื่อนลงแล้วแตะ <strong>"เพิ่มไปยังหน้าจอโฮม"</strong></p>
+            <p>3. แตะ <strong>"เพิ่ม"</strong> แล้วเปิด JamNian จากไอคอนบนหน้าจอโฮม</p>
+            <p class="text-xs text-neutral-600">ใช้ได้แม้ไม่มีอินเทอร์เน็ต และเปิดเต็มจอเหมือนแอปทั่วไป</p>
+          </div>
+          <div id="installHelpInApp" class="space-y-2 text-sm text-neutral-700 leading-relaxed" style="display: none;">
+            <p>ตอนนี้เปิดอยู่ในแอปอื่น (เช่น LINE) ซึ่งติดตั้งไม่ได้ แตะ <strong>⋯</strong> มุมบนแล้วเลือก <strong>"เปิดใน Safari"</strong> หรือคัดลอกลิงก์ไปวางใน Safari</p>
+            <button type="button" id="installCopyLinkBtn" class="w-full bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl cursor-pointer active:scale-95 transition">📋 คัดลอกลิงก์</button>
+          </div>
+        </div>
+
+        <!-- Backup status: one tap to back up; colour shows how long since the last backup -->
+        <div id="homeBackupCard" class="border rounded-2xl p-3 flex items-center gap-3" style="display: none;">
+          <span id="homeBackupIcon" class="text-xl shrink-0" aria-hidden="true">💾</span>
+          <div class="min-w-0 flex-1">
+            <p id="homeBackupTitle" class="text-sm font-bold leading-snug"></p>
+            <p id="homeBackupSub" class="text-xs leading-snug"></p>
+          </div>
+          <button type="button" id="homeBackupBtn" class="shrink-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">สำรอง</button>
+        </div>
+
+        <!-- TODAY SUMMARY: plain-language status -->
+        <div id="todaySummaryCard" class="bg-white border border-neutral-200 rounded-2xl p-4 shadow-card space-y-2" aria-live="polite">
+          <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
+          <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
+          <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
+          <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="todayBarFill" class="h-full rounded-full transition-all duration-500 bg-gold" style="width: 0%;"></div>
+          </div>
+          <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
+          <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
+        </div>
+
+        <!-- Quick 1-Tap Favorites Shortcuts -->
+        <div id="quickFavoritesPanel" class="bg-white border border-neutral-200 rounded-2xl p-4 shadow-card space-y-2">
+          <div class="flex flex-wrap items-center justify-between">
+            <span class="text-base font-bold text-obsidian flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-4 h-4 text-gold-satin fill-gold-satin"></i>
+              ปุ่มลัดบันทึกด่วน
+            </span>
+            <div class="flex items-center gap-3">
+              <button type="button" id="toggleFavoritesExpandBtn" class="text-xs font-bold text-gold-deep bg-gold-tint px-2.5 py-1 rounded-lg border border-gold-border cursor-pointer transition hover:bg-gold/20" style="display: none;">
+                ▼ ดูเพิ่มเติม
+              </button>
+              <button type="button" onclick="openSettingsSection('favorites')" class="text-xs font-semibold text-neutral-600 hover:text-obsidian min-h-[44px] px-1 cursor-pointer">ตั้งค่า →</button>
+            </div>
+          </div>
+          <!-- 2-Row Height Cap: max-h-[82px] -->
+          <div id="quickFavoritesContainer" class="flex flex-wrap gap-2 max-h-[82px] overflow-hidden transition-all duration-300">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Live Chat Entry Form (Supports Multi-Line Batch Pasting) -->
+        <form id="chatEntryForm" class="space-y-4" novalidate>
+          <div class="bg-white border-2 border-neutral-200 focus-within:border-gold rounded-3xl p-4 shadow-soft transition-all">
+            <div class="flex items-start gap-2.5">
+              <textarea
+                id="chatInput"
+                rows="1"
+                placeholder="เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)" aria-label="พิมพ์รายการรายรับรายจ่าย"
+                class="w-full text-lg font-medium text-obsidian placeholder:text-neutral-500 bg-transparent focus:outline-none resize-none overflow-y-auto max-h-40 leading-relaxed py-1"
+                autocomplete="off"
+              ></textarea>
+              <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold px-5 py-3 rounded-2xl text-base transition active:scale-95 shrink-0 cursor-pointer">
+                บันทึก
+              </button>
+            </div>
+
+            <!-- Auto-Categorization Real-Time Preview inside Input Box -->
+            <div class="chat-preview mt-3 pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-sm" id="chatPreview">
+              <span id="previewText" class="text-neutral-600">พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65</span>
+              <span id="previewTagBadge"></span>
+            </div>
+
+            <!-- Hint chips under chat box -->
+            <div id="chatHintsContainer" class="chat-hints mt-3 flex flex-wrap gap-2" style="display: none;">
+              <button type="button" class="hint-chip text-sm font-medium bg-canvas hover:bg-gold-tint border border-neutral-200 hover:border-gold-border text-obsidian px-3 py-1.5 rounded-full transition cursor-pointer" data-sample="ข้าวผัดปู 120">ข้าวผัดปู 120</button>
+              <button type="button" class="hint-chip text-sm font-medium bg-canvas hover:bg-gold-tint border border-neutral-200 hover:border-gold-border text-obsidian px-3 py-1.5 rounded-full transition cursor-pointer" data-sample="BTS 45">BTS 45</button>
+              <button type="button" class="hint-chip text-sm font-medium bg-canvas hover:bg-gold-tint border border-neutral-200 hover:border-gold-border text-obsidian px-3 py-1.5 rounded-full transition cursor-pointer" data-sample="กาแฟ 65">กาแฟ 65</button>
+            </div>
+
+            <!-- 1.47: photo or text of a receipt -> an expense -->
+            <div class="mt-3 pt-3 border-t border-neutral-100">
+              <button type="button" id="receiptOpenBtn" class="w-full bg-gold-tint hover:bg-gold/20 border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl transition active:scale-95 cursor-pointer">🧾 อ่านบิล / ใบเสร็จ</button>
+            </div>
+          </div>
+
+          <details id="chatAdvancedDetails" class="adv-only bg-white border border-neutral-200 rounded-2xl overflow-hidden" open>
+            <summary class="flex items-center gap-2 px-4 py-3 min-h-[52px] cursor-pointer select-none text-sm font-bold text-obsidian">
+              ⚙️ ตัวเลือกเพิ่มเติม <span class="text-xs font-normal text-neutral-600">(วันที่ • หมวดหมู่ • กระเป๋าเงิน)</span>
+            </summary>
+            <div class="px-4 pb-4 pt-2 space-y-3">
+          <!-- Quick Parameters (Date & Override Tag) -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="entryDateInput">วันที่ทำรายการ</label>
+              <input type="date" id="entryDateInput" class="input">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="overrideTagSelect">หมวดหมู่ / โอนเงิน</label>
+              <select id="overrideTagSelect" class="select">
+                <option value="auto">✨ แยกหมวดอัตโนมัติ</option>
+                <option value="transfer">🔄 โอนเงินข้ามบัญชี</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Multi-Account / Multi-Currency Selectors / To-Account Transfer Options -->
+          <div id="accountSelectorGrid" class="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-200/80">
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1.5" id="accountSelectLabel" for="transactionAccountSelect">กระเป๋าเงิน / บัญชี</label>
+              <select id="transactionAccountSelect" class="select"></select>
+            </div>
+            <div id="transferToAccountGroup" style="display: none;">
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="transactionToAccountSelect">โอนไปยังบัญชี</label>
+              <select id="transactionToAccountSelect" class="select"></select>
+            </div>
+            <div id="currencySelectorGroup">
+              <label class="block text-sm font-bold text-obsidian mb-1.5" for="transactionCurrencySelect">สกุลเงิน</label>
+              <select id="transactionCurrencySelect" class="select">
+                <option value="THB">THB (฿) - บาทไทย</option>
+                <option value="USD">USD ($) - ดอลลาร์สหรัฐ</option>
+              </select>
+            </div>
+          </div>
+            </div>
+          </details>
+        </form>
+
+        <!-- Smart Warning Notification Banner Area -->
+        <div id="smartWarningBanner" class="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3 shadow-card" style="display: none;">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <span class="text-sm font-bold text-amber-900 flex items-center gap-1">
+              ⚠️ แจ้งเตือนสำคัญ
+            </span>
+            <p id="smartWarningText" class="text-sm text-amber-900 leading-relaxed mt-1 font-medium"></p>
+            <button type="button" id="oneTapSnapshotBtn" onclick="triggerExportVaultJson()" class="mt-2.5 w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-3 rounded-xl transition active:scale-95 cursor-pointer" style="display: none;">
+              💾 สำรองข้อมูลตอนนี้
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD 1: Living / Dining Budget Monitor -->
+        <div class="hero-luxury-bg rounded-3xl p-5 text-white shadow-soft border border-gold/30 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full border border-gold/10 pointer-events-none"></div>
+          <div class="absolute -right-4 -bottom-10 w-24 h-24 rounded-full bg-gold/10 blur-xl pointer-events-none"></div>
+
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="budgetCardTitleBadge" class="inline-flex items-center gap-1.5 text-xs font-bold bg-gold/20 text-gold-satin border border-gold/40 px-2.5 py-1 rounded-full">
+              🍽️ กระเป๋าคุมงบกิน &amp; ใช้ชีวิต (ไม่รวมบิล)
+            </span>
+            <span id="budgetPercentText" class="text-base font-bold text-gold-satin tracking-wide tabular-nums shrink-0">0%</span>
+          </div>
+
+          <div class="text-xs text-neutral-300 font-medium leading-snug mt-1">
+            <strong id="budgetPeriodLabel" class="font-semibold text-neutral-200">รอบงบประมาณปัจจุบัน</strong>
+          </div>
+
+          <div class="mt-2.5 flex items-baseline justify-between gap-2">
+            <span id="budgetStatusText" class="fit-amt w-full min-w-0 text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums">฿0.00 / ฿0.00</span>
+          </div>
+
+          <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden my-3">
+            <div class="h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500" id="budgetBarFill" style="width: 0%;"></div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 text-sm font-medium text-neutral-200">
+            <div class="flex justify-between items-center gap-2">
+              <span id="budgetRemainingText">ตั้งงบประมาณได้ที่เมนูตั้งค่า</span>
+            </div>
+            <div id="budgetDailyAllowanceBox" class="mt-1 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-gold-satin font-semibold">
+              <span id="budgetDailyAllowanceLabel">🗓️ เหลือเวลาในรอบนี้:</span>
+              <span id="budgetDailyAllowanceText" class="text-sm font-bold tabular-nums"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- INSTALLMENTS: what is being paid off each month (only shown when there is one) -->
+        <div id="installmentsCard" class="bg-white border border-neutral-200 rounded-3xl p-4 shadow-soft space-y-3" style="display: none;">
+          <div class="inst-head flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
+            <!-- 1.47: tap the title to fold the card, like the salary card (remembered) -->
+            <button type="button" id="installmentsCollapseBtn" class="flex items-center gap-2 min-w-0 flex-1 min-h-[44px] text-left cursor-pointer select-none" aria-expanded="true" aria-controls="installmentsHomeList">
+              <span class="w-8 h-8 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center text-base shrink-0">💳</span>
+              <span class="min-w-0 block">
+                <span class="block text-sm font-bold text-obsidian leading-tight">รายการผ่อน</span>
+                <span id="installmentsMonthlyTotal" class="block text-xs text-neutral-600"></span>
+              </span>
+              <span id="installmentsChevron" class="text-neutral-500 text-sm shrink-0 transition-transform" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" id="installmentsManageBtn" class="text-xs font-semibold text-neutral-600 hover:text-obsidian min-h-[44px] px-2 cursor-pointer shrink-0">จัดการ →</button>
+          </div>
+          <div id="installmentsHomeList" class="space-y-3"></div>
+        </div>
+
+        <!-- CARD 2: Monthly Paycheck & Cashflow Card -->
+        <div id="monthlyCashflowCard" class="bg-white border border-gold-border rounded-3xl p-4 shadow-soft space-y-3">
+          <div class="cf-head flex items-center justify-between border-b border-neutral-100 pb-2.5 gap-2">
+            <!-- tap the title to fold the card (remembered) -->
+            <button type="button" id="cashflowCollapseBtn" class="flex items-center gap-2 min-w-0 flex-1 min-h-[44px] text-left cursor-pointer select-none" aria-expanded="true" aria-controls="cashflowCardBody">
+              <span class="w-8 h-8 rounded-xl bg-gold-tint border border-gold-border flex items-center justify-center text-base shrink-0">💳</span>
+              <span class="min-w-0 block">
+                <span class="block text-sm font-bold text-obsidian leading-tight truncate">เงินเดือนรอบนี้</span>
+                <!-- 1.47: the cycle dates live here (were squeezed into the income box) -->
+                <span id="cashflowCycleTag" class="block text-xs font-semibold text-neutral-600 truncate">รอบนี้</span>
+              </span>
+              <span id="cashflowChevron" class="text-neutral-500 text-sm shrink-0 transition-transform" aria-hidden="true">▾</span>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="cashflowPaycheckBtn" onclick="openPaycheckPromptModal()" class="text-xs font-bold text-gold-deep bg-gold-tint hover:bg-gold/20 border border-gold-border px-2.5 py-1.5 min-h-[44px] rounded-xl transition cursor-pointer flex items-center gap-1 shrink-0 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed">
+                💰 ลงเงินเดือนรอบนี้
+              </button>
+            </div>
+          </div>
+          <p id="cashflowPaycheckHint" class="text-xs text-neutral-600 leading-relaxed" style="display: none;"></p>
+
+          <div id="cashflowCardBody" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+            <!-- 1.45: each box opens Reports with this cycle's entries of that kind -->
+            <button type="button" data-drill="income" class="cf-tile bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2.5">
+              <span class="cf-row"><span class="cf-label text-neutral-500">💰 รายรับ</span></span>
+              <strong id="cashflowIncomeText" class="fit-amt text-base font-bold text-emerald-700 mt-0.5 block">฿0.00</strong>
+            </button>
+            <button type="button" data-drill="bills" class="cf-tile bg-neutral-50 border border-neutral-200 rounded-2xl p-2.5">
+              <span class="cf-row"><span class="cf-label text-neutral-500">📅 บิลประจำ</span><span id="cashflowBillsPct" class="cf-pct"></span></span>
+              <strong id="cashflowBillsText" class="fit-amt text-base font-bold text-obsidian mt-0.5 block">-฿0.00</strong>
+              <span id="cashflowScheduledBillsSub" class="text-xs text-neutral-500 block mt-0.5"></span>
+            </button>
+            <button type="button" data-drill="savings" class="cf-tile bg-gold-tint/60 border border-gold-border rounded-2xl p-2.5">
+              <span class="cf-row"><span class="cf-label text-neutral-500">🐷 เงินออม</span><span id="cashflowSavingsPct" class="cf-pct"></span></span>
+              <strong id="cashflowSavingsText" class="fit-amt text-base font-bold text-gold-deep mt-0.5 block">-฿0.00</strong>
+            </button>
+            <button type="button" data-drill="living" class="cf-tile bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
+              <span class="cf-row"><span class="cf-label text-neutral-500">🍽️ ค่ากิน</span><span id="cashflowLivingPct" class="cf-pct"></span></span>
+              <strong id="cashflowLivingText" class="fit-amt text-base font-bold text-amber-900 mt-0.5 block">-฿0.00</strong>
+            </button>
+          </div>
+
+          <div class="bg-obsidian text-white rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 border border-gold/40">
+            <div class="min-w-0 flex-1">
+              <span class="text-xs font-bold text-gold-satin block">🏦 เงินเหลือ</span>
+              <span id="cashflowSafeReserveSub" class="text-xs text-neutral-300 block mt-0.5">หากกันงบกินไว้เต็มจำนวน จะเหลือเงินนิ่งๆ ฿0.00</span>
+            </div>
+            <strong id="cashflowNetRemainingText" class="fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums">฿0.00</strong>
+            <!-- 1.47: how much of this cycle's income is already taken (bills + savings + food) -->
+            <div class="w-full space-y-1">
+              <div id="cashflowUsedTrack" class="h-2 bg-white/15 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="cashflowUsedFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- last backup, always at the bottom of home; tap = go to Backup in Settings -->
+        <button type="button" id="homeBackupStatus" style="display: none;"></button>
+
+      </section>
+
