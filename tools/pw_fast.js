@@ -1,5 +1,5 @@
 // Playwright for the JamNian browser tests, with a disk cache for the libraries the app loads from the internet
-// (Tailwind, Lucide, Chart.js, SheetJS, Google Fonts). Every test opens fresh browser windows, which normally
+// (Google Fonts, Tesseract from jsDelivr; before 1.59 also Tailwind, Lucide, Chart.js, SheetJS). Every test opens fresh browser windows, which normally
 // download all of them again each time: that was most of the waiting, and a slow or failing CDN made tests fail.
 // The first run fills the cache; later runs read it from disk. Delete the folder to refresh it.
 // Not used by e2e_pwa.js (it tests the service worker's own caching, which must see the real network).
@@ -11,7 +11,8 @@ let pw;
 try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
 
 const CACHE_DIR = process.env.JN_CDN_CACHE || path.join(os.tmpdir(), 'jamnian_cdn_cache');
-const HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+// 1.59: the libraries are local (vendor\); what still comes from the internet is Google Fonts and the receipt reader (jsDelivr)
+const HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const DROP = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'set-cookie']);
 try { fs.mkdirSync(CACHE_DIR, { recursive: true }); } catch (e) {}
 

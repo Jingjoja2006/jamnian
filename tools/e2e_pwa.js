@@ -8,7 +8,7 @@ try { pw = require('playwright'); } catch (e) { pw = require('playwright-core');
 const DIR = path.resolve(fs.existsSync(path.join(__dirname, '..', 'JamNian.html')) ? path.join(__dirname, '..', 'pwa') : 'd:/JamNian/pwa');
 let pass = 0, failN = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN++; console.log('FAIL ' + m); } };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/manifest+json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/manifest+json', '.png': 'image/png', '.css': 'text/css' };
 let swExtra = ''; // changes the service worker to pretend a new version was uploaded
 
 const server = http.createServer((req, res) => {
@@ -32,6 +32,11 @@ const server = http.createServer((req, res) => {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // 1.59: the page carries a Content-Security-Policy; nothing may be blocked
+  const violations = [];
+  page.on('console', m => { if (/content[- ]security[- ]policy|refused to/i.test(m.text())) violations.push(m.text().slice(0, 200)); });
+  await context.exposeFunction('jnCsp', v => { violations.push(v); });
+  await context.addInitScript(() => { document.addEventListener('securitypolicyviolation', e => { try { window.jnCsp(e.violatedDirective + ' ' + e.blockedURI); } catch (x) {} }); });
 
   // 1. first open: manifest + service worker
   await page.goto(URL_, { waitUntil: 'load' });
@@ -40,7 +45,8 @@ const server = http.createServer((req, res) => {
   const man = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return r.json(); });
   ok(man.display === 'standalone' && man.short_name === 'JamNian' && man.icons.length >= 1, 'manifest: full screen, name, icon');
   const cached = await page.evaluate(async () => { const keys = await caches.keys(); const c = await caches.open(keys.find(k => k.startsWith('jamnian-'))); return (await c.keys()).map(r => r.url); });
-  ok(cached.some(u => /tailwindcss/.test(u)) && cached.some(u => /chart\.js/.test(u)) && cached.some(u => /lucide/.test(u)) && cached.some(u => /xlsx/.test(u)), 'libraries stored for offline use: ' + cached.length + ' files');
+  ok(['vendor/tailwind.css', 'vendor/chart.umd.min.js', 'vendor/lucide.min.js', 'vendor/xlsx.bundle.js'].every(f => cached.some(u => u.endsWith('/' + f))), 'libraries (vendor) stored for offline use: ' + cached.length + ' files');
+  ok(!cached.some(u => /cdn\.tailwindcss|unpkg\.com/.test(u)), 'no third-party script kept in the cache');
 
   // finish setup and add an entry
   await page.evaluate(() => { const s = document.getElementById('wizardSkipBtn'); if (s) s.click(); });
@@ -59,7 +65,7 @@ const server = http.createServer((req, res) => {
   const off = await page.evaluate(() => ({
     nav: (document.querySelector('nav') || {}).textContent || '',
     styled: getComputedStyle(document.querySelector('nav')).display === 'block' && getComputedStyle(document.getElementById('setupWizard')).position === 'fixed',
-    tw: !!window.tailwind, chart: !!window.Chart, xlsx: !!window.XLSX,
+    tw: !window.tailwind, chart: !!window.Chart, xlsx: !!window.XLSX,
     n: JSON.parse(localStorage.getItem('jamnian_v5_clean')).transactions.length
   }));
   ok(/หน้าหลัก/.test(off.nav) && off.styled && off.tw && off.chart && off.xlsx, 'offline: app opens with its look and libraries ' + JSON.stringify({ tw: off.tw, chart: off.chart, xlsx: off.xlsx, styled: off.styled }));
@@ -81,6 +87,7 @@ const server = http.createServer((req, res) => {
   const keys = await page.evaluate(() => caches.keys());
   ok(keys.filter(k => k.startsWith('jamnian-')).length === 1, 'old version cache removed: ' + keys.join(','));
   ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
+  ok(violations.length === 0, 'no Content-Security-Policy violation (online, offline, after the update): ' + JSON.stringify(violations.slice(0, 4)));
 
   await browser.close();
   server.close();

@@ -7,7 +7,8 @@ const REPO = path.join(ROOT, 'pwa');
 if (!fs.existsSync(path.join(REPO, '.git'))) { console.log('[X] ' + REPO + ' is not the GitHub folder (run pwa_setup.cmd)'); process.exit(1); }
 const runList = fs.readFileSync(path.join(__dirname, 'ci_run.js'), 'utf8');
 const tests = [...new Set([...runList.matchAll(/'([a-z0-9_]+\.js)/g)].map(m => m[1]))];
-const helpers = ['harness.js', 'pw_fast.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'build_app.js', 'sync_repo.js', 'quick_check.js'];
+const helpers = ['harness.js', 'pw_fast.js', 'ci_run.js', 'ci_paths.js', 'build_pwa.js', 'build_app.js', 'sync_repo.js', 'quick_check.js',
+  'build_css.js', 'vendor_fetch.js', 'tailwind.config.js'];
 const extras = ['kawin.json'];
 // files that are no longer used: removed from the repo copy too
 for (const old of ['GOOGLE_DRIVE_SETUP.md']) { try { fs.unlinkSync(path.join(REPO, 'tools', old)); } catch (e) {} }
@@ -19,6 +20,12 @@ const srcDir = path.join(ROOT, 'src');
 if (fs.existsSync(srcDir)) {
   fs.rmSync(path.join(REPO, 'src'), { recursive: true, force: true });
   fs.cpSync(srcDir, path.join(REPO, 'src'), { recursive: true, filter: p => path.basename(p) !== '.last_build' });
+}
+// 1.59: the libraries and compiled Tailwind (the page loads them from vendor\). A fresh copy, so a removed file does not linger.
+const vendorDir = path.join(ROOT, 'vendor');
+if (fs.existsSync(vendorDir)) {
+  fs.rmSync(path.join(REPO, 'vendor'), { recursive: true, force: true });
+  fs.cpSync(vendorDir, path.join(REPO, 'vendor'), { recursive: true });
 }
 let n = 0;
 const missing = [];

@@ -1,27 +1,37 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = '0d997d318319';
-const APP_VERSION = '1.58';
-const MIN_SAFE = '1.57';
+const VERSION = 'bb785f59d072';
+const APP_VERSION = '1.60';
+const MIN_SAFE = '1.59';
 const CACHE = 'jamnian-' + VERSION;
-const CORE = ['./', './index.html', './manifest.json', './icons/icon.png'];
-const CDN = [
-  "https://cdn.tailwindcss.com/3.4.17",
-  "https://unpkg.com/lucide@1.83.0",
-  "https://cdn.jsdelivr.net/npm/chart.js@4.6.2",
-  "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js",
+// the app's own files, including the libraries in vendor/ (same site)
+const CORE = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icons/icon.png",
+  "./vendor/lucide.min.js",
+  "./vendor/chart.umd.min.js",
+  "./vendor/xlsx.bundle.js",
+  "./vendor/tailwind.css"
+];
+// Google Fonts: requested as CORS and kept only when the answer is a normal (non-opaque) one
+const FONTS = [
   "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
 ];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// receipt reader (Tesseract.js from jsDelivr): only these paths, kept only when the answer is a CORS one
+const OCR_HOST = 'cdn.jsdelivr.net';
+const OCR_PATHS = ['/npm/tesseract.js@', '/npm/tesseract.js-core@', '/npm/@tesseract.js-data/'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
-    // libraries from other sites: stored as they are (a failure here must not stop the install)
-    await Promise.all(CDN.map(async u => {
+    // fonts from Google: a failure here must not stop the install
+    await Promise.all(FONTS.map(async u => {
       try {
-        const res = await fetch(new Request(u, { mode: 'no-cors' }));
-        await cache.put(u, res);
+        const res = await fetch(new Request(u, { mode: 'cors', credentials: 'omit' }));
+        if (res.ok && res.type === 'cors') await cache.put(u, res);
       } catch (e) {}
     }));
     // first install: start right away. Later versions wait until the user taps "Update".
@@ -54,20 +64,30 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.match('./index.html').then(r => r || fetch(req)));
     return;
   }
-  // only the app files and the known libraries / fonts are cached; everything else (e.g. holiday sync) goes to the internet
-  if (!sameSite && !CDN_HOSTS.includes(url.hostname)) return;
+  if (sameSite) {
+    event.respondWith((async () => {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      try { return await fetch(req); } catch (e) { return Response.error(); }
+    })());
+    return;
+  }
+  // other sites: only the fonts and the receipt reader are handled here; everything else (e.g. holiday sync) goes straight to the internet
+  const isFont = url.protocol === 'https:' && FONT_HOSTS.includes(url.hostname);
+  const isOcr = url.protocol === 'https:' && url.hostname === OCR_HOST && OCR_PATHS.some(p => url.pathname.startsWith(p));
+  if (!isFont && !isOcr) return;
   event.respondWith((async () => {
-    const hit = await caches.match(req, { ignoreSearch: sameSite });
+    const hit = await caches.match(isFont ? url.href : req, { ignoreVary: true });
     if (hit) return hit;
     try {
-      const res = await fetch(req);
-      if (res && (res.ok || res.type === 'opaque') && !sameSite) {
-        const cache = await caches.open(CACHE);
-        cache.put(req, res.clone());
+      // fonts are asked for as CORS so the answer can be read (and kept); an opaque answer is never stored
+      const res = await fetch(isFont ? new Request(url.href, { mode: 'cors', credentials: 'omit' }) : req);
+      if (res.ok && res.status === 200 && res.type === 'cors') {
+        try { const cache = await caches.open(CACHE); await cache.put(isFont ? url.href : req, res.clone()); } catch (e) {}
       }
       return res;
     } catch (e) {
-      return hit || Response.error();
+      return Response.error();
     }
   })());
 });

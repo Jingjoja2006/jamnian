@@ -186,7 +186,7 @@
         thb.filter(t => t.type === 'expense' && !isSavingsTx(t)).forEach(t => {
           const tag = state.tags.find(x => x.id === t.tagId);
           const key = t.tagId || 'other';
-          const c = cats.get(key) || { name: tag ? tag.name : (t.tagName || tr('อื่นๆ', 'Other')), count: 0, amount: 0 };
+          const c = cats.get(key) || { name: catNameOut(tag ? tag.name : (t.tagName || 'อื่นๆ')), count: 0, amount: 0 }; // 1.60: English names in English mode
           c.count++; c.amount += Number(t.amount) || 0;
           cats.set(key, c);
         });
@@ -277,9 +277,9 @@
           const a = Math.round((Number(t.amount) || 0) * 100) / 100;
           xpSet(we, r2, 0, { date: t.date }, xpStyle.row);
           xpSet(we, r2, 1, xpTypeName(t), xpStyle.row);
-          xpSet(we, r2, 2, t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : (t.tagName || ''), xpStyle.row);
+          xpSet(we, r2, 2, t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : catNameOut(t.tagName || ''), xpStyle.row);
           xpSet(we, r2, 3, t.note || '', xpStyle.row);
-          xpSet(we, r2, 4, (t.accountName || '') + (t.type === 'transfer' && t.toAccountName ? ' → ' + t.toAccountName : ''), xpStyle.row);
+          xpSet(we, r2, 4, walletNameOut(t.accountName || '') + (t.type === 'transfer' && t.toAccountName ? ' → ' + walletNameOut(t.toAccountName) : ''), xpStyle.row);
           xpSet(we, r2, 5, t.type === 'income' ? a : '', xpStyle.row, XP_MONEY);
           xpSet(we, r2, 6, t.type === 'expense' ? a : '', xpStyle.row, XP_MONEY);
           xpSet(we, r2, 7, t.type === 'transfer' ? a : '', xpStyle.row, XP_MONEY);

@@ -274,10 +274,8 @@
         if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
         if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
         if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
-        // (a restore from a file keeps this phone's address instead: see applyRestore)
-        if (typeof parsed.botHolidaysUrl === 'string' && /^https:\/\//i.test(parsed.botHolidaysUrl.trim())) {
-          state.botHolidaysUrl = parsed.botHolidaysUrl.trim().slice(0, 300);
-        }
+        // 1.59: the custom holiday feed address is gone (the page's security policy only allows the default feed).
+        // An old saved botHolidaysUrl is simply not read.
         if (typeof parsed.botHolidaysStatus === 'string') state.botHolidaysStatus = parsed.botHolidaysStatus.slice(0, 200);
         if (parsed.dailyAlertSeen && typeof parsed.dailyAlertSeen === 'object' && typeof parsed.dailyAlertSeen.date === 'string') {
           state.dailyAlertSeen = { date: parsed.dailyAlertSeen.date.slice(0, 10), level: [0, 80, 100].includes(parsed.dailyAlertSeen.level) ? parsed.dailyAlertSeen.level : 0 };

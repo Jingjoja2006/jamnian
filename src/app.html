@@ -22,55 +22,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-
-  <!-- Lucide Icons via CDN -->
-  <script src="https://unpkg.com/lucide@1.83.0"></script>
-
-  <!-- Chart.js & SheetJS -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2"></script>
-  <!-- 1.58: xlsx-js-style = SheetJS 0.18.5 with cell styles (bold headers, colours) for the Excel export -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-
-  <!-- Tailwind Custom Config: Obsidian Black + Champagne Gold Luxury Theme -->
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', '"IBM Plex Sans Thai"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          colors: {
-            canvas: '#FAFAFA',
-            obsidian: {
-              DEFAULT: '#121212',
-              soft: '#1A1A1A',
-              muted: '#262626',
-            },
-            gold: {
-              DEFAULT: '#C59B47',
-              satin: '#D4AF37',
-              deep: '#85651F',
-              tint: '#FBF7EE',
-              border: '#EADBC0',
-            },
-            bronze: '#8C5A2B',
-          },
-          boxShadow: {
-            soft: '0 10px 30px -6px rgba(18, 18, 18, 0.08)',
-            card: '0 2px 12px -2px rgba(18, 18, 18, 0.04)',
-            float: '0 12px 28px -4px rgba(18, 18, 18, 0.38)',
-            goldGlow: '0 8px 24px -4px rgba(197, 155, 71, 0.22)',
-          },
-        },
-      },
-    };
-  </script>
+  <!-- 1.59: no scripts from other sites at run time. The libraries sit in vendor\ (versions and hashes: vendor\VENDOR.md;
+       fetched by tools\vendor_fetch.js). Icons, charts, Excel export (xlsx-js-style = SheetJS 0.18.5 with cell styles). -->
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/xlsx.bundle.js"></script>
 
   <style>
 <!-- @include css/app.css -->
   </style>
+  <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
+       After the page's own <style>, where the old Tailwind CDN put its styles too. -->
+  <link rel="stylesheet" href="vendor/tailwind.css">
 </head>
 <body class="min-h-dvh flex items-center justify-center sm:py-4">
 <!-- @include html/01_pin_lock.html -->

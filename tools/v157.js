@@ -48,7 +48,8 @@ async function typePin(d, pin) { for (const c of pin) { d.querySelector(`#pinLoc
   ok(st(w).transactions.some(t => t.note === 'จากไฟล์'), 'plain backup restored');
   ok(!w.localStorage.getItem('jamnian_pin_v1'), 'no PIN taken from the plain file');
   ok(!locked(d), 'phone not locked');
-  ok(st(w).botHolidaysUrl === 'https://mine.example/h.json', 'holiday address kept from this phone: ' + st(w).botHolidaysUrl);
+  // 1.59: the custom holiday address no longer exists: neither the phone's old one nor the file's is used
+  ok(!st(w).botHolidaysUrl, 'no holiday address from the file or the old data (feature removed in 1.59): ' + st(w).botHolidaysUrl);
   // export: a plain backup has no pinLock
   let blob = null;
   w.URL.createObjectURL = x => { blob = x; return 'blob:test'; }; w.URL.revokeObjectURL = () => {};

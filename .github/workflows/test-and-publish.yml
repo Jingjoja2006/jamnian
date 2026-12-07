@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Install test tools
         run: |
-          npm install --no-audit --no-fund --ignore-scripts
+          npm ci --no-audit --no-fund --ignore-scripts
           npx playwright install --with-deps webkit chromium
           sudo apt-get install -y fonts-thai-tlwg >/dev/null
       - name: Point the tests at this machine

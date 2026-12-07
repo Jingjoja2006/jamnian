@@ -94,20 +94,19 @@ const okFetch = (log) => async (url) => { log.push(url); return { ok: true, stat
   await sleep(2600);
   ok(Object.keys(st(b4.w).botHolidays).length === 0, 'tiny/invalid payload rejected');
 
-  // 6. manual button + auto-off + custom url first
+  // 6. manual button + auto-off (an old custom url in the saved data is ignored since 1.59)
   const calls5 = [];
   const b5 = boot('d:/JamNian/JamNian.html', { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify({ schemaVersion: 6, savedAt: 1, botHolidaysAuto: false, botHolidaysUrl: 'https://example.test/h.json' }) }, beforeParse: w => { w.fetch = async (u) => { calls5.push(u); if (u.includes('example.test')) throw new Error('down'); return { ok: true, status: 200, json: async () => feed }; }; } });
   await sleep(2600);
   ok(calls5.length === 0, 'auto-sync off respected');
   b5.d.getElementById('holidaySyncBtn').click();
   await sleep(500);
-  ok(calls5.length === 2 && calls5[0].includes('example.test') && calls5[1].includes('bot-holidays.kawin.dev'), 'custom url tried first then default: ' + calls5.join(' , '));
-  ok(Object.keys(st(b5.w).botHolidays).length === 58, 'fallback to default source worked');
+  // 1.59: an old saved custom address is ignored (the page's security policy only allows the default feed)
+  ok(calls5.length === 1 && calls5[0].includes('bot-holidays.kawin.dev'), 'only the default feed is used, old custom url ignored: ' + calls5.join(' , '));
+  ok(Object.keys(st(b5.w).botHolidays).length === 58, 'default source worked');
 
-  // 7. insecure custom url refused
-  const inp = b5.d.getElementById('holidayUrlInput'); inp.value = 'http://bad.test/x';
-  inp.dispatchEvent(new b5.w.Event('change', { bubbles: true }));
-  ok(st(b5.w).botHolidaysUrl === 'https://example.test/h.json', 'http:// url refused');
+  // 7. the custom address input is gone
+  ok(!b5.d.getElementById('holidayUrlInput'), 'no custom feed address input in Settings');
 
   console.log(`\n${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

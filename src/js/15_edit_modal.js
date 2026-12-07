@@ -123,7 +123,7 @@
           }
 
           return `
-            <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" onclick="openEditModal('${escapeHtml(tx.id)}')" role="button" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
+            <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" data-action="openEditModal" data-arg="${escapeHtml(tx.id)}" role="button" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
               <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}</td>
               <td class="px-2 py-3 align-top min-w-0">
                 <div class="text-sm text-obsidian font-semibold break-words leading-snug">${escapeHtml(tx.note)}</div>

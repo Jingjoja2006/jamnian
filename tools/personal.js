@@ -95,7 +95,8 @@ const VALID_ID = '1234567890121';
   const store = allStorage(w);
 
   // ---------- 6. lock screen: welcome, forgot PIN = wipe only ----------
-  b = await open(null, '2026-06-12', { storage: store, hour: 19 });
+  // next day: section 5 can already get today's greeting (start-up timer fires after the name is saved), and it shows once a day
+  b = await open(null, '2026-06-13', { storage: store, hour: 19 });
   ({ w, d } = b);
   // 1.52: the name lives inside the encrypted data, so the lock screen cannot show it before the PIN is typed
   ok(d.documentElement.classList.contains('pin-locked') && !/นัท/.test(d.getElementById('pinLockScreen').textContent), 'lock screen does not show the name (it is inside the encrypted data)');

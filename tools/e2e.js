@@ -66,10 +66,11 @@ async function chat(page, text) {
   const browser = await launch;
   console.log('browser: ' + which + ' ' + browser.version());
 
-  // ---------- 1. load from disk, CDN libraries ----------
+  // ---------- 1. load from disk, libraries from vendor\ (1.59: no Tailwind script any more; its styles are compiled) ----------
   let { context, page, errors } = await newPage(browser);
-  const libs = await page.evaluate(() => ({ tw: typeof tailwind, lucide: typeof lucide, chart: typeof Chart, xlsx: typeof XLSX }));
-  ok(libs.tw !== 'undefined' && libs.lucide !== 'undefined' && libs.chart !== 'undefined' && libs.xlsx !== 'undefined', 'CDN libraries loaded: ' + JSON.stringify(libs));
+  const libs = await page.evaluate(() => ({ tw: typeof tailwind, lucide: typeof lucide, chart: typeof Chart, xlsx: typeof XLSX,
+    styled: getComputedStyle(document.getElementById('setupWizard')).position === 'fixed' }));
+  ok(libs.tw === 'undefined' && libs.lucide !== 'undefined' && libs.chart !== 'undefined' && libs.xlsx !== 'undefined' && libs.styled, 'vendor libraries loaded, compiled Tailwind applied: ' + JSON.stringify(libs));
   ok(!(await page.locator('#paycheckPromptModal').isVisible()), 'salary prompt closes with "ไว้กรอกทีหลัง" (shown: ' + !!page.paycheckPromptSeen + ')');
   await page.screenshot({ path: path.join(OUT, `e2e_${which}_1_home.png`) });
 
@@ -155,7 +156,7 @@ async function chat(page, text) {
 
   // ---------- 6. JSON backup from Settings ----------
   await openSection(page, 'backup');
-  const [jdl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('details[data-section="backup"] button[onclick="triggerExportVaultJson()"]')]);
+  const [jdl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('details[data-section="backup"] button[data-action="triggerExportVaultJson"]')]);
   const jsonPath = path.join(OUT, `e2e_${which}_vault.json`);
   await jdl.saveAs(jsonPath);
   const vault = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
@@ -164,7 +165,7 @@ async function chat(page, text) {
   ok(s.everExported === true && s.unsavedChangesCount === 0, 'backup marked as done after the download');
   // backup from the notification center button too
   // 1.49: จำเนียรบอก has no backup button any more, only "รับทราบ"
-  const nb = await page.evaluate(() => { openNotificationCenterModal(); const m = document.getElementById('notificationCenterModal'); const r = { backup: !!m.querySelector('.pt-2 button[onclick*="triggerExportVaultJson"]'), ack: (document.getElementById('notifyAckBtn') || {}).textContent }; closeNotificationCenterModal(); return r; });
+  const nb = await page.evaluate(() => { openNotificationCenterModal(); const m = document.getElementById('notificationCenterModal'); const r = { backup: !!m.querySelector('.pt-2 button[data-action="triggerExportVaultJson"]'), ack: (document.getElementById('notifyAckBtn') || {}).textContent }; closeNotificationCenterModal(); return r; });
   ok(!nb.backup && /รับทราบ/.test(nb.ack || '') && !/อ่านแล้ว/.test(nb.ack || ''), 'จำเนียรบอก: only "รับทราบ": ' + JSON.stringify(nb));
   // close and reopen the app (same storage): data stays, salary prompt answered "later" does not come back
   await page.reload({ waitUntil: 'load' });

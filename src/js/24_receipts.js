@@ -3,6 +3,7 @@
       // never leaves the phone and is not kept). Or the user pastes text copied with Live Text / Google Lens.
       // parseReceiptText finds the total, the date and the shop; the user checks them before anything is saved.
       const RECEIPT_OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      const RECEIPT_OCR_INTEGRITY = 'sha256-qOKZGNCYsrBuEBK9rv+0rsBEXF1WVHCQI+C9H0QqgOg=';
       const RECEIPT_MONTHS = [
         ['มกราคม|ม\\.?\\s?ค\\.?', 1], ['กุมภาพันธ์|ก\\.?\\s?พ\\.?', 2], ['มีนาคม|มี\\.?\\s?ค\\.?', 3], ['เมษายน|เม\\.?\\s?ย\\.?', 4],
         ['พฤษภาคม|พ\\.?\\s?ค\\.?', 5], ['มิถุนายน|มิ\\.?\\s?ย\\.?', 6], ['กรกฎาคม|ก\\.?\\s?ค\\.?', 7], ['สิงหาคม|ส\\.?\\s?ค\\.?', 8],
@@ -107,6 +108,10 @@
           if (window.Tesseract) return resolve(window.Tesseract);
           const s = document.createElement('script');
           s.src = RECEIPT_OCR_URL;
+          // 1.59: the browser checks the file against this hash (jsDelivr's SHA-256 of tesseract.js@5.1.1/dist/tesseract.min.js)
+          // and refuses it if it differs. crossOrigin is needed for the check.
+          s.integrity = RECEIPT_OCR_INTEGRITY;
+          s.crossOrigin = 'anonymous';
           s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('no reader')));
           s.onerror = () => reject(new Error('download failed'));
           document.head.appendChild(s);

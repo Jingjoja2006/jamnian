@@ -6,7 +6,7 @@
           <i data-lucide="edit-3" class="w-5 h-5 text-gold"></i>
           แก้ไขรายการ
         </h3>
-        <button type="button" onclick="closeEditModal()" class="text-neutral-500 hover:text-obsidian font-bold text-xl p-1 cursor-pointer">×</button>
+        <button type="button" data-action="closeEditModal" class="text-neutral-500 hover:text-obsidian font-bold text-xl p-1 cursor-pointer">×</button>
       </div>
 
       <form id="editTxForm" class="space-y-3" novalidate>
@@ -66,7 +66,7 @@
         </div>
 
         <div class="flex items-center gap-2.5 pt-3 border-t border-neutral-200">
-          <button type="button" onclick="deleteActiveTransaction()" class="w-1/3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">
+          <button type="button" data-action="deleteActiveTransaction" class="w-1/3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">
             🗑️ ลบ
           </button>
           <button type="submit" class="w-2/3 bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-4 rounded-xl text-sm transition cursor-pointer">
@@ -87,7 +87,7 @@
       </div>
       <div id="goalPickerList" class="space-y-2"></div>
       <button type="button" id="goalPickerGeneralBtn" class="w-full bg-white hover:bg-neutral-50 border-2 border-neutral-200 rounded-2xl py-3 text-sm font-bold text-obsidian cursor-pointer active:scale-[0.98] transition">🐷 ออมทั่วไป (ไม่ผูกเป้าหมาย)</button>
-      <button type="button" onclick="closeGoalPicker()" class="w-full text-sm font-bold text-neutral-600 py-3 cursor-pointer">ยกเลิก (ข้อความที่พิมพ์ยังอยู่)</button>
+      <button type="button" data-action="closeGoalPicker" class="w-full text-sm font-bold text-neutral-600 py-3 cursor-pointer">ยกเลิก (ข้อความที่พิมพ์ยังอยู่)</button>
     </div>
   </div>
 
@@ -110,7 +110,7 @@
         <button type="button" id="savingsRecordWithoutTransferBtn" class="w-full bg-neutral-100 hover:bg-neutral-200 text-obsidian font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer text-center">
           🏷️ บันทึกเป็นเงินเก็บในบัญชีนี้ (ไม่ย้ายบัญชี)
         </button>
-        <button type="button" onclick="closeSavingsPickerModal()" class="w-full bg-transparent hover:bg-neutral-50 text-neutral-600 font-semibold py-2 rounded-xl text-sm transition cursor-pointer text-center">
+        <button type="button" data-action="closeSavingsPickerModal" class="w-full bg-transparent hover:bg-neutral-50 text-neutral-600 font-semibold py-2 rounded-xl text-sm transition cursor-pointer text-center">
           ยกเลิก
         </button>
       </div>
@@ -271,7 +271,7 @@
         <input type="text" id="resetConfirmInput" class="input text-center text-base" placeholder="พิมพ์ yes หรือ ตกลง" autocomplete="off">
         
         <div class="flex gap-2.5 pt-2">
-          <button type="button" onclick="closeFactoryResetModal()" class="w-1/2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold py-3 rounded-xl text-sm transition cursor-pointer">ยกเลิก</button>
+          <button type="button" data-action="closeFactoryResetModal" class="w-1/2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold py-3 rounded-xl text-sm transition cursor-pointer">ยกเลิก</button>
           <button type="button" id="resetConfirmBtn" disabled class="w-1/2 bg-neutral-200 text-neutral-500 font-bold py-3 rounded-xl text-sm transition cursor-not-allowed opacity-60">ยืนยันล้างข้อมูล</button>
         </div>
       </div>
@@ -287,7 +287,7 @@
           จำเนียรบอก
         </h3>
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="closeNotificationCenterModal()" aria-label="ปิด" class="w-11 h-11 text-neutral-500 hover:text-obsidian font-bold text-xl cursor-pointer">×</button>
+          <button type="button" data-action="closeNotificationCenterModal" aria-label="ปิด" class="w-11 h-11 text-neutral-500 hover:text-obsidian font-bold text-xl cursor-pointer">×</button>
         </div>
       </div>
 
@@ -303,7 +303,7 @@
 
       <!-- 1.49: one button only (the backup button was removed on request) -->
       <div class="pt-2 border-t border-neutral-100">
-        <button type="button" id="notifyAckBtn" onclick="acknowledgeAllNotifications()" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">รับทราบ</button>
+        <button type="button" id="notifyAckBtn" data-action="acknowledgeAllNotifications" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-3 rounded-xl text-sm transition cursor-pointer">รับทราบ</button>
       </div>
     </div>
   </div>
@@ -319,7 +319,7 @@
             <p id="paycheckPromptCycleText" class="text-xs text-gold-deep font-semibold truncate">รอบวันที่ ...</p>
           </div>
         </div>
-        <button type="button" onclick="closePaycheckPromptModal()" class="text-neutral-500 hover:text-obsidian font-bold text-xl px-1.5 cursor-pointer">×</button>
+        <button type="button" data-action="closePaycheckPromptModal" class="text-neutral-500 hover:text-obsidian font-bold text-xl px-1.5 cursor-pointer">×</button>
       </div>
 
       <div id="paycheckPromptShiftNotice" class="text-xs bg-gold-tint border border-gold-border text-gold-deep p-2.5 rounded-xl font-medium leading-relaxed" style="display: none;"></div>
@@ -338,7 +338,7 @@
         <button type="button" id="submitPaycheckPromptBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 font-bold py-3 px-4 rounded-xl text-sm transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
           💰 บันทึกเงินเดือนรอบนี้
         </button>
-        <button type="button" onclick="closePaycheckPromptModal()" class="w-full bg-transparent hover:bg-neutral-50 text-neutral-600 font-semibold py-2 rounded-xl text-sm transition cursor-pointer text-center">
+        <button type="button" data-action="closePaycheckPromptModal" class="w-full bg-transparent hover:bg-neutral-50 text-neutral-600 font-semibold py-2 rounded-xl text-sm transition cursor-pointer text-center">
           ไว้กรอกทีหลัง
         </button>
       </div>

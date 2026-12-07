@@ -36,6 +36,18 @@
       window.addEventListener('focus', refreshForNewDay);
       setInterval(refreshForNewDay, 60000);
 
+      // ---------- Buttons without inline onclick (1.59) ----------
+      // The page's Content-Security-Policy blocks inline event attributes, so a button says what it does with
+      // data-action="functionName" (and optional data-arg="text"). One listener runs window[functionName](arg).
+      document.addEventListener('click', e => {
+        const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+        if (!el) return;
+        const fn = window[el.getAttribute('data-action')];
+        if (typeof fn !== 'function') return;
+        const arg = el.getAttribute('data-arg');
+        if (arg === null) fn(); else fn(arg);
+      });
+
       // ---------- Startup ----------
       // The IndexedDB copy is read first. It replaces the localStorage copy only if it is newer
       // (or if localStorage lost its data), so a stale copy can never overwrite fresh data.

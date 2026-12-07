@@ -203,9 +203,8 @@
         state.botHolidaysStatus = 'กำลังซิงก์...';
         renderHolidaySyncUI();
 
-        const urls = [];
-        if (state.botHolidaysUrl) urls.push(state.botHolidaysUrl);
-        urls.push(DEFAULT_BOT_HOLIDAY_URL);
+        // 1.59: only the default feed (a custom address cannot pass the page's Content-Security-Policy)
+        const urls = [DEFAULT_BOT_HOLIDAY_URL];
 
         let success = false;
         let lastError = '';
@@ -312,8 +311,6 @@
 
         const autoEl = document.getElementById('holidayAutoToggle');
         if (autoEl) autoEl.checked = state.botHolidaysAuto !== false;
-        const urlEl = document.getElementById('holidayUrlInput');
-        if (urlEl && document.activeElement !== urlEl) urlEl.value = state.botHolidaysUrl || '';
         const btn = document.getElementById('holidaySyncBtn');
         if (btn) {
           btn.disabled = holidaySyncInFlight;
@@ -329,20 +326,6 @@
           state.botHolidaysAuto = holidayAutoToggleEl.checked;
           saveState();
           if (state.botHolidaysAuto) maybeAutoSyncHolidays();
-        });
-      }
-      const holidayUrlInputEl = document.getElementById('holidayUrlInput');
-      if (holidayUrlInputEl) {
-        holidayUrlInputEl.addEventListener('change', () => {
-          const v = holidayUrlInputEl.value.trim();
-          if (v && !/^https:\/\//i.test(v)) {
-            triggerToast('ลิงก์ต้องขึ้นต้นด้วย https://', '⚠️');
-            holidayUrlInputEl.value = state.botHolidaysUrl || '';
-            return;
-          }
-          state.botHolidaysUrl = v.slice(0, 300);
-          saveState();
-          triggerToast(v ? 'บันทึกลิงก์สำรองแล้ว' : 'ล้างลิงก์สำรองแล้ว', '🏛️');
         });
       }
 

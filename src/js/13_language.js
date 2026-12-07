@@ -5,6 +5,17 @@
       function isEn() { return typeof state === 'object' && state !== null && state.lang === 'en'; }
       function tr(th, en) { return isEn() ? en : th; }
 
+      // 1.60: English names of the categories and the wallet that come with the app. Used by the page translator and
+      // by the Excel export. Names the user typed or renamed are not in the list, so they stay as typed.
+      var CATEGORY_NAMES_EN = {
+        'อาหารและเครื่องดื่ม': 'Food & drinks', 'เดินทาง': 'Transport', 'ช้อปปิ้งและของใช้': 'Shopping & household', 'บิลและค่าสาธารณูปโภค': 'Bills & utilities',
+        'ครอบครัวและคนที่รัก': 'Family & loved ones', 'สุขภาพและการแพทย์': 'Health & medical', 'บันเทิงและไลฟ์สไตล์': 'Entertainment & lifestyle', 'สัตว์เลี้ยง': 'Pets',
+        'เงินเดือนและรายรับ': 'Salary & income', 'เงินออมและเงินเก็บ': 'Savings', '🐷 เงินออมและเงินเก็บ': '🐷 Savings', 'อื่นๆ': 'Other', 'ผ่อนชำระ': 'Installments'
+      };
+      var WALLET_NAMES_EN = { '💵 บัญชีหลัก (เงินสด)': '💵 Main account (cash)', 'บัญชีหลัก (เงินสด)': 'Main account (cash)', 'บัญชีหลัก': 'Main account' };
+      function catNameOut(name) { const n = String(name == null ? '' : name); return isEn() && CATEGORY_NAMES_EN[n] ? CATEGORY_NAMES_EN[n] : n; }
+      function walletNameOut(name) { const n = String(name == null ? '' : name); return isEn() && WALLET_NAMES_EN[n] ? WALLET_NAMES_EN[n] : n; }
+
       var i18nCache = null;
       function i18nTables() {
         if (i18nCache) return i18nCache;
@@ -150,10 +161,7 @@
           [/^เลขบัตรหรือวันเกิดไม่ตรงกับที่ตั้งไว้ \(เหลืออีก (\d) ครั้งก่อนต้องรอ\)$/, m => 'ID digits or birthday do not match (' + m[1] + ' tries left)']
         ];
         // ----- round 2: home, history, plan, stats, จำเนียรบอก, dialogs, welcome screen -----
-        const CAT_EN = { 'อาหารและเครื่องดื่ม': 'Food & drinks', 'เดินทาง': 'Transport', 'ช้อปปิ้งและของใช้': 'Shopping & household', 'บิลและค่าสาธารณูปโภค': 'Bills & utilities',
-          'ครอบครัวและคนที่รัก': 'Family & loved ones', 'สุขภาพและการแพทย์': 'Health & medical', 'บันเทิงและไลฟ์สไตล์': 'Entertainment & lifestyle', 'สัตว์เลี้ยง': 'Pets',
-          'เงินเดือนและรายรับ': 'Salary & income', 'เงินออมและเงินเก็บ': 'Savings', '🐷 เงินออมและเงินเก็บ': '🐷 Savings', 'อื่นๆ': 'Other', 'ผ่อนชำระ': 'Installments',
-          '🔄 โอนเงิน': '🔄 Transfer', 'โอนเงิน': 'Transfer', 'อาหาร': 'Food', 'เงินเดือน': 'Salary' };
+        const CAT_EN = Object.assign({}, CATEGORY_NAMES_EN, { '🔄 โอนเงิน': '🔄 Transfer', 'โอนเงิน': 'Transfer', 'อาหาร': 'Food', 'เงินเดือน': 'Salary' });
         const cat = s => CAT_EN[s] || s;
         const THMON = { 'มกราคม': 'January', 'กุมภาพันธ์': 'February', 'มีนาคม': 'March', 'เมษายน': 'April', 'พฤษภาคม': 'May', 'มิถุนายน': 'June', 'กรกฎาคม': 'July',
           'สิงหาคม': 'August', 'กันยายน': 'September', 'ตุลาคม': 'October', 'พฤศจิกายน': 'November', 'ธันวาคม': 'December' };
