@@ -29,10 +29,9 @@
         });
 
         resetConfirmBtn.addEventListener('click', () => {
-          // 1.52: the reset also switches the PIN off, so the undo copy is kept the plain way (no key would open it)
           writePinRecord(null);
           vaultForget();
-          takeSafetySnapshot('การล้างข้อมูลทั้งหมด');
+          purgeOldSafetySnapshot();
           try {
             localStorage.removeItem('jamnian_pin_v1');
             localStorage.removeItem('jamnian_pin_recovery_v1');
@@ -46,7 +45,7 @@
           renderAll();
           switchScreen('screen-chat');
           window.openSetupWizard();
-          triggerToast('ล้างข้อมูลทั้งหมดเรียบร้อย (ย้อนกลับได้ที่หน้าตั้งค่า)', '🧹');
+          triggerToast('ล้างข้อมูลทั้งหมดเรียบร้อย', '🧹');
         });
       }
 

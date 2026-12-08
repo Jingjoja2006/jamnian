@@ -1,4 +1,5 @@
       // --- 🏷️ TAGS MANAGEMENT ---
+      var expandedTagId = ''; // 1.65: the category row that is open (full name and words)
       function renderTags() {
         tagListContainer.innerHTML = state.tags.map(tag => {
           const isDefaultOther = tag.id === 'other';
@@ -7,19 +8,22 @@
             ? (!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k)))))
             : [];
           const kwText = kws.length ? kws.slice(0, 3).join(', ') + (kws.length > 3 ? '…' : '') : '';
-          // 1.55: one row per category: name and words, then the "ไลฟ์สไตล์" switch (expense categories), then delete
+          const kwFull = kws.join(', ');
+          // 1.65: every category is ONE line (never wraps): dot, name + words (cut with …), "ไลฟ์สไตล์" switch, delete.
+          // Tapping the name opens that row in place (full name and all words); only one row is open at a time.
           const hasSwitch = tag.type !== 'income' && tag.id !== 'savings';
           const id = escapeHtml(tag.id);
+          const open = expandedTagId === tag.id;
           return `
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-white border border-neutral-200 rounded-2xl pl-3 pr-1.5 py-2" data-tag-row="${id}">
+            <div class="tag-row flex flex-nowrap items-center gap-x-2 border rounded-2xl pl-3 pr-1.5 py-2 ${open ? 'tag-row-open' : 'bg-white border-neutral-200'}" data-tag-row="${id}">
               <span class="w-3 h-3 rounded-full inline-block shrink-0" style="background:${escapeHtml(tag.color)}" aria-hidden="true"></span>
-              <span class="min-w-[7rem] flex-1">
-                <span class="block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
-                ${kwText ? `<span class="block text-xs text-neutral-500 truncate">${escapeHtml(kwText)}</span>` : ''}
+              <button type="button" class="tag-name-btn min-w-0 flex-1 text-left cursor-pointer" data-tag-toggle="${id}" aria-expanded="${open ? 'true' : 'false'}">
+                <span class="tag-name block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
+                ${kwText ? `<span class="tag-kw block text-xs text-neutral-500 truncate" data-kw-short="${escapeHtml(kwText)}" data-kw-full="${escapeHtml(kwFull)}">${escapeHtml(open ? kwFull : kwText)}</span>` : ''}
                 ${tag.type === 'income' ? `<span class="block text-xs text-emerald-700 font-semibold">${tr('รายรับ', 'Income')}</span>` : ''}
-              </span>
-              ${hasSwitch ? `<label class="flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
-                <span class="text-xs font-bold text-neutral-700">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
+              </button>
+              ${hasSwitch ? `<label class="flex flex-nowrap items-center gap-1.5 shrink-0 cursor-pointer select-none">
+                <span class="tag-live-word text-xs font-bold text-neutral-700 whitespace-nowrap">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
                 <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นไลฟ์สไตล์', 'Count "' + tag.name + '" as lifestyle'))}">
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>` : ''}
@@ -27,6 +31,23 @@
             </div>
           `;
         }).join('');
+
+        tagListContainer.querySelectorAll('[data-tag-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-tag-toggle');
+            expandedTagId = expandedTagId === id ? '' : id;
+            tagListContainer.querySelectorAll('[data-tag-row]').forEach(row => {
+              const open = row.getAttribute('data-tag-row') === expandedTagId;
+              row.classList.toggle('tag-row-open', open);
+              row.classList.toggle('bg-white', !open);
+              row.classList.toggle('border-neutral-200', !open);
+              const t = row.querySelector('[data-tag-toggle]');
+              if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+              const kw = row.querySelector('.tag-kw');
+              if (kw) kw.textContent = open ? kw.getAttribute('data-kw-full') : kw.getAttribute('data-kw-short');
+            });
+          });
+        });
 
         // 1.55: deleting asks first, like every other list in the app
         tagListContainer.querySelectorAll('[data-remove-tag]').forEach(btn => {

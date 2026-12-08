@@ -115,10 +115,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
     return { w: parseFloat(f.style.width), px: Math.round(r.width), trackPx: Math.round(p.width), bg: getComputedStyle(f).backgroundColor, cls: f.className, x: r.left, y: r.top, h: r.height, pct: document.getElementById('budgetPercentText').textContent };
   });
   ok(Math.round(bar.w) === 48 && bar.pct === '48%' && bar.px > 0 && Math.abs(bar.px / bar.trackPx - 0.48) < 0.03, 'bar filled right after unlock, width matches 48%: ' + JSON.stringify(bar));
-  ok(/bar-gold/.test(bar.cls) && /rgb\(197, 155, 71\)/.test(bar.bg), 'bar is gold: ' + bar.bg);
+  ok(/gauge-g1/.test(bar.cls) && /rgb\(34, 197, 94\)/.test(bar.bg), 'bar is green (48% used): ' + bar.bg);
   const shot = await page.locator('#budgetBarFill').screenshot(); // scrolls the bar into view (it sits below the first screen)
   const px = await page.evaluate(src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(Math.floor(im.width / 2), Math.floor(im.height / 2), 1, 1).data; res([d[0], d[1], d[2]]); }; im.src = src; }), 'data:image/png;base64,' + shot.toString('base64'));
-  ok(px[0] > 170 && px[0] > px[2] + 60 && px[1] > 120 && px[1] < 215, 'screenshot pixel in the bar is gold: rgb(' + px.join(',') + ')');
+  ok(px[1] > 150 && px[0] < 100 && px[1] > px[0] + 60, 'screenshot pixel in the bar is green: rgb(' + px.join(',') + ')');
   ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
   await browser.close();
   console.log(`\n${which}: ${pass} passed, ${failN} failed`);

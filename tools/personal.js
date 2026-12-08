@@ -31,7 +31,7 @@ const VALID_ID = '1234567890121';
   let { w, d } = b;
   const hol = d.querySelector('details[data-section="holidays"]');
   ok(w.getComputedStyle(hol).display !== 'none', 'holidays section shown in simple mode');
-  ok(/หยุดบริษัท/.test(d.getElementById('customHolidaysListContainer').textContent) && d.querySelectorAll('#holidayUpcomingList li').length > 0, 'custom holiday chips and upcoming list are there');
+  ok(/หยุดบริษัท/.test(d.getElementById('customHolidaysListContainer').textContent) && d.querySelectorAll('#holidayPlanList li').length > 0, 'custom holiday chips and upcoming list are there');
 
   // ---------- 2. statistics: this pay cycle up to today ----------
   // startDay 25: 25 May 2026 is Monday -> cycle 25-May-26 .. 24-Jun-26, today 12 Jun

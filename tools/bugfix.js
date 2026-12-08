@@ -25,7 +25,8 @@ async function open(state, extra) {
   const amountCell = row.querySelectorAll('td')[2];
   ok(/whitespace-nowrap/.test(amountCell.className) && /฿12,345\.50/.test(amountCell.textContent), 'amount cell never wraps and shows the whole amount: ' + amountCell.textContent.trim());
   ok(b.d.querySelectorAll('thead th').length === 3, 'header matches 3 columns');
-  ok(b.d.querySelector('#transactionTableBody td').textContent.trim() === '12-Jun', 'date column present (dd-MMM): ' + b.d.querySelector('#transactionTableBody td').textContent.trim());
+  // 1.64: the list starts on the pay cycle (a date range), so the row shows the full dd-MMM-yy date
+  ok(b.d.querySelector('#transactionTableBody td').textContent.trim() === '12-Jun-26', 'date column present (dd-MMM-yy): ' + b.d.querySelector('#transactionTableBody td').textContent.trim());
 
   // ---- 2. editing a savings transfer keeps it a savings transfer ----
   const accounts = [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'sav', name: 'Savings', currency: 'THB' }];

@@ -175,7 +175,7 @@ const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(
   ok(st(b6.w).lastVaultExportDate === '2020-01-01', 'lastVaultExportDate is not reset on launch');
   ok(b6.d.getElementById('notificationBadgeCount').style.display === 'flex', 'old backup triggers a notification badge');
 
-  // ---- 11. import with snapshot + restore ----
+  // ---- 11. import (replace); since 1.65 there is no safety snapshot / undo ----
   const b7 = boot(FILE, { storage: { jamnian_v5_clean: JSON.stringify({ schemaVersion: 6, savedAt: 3, transactions: [{ id: 'k1', date: today(), note: 'keep me', amount: 9, type: 'expense', tagId: 'other', tagName: 'o', tagColor: '#000', accountId: 'main', accountName: 'c', currency: 'THB' }] }), jamnian_wizard_v5_done: 'true' } });
   await sleep(500);
   const fileInput = b7.d.getElementById('jsonFileInput');
@@ -190,13 +190,8 @@ const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(
   await sleep(300);
   const s7 = st(b7.w);
   ok(s7.transactions.length === 1 && s7.transactions[0].note === 'imported', 'import replaced data');
-  ok(!!b7.w.localStorage.getItem('jamnian_safety_snapshot_v1'), 'snapshot taken before import');
-  await sleep(100);
-  const rb = b7.d.getElementById('restoreSnapshotBtn');
-  ok(rb.style.display === 'block', 'restore button visible');
-  rb.click(); rb.click();
-  await sleep(300);
-  ok(st(b7.w).transactions.length === 1 && st(b7.w).transactions[0].note === 'keep me', 'restore brings the old data back');
+  ok(!b7.w.localStorage.getItem('jamnian_safety_snapshot_v1'), 'no safety snapshot is written any more (1.65)');
+  ok(!b7.d.getElementById('restoreSnapshotBtn'), 'no undo button in Settings (1.65)');
   ok(b7.errors.length === 0, 'import/restore no errors: ' + JSON.stringify(b7.errors));
 
   // ---- 12. day rollover ----

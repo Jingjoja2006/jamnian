@@ -117,6 +117,10 @@
           const id = btn.getAttribute('data-screen');
           if (id === 'screen-list') {
             if (historyDrill) { historyDrill = null; state.typeFilter = 'all'; }
+            // 1.64: coming into "รายงาน" from another tab, the list starts on this pay cycle again
+            // (a period picked inside Reports stays while the user stays there)
+            const inReports = ['screen-list', 'screen-reports'].some(s => { const el = document.getElementById(s); return el && el.classList.contains('active'); });
+            if (!inReports) showHistoryCycle();
             switchScreen(lastReportScreen);
             return;
           }
@@ -160,16 +164,27 @@
         if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
         syncPeriodButtonsUI();
       }
+      // 1.64: the entry list shows this pay cycle (as "กำหนดช่วง") when Reports is opened and when the app starts
+      function showHistoryCycle() {
+        const win = getBudgetDateWindow();
+        if (!win || !isDateStr(win.start) || !isDateStr(win.end)) return;
+        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
+        if (historyCustomStart) historyCustomStart.value = win.start;
+        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        syncPeriodButtonsUI();
+      }
       function openReportView(target) {
         const from = document.getElementById('screen-reports').classList.contains('active') ? 'screen-reports' : 'screen-list';
         if (from !== target) {
           if (target === 'screen-reports') {
             // 1.49: the charts always open on "รอบนี้" (this pay cycle), with that button highlighted
             applyStatsRange('cycle', false);
+            statsRangePicked = false;
             if (statsAccountSelect && [...statsAccountSelect.options].some(o => o.value === state.accountFilter)) statsAccountSelect.value = state.accountFilter;
           } else {
+            // 1.64: only a range the user picked on the charts is carried over; otherwise the list keeps its own period
             const r = historyRangeNow();
-            if (r.start !== statsStartDate.value || r.end !== statsEndDate.value) setHistoryRange(statsStartDate.value, statsEndDate.value);
+            if (statsRangePicked && (r.start !== statsStartDate.value || r.end !== statsEndDate.value)) setHistoryRange(statsStartDate.value, statsEndDate.value);
             const acc = statsAccountSelect ? statsAccountSelect.value : 'all';
             if (filterAccountSelect && [...filterAccountSelect.options].some(o => o.value === acc)) { state.accountFilter = acc; filterAccountSelect.value = acc; }
           }

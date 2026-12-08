@@ -57,6 +57,7 @@ const ids = b => st(b.w).transactions.map(t => t.id).sort().join(',');
   const msg = $(b, 'actionConfirmMessage').textContent;
   ok(/เก่ากว่า 3 ปี/.test($(b, 'actionConfirmTitle').textContent) && /4 รายการ/.test(msg), 'confirm shows years and count');
   ok(/⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด/.test(msg), 'confirm warns: no recent backup');
+  ok(/กู้คืนไม่ได้/.test(msg) && !/ย้อนกลับ/.test(msg), 'confirm says deleting cannot be undone (no undo button any more)');
   $(b, 'actionConfirmCancelBtn').click(); await sleep(30);
   ok(ids(b) === 'a,b,c,d,e,g1,g2' && $(b, 'actionConfirmModal').style.display === 'none', 'cancel keeps everything');
   ok(!b.w.localStorage.getItem('jamnian_safety_snapshot_v1'), 'cancel: no snapshot taken');
@@ -66,17 +67,13 @@ const ids = b => st(b.w).transactions.map(t => t.id).sort().join(',');
   $(b, 'actionConfirmOkBtn').click(); await sleep(60);
   ok(ids(b) === 'd,e,g1', 'confirm: old items removed, open-goal savings kept: ' + ids(b));
   ok(st(b.w).installments.length === 1 && st(b.w).installments[0].paidCount === 5 && st(b.w).installments[0].startDate === '2026-07-01', 'installment counting untouched');
-  ok(!!b.w.localStorage.getItem('jamnian_safety_snapshot_v1'), 'safety snapshot taken');
-  ok($(b, 'restoreSnapshotBtn').style.display !== 'none', 'undo button shown');
+  ok(!b.w.localStorage.getItem('jamnian_safety_snapshot_v1'), 'no safety snapshot any more (1.65)');
+  ok(!$(b, 'restoreSnapshotBtn'), 'no undo button (1.65)');
   ok(/ลบข้อมูลเก่ากว่า 3 ปีแล้ว 4 รายการ/.test($(b, 'toastMessage').textContent), 'toast confirms');
   ok($(b, 'retentionDeleteBtn').disabled && / 3 รายการ/.test($(b, 'dataUsageText').textContent), 'UI refreshed after delete');
   ok((st(b.w).unsavedChangesCount || 0) > 0, 'counts as a change to back up');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
-  // undo with the snapshot button (tap twice)
-  $(b, 'restoreSnapshotBtn').click(); await sleep(20);
-  $(b, 'restoreSnapshotBtn').click(); await sleep(80);
-  ok(ids(b) === 'a,b,c,d,e,g1,g2', 'undo brings the old items back: ' + ids(b));
 
   // reload after delete: nothing more removed
   const after = base({ transactions: [tx('d', '2023-12-01'), tx('e', '2026-12-10'), sav('g1', '2020-05-01', 'g_open')] });

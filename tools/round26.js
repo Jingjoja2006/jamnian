@@ -29,7 +29,7 @@ const thaiLeft = (d, sel) => {
   let n;
   while ((n = w.nextNode())) {
     const p = n.parentElement;
-    if (p && (p.closest('script, style, #holidayUpcomingList, #chatHintsContainer, .hidden') || p.closest('[style*="display: none"]'))) continue;
+    if (p && (p.closest('script, style, #holidayPlanList, #chatHintsContainer, .hidden') || p.closest('[style*="display: none"]'))) continue;
     const t = n.nodeValue.replace(/\s+/g, ' ').trim();
     // Thai letters only (฿ is in the Thai block but is just the baht sign)
     if (/[ก-ฺเ-๛]/.test(t.replace(/นัท/g, '')) && !ALLOWED.test(t)) out.add(t);
@@ -69,6 +69,8 @@ async function open(state) {
   ok(thaiLeft(d, '#screen-chat').length === 0, 'no Thai left on home (apart from typing examples and user data)');
 
   w.switchScreen('screen-list'); await sleep(80);
+  // 1.64: the list opens on this pay cycle; pick รายวัน for the daily checks
+  d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   const hist = T(d.getElementById('screen-list'));
   ok(/All entries/.test(hist) && /📊 Today/.test(hist) && /Spent/.test(hist), 'history in English');
   for (const p of ['monthly', 'yearly', 'custom']) { d.querySelector(`.period-segment-btn[data-period="${p}"]`).click(); await sleep(60); }

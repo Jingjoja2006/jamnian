@@ -44,7 +44,7 @@ const STATE = { schemaVersion: 7, savedAt: 1, accounts: [{ id: 'main', name: 'Ca
   await page.click('#actionConfirmOkBtn');
   await page.waitForTimeout(600);
   ok(await count() === 1, 'confirm: old items deleted');
-  ok(await page.locator('#restoreSnapshotBtn').isVisible(), 'undo button visible');
+  ok(await page.locator('#restoreSnapshotBtn').count() === 0, 'no undo button (removed in 1.65)');
   ok(await page.locator('#retentionDeleteBtn').isDisabled(), 'button disabled when nothing old left');
 
   await page.reload({ waitUntil: 'load' });

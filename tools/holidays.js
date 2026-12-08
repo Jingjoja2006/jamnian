@@ -43,7 +43,7 @@ const okFetch = (log) => async (url) => { log.push(url); return { ok: true, stat
   let b = boot('d:/JamNian/JamNian.html', { storage: { jamnian_wizard_v5_done: 'true' } });
   await sleep(500);
   ok(b.errors.length === 0, 'boot without fetch: ' + JSON.stringify(b.errors));
-  ok(/ครอบคลุมปี พ.ศ. 2568, 2569, 2570/.test(b.d.getElementById('holidaySyncStatus').textContent), 'embedded years shown: ' + b.d.getElementById('holidaySyncStatus').textContent);
+  ok(/ยังไม่เคยซิงก์/.test(b.d.getElementById('holidaySyncStatus').textContent), 'never synced shown: ' + b.d.getElementById('holidaySyncStatus').textContent);
 
   // 2. cycle window uses BOT data across 2026-2027 (compare to independent reference)
   const checks = [['2026-12-15', 31], ['2026-12-15', 1], ['2027-01-10', 1], ['2027-01-02', 1], ['2027-04-20', 13], ['2027-04-20', 6], ['2026-05-05', 4], ['2027-12-30', 31], ['2026-06-15', 3], ['2027-02-25', 21]];
@@ -67,11 +67,11 @@ const okFetch = (log) => async (url) => { log.push(url); return { ok: true, stat
   let s = st(b.w);
   ok(Object.keys(s.botHolidays).length === 58, 'synced holidays stored: ' + Object.keys(s.botHolidays).length);
   ok(s.botHolidaysSyncedAt > 0 && /ซิงก์สำเร็จ 58 วัน/.test(s.botHolidaysStatus), 'status: ' + s.botHolidaysStatus);
-  ok(/ซิงก์ล่าสุด/.test(b.d.getElementById('holidaySyncStatus').textContent), 'UI shows last sync');
+  ok(/ซิงก์ล่าสุด: /.test(b.d.getElementById('holidaySyncStatus').textContent), 'UI shows last sync');
   // throttled: no second call right away
   b.w.document.dispatchEvent(new b.w.Event('visibilitychange'));
   await sleep(300);
-  ok(calls.length === 1, 'throttled (no repeat within 6h)');
+  ok(calls.length === 1, 'no second sync on the same day');
   // survives reload
   const saved = b.w.localStorage.getItem('jamnian_v5_clean');
   const calls2 = [];
@@ -94,11 +94,12 @@ const okFetch = (log) => async (url) => { log.push(url); return { ok: true, stat
   await sleep(2600);
   ok(Object.keys(st(b4.w).botHolidays).length === 0, 'tiny/invalid payload rejected');
 
-  // 6. manual button + auto-off (an old custom url in the saved data is ignored since 1.59)
+  // 6. manual button; old botHolidaysAuto=false is ignored since 1.65 (always automatic, once a day); an old custom url is ignored since 1.59
   const calls5 = [];
   const b5 = boot('d:/JamNian/JamNian.html', { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify({ schemaVersion: 6, savedAt: 1, botHolidaysAuto: false, botHolidaysUrl: 'https://example.test/h.json' }) }, beforeParse: w => { w.fetch = async (u) => { calls5.push(u); if (u.includes('example.test')) throw new Error('down'); return { ok: true, status: 200, json: async () => feed }; }; } });
   await sleep(2600);
-  ok(calls5.length === 0, 'auto-sync off respected');
+  ok(calls5.length === 1 && calls5[0].includes('bot-holidays.kawin.dev'), 'old auto=false is ignored: first open of the day syncs: ' + calls5.join(' , '));
+  calls5.length = 0;
   b5.d.getElementById('holidaySyncBtn').click();
   await sleep(500);
   // 1.59: an old saved custom address is ignored (the page's security policy only allows the default feed)

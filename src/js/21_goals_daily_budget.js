@@ -143,7 +143,7 @@
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
-            barFill.className = 'h-full rounded-full transition-all duration-500 ' + (daily.pct >= 100 ? 'bg-orange-500' : (daily.pct >= 80 ? 'bg-amber-500' : 'bg-gold'));
+            barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
           } else {
             barTrack.style.display = 'none';
           }

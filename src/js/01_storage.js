@@ -273,7 +273,6 @@
         }
         if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
         if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
-        if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
         // 1.59: the custom holiday feed address is gone (the page's security policy only allows the default feed).
         // An old saved botHolidaysUrl is simply not read.
         if (typeof parsed.botHolidaysStatus === 'string') state.botHolidaysStatus = parsed.botHolidaysStatus.slice(0, 200);
@@ -420,48 +419,15 @@
         updateSettingsSummaries();
       }
 
-      // ---------- Safety snapshot (taken before restore-from-file and before factory reset) ----------
-      function takeSafetySnapshot(reason) {
-        if (vaultSealed) return;
-        try {
-          const payload = { reason: reason || 'การเปลี่ยนแปลง', takenAt: Date.now(), state: JSON.parse(JSON.stringify(state)) };
-          writeSafetySnapshot(payload);
-        } catch (e) {}
-        refreshSnapshotUI();
+      // ---------- Safety snapshot (removed in 1.65) ----------
+      // The "undo" snapshot is gone: nothing is taken any more and an old one is deleted when the app starts.
+      function takeSafetySnapshot() {}
+      function convertSafetySnapshot() {}
+      function purgeOldSafetySnapshot() {
+        try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+        try { idbPut('safety_snapshot', null); } catch (e) {}
       }
-      // 1.52: with a PIN the snapshot is encrypted too (reason and time stay readable for the Settings line)
-      function writeSafetySnapshot(payload) {
-        if (!payload) { try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {} idbPut('safety_snapshot', null); return; }
-        const put = p => { try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(p)); } catch (e) {} idbPut('safety_snapshot', p); };
-        if (!vaultKey) { put(payload); return; }
-        const key = vaultKey;
-        vaultEncryptText(key, JSON.stringify(payload.state), payload.takenAt)
-          .then(env => put({ reason: payload.reason, takenAt: payload.takenAt, vault: env }))
-          .catch(() => {});
-      }
-      function readSafetySnapshot(cb) { readSafetySnapshotWith(vaultKey, cb); }
-      function readSafetySnapshotWith(key, cb) {
-        const open = p => {
-          if (!p || !isVaultEnvelope(p.vault)) { cb(p && p.vault ? null : p); return; }
-          if (!key) { cb(null); return; } // encrypted with a PIN that is not open (or was switched off)
-          vaultDecryptText(key, p.vault)
-            .then(t => cb({ reason: p.reason, takenAt: p.takenAt, state: JSON.parse(t) }))
-            .catch(() => cb(null));
-        };
-        try {
-          const raw = localStorage.getItem(SNAPSHOT_KEY);
-          if (raw) { open(JSON.parse(raw)); return; }
-        } catch (e) {}
-        idbGet('safety_snapshot', open);
-      }
-      // switching the PIN on or off: rewrite the snapshot in the new form (encrypted / plain)
-      function convertSafetySnapshot(oldKey) {
-        readSafetySnapshotWith(oldKey, p => { // read with the key it was written with, write with the current one
-          if (p && p.state) writeSafetySnapshot(p);
-          else writeSafetySnapshot(null);
-          refreshSnapshotUI();
-        });
-      }
+      try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
 
       var dailyCheckPending = false;
 

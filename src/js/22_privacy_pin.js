@@ -198,6 +198,7 @@
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
+        setTimeout(() => { try { maybeAutoSyncHolidays(); } catch (e) {} }, 800); // 1.65: the daily holiday sync waits for the PIN
       }
 
       let pinChecking = false;
@@ -314,10 +315,23 @@
         // the maker's name in the app's language
         const maker = tr(MAKER_NAME_TH, MAKER_NAME_EN);
         ['appMakerName', 'aboutMakerName'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = maker; });
+        fitMakerName();
         const prefix = document.getElementById('appMakerPrefix');
         if (prefix) prefix.textContent = tr('พัฒนาโดย', 'Powered by');
       }
+      // 1.65: the English name stays on one line: smaller type (CSS .maker-en), then a few steps smaller if it still does not fit
+      function fitMakerName() {
+        const mk = document.getElementById('aboutMakerName');
+        if (!mk) return;
+        mk.classList.toggle('maker-en', isEn());
+        mk.style.fontSize = '';
+        if (!isEn() || !mk.clientWidth) return;
+        let fs = parseFloat(getComputedStyle(mk).fontSize) || 13;
+        while (mk.scrollWidth > mk.clientWidth + 0.5 && fs > 9) { fs -= 0.5; mk.style.fontSize = fs + 'px'; }
+      }
       renderAppVersion();
+      window.addEventListener('resize', () => { clearTimeout(window.__jnMakerFit); window.__jnMakerFit = setTimeout(fitMakerName, 150); });
+      document.querySelectorAll('details.settings-section').forEach(d => d.addEventListener('toggle', () => { if (d.open) fitMakerName(); }));
 
       // Settings → About: share the app link (the share sheet on phones, otherwise copy the link)
       const APP_SHARE_URL = 'https://jingjoja2006.github.io/jamnian/';
@@ -391,7 +405,7 @@
         try { localStorage.removeItem(PIN_RECOVERY_KEY); } catch (e) {}
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { localStorage.removeItem(WIZARD_KEY); } catch (e) {}
-        writeSafetySnapshot(null);
+        purgeOldSafetySnapshot();
         idbPut('app_state', null);
         state = createFreshDefaultState();
         saveState();

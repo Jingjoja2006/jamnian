@@ -136,11 +136,10 @@
               backedUpRecently
                 ? `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} รายการเหล่านี้อยู่ในไฟล์นั้นแล้ว`
                 : '⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด แนะนำให้กด "สำรองข้อมูลตอนนี้" ก่อน',
-              'ย้อนกลับได้ที่ปุ่ม "ย้อนกลับข้อมูล" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป'
+              'เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้'
             ],
             confirmLabel: 'ลบข้อมูลเก่า',
             onConfirm: () => {
-              takeSafetySnapshot(`การลบข้อมูลเก่ากว่า ${years} ปี`);
               const ids = new Set(plan.remove.map(t => t.id));
               state.transactions = state.transactions.filter(t => !ids.has(t.id));
               markDataModified();

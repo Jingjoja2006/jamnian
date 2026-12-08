@@ -20,6 +20,9 @@ const tx = o => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8)
   await sleep(450);
   const { w, d } = b;
   w.switchScreen('screen-list'); await sleep(60);
+  // 1.64: the list starts on this pay cycle (กำหนดช่วง); the daily view is one tap away
+  ok(d.querySelector('.period-segment-btn.active').getAttribute('data-period') === 'custom', 'list starts on the pay cycle (custom)');
+  d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   const card = d.getElementById('historySummaryCard');
   const wrap = d.getElementById('transactionTableWrapper');
   ok(card && !wrap.contains(card), 'summary card is outside the scrolling list');

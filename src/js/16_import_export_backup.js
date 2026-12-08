@@ -450,7 +450,6 @@
       }
 
       function applyRestore(parsed, mode, source) {
-        takeSafetySnapshot('การกู้คืนจากไฟล์');
         // 1.57: the holiday feed address is a setting of this phone; a file (maybe not the user's own) cannot change it
         const keepHolidayUrl = state.botHolidaysUrl || '';
         const localCopy = JSON.parse(JSON.stringify(state));
@@ -479,7 +478,7 @@
         if (adopt && !skipBackupPin && !isPinRecord(readPinRecord())) {
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
           pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
-          if (pinRestored) { vaultKey = adopt.dek; convertSafetySnapshot(null); }
+          if (pinRestored) { vaultKey = adopt.dek; }
         }
         // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
         // it would lock this phone with a PIN its owner does not know. Set a PIN in Settings after restoring instead.

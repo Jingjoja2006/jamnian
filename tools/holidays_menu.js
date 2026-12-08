@@ -21,7 +21,7 @@ function seed(extra) {
   ok(!d.querySelector('details[data-section="budget"] #addCustomHolidayForm'), 'cards no longer inside budget section');
   ok(/ธปท\./.test(d.getElementById('settingsSummary-holidays').textContent), 'summary: ' + d.getElementById('settingsSummary-holidays').textContent);
   ok(/ตรงวันทำการ/.test(d.getElementById('holidayPayPreview').textContent), 'preview before custom: ' + d.getElementById('holidayPayPreview').textContent);
-  ok(d.querySelectorAll('#holidayUpcomingList li').length > 0, 'upcoming list filled');
+  ok(d.querySelectorAll('#holidayPlanList li').length > 0, 'holiday list filled');
 
   // add a custom holiday on the day after-next paydays: 2027-01-11 is Monday
   d.getElementById('newHolidayDate').value = '2027-01-11';
@@ -30,7 +30,7 @@ function seed(extra) {
   await sleep(100);
   const pv = d.getElementById('holidayPayPreview').textContent;
   ok(/หยุดบริษัท/.test(pv) && /เลื่อน/.test(pv), 'custom holiday shifts the next cycle: ' + pv);
-  ok(/หยุดบริษัท/.test(d.getElementById('holidayUpcomingList').textContent), 'custom holiday listed in upcoming');
+  ok(/หยุดบริษัท/.test(d.getElementById('holidayPlanList').textContent), 'custom holiday listed in upcoming');
   ok(/เพิ่มเอง 1 วัน/.test(d.getElementById('settingsSummary-holidays').textContent), 'summary counts custom: ' + d.getElementById('settingsSummary-holidays').textContent);
 
   // rollback off -> no shift

@@ -81,8 +81,7 @@ const BAD_TEXT = /NaN|undefined|Infinity|\[object/;
         fire(fi, 'change');
       },
       reset: () => { if (r() < 0.15) { w.triggerFactoryResetModal(); setVal('resetConfirmInput', 'ล้าง'); click(d.getElementById('resetConfirmBtn')); } },
-      restoreSnap: () => { const b = d.getElementById('restoreSnapshotBtn'); if (b && b.style.display === 'block') { click(b); click(b); } },
-      visibility: () => fire(d, 'visibilitychange'),
+          visibility: () => fire(d, 'visibilitychange'),
       holidaySync: () => click(d.getElementById('holidaySyncBtn'))
     };
     const names = Object.keys(actions);

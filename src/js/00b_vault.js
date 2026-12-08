@@ -137,10 +137,10 @@
             hydrateParsedState(parsed);
             runStartupMigrations();
             syncFormControlsFromState();
+            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.64: the list starts on this pay cycle
             saveState();
             renderAll();
             if (typeof updateChatPreview === 'function') updateChatPreview(false);
-            if (typeof refreshSnapshotUI === 'function') refreshSnapshotUI();
             return true;
           } catch (e) {}
         }

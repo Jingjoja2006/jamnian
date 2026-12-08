@@ -79,6 +79,53 @@ const AUDIT = () => {
   return [...new Set(out)];
 };
 
+// 1.65 checks, run inside the page (Settings with every section open)
+const SETTINGS_165 = () => {
+  const out = { rows: 0, dels: 0, badRows: [], maker: null, holiday: null };
+  const rows = [...document.querySelectorAll('#tagListContainer [data-tag-row]')];
+  out.rows = rows.length;
+  rows.forEach(row => {
+    const rr = row.getBoundingClientRect();
+    // the default "อื่นๆ" row has no 🗑️ (only a spacer); the delete checks are for rows that have one
+    const del = row.querySelector('[data-remove-tag]');
+    const nm = row.querySelector('[data-tag-toggle]');
+    const sw = row.querySelector('.jn-switch');
+    const nr = nm.getBoundingClientRect();
+    const dr = del ? del.getBoundingClientRect() : null;
+    const c = r => r.top + r.height / 2;
+    const bad = [];
+    if (del) {
+      out.dels++;
+      // the name block may hold 2-3 short lines (name, words, "รายรับ"); the row centres the button on that block
+      if (Math.abs(c(dr) - c(nr)) > 6) bad.push('delete not on the name line');
+      if (dr.width < 20 || dr.height < 20) bad.push('delete button too small ' + Math.round(dr.width) + 'x' + Math.round(dr.height));
+      if (dr.right > rr.right + 1 || dr.left < rr.left - 1 || dr.top < rr.top - 1 || dr.bottom > rr.bottom + 1) bad.push('delete outside the row');
+      if (dr.left < nr.right - 1) bad.push('delete overlaps the name');
+    }
+    if (sw && Math.abs(c(sw.getBoundingClientRect()) - c(nr)) > 6) bad.push('switch not on the name line');
+    // the row is as tall as its tallest part (name block or button) plus padding: nothing went to a second line
+    const dh = dr ? dr.height : 0;
+    if (rr.height > Math.max(nr.height, dh) + 22) bad.push('row ' + Math.round(rr.height) + 'px tall (name ' + Math.round(nr.height) + ', delete ' + Math.round(dh) + ')');
+    if (nr.width < 40) bad.push('name only ' + Math.round(nr.width) + 'px wide');
+    if (bad.length) out.badRows.push(row.getAttribute('data-tag-row') + ': ' + bad.join(', '));
+  });
+  const mk = document.getElementById('aboutMakerName');
+  if (mk) {
+    const cs = getComputedStyle(mk), r = mk.getBoundingClientRect();
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
+    out.maker = { text: mk.textContent, h: Math.round(r.height), lh: Math.round(lh), fs: cs.fontSize, sw: mk.scrollWidth, cw: mk.clientWidth, oneLine: r.height > 0 && r.height <= lh * 1.3 && mk.scrollWidth <= mk.clientWidth + 1 };
+  }
+  const list = document.getElementById('holidayPlanList');
+  if (list) {
+    const lr = list.getBoundingClientRect();
+    const lis = [...list.querySelectorAll('li')];
+    const outside = lis.filter(li => { const r = li.getBoundingClientRect(); return r.right > lr.right + 1 || r.left < lr.left - 1; }).length;
+    const inner = [...list.querySelectorAll('li *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > lr.right + 1); }).length;
+    out.holiday = { rows: lis.length, sw: list.scrollWidth, cw: list.clientWidth, outside, inner, fits: list.scrollWidth <= list.clientWidth + 1 && outside === 0 && inner === 0 };
+  }
+  return out;
+};
+
 (async () => {
   const browser = await (which === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'msedge' }));
   const all = [];
@@ -114,6 +161,19 @@ const AUDIT = () => {
       }
       await page.waitForTimeout(250);
       await look(scr);
+    }
+    // 1.65: categories on one line, the maker name on one line, the holiday list inside its box (320 px, extra-large text)
+    if (cb.width === 320 && cb.scale === 'xlarge') {
+      await page.evaluate(s => window.switchScreen(s), 'screen-settings');
+      await page.waitForTimeout(250);
+      await page.evaluate(() => { document.querySelectorAll('.screen.active details').forEach(d => { d.open = true; }); });
+      await page.waitForTimeout(350);
+      const r = await page.evaluate(SETTINGS_165);
+      if (!reportMode) {
+        ok(r.rows > 5 && r.dels >= r.rows - 1 && r.badRows.length === 0, tag + ' categories: ' + r.rows + ' rows (' + r.dels + ' with 🗑️), each one line, delete button on the name\'s line and inside the row' + (r.badRows.length ? ' BAD ' + r.badRows.slice(0, 4).join(' || ') : ''));
+        ok(r.maker && r.maker.oneLine, tag + ' About maker name on one line: ' + JSON.stringify(r.maker));
+        ok(r.holiday && r.holiday.rows > 5 && r.holiday.fits, tag + ' holiday list inside its box: ' + JSON.stringify(r.holiday));
+      } else found.push('165: ' + JSON.stringify(r));
     }
     // dialogs
     const dialogs = [

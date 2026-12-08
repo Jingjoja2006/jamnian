@@ -105,14 +105,18 @@ const lum = c => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return 255
   });
   const want = parseFloat(bar.styleW) / 100 * bar.pw; // the share of 9000 spent this cycle (the seeded entries)
   ok(parseFloat(bar.styleW) > 0.5 && bar.h >= 8 && Math.abs(bar.w - want) < 2 && bar.display === 'block' && bar.onTop, 'budget bar fill: ' + bar.w.toFixed(1) + 'x' + bar.h + ' px of ' + bar.pw + ' (want ' + want.toFixed(1) + '), on top: ' + bar.onTop);
-  ok(/linear-gradient/.test(bar.bi) && /197, 155, 71/.test(bar.bi + bar.bc), 'budget bar fill has a gold background: ' + bar.bi + ' / ' + bar.bc);
+  // 1.65: gauge colours green -> red by the share used (here a few percent: green gauge-g1, plain colour, no gradient)
+  ok(bar.bi === 'none' && /34, 197, 94/.test(bar.bc), 'budget bar fill is plain green (gauge-g1): ' + bar.bi + ' / ' + bar.bc);
   const png = (await page.locator('#budgetBarFill').screenshot()).toString('base64');
   const px = await page.evaluate(async src => {
     const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     return Array.from(g.getImageData(Math.floor(img.width / 2), Math.floor(img.height / 2), 1, 1).data);
   }, png);
-  ok(px[0] > 150 && px[1] > 110 && px[2] < 120 && px[0] - px[2] > 60, 'budget bar fill is gold on screen (pixel ' + px.slice(0, 3).join(',') + ')');
+  ok(px[1] > 150 && px[0] < 100 && px[1] - px[0] > 60, 'budget bar fill is green on screen (pixel ' + px.slice(0, 3).join(',') + ')');
+  // the text next to the bar stays readable in dark mode
+  const pctCol = await page.evaluate(() => { const e = document.getElementById('budgetPercentText'); return { c: getComputedStyle(e).color, t: e.textContent }; });
+  ok(lum(pctCol.c) > 150, 'percent text readable in dark mode: ' + pctCol.t + ' ' + pctCol.c);
 
   // PIN screen
   await page.evaluate(() => window.openSettingsSection('profile'));

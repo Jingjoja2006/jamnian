@@ -49,8 +49,8 @@ const thaiLeft = (d, sel) => {
   ok(d.getElementById('eraRow').style.display === 'none' && !d.getElementById('langNote'), 'era choice hidden; no extra note under the language buttons (removed in round 34)');
   ok(d.getElementById('newAccountName').getAttribute('placeholder') === 'e.g. Savings account', 'placeholders translated');
   // user data untouched
-  ok(/หยุดบริษัท/.test(T(d.getElementById('holidayUpcomingList'))) && /กระเป๋าหลัก/.test(T(d.getElementById('screen-settings'))), 'holiday and account names stay as typed');
-  ok(/31-Dec-26/.test(T(d.getElementById('holidayUpcomingList'))), 'holiday dates in English format');
+  ok(/หยุดบริษัท/.test(T(d.getElementById('holidayPlanList'))) && /กระเป๋าหลัก/.test(T(d.getElementById('screen-settings'))), 'holiday and account names stay as typed');
+  ok(/31-Dec-26/.test(T(d.getElementById('holidayPlanList'))), 'holiday dates in English format');
   // dynamic text follows
   const nameIn = d.getElementById('profileNameInput'); nameIn.value = 'Natt'; fire(w, nameIn, 'input'); await sleep(30);
   ok(T(d.getElementById('profileNamePreview')) === 'The app will call you "Natt"', 'live preview translated: ' + T(d.getElementById('profileNamePreview')));

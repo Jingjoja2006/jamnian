@@ -77,18 +77,19 @@ async function chat(page, text) {
   // ---------- 2. holiday sync over the internet ----------
   await openSection(page, 'holidays');
   const synced = async () => page.evaluate(() => document.getElementById('holidaySyncStatus').textContent);
+  // 1.65: the sync runs by itself on the first open of the day; Settings shows "ซิงก์ล่าสุด: <date time>"
   let st = await synced();
-  if (!/ซิงก์สำเร็จ/.test(st)) {
+  if (!/ซิงก์ล่าสุด: /.test(st)) {
     await page.waitForTimeout(3000);
-    if (!/ซิงก์สำเร็จ|กำลังซิงก์/.test(await synced())) await page.click('#holidaySyncBtn');
-    try { await page.waitForFunction(() => /ซิงก์สำเร็จ|ไม่สำเร็จ/.test(document.getElementById('holidaySyncStatus').textContent), null, { timeout: 30000 }); } catch (e) {}
+    if (!/ซิงก์ล่าสุด: /.test(await synced()) && !(await page.locator('#holidaySyncBtn').isDisabled())) await page.click('#holidaySyncBtn');
+    try { await page.waitForFunction(() => /ซิงก์ล่าสุด: /.test(document.getElementById('holidaySyncStatus').textContent), null, { timeout: 30000 }); } catch (e) {}
     st = await synced();
   }
-  ok(/ซิงก์สำเร็จ/.test(st), 'holiday sync from the internet: ' + st);
+  ok(/ซิงก์ล่าสุด: /.test(st) && /ซิงก์สำเร็จ/.test((await state(page)).botHolidaysStatus || ''), 'holiday sync from the internet: ' + st);
   let s = await state(page);
   const yearsSynced = [...new Set(Object.keys(s.botHolidays || {}).map(d => d.slice(0, 4)))].sort();
   ok(Object.keys(s.botHolidays || {}).length > 10 && s.botHolidaysSyncedAt > 0, 'synced holidays stored: ' + Object.keys(s.botHolidays || {}).length + ' days, years ' + yearsSynced.join(','));
-  const upcoming = await page.evaluate(() => document.getElementById('holidayUpcomingList').textContent.replace(/\s+/g, ' ').trim());
+  const upcoming = await page.evaluate(() => document.getElementById('holidayPlanList').textContent.replace(/\s+/g, ' ').trim());
   ok(upcoming.length > 10, 'upcoming holiday list: ' + upcoming.slice(0, 160));
   await page.screenshot({ path: path.join(OUT, `e2e_${which}_2_holidays.png`), fullPage: false });
 
@@ -120,7 +121,8 @@ async function chat(page, text) {
   await nav(page, 'screen-list');
   await page.waitForTimeout(400);
   const sumTxt = await page.evaluate(() => document.getElementById('historySummaryCard').textContent.replace(/\s+/g, ' ').trim());
-  ok(/สรุปวันนี้/.test(sumTxt) && /฿685\.00/.test(sumTxt) && /3 รายการ/.test(sumTxt), 'history summary card: ' + sumTxt);
+  // 1.64: the list opens on this pay cycle (กำหนดช่วง), which holds today's entries
+  ok(/สรุปช่วงที่เลือก/.test(sumTxt) && /฿685\.00/.test(sumTxt) && /3 รายการ/.test(sumTxt), 'history summary card: ' + sumTxt);
   const cardBox = await page.locator('#historySummaryCard').boundingBox();
   ok(cardBox && cardBox.y + cardBox.height <= 844 + 400, 'summary card position y=' + (cardBox && Math.round(cardBox.y)));
   await page.locator('#historySummaryCard').scrollIntoViewIfNeeded();

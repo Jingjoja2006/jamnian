@@ -88,17 +88,19 @@
         return Math.max(0, round2(m.income - m.bills - m.savings));
       }
 
-      // 1.62: the home budget bar. Its colours live in css/app.css (#budgetBarFill.bar-gold / bar-warn / bar-over) as plain
-      // colours, so the fill never depends on Tailwind's gradient variables. The width is set at once on the first render
-      // (no 0% -> n% animation while the app is starting, which left the bar empty on an iPhone); later changes slide.
-      let budgetBarAnimate = false;
-      let budgetBarTimer = 0;
+      // 1.65: gauge colour by how much of the limit is used (css/app.css .gauge-g1 ... .gauge-g5, plain colours):
+      // 0-49% green, 50-69% lime, 70-84% amber, 85-99% orange, 100% or more red. Used by the home budget bar and the "today" bar.
+      function gaugeClass(usedPct) {
+        const p = Number(usedPct) || 0;
+        return p >= 100 ? 'gauge-g5' : (p >= 85 ? 'gauge-g4' : (p >= 70 ? 'gauge-g3' : (p >= 50 ? 'gauge-g2' : 'gauge-g1')));
+      }
+      // 1.62: the home budget bar: plain colours (never Tailwind gradient variables). 1.63: the width never slides
+      // (a slide that starts while the PIN lock hides the page is not painted on iPhone).
       function setBudgetBar(pct, tone) {
         const w = Math.max(0, Math.min(100, Number(pct) || 0));
-        budgetBarFill.className = 'h-full rounded-full ' + tone + (budgetBarAnimate ? ' bar-anim' : '');
+        budgetBarFill.className = 'h-full rounded-full ' + tone;
         budgetBarFill.style.width = w + '%';
         budgetBarFill.dataset.pct = String(Math.round(w));
-        if (!budgetBarAnimate && !budgetBarTimer) budgetBarTimer = setTimeout(() => { budgetBarAnimate = true; budgetBarFill.classList.add('bar-anim'); }, 800);
       }
 
       function renderBudgetSection() {
@@ -190,7 +192,7 @@
         }
 
         if (budgetAmt <= 0) {
-          setBudgetBar(0, 'bar-gold');
+          setBudgetBar(0, 'gauge-g1');
           budgetRemainingText.textContent = limited
             ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
             : (cycleMoneyTHB(windowInfo).income > 0
@@ -209,7 +211,7 @@
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
-          setBudgetBar(pct, diff < 0 ? 'bar-over' : (rawPct > 80 ? 'bar-warn' : 'bar-gold'));
+          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
           if (diff >= 0) {
             budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {

@@ -2,7 +2,7 @@
 // 1. Every class used in src\ (HTML and JS strings) has a CSS rule in vendor\tailwind.css or src\css\app.css
 //    (a class with no rule draws nothing; since 1.59 Tailwind is compiled, so a name Tailwind does not know is silently dropped).
 // 2. The compiled CSS keeps the empty gradient variables ("--x: ;") and the -webkit- names Safari needs.
-// 3. The budget bar uses plain colours from app.css (bar-gold / bar-warn / bar-over), width = share of the budget.
+// 3. The budget bar uses plain colours from app.css (gauge-g1 ... gauge-g5, green to red since 1.65), width = share of the budget.
 // Usage: node v162.js
 const fs = require('fs');
 const path = require('path');
@@ -72,9 +72,9 @@ function usedClasses(files) {
   ok(!/-webkit-webkit/.test(tw), 'no doubled prefix');
 
   // ---------- 3. budget bar ----------
-  const barRule = (appCss.match(/#budgetBarFill, #budgetBarFill\.bar-gold \{([^}]*)\}/) || [])[1] || '';
-  ok(/background-color:\s*#C59B47/i.test(barRule) && /linear-gradient\(to right, #C59B47, #D4AF37\)/i.test(barRule) && !/var\(/.test(barRule), 'bar colour in app.css: plain colours, no var(): ' + barRule.trim());
-  ok(/#budgetBarFill\.bar-warn \{[^}]*background-color:\s*#F59E0B/i.test(appCss) && /#budgetBarFill\.bar-over \{[^}]*background-color:\s*#F43F5E/i.test(appCss), 'warn / over colours in app.css');
+  const gaugeCols = ['#22C55E', '#84CC16', '#F59E0B', '#F97316', '#EF4444'];
+  gaugeCols.forEach((c, i) => { const rule = (appCss.match(new RegExp('\\.gauge-g' + (i + 1) + ' \\{([^}]*)\\}')) || [])[1] || ''; ok(new RegExp('background-color:\\s*' + c, 'i').test(rule) && !/var\(|gradient/.test(rule), 'gauge-g' + (i + 1) + ' is plain ' + c + ': ' + rule.trim()); });
+  ok(/#budgetBarFill, #budgetBarFill\.bar-anim, #todayBarFill \{ transition: none; \}/.test(appCss), 'both bars: transition none');
   ok(!/id="budgetBarFill"[^>]*transition-all|transition-all[^>]*id="budgetBarFill"/.test(html), 'no transition-all on the bar at start');
 
   const today = new Date(); const ds = n => new Date(today.getTime() - n * 86400000).toISOString().slice(0, 10);
@@ -82,7 +82,7 @@ function usedClasses(files) {
   const state = amount => ({ schemaVersion: 9, savedAt: 1, lang: 'th', accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
     firstBackupTipShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false },
     budget: { amount: 14000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [tx('a', amount)] });
-  for (const [amount, tone, pct] of [[6786.59, 'bar-gold', 48], [12000, 'bar-warn', 86], [15000, 'bar-over', 100]]) {
+  for (const [amount, tone, pct] of [[6786.59, 'gauge-g1', 48], [12000, 'gauge-g4', 86], [15000, 'gauge-g5', 100]]) {
     const b = boot(FILE, { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state(amount)) } });
     await sleep(300);
     const f = b.d.getElementById('budgetBarFill');
@@ -90,7 +90,7 @@ function usedClasses(files) {
     ok(Math.round(w) === pct && f.classList.contains(tone) && f.classList.contains('h-full') && f.classList.contains('rounded-full'), `spent ${amount} of 14000: width ${f.style.width}, class "${f.className}"`);
     ok(!f.classList.contains('bar-anim'), 'no slide on the first render');
     await sleep(1200);
-    ok(f.classList.contains('bar-anim'), 'later changes slide (bar-anim added after start)');
+    ok(!f.classList.contains('bar-anim'), 'the bar never slides (1.63: transition none)');
     ok(b.d.getElementById('budgetPercentText').textContent === Math.round(amount / 14000 * 100) + '%', 'percent text ' + b.d.getElementById('budgetPercentText').textContent);
     ok(b.errors.length === 0, 'no errors: ' + JSON.stringify(b.errors));
   }

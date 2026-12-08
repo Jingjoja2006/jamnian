@@ -92,12 +92,9 @@
             <!-- Bank Holiday Auto-Sync Card -->
             <div class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-3">
               <span class="text-sm font-bold text-obsidian flex items-center gap-1.5">🏛️ วันหยุดธนาคาร (ธปท.)</span>
-              <p id="holidaySyncStatus" class="text-xs text-neutral-700 leading-relaxed"></p>
-              <button type="button" id="holidaySyncBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">🔄 ซิงก์วันหยุดธนาคารตอนนี้</button>
-              <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
-                <span class="text-sm text-obsidian font-semibold">ซิงก์อัตโนมัติเมื่อมีอินเทอร์เน็ต</span>
-                <input type="checkbox" id="holidayAutoToggle" class="w-5 h-5 rounded text-gold cursor-pointer" checked>
-              </label>
+              <p id="holidaySyncStatus" class="text-sm text-obsidian font-semibold leading-relaxed break-words"></p>
+              <p id="holidaySyncNote" class="text-xs text-neutral-700 leading-relaxed break-words" style="display: none;"></p>
+              <button type="button" id="holidaySyncBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 rounded-xl transition active:scale-95 cursor-pointer">🔄 ซิงก์ตอนนี้</button>
             </div>
 
             <!-- Custom Holidays Manager Card -->
@@ -133,8 +130,8 @@
             </div>
 
             <div class="bg-white border border-neutral-200 p-3.5 rounded-2xl space-y-2">
-              <span class="text-sm font-bold text-obsidian block">🗓️ วันหยุดที่จะถึง (ธปท. และที่เพิ่มเอง)</span>
-              <ul id="holidayUpcomingList" class="text-sm text-neutral-800 space-y-1"></ul>
+              <span class="text-sm font-bold text-obsidian block">🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)</span>
+              <div id="holidayPlanList" class="text-sm text-neutral-800 space-y-1 min-w-0"></div>
             </div>
           </div>
         </details>
@@ -426,7 +423,6 @@
             <p class="text-xs text-neutral-600 leading-relaxed">กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud หรือในเครื่อง</p>
             <p id="backupShareWarning" class="text-xs text-rose-700 font-semibold leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้</p>
           </div>
-          <button type="button" id="restoreSnapshotBtn" style="display: none;" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold py-3 px-3 rounded-xl transition cursor-pointer"></button>
 
           <!-- Old-data maintenance: nothing is deleted until the user presses the button -->
           <div id="retentionBox" class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-2xl space-y-3">
@@ -472,10 +468,10 @@
               <span class="block text-lg font-bold text-obsidian">JamNian</span>
               <span class="block text-sm text-neutral-600">บันทึกรายรับ-รายจ่ายอัจฉริยะ</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-left">
+            <div class="about-grid grid gap-2 text-left">
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">ผู้จัดทำ</span>
-                <span id="aboutMakerName" class="block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
+                <span id="aboutMakerName" class="maker-name block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
               </div>
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">เวอร์ชัน</span>

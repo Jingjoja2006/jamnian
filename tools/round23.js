@@ -24,6 +24,8 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   let { w, d } = b;
   ok(/1 ธ.ค. 69 ➔ 1 ม.ค. 70/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in Thai พ.ศ.: ' + text(d.getElementById('budgetPeriodLabel')));
   w.switchScreen('screen-list'); await sleep(60);
+  // 1.64: the list opens on this pay cycle; pick รายวัน for the daily checks
+  d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   ok(text(d.querySelector('#transactionTableBody td')).trim() === '15 ธ.ค.', 'history row date: ' + text(d.querySelector('#transactionTableBody td')));
   ok(/วันที่ 15 ธ.ค. 69/.test(text(d.getElementById('activePeriodDescription'))), 'period label: ' + text(d.getElementById('activePeriodDescription')));
   d.querySelector('.period-segment-btn[data-period="yearly"]').click(); await sleep(60);
@@ -54,7 +56,7 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   ok(!/💡/.test(budget.textContent) && !/เงินเดือนไม่ต้องกรอกที่นี่/.test(budget.textContent) && !!d.getElementById('budgetCyclePreviewText'), '3.1 budget: tips gone, cycle preview kept');
   const hol = d.querySelector('details[data-section="holidays"]');
   ok(!/💡/.test(hol.textContent) && !d.getElementById('holidayNextList') && !/เพื่อให้ระบบเลื่อน/.test(hol.textContent), '3.2 holidays: long texts gone');
-  ok(d.querySelectorAll('#holidayUpcomingList li').length > 0, '3.2 holiday list kept');
+  ok(d.querySelectorAll('#holidayPlanList li').length > 0, '3.2 holiday list kept');
   ok(/^เริ่ม /.test(text(d.getElementById('holidayPayPreview'))), '3.2 short next-cycle line: ' + text(d.getElementById('holidayPayPreview')));
   const prof = d.querySelector('details[data-section="profile"]');
   ok(!d.getElementById('profileRecoveryForm') && !d.getElementById('pinRecoveryGroup') && !/ใช้ตอนลืม PIN|เลขบัตร/.test(prof.textContent), '3.3 ID-card recovery is gone from the personal info section');

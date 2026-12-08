@@ -56,6 +56,9 @@ const base = { schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', accounts
   await until(() => map.get('vault_state') && map.get('pin_record'), 5000);
   ok(!!map.get('vault_state') && !!map.get('pin_record'), 'IndexedDB holds the PIN record and the encrypted data');
   const stored = LS(w);
+  // The first copy is closed, as on the phone when the app is reopened. Left open, it shares the fake IndexedDB and its
+  // own later saves (1.65: the daily holiday sync saves once it ran) would write its PIN data back after the clearing.
+  w.close();
 
   // 2. reopen with a slow IndexedDB (answers after 1.2 s) and clear right away
   b = boot(FILE, { beforeParse: w2 => { w2.indexedDB = fakeIdb(map, 1200); }, storage: stored });

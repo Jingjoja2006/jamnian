@@ -238,7 +238,7 @@
             'ซิงก์จาก ธปท. สำเร็จ แอปจะใช้คำนวณวันตัดรอบงบให้อัตโนมัติ',
             { label: 'ดูวันหยุด', kind: 'settings', arg: 'holidays' });
         }
-        if (state.botHolidaysAuto !== false && Number(state.botHolidaysFailSince) > 0) {
+        if (Number(state.botHolidaysFailSince) > 0) {
           const failedWeeks = Math.floor((Date.now() - state.botHolidaysFailSince) / (7 * 86400000));
           if (failedWeeks >= 1) {
             add('holiday', 'warning', `holiday_fail_${failedWeeks}`, '⚠️', 'ซิงก์วันหยุดธนาคารไม่สำเร็จมากกว่า 7 วัน',
@@ -270,7 +270,7 @@
         } else if (action.kind === 'paycheck') {
           openPaycheckPromptModal();
         } else if (action.kind === 'stats') {
-          statsRangeKind = '';
+          statsRangeKind = ''; statsRangePicked = true;
           if (statsStartDate) statsStartDate.value = action.arg.start;
           if (statsEndDate) statsEndDate.value = action.arg.end;
           if (statsAccountSelect) statsAccountSelect.value = 'all';

@@ -86,12 +86,51 @@
 
     /* 1.62: home budget bar. Plain colours (no Tailwind gradient variables), the same in light and dark mode.
        The width slides only after the first render (bar-anim is added by setBudgetBar in js/10_budget.js). */
-    #budgetBarFill, #budgetBarFill.bar-gold { display: block; height: 100%; max-width: 100%; background-color: #C59B47; background-image: linear-gradient(to right, #C59B47, #D4AF37); }
-    #budgetBarFill.bar-warn { background-color: #F59E0B; background-image: none; }
-    #budgetBarFill.bar-over { background-color: #F43F5E; background-image: none; }
+    #budgetBarFill { display: block; height: 100%; max-width: 100%; }
+    /* 1.65: gauge colour by how much of the limit is used (home budget bar and the "today" bar): green -> red.
+       g1 0-49%, g2 50-69%, g3 70-84%, g4 85-99%, g5 100% or more. Plain colours, same in light and dark mode. */
+    .gauge-g1 { background-color: #22C55E; background-image: none; }
+    .gauge-g2 { background-color: #84CC16; background-image: none; }
+    .gauge-g3 { background-color: #F59E0B; background-image: none; }
+    .gauge-g4 { background-color: #F97316; background-image: none; }
+    .gauge-g5 { background-color: #EF4444; background-image: none; }
     /* 1.63: no slide at all. On iPhone a width slide that starts while the PIN lock still hides the page is never
        painted, so the bar stayed empty after unlocking until the screen was redrawn. */
-    #budgetBarFill, #budgetBarFill.bar-anim { transition: none; }
+    #budgetBarFill, #budgetBarFill.bar-anim, #todayBarFill { transition: none; }
+
+    /* 1.65: Settings -> categories: one line per row; the name area opens the row in place */
+    .tag-row { min-width: 0; }
+    .tag-row .tag-name-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+    .tag-row-open { background: #FBF7EC; border-color: #E4D3A5; }
+    .tag-row-open .tag-name, .tag-row-open .tag-kw { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+    html.theme-dark .tag-row-open { background: #2A2418; border-color: #5A4A22; }
+    @media (max-width: 360px) { .tag-live-word { display: none; } }
+    @media (max-width: 440px) {
+      html[data-scale="xlarge"] .tag-live-word { display: none; }
+      /* extra-large text on a narrow phone: a smaller switch and delete button, so the name keeps room on the same line */
+      html[data-scale="xlarge"] .tag-row { column-gap: 6px; padding-left: 10px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch { width: 52px; height: 28px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch::after { width: 22px; height: 22px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch::before { font-size: 10px; right: 6px; }
+      html[data-scale="xlarge"] .tag-row input:checked + .jn-switch::after { transform: translateX(24px); }
+      html[data-scale="xlarge"] .tag-row input:checked + .jn-switch::before { left: 7px; right: auto; }
+      html[data-scale="xlarge"] .tag-row [data-remove-tag] { width: 40px; height: 40px; }
+    }
+
+    /* 1.65: Settings -> About */
+    .about-grid { grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 440px) { .about-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+    .maker-name { overflow-wrap: anywhere; }
+    .maker-name.maker-en { white-space: nowrap; overflow-wrap: normal; font-size: clamp(0.7rem, 3.6vw, 0.8125rem); }
+
+    /* 1.65: Settings -> holidays list */
+    /* date then name on one line; when the name has too little room (extra-large text) it moves under the date */
+    .holiday-row { min-width: 0; flex-wrap: wrap; row-gap: 0; }
+    .holiday-row-date { min-width: 6.4rem; }
+    .holiday-row-name { overflow-wrap: anywhere; flex: 1 1 8rem; }
+    .holiday-own-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .holiday-year-head { overflow-wrap: anywhere; }
+    .holiday-next-empty { overflow-wrap: anywhere; }
 
     table {
       width: 100%;

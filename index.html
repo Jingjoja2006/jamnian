@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-sEU1fZbBkk6ZUaGtDK+75EyzFboHi8zeSYtnXEn8lsQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-Q07kqRcZI2c8QoTqW0ppiX1ONEfkeCV1mb7mjBTcvq4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -118,12 +118,51 @@
 
     /* 1.62: home budget bar. Plain colours (no Tailwind gradient variables), the same in light and dark mode.
        The width slides only after the first render (bar-anim is added by setBudgetBar in js/10_budget.js). */
-    #budgetBarFill, #budgetBarFill.bar-gold { display: block; height: 100%; max-width: 100%; background-color: #C59B47; background-image: linear-gradient(to right, #C59B47, #D4AF37); }
-    #budgetBarFill.bar-warn { background-color: #F59E0B; background-image: none; }
-    #budgetBarFill.bar-over { background-color: #F43F5E; background-image: none; }
+    #budgetBarFill { display: block; height: 100%; max-width: 100%; }
+    /* 1.65: gauge colour by how much of the limit is used (home budget bar and the "today" bar): green -> red.
+       g1 0-49%, g2 50-69%, g3 70-84%, g4 85-99%, g5 100% or more. Plain colours, same in light and dark mode. */
+    .gauge-g1 { background-color: #22C55E; background-image: none; }
+    .gauge-g2 { background-color: #84CC16; background-image: none; }
+    .gauge-g3 { background-color: #F59E0B; background-image: none; }
+    .gauge-g4 { background-color: #F97316; background-image: none; }
+    .gauge-g5 { background-color: #EF4444; background-image: none; }
     /* 1.63: no slide at all. On iPhone a width slide that starts while the PIN lock still hides the page is never
        painted, so the bar stayed empty after unlocking until the screen was redrawn. */
-    #budgetBarFill, #budgetBarFill.bar-anim { transition: none; }
+    #budgetBarFill, #budgetBarFill.bar-anim, #todayBarFill { transition: none; }
+
+    /* 1.65: Settings -> categories: one line per row; the name area opens the row in place */
+    .tag-row { min-width: 0; }
+    .tag-row .tag-name-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+    .tag-row-open { background: #FBF7EC; border-color: #E4D3A5; }
+    .tag-row-open .tag-name, .tag-row-open .tag-kw { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+    html.theme-dark .tag-row-open { background: #2A2418; border-color: #5A4A22; }
+    @media (max-width: 360px) { .tag-live-word { display: none; } }
+    @media (max-width: 440px) {
+      html[data-scale="xlarge"] .tag-live-word { display: none; }
+      /* extra-large text on a narrow phone: a smaller switch and delete button, so the name keeps room on the same line */
+      html[data-scale="xlarge"] .tag-row { column-gap: 6px; padding-left: 10px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch { width: 52px; height: 28px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch::after { width: 22px; height: 22px; }
+      html[data-scale="xlarge"] .tag-row .jn-switch::before { font-size: 10px; right: 6px; }
+      html[data-scale="xlarge"] .tag-row input:checked + .jn-switch::after { transform: translateX(24px); }
+      html[data-scale="xlarge"] .tag-row input:checked + .jn-switch::before { left: 7px; right: auto; }
+      html[data-scale="xlarge"] .tag-row [data-remove-tag] { width: 40px; height: 40px; }
+    }
+
+    /* 1.65: Settings -> About */
+    .about-grid { grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 440px) { .about-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+    .maker-name { overflow-wrap: anywhere; }
+    .maker-name.maker-en { white-space: nowrap; overflow-wrap: normal; font-size: clamp(0.7rem, 3.6vw, 0.8125rem); }
+
+    /* 1.65: Settings -> holidays list */
+    /* date then name on one line; when the name has too little room (extra-large text) it moves under the date */
+    .holiday-row { min-width: 0; flex-wrap: wrap; row-gap: 0; }
+    .holiday-row-date { min-width: 6.4rem; }
+    .holiday-row-name { overflow-wrap: anywhere; flex: 1 1 8rem; }
+    .holiday-own-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .holiday-year-head { overflow-wrap: anywhere; }
+    .holiday-next-empty { overflow-wrap: anywhere; }
 
     table {
       width: 100%;
@@ -641,7 +680,7 @@
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
           <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="todayBarFill" class="h-full rounded-full transition-all duration-500 bg-gold" style="width: 0%;"></div>
+            <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
           <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
@@ -781,7 +820,7 @@
           </div>
 
           <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden my-3">
-            <div class="h-full rounded-full bar-gold" id="budgetBarFill" style="width: 0%;"></div>
+            <div class="h-full rounded-full gauge-g1" id="budgetBarFill" style="width: 0%;"></div>
           </div>
 
           <div class="flex flex-col gap-1.5 text-sm font-medium text-neutral-200">
@@ -1345,12 +1384,9 @@
             <!-- Bank Holiday Auto-Sync Card -->
             <div class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-3">
               <span class="text-sm font-bold text-obsidian flex items-center gap-1.5">🏛️ วันหยุดธนาคาร (ธปท.)</span>
-              <p id="holidaySyncStatus" class="text-xs text-neutral-700 leading-relaxed"></p>
-              <button type="button" id="holidaySyncBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">🔄 ซิงก์วันหยุดธนาคารตอนนี้</button>
-              <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
-                <span class="text-sm text-obsidian font-semibold">ซิงก์อัตโนมัติเมื่อมีอินเทอร์เน็ต</span>
-                <input type="checkbox" id="holidayAutoToggle" class="w-5 h-5 rounded text-gold cursor-pointer" checked>
-              </label>
+              <p id="holidaySyncStatus" class="text-sm text-obsidian font-semibold leading-relaxed break-words"></p>
+              <p id="holidaySyncNote" class="text-xs text-neutral-700 leading-relaxed break-words" style="display: none;"></p>
+              <button type="button" id="holidaySyncBtn" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 rounded-xl transition active:scale-95 cursor-pointer">🔄 ซิงก์ตอนนี้</button>
             </div>
 
             <!-- Custom Holidays Manager Card -->
@@ -1386,8 +1422,8 @@
             </div>
 
             <div class="bg-white border border-neutral-200 p-3.5 rounded-2xl space-y-2">
-              <span class="text-sm font-bold text-obsidian block">🗓️ วันหยุดที่จะถึง (ธปท. และที่เพิ่มเอง)</span>
-              <ul id="holidayUpcomingList" class="text-sm text-neutral-800 space-y-1"></ul>
+              <span class="text-sm font-bold text-obsidian block">🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)</span>
+              <div id="holidayPlanList" class="text-sm text-neutral-800 space-y-1 min-w-0"></div>
             </div>
           </div>
         </details>
@@ -1679,7 +1715,6 @@
             <p class="text-xs text-neutral-600 leading-relaxed">กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud หรือในเครื่อง</p>
             <p id="backupShareWarning" class="text-xs text-rose-700 font-semibold leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้</p>
           </div>
-          <button type="button" id="restoreSnapshotBtn" style="display: none;" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold py-3 px-3 rounded-xl transition cursor-pointer"></button>
 
           <!-- Old-data maintenance: nothing is deleted until the user presses the button -->
           <div id="retentionBox" class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-2xl space-y-3">
@@ -1725,10 +1760,10 @@
               <span class="block text-lg font-bold text-obsidian">JamNian</span>
               <span class="block text-sm text-neutral-600">บันทึกรายรับ-รายจ่ายอัจฉริยะ</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-left">
+            <div class="about-grid grid gap-2 text-left">
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">ผู้จัดทำ</span>
-                <span id="aboutMakerName" class="block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
+                <span id="aboutMakerName" class="maker-name block text-sm font-bold text-obsidian">ณัฐฏ์ ทรัพย์อมรพันธ์</span>
               </div>
               <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-3">
                 <span class="block text-xs text-neutral-600">เวอร์ชัน</span>
@@ -2140,7 +2175,7 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.63';
+    var APP_VERSION = '1.65';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.62';
@@ -2494,7 +2529,6 @@
           botHolidays: {},
           botHolidaysSyncedAt: 0,
           botHolidaysLastAttempt: 0,
-          botHolidaysAuto: true,
           botHolidaysUrl: '',
           botHolidaysStatus: '',
           botHolidaysFailSince: 0,
@@ -2668,10 +2702,10 @@
             hydrateParsedState(parsed);
             runStartupMigrations();
             syncFormControlsFromState();
+            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.64: the list starts on this pay cycle
             saveState();
             renderAll();
             if (typeof updateChatPreview === 'function') updateChatPreview(false);
-            if (typeof refreshSnapshotUI === 'function') refreshSnapshotUI();
             return true;
           } catch (e) {}
         }
@@ -2952,7 +2986,6 @@
         }
         if (typeof parsed.botHolidaysSyncedAt === 'number') state.botHolidaysSyncedAt = parsed.botHolidaysSyncedAt;
         if (typeof parsed.botHolidaysLastAttempt === 'number') state.botHolidaysLastAttempt = parsed.botHolidaysLastAttempt;
-        if (typeof parsed.botHolidaysAuto === 'boolean') state.botHolidaysAuto = parsed.botHolidaysAuto;
         // 1.59: the custom holiday feed address is gone (the page's security policy only allows the default feed).
         // An old saved botHolidaysUrl is simply not read.
         if (typeof parsed.botHolidaysStatus === 'string') state.botHolidaysStatus = parsed.botHolidaysStatus.slice(0, 200);
@@ -3099,48 +3132,15 @@
         updateSettingsSummaries();
       }
 
-      // ---------- Safety snapshot (taken before restore-from-file and before factory reset) ----------
-      function takeSafetySnapshot(reason) {
-        if (vaultSealed) return;
-        try {
-          const payload = { reason: reason || 'การเปลี่ยนแปลง', takenAt: Date.now(), state: JSON.parse(JSON.stringify(state)) };
-          writeSafetySnapshot(payload);
-        } catch (e) {}
-        refreshSnapshotUI();
+      // ---------- Safety snapshot (removed in 1.65) ----------
+      // The "undo" snapshot is gone: nothing is taken any more and an old one is deleted when the app starts.
+      function takeSafetySnapshot() {}
+      function convertSafetySnapshot() {}
+      function purgeOldSafetySnapshot() {
+        try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+        try { idbPut('safety_snapshot', null); } catch (e) {}
       }
-      // 1.52: with a PIN the snapshot is encrypted too (reason and time stay readable for the Settings line)
-      function writeSafetySnapshot(payload) {
-        if (!payload) { try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {} idbPut('safety_snapshot', null); return; }
-        const put = p => { try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(p)); } catch (e) {} idbPut('safety_snapshot', p); };
-        if (!vaultKey) { put(payload); return; }
-        const key = vaultKey;
-        vaultEncryptText(key, JSON.stringify(payload.state), payload.takenAt)
-          .then(env => put({ reason: payload.reason, takenAt: payload.takenAt, vault: env }))
-          .catch(() => {});
-      }
-      function readSafetySnapshot(cb) { readSafetySnapshotWith(vaultKey, cb); }
-      function readSafetySnapshotWith(key, cb) {
-        const open = p => {
-          if (!p || !isVaultEnvelope(p.vault)) { cb(p && p.vault ? null : p); return; }
-          if (!key) { cb(null); return; } // encrypted with a PIN that is not open (or was switched off)
-          vaultDecryptText(key, p.vault)
-            .then(t => cb({ reason: p.reason, takenAt: p.takenAt, state: JSON.parse(t) }))
-            .catch(() => cb(null));
-        };
-        try {
-          const raw = localStorage.getItem(SNAPSHOT_KEY);
-          if (raw) { open(JSON.parse(raw)); return; }
-        } catch (e) {}
-        idbGet('safety_snapshot', open);
-      }
-      // switching the PIN on or off: rewrite the snapshot in the new form (encrypted / plain)
-      function convertSafetySnapshot(oldKey) {
-        readSafetySnapshotWith(oldKey, p => { // read with the key it was written with, write with the current one
-          if (p && p.state) writeSafetySnapshot(p);
-          else writeSafetySnapshot(null);
-          refreshSnapshotUI();
-        });
-      }
+      try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
 
       var dailyCheckPending = false;
 
@@ -4921,6 +4921,8 @@
         if (holidaySyncInFlight) return false;
         if (typeof fetch !== 'function') {
           state.botHolidaysStatus = 'อุปกรณ์นี้ไม่รองรับการซิงก์ ใช้ข้อมูลที่ฝังไว้';
+          state.botHolidaysLastAttempt = Date.now();
+          if (!state.botHolidaysFailSince) state.botHolidaysFailSince = Date.now();
           saveState();
           renderHolidaySyncUI();
           return false;
@@ -4978,38 +4980,78 @@
         return success;
       }
 
-      // Called at startup, when the app returns to the foreground and on a new day. Cheap: at most one request per 6 hours.
+      // 1.65: automatic, once a day. Called at start-up, when the app returns to the screen, on a new day and after the PIN.
+      // Nothing happens when a sync already worked today (local date), when the phone is offline or while the data is locked.
+      // After a failed try the next one waits at least an hour (botHolidaysLastAttempt).
+      function holidaySyncedToday() {
+        const at = Number(state.botHolidaysSyncedAt) || 0;
+        return at > 0 && toDateStr(new Date(at)) === todayStr;
+      }
       function maybeAutoSyncHolidays() {
-        if (state.botHolidaysAuto === false || holidaySyncInFlight) return;
+        if (holidaySyncInFlight || vaultSealed) return;
+        if (holidaySyncedToday()) return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
         const now = Date.now();
-        if (now - (Number(state.botHolidaysLastAttempt) || 0) < 6 * 3600 * 1000) return;
+        const last = Number(state.botHolidaysLastAttempt) || 0;
+        if (Number(state.botHolidaysFailSince) > 0 && now >= last && now - last < 3600 * 1000) return;
+        syncBotHolidays(false);
+      }
+
+      // short weekday + date, e.g. "จ. 5 ม.ค. 70" / "Mon 05-Jan-27"
+      function fmtDateWd(dateStr) {
+        if (!isDateStr(dateStr)) return String(dateStr == null ? '' : dateStr);
+        const wd = new Date(parseInt(dateStr.slice(0, 4), 10), parseInt(dateStr.slice(5, 7), 10) - 1, parseInt(dateStr.slice(8, 10), 10)).getDay();
+        const day = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][wd];
+        return day + ' ' + fmtDate(dateStr);
+      }
+      function holidayPlanRows(year, fromDate) {
+        const map = getHolidayLookup().map;
+        const rows = Object.keys(map).filter(d => d.slice(0, 4) === year && d >= fromDate).map(d => ({ d, n: map[d], own: false }));
+        (state.budget.customHolidays || []).filter(h => h && isDateStr(h.date) && h.date.slice(0, 4) === year && h.date >= fromDate)
+          .forEach(h => rows.push({ d: h.date, n: h.name || 'วันหยุดที่เพิ่มเอง', own: true }));
+        rows.sort((x, y) => x.d.localeCompare(y.d) || (x.own === y.own ? 0 : (x.own ? 1 : -1)));
+        return rows;
+      }
+      function holidayPlanRowHtml(r) {
+        const name = isEn() ? holidayNameEn(r.n) : r.n;
+        return '<li class="holiday-row flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="' + r.d + '">'
+          + '<strong class="holiday-row-date shrink-0 whitespace-nowrap text-xs text-obsidian pt-0.5">' + escapeHtml(fmtDateWd(r.d)) + '</strong>'
+          + '<span class="holiday-row-name min-w-0 flex-1 break-words text-sm">' + escapeHtml(name)
+          + (r.own ? ' <span class="holiday-own-badge inline-block text-xs font-bold text-gold-deep bg-gold-tint border border-gold-border rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('วันหยุดเพิ่มเอง', 'Own')) + '</span>' : '')
+          + '</span></li>';
+      }
+      function renderHolidayPlanList() {
+        const el = document.getElementById('holidayPlanList');
+        if (!el) return;
         const year = todayStr.slice(0, 4);
-        const nextYear = String(parseInt(year, 10) + 1);
-        const years = getHolidayLookup().years;
-        const stale = now - (Number(state.botHolidaysSyncedAt) || 0) > 3 * 86400000;
-        const missingYear = !years.has(year) || (parseInt(todayStr.slice(5, 7), 10) >= 9 && !years.has(nextYear));
-        if (stale || missingYear) syncBotHolidays(false);
+        const next = String(parseInt(year, 10) + 1);
+        const head = t => '<h4 class="holiday-year-head text-xs font-bold text-obsidian bg-neutral-50 border border-neutral-200 rounded-lg px-2 py-1 mt-1">' + escapeHtml(t) + '</h4>';
+        const cur = holidayPlanRows(year, todayStr);
+        const nxt = holidayPlanRows(next, '0000-00-00');
+        let h = head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
+        h += cur.length ? '<ul class="space-y-0">' + cur.map(holidayPlanRowHtml).join('') + '</ul>'
+          : '<p class="text-xs text-neutral-600 py-1">' + escapeHtml(tr('ไม่มีวันหยุดเหลือในปีนี้', 'No more holidays this year')) + '</p>';
+        h += head(tr('ปี ' + yearLabel(next), 'Year ' + yearLabel(next)));
+        h += nxt.length ? '<ul class="space-y-0">' + nxt.map(holidayPlanRowHtml).join('') + '</ul>'
+          : '<p class="holiday-next-empty text-xs text-neutral-600 py-1 break-words">' + escapeHtml(tr('ยังไม่มีข้อมูลปี ' + yearLabel(next) + ' จะซิงก์ให้เมื่อประกาศ', 'No data for ' + yearLabel(next) + ' yet. It will sync when announced')) + '</p>';
+        el.innerHTML = h;
       }
 
       function renderHolidaySyncUI() {
         const statusEl = document.getElementById('holidaySyncStatus');
         if (!statusEl) return;
         const synced = Number(state.botHolidaysSyncedAt) || 0;
-        const years = holidayYearsCovered().map(y => yearNum(y));
-        const lines = [];
-        lines.push(synced ? `ซิงก์ล่าสุด ${formatThaiDate(toDateStr(new Date(synced)))}` : 'ยังไม่เคยซิงก์');
-        lines.push(`ครอบคลุมปี ${dateEra() === 'ce' ? 'ค.ศ.' : 'พ.ศ.'} ${years.join(', ')}`);
-        if (state.botHolidaysStatus) lines.push(state.botHolidaysStatus);
-        statusEl.textContent = lines.join(' • ');
-
-        const nextEl = document.getElementById('holidayNextList');
-        if (nextEl) {
-          const upcoming = Object.keys(getHolidayLookup().map).filter(d => d >= todayStr).sort().slice(0, 3);
-          nextEl.textContent = upcoming.length > 0
-            ? 'วันหยุดธนาคารถัดไป: ' + upcoming.map(d => `${formatThaiDate(d)} ${getHolidayLookup().map[d]}`).join(' • ')
-            : 'ยังไม่มีข้อมูลวันหยุดที่จะถึง';
+        const pad2 = n => String(n).padStart(2, '0');
+        statusEl.textContent = synced
+          ? tr('ซิงก์ล่าสุด: ', 'Last synced: ') + fmtDate(toDateStr(new Date(synced))) + ' ' + pad2(new Date(synced).getHours()) + ':' + pad2(new Date(synced).getMinutes())
+          : tr('ยังไม่เคยซิงก์', 'Never synced');
+        const noteEl = document.getElementById('holidaySyncNote');
+        if (noteEl) {
+          const failed = Number(state.botHolidaysFailSince) > 0 && !holidaySyncInFlight;
+          noteEl.textContent = failed ? tr('ซิงก์ครั้งล่าสุดไม่สำเร็จ จะลองใหม่เมื่อเปิดแอปครั้งถัดไป', 'The last sync failed. It will try again next time you open the app') : '';
+          noteEl.style.display = failed ? '' : 'none';
         }
+        renderHolidayPlanList();
 
         const payEl = document.getElementById('holidayPayPreview');
         if (payEl) {
@@ -5026,35 +5068,15 @@
           }
         }
 
-        const upEl = document.getElementById('holidayUpcomingList');
-        if (upEl) {
-          const rows = Object.keys(getHolidayLookup().map).filter(d => d >= todayStr).map(d => ({ d, n: getHolidayLookup().map[d], own: false }));
-          (state.budget.customHolidays || []).filter(h => h.date >= todayStr).forEach(h => rows.push({ d: h.date, n: h.name || 'วันหยุดที่เพิ่มเอง', own: true }));
-          rows.sort((x, y) => x.d.localeCompare(y.d));
-          upEl.innerHTML = rows.length === 0
-            ? '<li class="text-neutral-600">ยังไม่มีข้อมูลวันหยุดที่จะถึง</li>'
-            : rows.slice(0, 10).map(r => '<li>' + (r.own ? '📅' : '🏛️') + ' <strong>' + escapeHtml(formatThaiDate(r.d)) + '</strong> ' + escapeHtml(r.n) + (r.own ? ' <span class="text-xs text-gold-deep">(เพิ่มเอง)</span>' : '') + '</li>').join('');
-        }
-
-        const autoEl = document.getElementById('holidayAutoToggle');
-        if (autoEl) autoEl.checked = state.botHolidaysAuto !== false;
         const btn = document.getElementById('holidaySyncBtn');
         if (btn) {
           btn.disabled = holidaySyncInFlight;
-          btn.textContent = holidaySyncInFlight ? '⏳ กำลังซิงก์...' : '🔄 ซิงก์วันหยุดธนาคารตอนนี้';
+          btn.textContent = holidaySyncInFlight ? '⏳ กำลังซิงก์...' : '🔄 ซิงก์ตอนนี้';
         }
       }
 
       const holidaySyncBtnEl = document.getElementById('holidaySyncBtn');
       if (holidaySyncBtnEl) holidaySyncBtnEl.addEventListener('click', () => { syncBotHolidays(true); });
-      const holidayAutoToggleEl = document.getElementById('holidayAutoToggle');
-      if (holidayAutoToggleEl) {
-        holidayAutoToggleEl.addEventListener('change', () => {
-          state.botHolidaysAuto = holidayAutoToggleEl.checked;
-          saveState();
-          if (state.botHolidaysAuto) maybeAutoSyncHolidays();
-        });
-      }
 
       // --- 🐷 SMART SAVINGS AUTO-TRANSFER ENGINE ---
       const SAVINGS_TRIGGER_WORDS = ['หักเก็บ', 'เงินเก็บ', 'ออมเงิน', 'เงินออม', 'เก็บเงิน', 'ฝากประจำ', 'กองทุน', 'สะสม', 'หักออม', 'ออม'];
@@ -5645,17 +5667,19 @@
         return Math.max(0, round2(m.income - m.bills - m.savings));
       }
 
-      // 1.62: the home budget bar. Its colours live in css/app.css (#budgetBarFill.bar-gold / bar-warn / bar-over) as plain
-      // colours, so the fill never depends on Tailwind's gradient variables. The width is set at once on the first render
-      // (no 0% -> n% animation while the app is starting, which left the bar empty on an iPhone); later changes slide.
-      let budgetBarAnimate = false;
-      let budgetBarTimer = 0;
+      // 1.65: gauge colour by how much of the limit is used (css/app.css .gauge-g1 ... .gauge-g5, plain colours):
+      // 0-49% green, 50-69% lime, 70-84% amber, 85-99% orange, 100% or more red. Used by the home budget bar and the "today" bar.
+      function gaugeClass(usedPct) {
+        const p = Number(usedPct) || 0;
+        return p >= 100 ? 'gauge-g5' : (p >= 85 ? 'gauge-g4' : (p >= 70 ? 'gauge-g3' : (p >= 50 ? 'gauge-g2' : 'gauge-g1')));
+      }
+      // 1.62: the home budget bar: plain colours (never Tailwind gradient variables). 1.63: the width never slides
+      // (a slide that starts while the PIN lock hides the page is not painted on iPhone).
       function setBudgetBar(pct, tone) {
         const w = Math.max(0, Math.min(100, Number(pct) || 0));
-        budgetBarFill.className = 'h-full rounded-full ' + tone + (budgetBarAnimate ? ' bar-anim' : '');
+        budgetBarFill.className = 'h-full rounded-full ' + tone;
         budgetBarFill.style.width = w + '%';
         budgetBarFill.dataset.pct = String(Math.round(w));
-        if (!budgetBarAnimate && !budgetBarTimer) budgetBarTimer = setTimeout(() => { budgetBarAnimate = true; budgetBarFill.classList.add('bar-anim'); }, 800);
       }
 
       function renderBudgetSection() {
@@ -5747,7 +5771,7 @@
         }
 
         if (budgetAmt <= 0) {
-          setBudgetBar(0, 'bar-gold');
+          setBudgetBar(0, 'gauge-g1');
           budgetRemainingText.textContent = limited
             ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
             : (cycleMoneyTHB(windowInfo).income > 0
@@ -5766,7 +5790,7 @@
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
-          setBudgetBar(pct, diff < 0 ? 'bar-over' : (rawPct > 80 ? 'bar-warn' : 'bar-gold'));
+          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
           if (diff >= 0) {
             budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {
@@ -5929,6 +5953,7 @@
       });
 
       // --- 🏷️ TAGS MANAGEMENT ---
+      var expandedTagId = ''; // 1.65: the category row that is open (full name and words)
       function renderTags() {
         tagListContainer.innerHTML = state.tags.map(tag => {
           const isDefaultOther = tag.id === 'other';
@@ -5937,19 +5962,22 @@
             ? (!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k)))))
             : [];
           const kwText = kws.length ? kws.slice(0, 3).join(', ') + (kws.length > 3 ? '…' : '') : '';
-          // 1.55: one row per category: name and words, then the "ไลฟ์สไตล์" switch (expense categories), then delete
+          const kwFull = kws.join(', ');
+          // 1.65: every category is ONE line (never wraps): dot, name + words (cut with …), "ไลฟ์สไตล์" switch, delete.
+          // Tapping the name opens that row in place (full name and all words); only one row is open at a time.
           const hasSwitch = tag.type !== 'income' && tag.id !== 'savings';
           const id = escapeHtml(tag.id);
+          const open = expandedTagId === tag.id;
           return `
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-white border border-neutral-200 rounded-2xl pl-3 pr-1.5 py-2" data-tag-row="${id}">
+            <div class="tag-row flex flex-nowrap items-center gap-x-2 border rounded-2xl pl-3 pr-1.5 py-2 ${open ? 'tag-row-open' : 'bg-white border-neutral-200'}" data-tag-row="${id}">
               <span class="w-3 h-3 rounded-full inline-block shrink-0" style="background:${escapeHtml(tag.color)}" aria-hidden="true"></span>
-              <span class="min-w-[7rem] flex-1">
-                <span class="block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
-                ${kwText ? `<span class="block text-xs text-neutral-500 truncate">${escapeHtml(kwText)}</span>` : ''}
+              <button type="button" class="tag-name-btn min-w-0 flex-1 text-left cursor-pointer" data-tag-toggle="${id}" aria-expanded="${open ? 'true' : 'false'}">
+                <span class="tag-name block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
+                ${kwText ? `<span class="tag-kw block text-xs text-neutral-500 truncate" data-kw-short="${escapeHtml(kwText)}" data-kw-full="${escapeHtml(kwFull)}">${escapeHtml(open ? kwFull : kwText)}</span>` : ''}
                 ${tag.type === 'income' ? `<span class="block text-xs text-emerald-700 font-semibold">${tr('รายรับ', 'Income')}</span>` : ''}
-              </span>
-              ${hasSwitch ? `<label class="flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
-                <span class="text-xs font-bold text-neutral-700">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
+              </button>
+              ${hasSwitch ? `<label class="flex flex-nowrap items-center gap-1.5 shrink-0 cursor-pointer select-none">
+                <span class="tag-live-word text-xs font-bold text-neutral-700 whitespace-nowrap">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
                 <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นไลฟ์สไตล์', 'Count "' + tag.name + '" as lifestyle'))}">
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>` : ''}
@@ -5957,6 +5985,23 @@
             </div>
           `;
         }).join('');
+
+        tagListContainer.querySelectorAll('[data-tag-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-tag-toggle');
+            expandedTagId = expandedTagId === id ? '' : id;
+            tagListContainer.querySelectorAll('[data-tag-row]').forEach(row => {
+              const open = row.getAttribute('data-tag-row') === expandedTagId;
+              row.classList.toggle('tag-row-open', open);
+              row.classList.toggle('bg-white', !open);
+              row.classList.toggle('border-neutral-200', !open);
+              const t = row.querySelector('[data-tag-toggle]');
+              if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+              const kw = row.querySelector('.tag-kw');
+              if (kw) kw.textContent = open ? kw.getAttribute('data-kw-full') : kw.getAttribute('data-kw-short');
+            });
+          });
+        });
 
         // 1.55: deleting asks first, like every other list in the app
         tagListContainer.querySelectorAll('[data-remove-tag]').forEach(btn => {
@@ -6537,11 +6582,10 @@
               backedUpRecently
                 ? `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} รายการเหล่านี้อยู่ในไฟล์นั้นแล้ว`
                 : '⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด แนะนำให้กด "สำรองข้อมูลตอนนี้" ก่อน',
-              'ย้อนกลับได้ที่ปุ่ม "ย้อนกลับข้อมูล" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป'
+              'เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้'
             ],
             confirmLabel: 'ลบข้อมูลเก่า',
             onConfirm: () => {
-              takeSafetySnapshot(`การลบข้อมูลเก่ากว่า ${years} ปี`);
               const ids = new Set(plan.remove.map(t => t.id));
               state.transactions = state.transactions.filter(t => !ids.has(t.id));
               markDataModified();
@@ -6704,7 +6748,6 @@
           [/^มีรายการออมของเป้าหมายที่ยังไม่ครบ ([\d,]+) รายการ ซึ่งจะเก็บไว้$/, m => m[1] + ' savings of unfinished goals will be kept'],
           [/^🗑️ ลบข้อมูลที่เก่ากว่า (\d) ปี \(([\d,]+) รายการ\)$/, m => '🗑️ Delete entries older than ' + m[1] + ' years (' + m[2] + ')'],
           [/^การลบข้อมูลเก่ากว่า (\d) ปี$/, m => 'deleting data older than ' + m[1] + ' years'],
-          [/^↩️ ย้อนกลับข้อมูลก่อน(.+) \(([^)]+)\)$/, m => '↩️ Undo: go back to before ' + (trPiece(m[1]) || m[1]) + ' (' + m[2] + ')'],
           [/^ใส่ PIN (\d) หลักเพื่อแสดงยอดเงิน$/, m => 'Enter your ' + m[1] + '-digit PIN to show amounts'],
           [/^ใส่ PIN (\d) หลักเพื่อเปิดแอป$/, m => 'Enter your ' + m[1] + '-digit PIN to open the app'],
           [/^ใส่ PIN เพื่อแสดงยอดเงิน$/, () => 'Enter PIN to show amounts'],
@@ -6795,7 +6838,7 @@
           'โปะปิดยอดรายการนี้ใช่หรือไม่?': 'Pay this off now?', 'โปะปิดยอด': 'Pay off', 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที': 'The app records one expense and the installment ends now',
           'ลบรายการผ่อนนี้ใช่หรือไม่?': 'Delete this installment?', 'แอปจะหยุดจดค่าผ่อนงวดต่อไป': 'The app stops recording future payments', 'งวดที่จดไปแล้วยังอยู่ในหน้าประวัติ': 'Payments already recorded stay in History',
           'ยืนยันที่จะลบเป้าหมายนี้ใช่หรือไม่?': 'Delete this goal?', 'ลบเป้าหมาย': 'Delete goal', 'รายการออมที่บันทึกไว้ยังอยู่ในหมวดเงินออม แต่ไม่ผูกกับเป้าหมายนี้อีก': 'Saved entries stay under Savings but are no longer linked to this goal',
-          'ลบข้อมูลเก่า': 'Delete old data', 'ย้อนกลับได้ที่ปุ่ม "ย้อนกลับข้อมูล" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป': 'You can undo with the "Undo" button in Backup until the next clear or restore',
+          'ลบข้อมูลเก่า': 'Delete old data', 'เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้': 'Once deleted, it cannot be brought back unless you have a backup file',
           '⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด แนะนำให้กด "สำรองข้อมูลตอนนี้" ก่อน': '⚠️ Your latest data is not backed up. Tap "Back up now" first',
           '🎉 วันเงินเดือนออกรอบใหม่!': '🎉 Payday!', 'รอบนี้คุณได้รับ': 'How much', 'เงินเดือนสุทธิ': 'net salary', 'เข้าบัญชีกี่บาทคะ?': 'did you receive this cycle?',
           'ยอดเงินเดือนสุทธิรอบนี้ (บาท)': 'Net salary this cycle (THB)', '💰 บันทึกเงินเดือนรอบนี้': '💰 Save salary', 'ไว้กรอกทีหลัง': 'Later', 'เช่น 38500': 'e.g. 38500',
@@ -6943,7 +6986,7 @@
           'กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง': 'Please fill in every field correctly', 'โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน': 'Transfers between currencies are not supported. Choose a wallet with the same currency',
           'ไม่มีการเปลี่ยนแปลง': 'Nothing changed', 'ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน': 'This alert is off. Turn it back on in Alerts → Choose what to be told about',
           'อ่านข้อความแจ้งเตือนทั้งหมดแล้ว': 'All alerts read', 'กรุณาระบุยอดเงินเดือนที่มากกว่า 0 บาท': 'Enter a salary above 0',
-          'ล้างข้อมูลทั้งหมดเรียบร้อย (ย้อนกลับได้ที่หน้าตั้งค่า)': 'All data cleared (you can undo in Settings)', 'เปิดโหมดง่ายแล้ว': 'Simple mode on', 'ปิดโหมดง่ายแล้ว': 'Simple mode off',
+          'ล้างข้อมูลทั้งหมดเรียบร้อย': 'All data cleared', 'เปิดโหมดง่ายแล้ว': 'Simple mode on', 'ปิดโหมดง่ายแล้ว': 'Simple mode off',
           'แก้ไขเป้าหมาย': 'Edit goal', 'ลบเป้าหมายแล้ว': 'Goal deleted', 'กรอกชื่อเป้าหมายและจำนวนเงินให้ครบก่อนนะ': 'Enter a goal name and an amount first', 'มีเป้าหมายชื่อนี้อยู่แล้ว': 'A goal with this name already exists',
           'ตั้งเป้าหมายได้สูงสุด 20 รายการ': 'Up to 20 goals', 'แก้ไขเป้าหมายแล้ว': 'Goal updated', 'ตั้งเป้าหมายออมเงินแล้ว': 'Savings goal added',
           'ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ': 'Data and PIN cleared. Restore your backup on the welcome screen',
@@ -6980,7 +7023,6 @@
           [/^เพิ่ม ([A-Z]{3}) แล้ว พิมพ์ได้ เช่น "(.+)"$/, m => m[1] + ' added. Type e.g. "' + m[2] + '"'],
           [/^ลบข้อมูลเก่ากว่า (\d) ปีแล้ว ([\d,]+) รายการ$/, m => 'Deleted ' + plural(m[2], 'entry', 'entries') + ' older than ' + m[1] + ' years'],
           [/^กู้คืนข้อมูลสำเร็จ ([\d,]+) รายการ$/, m => 'Restored ' + plural(m[1], 'entry', 'entries')],
-          [/^ย้อนกลับข้อมูลสำเร็จ \(?([\d,]+) รายการ\)?$/, m => 'Undo done: ' + plural(m[1], 'entry', 'entries')],
           [/^บันทึกแล้ว และจำไว้ว่า "(.+)" อยู่ในหมวดนี้$/, m => 'Saved. "' + m[1] + '" will go to this category from now on'],
           [/^ลงเงินเดือนรอบนี้แล้ว รอบถัดไปลงได้วันที่ (\S+ \S+ \S+|\S+) .*$/, m => "This cycle's salary is already entered. Next one from " + m[1] + ' (fix a wrong amount in History; type other income on Home, e.g. "โบนัส +5000")'],
           [/^💰 บันทึกเงินเดือนรอบนี้ (\S+) เรียบร้อยแล้ว$/, m => '💰 Salary ' + m[1] + ' saved'],
@@ -7052,7 +7094,7 @@
           "แตะเพื่อดูรายการ แล้วแก้หมวดทีละรายการ แอปจะจำคำนั้นไว้ให้ครั้งต่อไป": "Set their category; the app learns the word",
           "แอปยังใช้ข้อมูลที่เก็บไว้ได้ ตรวจสอบอินเทอร์เน็ต หรือกดซิงก์ด้วยตัวเอง": "Using saved data. Check the internet or sync again",
           "รายการออมที่บันทึกไว้ยังอยู่ในหมวดเงินออม แต่ไม่ผูกกับเป้าหมายนี้อีก": "Saved entries stay in Savings, unlinked from this goal",
-          "ย้อนกลับได้ที่ปุ่ม \"ย้อนกลับข้อมูล\" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป": "Undo it with \"Undo\" in this section",
+          "เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้": "Once deleted, it cannot be brought back unless you have a backup file",
           "🎯 เป้าหมายออม รายการผ่อน และบิลรายเดือน ย้ายไปแท็บ \"วางแผน\" แล้ว": "🎯 Goals, installments and bills are now in \"Plan\"",
           "โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน": "Can't transfer between currencies. Pick a wallet with the same currency",
           "ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน": "Alert off. Turn it on again in Alerts",
@@ -7199,6 +7241,12 @@
           [/^รวมข้อมูลแล้ว เพิ่ม ([\d,]+) รายการ$/, m => 'Combined: ' + ent(m[1]) + ' added'],
           [/^รวม ([\d,]+) รายการ$/, m => ent(m[1]) + ' in total']
         );
+        // ----- 1.65: automatic daily holiday sync, holiday list, categories on one line -----
+        Object.assign(W, {
+          '🔄 ซิงก์ตอนนี้': '🔄 Sync now',
+          '🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓️ Holidays for planning (bank + yours)',
+          '🗓 วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓 Holidays for planning (bank + yours)'
+        });
         i18nCache = { W, R };
         return i18nCache;
       }
@@ -7349,6 +7397,7 @@
       // Statistics range: this pay cycle up to today by default; the user can pick another.
       var statsRangeKind = 'cycle';
       var lastReportScreen = 'screen-list'; // which view of "รายงาน" was open last
+      var statsRangePicked = false; // 1.64: the user picked a range on the charts since they were opened
       var historyDrill = null; // 'income' | 'bills' | 'savings' | 'living' after tapping the home salary card
       const STATS_RANGE_LABELS = { cycle: 'รอบนี้', prevcycle: 'รอบที่แล้ว', month: 'เดือนนี้', year: 'ทั้งปี' };
       function statsRangeFor(kind) {
@@ -7388,10 +7437,10 @@
         return k;
       }
       document.querySelectorAll('[data-stats-range]').forEach(btn => {
-        btn.addEventListener('click', () => applyStatsRange(btn.getAttribute('data-stats-range')));
+        btn.addEventListener('click', () => { statsRangePicked = true; applyStatsRange(btn.getAttribute('data-stats-range')); });
       });
-      if (statsStartDate) statsStartDate.addEventListener('change', () => { statsRangeKind = ''; renderAnalyticsAndTable(); });
-      if (statsEndDate) statsEndDate.addEventListener('change', () => { statsRangeKind = ''; renderAnalyticsAndTable(); });
+      if (statsStartDate) statsStartDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
+      if (statsEndDate) statsEndDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
       if (statsAccountSelect) statsAccountSelect.addEventListener('change', () => renderAnalyticsAndTable());
       if (filterTagSelect) {
         filterTagSelect.addEventListener('change', () => {
@@ -8438,7 +8487,6 @@
       }
 
       function applyRestore(parsed, mode, source) {
-        takeSafetySnapshot('การกู้คืนจากไฟล์');
         // 1.57: the holiday feed address is a setting of this phone; a file (maybe not the user's own) cannot change it
         const keepHolidayUrl = state.botHolidaysUrl || '';
         const localCopy = JSON.parse(JSON.stringify(state));
@@ -8467,7 +8515,7 @@
         if (adopt && !skipBackupPin && !isPinRecord(readPinRecord())) {
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
           pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
-          if (pinRestored) { vaultKey = adopt.dek; convertSafetySnapshot(null); }
+          if (pinRestored) { vaultKey = adopt.dek; }
         }
         // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
         // it would lock this phone with a PIN its owner does not know. Set a PIN in Settings after restoring instead.
@@ -8825,59 +8873,6 @@
           exportCsvFile(todayStr, list);
         }
       }
-      // --- ↩️ SAFETY SNAPSHOT RESTORE ---
-      let snapshotArmed = false;
-      let snapshotArmTimer = null;
-
-      function refreshSnapshotUI() {
-        const btn = document.getElementById('restoreSnapshotBtn');
-        if (!btn) return;
-        readSafetySnapshot(snap => {
-          if (snap && snap.state) {
-            const takenAt = new Date(snap.takenAt);
-            const when = fmtDate(toDateStr(takenAt)) + ' ' + String(takenAt.getHours()).padStart(2, '0') + ':' + String(takenAt.getMinutes()).padStart(2, '0');
-            const why = /Drive/.test(snap.reason || '') && !/iCloud/.test(snap.reason || '') ? 'การกู้คืนข้อมูล' : (snap.reason || 'การเปลี่ยนแปลง'); // old label from the removed cloud backup
-            btn.setAttribute('data-label', `↩️ ย้อนกลับข้อมูลก่อน${why} (${when})`);
-            if (!snapshotArmed) btn.textContent = btn.getAttribute('data-label');
-            btn.style.display = 'block';
-          } else {
-            btn.style.display = 'none';
-          }
-        });
-      }
-
-      const restoreSnapshotBtn = document.getElementById('restoreSnapshotBtn');
-      if (restoreSnapshotBtn) {
-        restoreSnapshotBtn.addEventListener('click', () => {
-          if (!snapshotArmed) {
-            snapshotArmed = true;
-            restoreSnapshotBtn.textContent = '⚠️ แตะอีกครั้งเพื่อยืนยัน (ข้อมูลปัจจุบันจะถูกแทนที่)';
-            clearTimeout(snapshotArmTimer);
-            snapshotArmTimer = setTimeout(() => {
-              snapshotArmed = false;
-              restoreSnapshotBtn.textContent = restoreSnapshotBtn.getAttribute('data-label') || '';
-            }, 5000);
-            return;
-          }
-          snapshotArmed = false;
-          clearTimeout(snapshotArmTimer);
-          readSafetySnapshot(snap => {
-            if (!snap || !snap.state) return;
-            const snapState = snap.state;
-            takeSafetySnapshot('การย้อนกลับ');
-            state = createFreshDefaultState();
-            hydrateParsedState(snapState);
-            runStartupMigrations();
-            syncFormControlsFromState();
-            saveState();
-            renderAll();
-            updateChatPreview(false);
-            showPortabilityNotice(`ย้อนกลับข้อมูลสำเร็จ (${state.transactions.length} รายการ)`, false);
-            triggerToast(`ย้อนกลับข้อมูลสำเร็จ ${state.transactions.length} รายการ`, '↩️');
-          });
-        });
-      }
-
       // --- ✅ CONFIRM DIALOG (delete / save changes) ---
       let actionConfirmHandler = null;
 
@@ -9346,7 +9341,7 @@
             'ซิงก์จาก ธปท. สำเร็จ แอปจะใช้คำนวณวันตัดรอบงบให้อัตโนมัติ',
             { label: 'ดูวันหยุด', kind: 'settings', arg: 'holidays' });
         }
-        if (state.botHolidaysAuto !== false && Number(state.botHolidaysFailSince) > 0) {
+        if (Number(state.botHolidaysFailSince) > 0) {
           const failedWeeks = Math.floor((Date.now() - state.botHolidaysFailSince) / (7 * 86400000));
           if (failedWeeks >= 1) {
             add('holiday', 'warning', `holiday_fail_${failedWeeks}`, '⚠️', 'ซิงก์วันหยุดธนาคารไม่สำเร็จมากกว่า 7 วัน',
@@ -9378,7 +9373,7 @@
         } else if (action.kind === 'paycheck') {
           openPaycheckPromptModal();
         } else if (action.kind === 'stats') {
-          statsRangeKind = '';
+          statsRangeKind = ''; statsRangePicked = true;
           if (statsStartDate) statsStartDate.value = action.arg.start;
           if (statsEndDate) statsEndDate.value = action.arg.end;
           if (statsAccountSelect) statsAccountSelect.value = 'all';
@@ -9764,10 +9759,9 @@
         });
 
         resetConfirmBtn.addEventListener('click', () => {
-          // 1.52: the reset also switches the PIN off, so the undo copy is kept the plain way (no key would open it)
           writePinRecord(null);
           vaultForget();
-          takeSafetySnapshot('การล้างข้อมูลทั้งหมด');
+          purgeOldSafetySnapshot();
           try {
             localStorage.removeItem('jamnian_pin_v1');
             localStorage.removeItem('jamnian_pin_recovery_v1');
@@ -9781,7 +9775,7 @@
           renderAll();
           switchScreen('screen-chat');
           window.openSetupWizard();
-          triggerToast('ล้างข้อมูลทั้งหมดเรียบร้อย (ย้อนกลับได้ที่หน้าตั้งค่า)', '🧹');
+          triggerToast('ล้างข้อมูลทั้งหมดเรียบร้อย', '🧹');
         });
       }
 
@@ -10413,7 +10407,7 @@
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
-            barFill.className = 'h-full rounded-full transition-all duration-500 ' + (daily.pct >= 100 ? 'bg-orange-500' : (daily.pct >= 80 ? 'bg-amber-500' : 'bg-gold'));
+            barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
           } else {
             barTrack.style.display = 'none';
           }
@@ -10794,6 +10788,7 @@
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
+        setTimeout(() => { try { maybeAutoSyncHolidays(); } catch (e) {} }, 800); // 1.65: the daily holiday sync waits for the PIN
       }
 
       let pinChecking = false;
@@ -10910,10 +10905,23 @@
         // the maker's name in the app's language
         const maker = tr(MAKER_NAME_TH, MAKER_NAME_EN);
         ['appMakerName', 'aboutMakerName'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = maker; });
+        fitMakerName();
         const prefix = document.getElementById('appMakerPrefix');
         if (prefix) prefix.textContent = tr('พัฒนาโดย', 'Powered by');
       }
+      // 1.65: the English name stays on one line: smaller type (CSS .maker-en), then a few steps smaller if it still does not fit
+      function fitMakerName() {
+        const mk = document.getElementById('aboutMakerName');
+        if (!mk) return;
+        mk.classList.toggle('maker-en', isEn());
+        mk.style.fontSize = '';
+        if (!isEn() || !mk.clientWidth) return;
+        let fs = parseFloat(getComputedStyle(mk).fontSize) || 13;
+        while (mk.scrollWidth > mk.clientWidth + 0.5 && fs > 9) { fs -= 0.5; mk.style.fontSize = fs + 'px'; }
+      }
       renderAppVersion();
+      window.addEventListener('resize', () => { clearTimeout(window.__jnMakerFit); window.__jnMakerFit = setTimeout(fitMakerName, 150); });
+      document.querySelectorAll('details.settings-section').forEach(d => d.addEventListener('toggle', () => { if (d.open) fitMakerName(); }));
 
       // Settings → About: share the app link (the share sheet on phones, otherwise copy the link)
       const APP_SHARE_URL = 'https://jingjoja2006.github.io/jamnian/';
@@ -10987,7 +10995,7 @@
         try { localStorage.removeItem(PIN_RECOVERY_KEY); } catch (e) {}
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { localStorage.removeItem(WIZARD_KEY); } catch (e) {}
-        writeSafetySnapshot(null);
+        purgeOldSafetySnapshot();
         idbPut('app_state', null);
         state = createFreshDefaultState();
         saveState();
@@ -11461,6 +11469,10 @@
           const id = btn.getAttribute('data-screen');
           if (id === 'screen-list') {
             if (historyDrill) { historyDrill = null; state.typeFilter = 'all'; }
+            // 1.64: coming into "รายงาน" from another tab, the list starts on this pay cycle again
+            // (a period picked inside Reports stays while the user stays there)
+            const inReports = ['screen-list', 'screen-reports'].some(s => { const el = document.getElementById(s); return el && el.classList.contains('active'); });
+            if (!inReports) showHistoryCycle();
             switchScreen(lastReportScreen);
             return;
           }
@@ -11504,16 +11516,27 @@
         if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
         syncPeriodButtonsUI();
       }
+      // 1.64: the entry list shows this pay cycle (as "กำหนดช่วง") when Reports is opened and when the app starts
+      function showHistoryCycle() {
+        const win = getBudgetDateWindow();
+        if (!win || !isDateStr(win.start) || !isDateStr(win.end)) return;
+        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
+        if (historyCustomStart) historyCustomStart.value = win.start;
+        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        syncPeriodButtonsUI();
+      }
       function openReportView(target) {
         const from = document.getElementById('screen-reports').classList.contains('active') ? 'screen-reports' : 'screen-list';
         if (from !== target) {
           if (target === 'screen-reports') {
             // 1.49: the charts always open on "รอบนี้" (this pay cycle), with that button highlighted
             applyStatsRange('cycle', false);
+            statsRangePicked = false;
             if (statsAccountSelect && [...statsAccountSelect.options].some(o => o.value === state.accountFilter)) statsAccountSelect.value = state.accountFilter;
           } else {
+            // 1.64: only a range the user picked on the charts is carried over; otherwise the list keeps its own period
             const r = historyRangeNow();
-            if (r.start !== statsStartDate.value || r.end !== statsEndDate.value) setHistoryRange(statsStartDate.value, statsEndDate.value);
+            if (statsRangePicked && (r.start !== statsStartDate.value || r.end !== statsEndDate.value)) setHistoryRange(statsStartDate.value, statsEndDate.value);
             const acc = statsAccountSelect ? statsAccountSelect.value : 'all';
             if (filterAccountSelect && [...filterAccountSelect.options].some(o => o.value === acc)) { state.accountFilter = acc; filterAccountSelect.value = acc; }
           }
@@ -12004,6 +12027,7 @@
           historyYearInput.innerHTML = yearOpts;
         }
         renderAll();
+        maybeAutoSyncHolidays(); // 1.65: first moment of a new day
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
@@ -12033,6 +12057,7 @@
       const loadedSavedAt = Number(state.savedAt) || 0;
 
       runStartupMigrations();
+      showHistoryCycle(); // 1.64: the entry list starts on this pay cycle
       renderAll();
       setTimeout(maybeShowPlanTabHint, 2500);
       setTimeout(maybeGreetToday, 1200);
@@ -12124,12 +12149,13 @@
           }
         }
         migrateRecoveryIntoState();
+        if (!document.getElementById('screen-list').classList.contains('active')) showHistoryCycle();
 
         saveState();
         syncFormControlsFromState();
         renderAll();
         updateChatPreview(false);
-        refreshSnapshotUI();
+        purgeOldSafetySnapshot(); // 1.65: the "undo" snapshot was removed; delete an old one
         setTimeout(maybeAutoSyncHolidays, 1500);
 
         let isWizardDone = false;

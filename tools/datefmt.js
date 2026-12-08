@@ -31,6 +31,8 @@ const MMDD = /(^|[^\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])/;
 
   // history: daily (short), monthly (short), yearly (full), custom (full)
   w.switchScreen('screen-list'); await sleep(60);
+  // 1.64: the list opens on this pay cycle (กำหนดช่วง); pick รายวัน for the daily checks
+  d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   const firstDate = () => d.querySelector('#transactionTableBody td').textContent.trim();
   ok(firstDate() === '29-Nov', 'daily row date dd-MMM: ' + firstDate());
   ok(d.getElementById('activePeriodDescription').textContent === 'วันที่ 29-Nov-26', 'daily period label: ' + d.getElementById('activePeriodDescription').textContent);
@@ -57,7 +59,7 @@ const MMDD = /(^|[^\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])/;
   w.switchScreen('screen-settings'); await sleep(60);
   ok(/25-Dec-26/.test(d.getElementById('customHolidaysListContainer').textContent), 'custom holiday chip dd-MMM-yy');
   ok(/สำรองล่าสุด 20-Nov-26/.test(d.getElementById('settingsSummary-backup').textContent), 'backup summary: ' + d.getElementById('settingsSummary-backup').textContent);
-  ok(/\d{2}-[A-Z][a-z]{2}-\d{2}/.test(d.getElementById('holidayUpcomingList').textContent), 'upcoming holidays dd-MMM-yy');
+  ok(/\d{2}-[A-Z][a-z]{2}-\d{2}/.test(d.getElementById('holidayPlanList').textContent), 'upcoming holidays dd-MMM-yy');
 
   // salary prompt
   w.openPaycheckPromptModal(); await sleep(30);

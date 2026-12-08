@@ -194,6 +194,8 @@
         if (holidaySyncInFlight) return false;
         if (typeof fetch !== 'function') {
           state.botHolidaysStatus = 'อุปกรณ์นี้ไม่รองรับการซิงก์ ใช้ข้อมูลที่ฝังไว้';
+          state.botHolidaysLastAttempt = Date.now();
+          if (!state.botHolidaysFailSince) state.botHolidaysFailSince = Date.now();
           saveState();
           renderHolidaySyncUI();
           return false;
@@ -251,38 +253,78 @@
         return success;
       }
 
-      // Called at startup, when the app returns to the foreground and on a new day. Cheap: at most one request per 6 hours.
+      // 1.65: automatic, once a day. Called at start-up, when the app returns to the screen, on a new day and after the PIN.
+      // Nothing happens when a sync already worked today (local date), when the phone is offline or while the data is locked.
+      // After a failed try the next one waits at least an hour (botHolidaysLastAttempt).
+      function holidaySyncedToday() {
+        const at = Number(state.botHolidaysSyncedAt) || 0;
+        return at > 0 && toDateStr(new Date(at)) === todayStr;
+      }
       function maybeAutoSyncHolidays() {
-        if (state.botHolidaysAuto === false || holidaySyncInFlight) return;
+        if (holidaySyncInFlight || vaultSealed) return;
+        if (holidaySyncedToday()) return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
         const now = Date.now();
-        if (now - (Number(state.botHolidaysLastAttempt) || 0) < 6 * 3600 * 1000) return;
+        const last = Number(state.botHolidaysLastAttempt) || 0;
+        if (Number(state.botHolidaysFailSince) > 0 && now >= last && now - last < 3600 * 1000) return;
+        syncBotHolidays(false);
+      }
+
+      // short weekday + date, e.g. "จ. 5 ม.ค. 70" / "Mon 05-Jan-27"
+      function fmtDateWd(dateStr) {
+        if (!isDateStr(dateStr)) return String(dateStr == null ? '' : dateStr);
+        const wd = new Date(parseInt(dateStr.slice(0, 4), 10), parseInt(dateStr.slice(5, 7), 10) - 1, parseInt(dateStr.slice(8, 10), 10)).getDay();
+        const day = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][wd];
+        return day + ' ' + fmtDate(dateStr);
+      }
+      function holidayPlanRows(year, fromDate) {
+        const map = getHolidayLookup().map;
+        const rows = Object.keys(map).filter(d => d.slice(0, 4) === year && d >= fromDate).map(d => ({ d, n: map[d], own: false }));
+        (state.budget.customHolidays || []).filter(h => h && isDateStr(h.date) && h.date.slice(0, 4) === year && h.date >= fromDate)
+          .forEach(h => rows.push({ d: h.date, n: h.name || 'วันหยุดที่เพิ่มเอง', own: true }));
+        rows.sort((x, y) => x.d.localeCompare(y.d) || (x.own === y.own ? 0 : (x.own ? 1 : -1)));
+        return rows;
+      }
+      function holidayPlanRowHtml(r) {
+        const name = isEn() ? holidayNameEn(r.n) : r.n;
+        return '<li class="holiday-row flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="' + r.d + '">'
+          + '<strong class="holiday-row-date shrink-0 whitespace-nowrap text-xs text-obsidian pt-0.5">' + escapeHtml(fmtDateWd(r.d)) + '</strong>'
+          + '<span class="holiday-row-name min-w-0 flex-1 break-words text-sm">' + escapeHtml(name)
+          + (r.own ? ' <span class="holiday-own-badge inline-block text-xs font-bold text-gold-deep bg-gold-tint border border-gold-border rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('วันหยุดเพิ่มเอง', 'Own')) + '</span>' : '')
+          + '</span></li>';
+      }
+      function renderHolidayPlanList() {
+        const el = document.getElementById('holidayPlanList');
+        if (!el) return;
         const year = todayStr.slice(0, 4);
-        const nextYear = String(parseInt(year, 10) + 1);
-        const years = getHolidayLookup().years;
-        const stale = now - (Number(state.botHolidaysSyncedAt) || 0) > 3 * 86400000;
-        const missingYear = !years.has(year) || (parseInt(todayStr.slice(5, 7), 10) >= 9 && !years.has(nextYear));
-        if (stale || missingYear) syncBotHolidays(false);
+        const next = String(parseInt(year, 10) + 1);
+        const head = t => '<h4 class="holiday-year-head text-xs font-bold text-obsidian bg-neutral-50 border border-neutral-200 rounded-lg px-2 py-1 mt-1">' + escapeHtml(t) + '</h4>';
+        const cur = holidayPlanRows(year, todayStr);
+        const nxt = holidayPlanRows(next, '0000-00-00');
+        let h = head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
+        h += cur.length ? '<ul class="space-y-0">' + cur.map(holidayPlanRowHtml).join('') + '</ul>'
+          : '<p class="text-xs text-neutral-600 py-1">' + escapeHtml(tr('ไม่มีวันหยุดเหลือในปีนี้', 'No more holidays this year')) + '</p>';
+        h += head(tr('ปี ' + yearLabel(next), 'Year ' + yearLabel(next)));
+        h += nxt.length ? '<ul class="space-y-0">' + nxt.map(holidayPlanRowHtml).join('') + '</ul>'
+          : '<p class="holiday-next-empty text-xs text-neutral-600 py-1 break-words">' + escapeHtml(tr('ยังไม่มีข้อมูลปี ' + yearLabel(next) + ' จะซิงก์ให้เมื่อประกาศ', 'No data for ' + yearLabel(next) + ' yet. It will sync when announced')) + '</p>';
+        el.innerHTML = h;
       }
 
       function renderHolidaySyncUI() {
         const statusEl = document.getElementById('holidaySyncStatus');
         if (!statusEl) return;
         const synced = Number(state.botHolidaysSyncedAt) || 0;
-        const years = holidayYearsCovered().map(y => yearNum(y));
-        const lines = [];
-        lines.push(synced ? `ซิงก์ล่าสุด ${formatThaiDate(toDateStr(new Date(synced)))}` : 'ยังไม่เคยซิงก์');
-        lines.push(`ครอบคลุมปี ${dateEra() === 'ce' ? 'ค.ศ.' : 'พ.ศ.'} ${years.join(', ')}`);
-        if (state.botHolidaysStatus) lines.push(state.botHolidaysStatus);
-        statusEl.textContent = lines.join(' • ');
-
-        const nextEl = document.getElementById('holidayNextList');
-        if (nextEl) {
-          const upcoming = Object.keys(getHolidayLookup().map).filter(d => d >= todayStr).sort().slice(0, 3);
-          nextEl.textContent = upcoming.length > 0
-            ? 'วันหยุดธนาคารถัดไป: ' + upcoming.map(d => `${formatThaiDate(d)} ${getHolidayLookup().map[d]}`).join(' • ')
-            : 'ยังไม่มีข้อมูลวันหยุดที่จะถึง';
+        const pad2 = n => String(n).padStart(2, '0');
+        statusEl.textContent = synced
+          ? tr('ซิงก์ล่าสุด: ', 'Last synced: ') + fmtDate(toDateStr(new Date(synced))) + ' ' + pad2(new Date(synced).getHours()) + ':' + pad2(new Date(synced).getMinutes())
+          : tr('ยังไม่เคยซิงก์', 'Never synced');
+        const noteEl = document.getElementById('holidaySyncNote');
+        if (noteEl) {
+          const failed = Number(state.botHolidaysFailSince) > 0 && !holidaySyncInFlight;
+          noteEl.textContent = failed ? tr('ซิงก์ครั้งล่าสุดไม่สำเร็จ จะลองใหม่เมื่อเปิดแอปครั้งถัดไป', 'The last sync failed. It will try again next time you open the app') : '';
+          noteEl.style.display = failed ? '' : 'none';
         }
+        renderHolidayPlanList();
 
         const payEl = document.getElementById('holidayPayPreview');
         if (payEl) {
@@ -299,33 +341,13 @@
           }
         }
 
-        const upEl = document.getElementById('holidayUpcomingList');
-        if (upEl) {
-          const rows = Object.keys(getHolidayLookup().map).filter(d => d >= todayStr).map(d => ({ d, n: getHolidayLookup().map[d], own: false }));
-          (state.budget.customHolidays || []).filter(h => h.date >= todayStr).forEach(h => rows.push({ d: h.date, n: h.name || 'วันหยุดที่เพิ่มเอง', own: true }));
-          rows.sort((x, y) => x.d.localeCompare(y.d));
-          upEl.innerHTML = rows.length === 0
-            ? '<li class="text-neutral-600">ยังไม่มีข้อมูลวันหยุดที่จะถึง</li>'
-            : rows.slice(0, 10).map(r => '<li>' + (r.own ? '📅' : '🏛️') + ' <strong>' + escapeHtml(formatThaiDate(r.d)) + '</strong> ' + escapeHtml(r.n) + (r.own ? ' <span class="text-xs text-gold-deep">(เพิ่มเอง)</span>' : '') + '</li>').join('');
-        }
-
-        const autoEl = document.getElementById('holidayAutoToggle');
-        if (autoEl) autoEl.checked = state.botHolidaysAuto !== false;
         const btn = document.getElementById('holidaySyncBtn');
         if (btn) {
           btn.disabled = holidaySyncInFlight;
-          btn.textContent = holidaySyncInFlight ? '⏳ กำลังซิงก์...' : '🔄 ซิงก์วันหยุดธนาคารตอนนี้';
+          btn.textContent = holidaySyncInFlight ? '⏳ กำลังซิงก์...' : '🔄 ซิงก์ตอนนี้';
         }
       }
 
       const holidaySyncBtnEl = document.getElementById('holidaySyncBtn');
       if (holidaySyncBtnEl) holidaySyncBtnEl.addEventListener('click', () => { syncBotHolidays(true); });
-      const holidayAutoToggleEl = document.getElementById('holidayAutoToggle');
-      if (holidayAutoToggleEl) {
-        holidayAutoToggleEl.addEventListener('change', () => {
-          state.botHolidaysAuto = holidayAutoToggleEl.checked;
-          saveState();
-          if (state.botHolidaysAuto) maybeAutoSyncHolidays();
-        });
-      }
 

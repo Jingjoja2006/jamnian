@@ -7,6 +7,7 @@
       // Statistics range: this pay cycle up to today by default; the user can pick another.
       var statsRangeKind = 'cycle';
       var lastReportScreen = 'screen-list'; // which view of "รายงาน" was open last
+      var statsRangePicked = false; // 1.64: the user picked a range on the charts since they were opened
       var historyDrill = null; // 'income' | 'bills' | 'savings' | 'living' after tapping the home salary card
       const STATS_RANGE_LABELS = { cycle: 'รอบนี้', prevcycle: 'รอบที่แล้ว', month: 'เดือนนี้', year: 'ทั้งปี' };
       function statsRangeFor(kind) {
@@ -46,10 +47,10 @@
         return k;
       }
       document.querySelectorAll('[data-stats-range]').forEach(btn => {
-        btn.addEventListener('click', () => applyStatsRange(btn.getAttribute('data-stats-range')));
+        btn.addEventListener('click', () => { statsRangePicked = true; applyStatsRange(btn.getAttribute('data-stats-range')); });
       });
-      if (statsStartDate) statsStartDate.addEventListener('change', () => { statsRangeKind = ''; renderAnalyticsAndTable(); });
-      if (statsEndDate) statsEndDate.addEventListener('change', () => { statsRangeKind = ''; renderAnalyticsAndTable(); });
+      if (statsStartDate) statsStartDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
+      if (statsEndDate) statsEndDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
       if (statsAccountSelect) statsAccountSelect.addEventListener('change', () => renderAnalyticsAndTable());
       if (filterTagSelect) {
         filterTagSelect.addEventListener('change', () => {

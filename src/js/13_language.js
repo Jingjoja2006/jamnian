@@ -150,7 +150,6 @@
           [/^มีรายการออมของเป้าหมายที่ยังไม่ครบ ([\d,]+) รายการ ซึ่งจะเก็บไว้$/, m => m[1] + ' savings of unfinished goals will be kept'],
           [/^🗑️ ลบข้อมูลที่เก่ากว่า (\d) ปี \(([\d,]+) รายการ\)$/, m => '🗑️ Delete entries older than ' + m[1] + ' years (' + m[2] + ')'],
           [/^การลบข้อมูลเก่ากว่า (\d) ปี$/, m => 'deleting data older than ' + m[1] + ' years'],
-          [/^↩️ ย้อนกลับข้อมูลก่อน(.+) \(([^)]+)\)$/, m => '↩️ Undo: go back to before ' + (trPiece(m[1]) || m[1]) + ' (' + m[2] + ')'],
           [/^ใส่ PIN (\d) หลักเพื่อแสดงยอดเงิน$/, m => 'Enter your ' + m[1] + '-digit PIN to show amounts'],
           [/^ใส่ PIN (\d) หลักเพื่อเปิดแอป$/, m => 'Enter your ' + m[1] + '-digit PIN to open the app'],
           [/^ใส่ PIN เพื่อแสดงยอดเงิน$/, () => 'Enter PIN to show amounts'],
@@ -241,7 +240,7 @@
           'โปะปิดยอดรายการนี้ใช่หรือไม่?': 'Pay this off now?', 'โปะปิดยอด': 'Pay off', 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที': 'The app records one expense and the installment ends now',
           'ลบรายการผ่อนนี้ใช่หรือไม่?': 'Delete this installment?', 'แอปจะหยุดจดค่าผ่อนงวดต่อไป': 'The app stops recording future payments', 'งวดที่จดไปแล้วยังอยู่ในหน้าประวัติ': 'Payments already recorded stay in History',
           'ยืนยันที่จะลบเป้าหมายนี้ใช่หรือไม่?': 'Delete this goal?', 'ลบเป้าหมาย': 'Delete goal', 'รายการออมที่บันทึกไว้ยังอยู่ในหมวดเงินออม แต่ไม่ผูกกับเป้าหมายนี้อีก': 'Saved entries stay under Savings but are no longer linked to this goal',
-          'ลบข้อมูลเก่า': 'Delete old data', 'ย้อนกลับได้ที่ปุ่ม "ย้อนกลับข้อมูล" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป': 'You can undo with the "Undo" button in Backup until the next clear or restore',
+          'ลบข้อมูลเก่า': 'Delete old data', 'เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้': 'Once deleted, it cannot be brought back unless you have a backup file',
           '⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด แนะนำให้กด "สำรองข้อมูลตอนนี้" ก่อน': '⚠️ Your latest data is not backed up. Tap "Back up now" first',
           '🎉 วันเงินเดือนออกรอบใหม่!': '🎉 Payday!', 'รอบนี้คุณได้รับ': 'How much', 'เงินเดือนสุทธิ': 'net salary', 'เข้าบัญชีกี่บาทคะ?': 'did you receive this cycle?',
           'ยอดเงินเดือนสุทธิรอบนี้ (บาท)': 'Net salary this cycle (THB)', '💰 บันทึกเงินเดือนรอบนี้': '💰 Save salary', 'ไว้กรอกทีหลัง': 'Later', 'เช่น 38500': 'e.g. 38500',
@@ -389,7 +388,7 @@
           'กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง': 'Please fill in every field correctly', 'โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน': 'Transfers between currencies are not supported. Choose a wallet with the same currency',
           'ไม่มีการเปลี่ยนแปลง': 'Nothing changed', 'ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน': 'This alert is off. Turn it back on in Alerts → Choose what to be told about',
           'อ่านข้อความแจ้งเตือนทั้งหมดแล้ว': 'All alerts read', 'กรุณาระบุยอดเงินเดือนที่มากกว่า 0 บาท': 'Enter a salary above 0',
-          'ล้างข้อมูลทั้งหมดเรียบร้อย (ย้อนกลับได้ที่หน้าตั้งค่า)': 'All data cleared (you can undo in Settings)', 'เปิดโหมดง่ายแล้ว': 'Simple mode on', 'ปิดโหมดง่ายแล้ว': 'Simple mode off',
+          'ล้างข้อมูลทั้งหมดเรียบร้อย': 'All data cleared', 'เปิดโหมดง่ายแล้ว': 'Simple mode on', 'ปิดโหมดง่ายแล้ว': 'Simple mode off',
           'แก้ไขเป้าหมาย': 'Edit goal', 'ลบเป้าหมายแล้ว': 'Goal deleted', 'กรอกชื่อเป้าหมายและจำนวนเงินให้ครบก่อนนะ': 'Enter a goal name and an amount first', 'มีเป้าหมายชื่อนี้อยู่แล้ว': 'A goal with this name already exists',
           'ตั้งเป้าหมายได้สูงสุด 20 รายการ': 'Up to 20 goals', 'แก้ไขเป้าหมายแล้ว': 'Goal updated', 'ตั้งเป้าหมายออมเงินแล้ว': 'Savings goal added',
           'ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ': 'Data and PIN cleared. Restore your backup on the welcome screen',
@@ -426,7 +425,6 @@
           [/^เพิ่ม ([A-Z]{3}) แล้ว พิมพ์ได้ เช่น "(.+)"$/, m => m[1] + ' added. Type e.g. "' + m[2] + '"'],
           [/^ลบข้อมูลเก่ากว่า (\d) ปีแล้ว ([\d,]+) รายการ$/, m => 'Deleted ' + plural(m[2], 'entry', 'entries') + ' older than ' + m[1] + ' years'],
           [/^กู้คืนข้อมูลสำเร็จ ([\d,]+) รายการ$/, m => 'Restored ' + plural(m[1], 'entry', 'entries')],
-          [/^ย้อนกลับข้อมูลสำเร็จ \(?([\d,]+) รายการ\)?$/, m => 'Undo done: ' + plural(m[1], 'entry', 'entries')],
           [/^บันทึกแล้ว และจำไว้ว่า "(.+)" อยู่ในหมวดนี้$/, m => 'Saved. "' + m[1] + '" will go to this category from now on'],
           [/^ลงเงินเดือนรอบนี้แล้ว รอบถัดไปลงได้วันที่ (\S+ \S+ \S+|\S+) .*$/, m => "This cycle's salary is already entered. Next one from " + m[1] + ' (fix a wrong amount in History; type other income on Home, e.g. "โบนัส +5000")'],
           [/^💰 บันทึกเงินเดือนรอบนี้ (\S+) เรียบร้อยแล้ว$/, m => '💰 Salary ' + m[1] + ' saved'],
@@ -498,7 +496,7 @@
           "แตะเพื่อดูรายการ แล้วแก้หมวดทีละรายการ แอปจะจำคำนั้นไว้ให้ครั้งต่อไป": "Set their category; the app learns the word",
           "แอปยังใช้ข้อมูลที่เก็บไว้ได้ ตรวจสอบอินเทอร์เน็ต หรือกดซิงก์ด้วยตัวเอง": "Using saved data. Check the internet or sync again",
           "รายการออมที่บันทึกไว้ยังอยู่ในหมวดเงินออม แต่ไม่ผูกกับเป้าหมายนี้อีก": "Saved entries stay in Savings, unlinked from this goal",
-          "ย้อนกลับได้ที่ปุ่ม \"ย้อนกลับข้อมูล\" ในหมวดนี้ จนกว่าจะมีการล้างหรือกู้คืนครั้งถัดไป": "Undo it with \"Undo\" in this section",
+          "เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้": "Once deleted, it cannot be brought back unless you have a backup file",
           "🎯 เป้าหมายออม รายการผ่อน และบิลรายเดือน ย้ายไปแท็บ \"วางแผน\" แล้ว": "🎯 Goals, installments and bills are now in \"Plan\"",
           "โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน": "Can't transfer between currencies. Pick a wallet with the same currency",
           "ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน": "Alert off. Turn it on again in Alerts",
@@ -645,6 +643,12 @@
           [/^รวมข้อมูลแล้ว เพิ่ม ([\d,]+) รายการ$/, m => 'Combined: ' + ent(m[1]) + ' added'],
           [/^รวม ([\d,]+) รายการ$/, m => ent(m[1]) + ' in total']
         );
+        // ----- 1.65: automatic daily holiday sync, holiday list, categories on one line -----
+        Object.assign(W, {
+          '🔄 ซิงก์ตอนนี้': '🔄 Sync now',
+          '🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓️ Holidays for planning (bank + yours)',
+          '🗓 วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓 Holidays for planning (bank + yours)'
+        });
         i18nCache = { W, R };
         return i18nCache;
       }

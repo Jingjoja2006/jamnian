@@ -25,6 +25,7 @@
           historyYearInput.innerHTML = yearOpts;
         }
         renderAll();
+        maybeAutoSyncHolidays(); // 1.65: first moment of a new day
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
@@ -54,6 +55,7 @@
       const loadedSavedAt = Number(state.savedAt) || 0;
 
       runStartupMigrations();
+      showHistoryCycle(); // 1.64: the entry list starts on this pay cycle
       renderAll();
       setTimeout(maybeShowPlanTabHint, 2500);
       setTimeout(maybeGreetToday, 1200);
@@ -145,12 +147,13 @@
           }
         }
         migrateRecoveryIntoState();
+        if (!document.getElementById('screen-list').classList.contains('active')) showHistoryCycle();
 
         saveState();
         syncFormControlsFromState();
         renderAll();
         updateChatPreview(false);
-        refreshSnapshotUI();
+        purgeOldSafetySnapshot(); // 1.65: the "undo" snapshot was removed; delete an old one
         setTimeout(maybeAutoSyncHolidays, 1500);
 
         let isWizardDone = false;
