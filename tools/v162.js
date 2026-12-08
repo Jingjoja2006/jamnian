@@ -14,7 +14,7 @@ const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m);
 
 // classes that are only hooks for JS / CSS selectors elsewhere, or Tailwind markers without their own rule
 const HOOKS = new Set(['peer', 'group', 'chat-hints', 'chat-preview', 'favorite-action-btn', 'hint-chip', 'indicator-dot', 'jn-eye', 'plan-item',
-  'report-tab', 'report-tabs', 'settings-group-title', 'settings-summary', 'wizard-overlay', 'wizard-step', 'xp-mode']);
+  'report-tab', 'report-tabs', 'settings-group-title', 'settings-summary', 'tag-kw', 'wizard-overlay', 'wizard-step', 'xp-mode']);
 
 // CSS identifier unescape: "\:" -> ":", "\2c " -> ","
 const unesc = s => s.replace(/\\([0-9a-fA-F]{1,6})\s?|\\(.)/g, (m, hex, ch) => hex ? String.fromCodePoint(parseInt(hex, 16)) : ch);

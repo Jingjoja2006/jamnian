@@ -8,9 +8,8 @@
             ? (!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k)))))
             : [];
           const kwText = kws.length ? kws.slice(0, 3).join(', ') + (kws.length > 3 ? '…' : '') : '';
-          const kwFull = kws.join(', ');
           // 1.65: every category is ONE line (never wraps): dot, name + words (cut with …), "ไลฟ์สไตล์" switch, delete.
-          // Tapping the name opens that row in place (full name and all words); only one row is open at a time.
+          // Tapping the name opens that row in place; 1.66: it shows the full name only (the words stay short).
           const hasSwitch = tag.type !== 'income' && tag.id !== 'savings';
           const id = escapeHtml(tag.id);
           const open = expandedTagId === tag.id;
@@ -19,7 +18,7 @@
               <span class="w-3 h-3 rounded-full inline-block shrink-0" style="background:${escapeHtml(tag.color)}" aria-hidden="true"></span>
               <button type="button" class="tag-name-btn min-w-0 flex-1 text-left cursor-pointer" data-tag-toggle="${id}" aria-expanded="${open ? 'true' : 'false'}">
                 <span class="tag-name block text-sm font-bold text-obsidian truncate">${escapeHtml(tag.name)}</span>
-                ${kwText ? `<span class="tag-kw block text-xs text-neutral-500 truncate" data-kw-short="${escapeHtml(kwText)}" data-kw-full="${escapeHtml(kwFull)}">${escapeHtml(open ? kwFull : kwText)}</span>` : ''}
+                ${kwText ? `<span class="tag-kw block text-xs text-neutral-500 truncate">${escapeHtml(kwText)}</span>` : ''}
                 ${tag.type === 'income' ? `<span class="block text-xs text-emerald-700 font-semibold">${tr('รายรับ', 'Income')}</span>` : ''}
               </button>
               ${hasSwitch ? `<label class="flex flex-nowrap items-center gap-1.5 shrink-0 cursor-pointer select-none">
@@ -43,8 +42,6 @@
               row.classList.toggle('border-neutral-200', !open);
               const t = row.querySelector('[data-tag-toggle]');
               if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
-              const kw = row.querySelector('.tag-kw');
-              if (kw) kw.textContent = open ? kw.getAttribute('data-kw-full') : kw.getAttribute('data-kw-short');
             });
           });
         });
