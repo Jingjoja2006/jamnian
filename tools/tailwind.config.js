@@ -28,6 +28,8 @@ module.exports = {
         bronze: '#8C5A2B',
       },
       boxShadow: {
+        // 1.62: shadow-xs is used in src (Tailwind 4 name) but Tailwind 3 has no such class, so it never drew anything
+        xs: '0 1px 2px 0 rgba(18, 18, 18, 0.05)',
         soft: '0 10px 30px -6px rgba(18, 18, 18, 0.08)',
         card: '0 2px 12px -2px rgba(18, 18, 18, 0.04)',
         float: '0 12px 28px -4px rgba(18, 18, 18, 0.38)',

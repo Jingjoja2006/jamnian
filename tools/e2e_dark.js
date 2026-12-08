@@ -95,6 +95,25 @@ const lum = c => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return 255
   await page.waitForTimeout(2000);
   await dismiss();
 
+  // 1.62: the home budget bar fill is drawn (on an iPhone in 1.59-1.61 only the grey track showed)
+  await page.evaluate(() => { window.switchScreen('screen-chat'); document.getElementById('budgetBarFill').scrollIntoView({ block: 'center' }); });
+  await page.waitForTimeout(400);
+  const bar = await page.evaluate(() => {
+    const f = document.getElementById('budgetBarFill'); const cs = getComputedStyle(f); const r = f.getBoundingClientRect(); const pr = f.parentElement.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + Math.min(3, r.width / 2), r.top + r.height / 2);
+    return { w: r.width, h: r.height, pw: pr.width, styleW: f.style.width, bi: cs.backgroundImage, bc: cs.backgroundColor, display: cs.display, onTop: top === f };
+  });
+  const want = parseFloat(bar.styleW) / 100 * bar.pw; // the share of 9000 spent this cycle (the seeded entries)
+  ok(parseFloat(bar.styleW) > 0.5 && bar.h >= 8 && Math.abs(bar.w - want) < 2 && bar.display === 'block' && bar.onTop, 'budget bar fill: ' + bar.w.toFixed(1) + 'x' + bar.h + ' px of ' + bar.pw + ' (want ' + want.toFixed(1) + '), on top: ' + bar.onTop);
+  ok(/linear-gradient/.test(bar.bi) && /197, 155, 71/.test(bar.bi + bar.bc), 'budget bar fill has a gold background: ' + bar.bi + ' / ' + bar.bc);
+  const png = (await page.locator('#budgetBarFill').screenshot()).toString('base64');
+  const px = await page.evaluate(async src => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    return Array.from(g.getImageData(Math.floor(img.width / 2), Math.floor(img.height / 2), 1, 1).data);
+  }, png);
+  ok(px[0] > 150 && px[1] > 110 && px[2] < 120 && px[0] - px[2] > 60, 'budget bar fill is gold on screen (pixel ' + px.slice(0, 3).join(',') + ')');
+
   // PIN screen
   await page.evaluate(() => window.openSettingsSection('profile'));
   await page.waitForTimeout(400);

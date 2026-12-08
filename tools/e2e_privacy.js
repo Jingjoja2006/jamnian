@@ -52,6 +52,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.click('#privacyToggleBtn');
   await page.waitForTimeout(400);
 
+  // 1.63 set-up: a limited budget of 14000 with about 48% spent (1234 from the entry above + 5552.59), saved before the PIN encrypts it
+  await page.waitForTimeout(800);
+  const seeded = await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('jamnian_v5_clean') || 'null'); if (!st) return false;
+    const first = (st.transactions || [])[0] || {};
+    st.budget = { amount: 14000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false };
+    st.transactions.push(Object.assign({}, first, { id: 'bar63', note: 'x', amount: 5552.59, type: 'expense' }));
+    localStorage.setItem('jamnian_v5_clean', JSON.stringify(st));
+    return true;
+  });
+  ok(seeded, 'budget data seeded');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(2000);
+  await dismiss();
   // set a PIN in Settings
   await page.click('[data-screen="screen-settings"]');
   await page.click('details[data-section="profile"] > summary');
@@ -78,7 +92,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.waitForTimeout(300);
   ok(!(await page.locator('#pinLockScreen').isVisible()), 'right PIN opens the app');
   await dismiss();
-  ok(/1,234/.test(await page.evaluate(() => document.getElementById('screen-chat').innerText)), 'app usable after unlock (amount visible again)');
+  ok(/1,234|6,786/.test(await page.evaluate(() => document.getElementById('screen-chat').innerText)), 'app usable after unlock (amount visible again)');
 
   // keyboard entry also works (desktop)
   await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
@@ -87,6 +101,24 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   ok(!(await page.locator('#pinLockScreen').isVisible()), 'keyboard digits unlock too');
+  // 1.63: iPhone flow. PIN set, limited budget ~48% spent; reload, type the PIN, and the bar is filled right after unlock (no screen switch)
+  await page.evaluate(() => document.getElementById('pinLockNowBtn').click());
+  await page.waitForTimeout(200);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  ok(await page.locator('#pinLockScreen').isVisible(), 'bar flow: lock screen shown after reload');
+  await page.keyboard.type('258013');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('pin-locked'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(300); // no screen switch, only ~300 ms after unlock
+  const bar = await page.evaluate(() => {
+    const f = document.getElementById('budgetBarFill'), r = f.getBoundingClientRect(), p = f.parentElement.getBoundingClientRect();
+    return { w: parseFloat(f.style.width), px: Math.round(r.width), trackPx: Math.round(p.width), bg: getComputedStyle(f).backgroundColor, cls: f.className, x: r.left, y: r.top, h: r.height, pct: document.getElementById('budgetPercentText').textContent };
+  });
+  ok(Math.round(bar.w) === 48 && bar.pct === '48%' && bar.px > 0 && Math.abs(bar.px / bar.trackPx - 0.48) < 0.03, 'bar filled right after unlock, width matches 48%: ' + JSON.stringify(bar));
+  ok(/bar-gold/.test(bar.cls) && /rgb\(197, 155, 71\)/.test(bar.bg), 'bar is gold: ' + bar.bg);
+  const shot = await page.locator('#budgetBarFill').screenshot(); // scrolls the bar into view (it sits below the first screen)
+  const px = await page.evaluate(src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(Math.floor(im.width / 2), Math.floor(im.height / 2), 1, 1).data; res([d[0], d[1], d[2]]); }; im.src = src; }), 'data:image/png;base64,' + shot.toString('base64'));
+  ok(px[0] > 170 && px[0] > px[2] + 60 && px[1] > 120 && px[1] < 215, 'screenshot pixel in the bar is gold: rgb(' + px.join(',') + ')');
   ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
   await browser.close();
   console.log(`\n${which}: ${pass} passed, ${failN} failed`);

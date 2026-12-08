@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-l0eyfa/HfV71Lxc7FD9K142/tkOuxrSdZbZT3Wy9Az4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-sEU1fZbBkk6ZUaGtDK+75EyzFboHi8zeSYtnXEn8lsQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -115,6 +115,15 @@
     .hero-luxury-bg {
       background: radial-gradient(125% 110% at 100% 0%, rgba(197, 155, 71, 0.24) 0%, rgba(26, 26, 26, 0.96) 45%, #121212 100%);
     }
+
+    /* 1.62: home budget bar. Plain colours (no Tailwind gradient variables), the same in light and dark mode.
+       The width slides only after the first render (bar-anim is added by setBudgetBar in js/10_budget.js). */
+    #budgetBarFill, #budgetBarFill.bar-gold { display: block; height: 100%; max-width: 100%; background-color: #C59B47; background-image: linear-gradient(to right, #C59B47, #D4AF37); }
+    #budgetBarFill.bar-warn { background-color: #F59E0B; background-image: none; }
+    #budgetBarFill.bar-over { background-color: #F43F5E; background-image: none; }
+    /* 1.63: no slide at all. On iPhone a width slide that starts while the PIN lock still hides the page is never
+       painted, so the bar stayed empty after unlocking until the screen was redrawn. */
+    #budgetBarFill, #budgetBarFill.bar-anim { transition: none; }
 
     table {
       width: 100%;
@@ -772,7 +781,7 @@
           </div>
 
           <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden my-3">
-            <div class="h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500" id="budgetBarFill" style="width: 0%;"></div>
+            <div class="h-full rounded-full bar-gold" id="budgetBarFill" style="width: 0%;"></div>
           </div>
 
           <div class="flex flex-col gap-1.5 text-sm font-medium text-neutral-200">
@@ -2131,10 +2140,10 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.61';
+    var APP_VERSION = '1.63';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
-    var SECURITY_MIN_VERSION = '1.59';
+    var SECURITY_MIN_VERSION = '1.62';
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -5636,6 +5645,19 @@
         return Math.max(0, round2(m.income - m.bills - m.savings));
       }
 
+      // 1.62: the home budget bar. Its colours live in css/app.css (#budgetBarFill.bar-gold / bar-warn / bar-over) as plain
+      // colours, so the fill never depends on Tailwind's gradient variables. The width is set at once on the first render
+      // (no 0% -> n% animation while the app is starting, which left the bar empty on an iPhone); later changes slide.
+      let budgetBarAnimate = false;
+      let budgetBarTimer = 0;
+      function setBudgetBar(pct, tone) {
+        const w = Math.max(0, Math.min(100, Number(pct) || 0));
+        budgetBarFill.className = 'h-full rounded-full ' + tone + (budgetBarAnimate ? ' bar-anim' : '');
+        budgetBarFill.style.width = w + '%';
+        budgetBarFill.dataset.pct = String(Math.round(w));
+        if (!budgetBarAnimate && !budgetBarTimer) budgetBarTimer = setTimeout(() => { budgetBarAnimate = true; budgetBarFill.classList.add('bar-anim'); }, 800);
+      }
+
       function renderBudgetSection() {
         try { renderHolidaySyncUI(); } catch (e) { /* holiday UI not ready yet during first load */ }
         cycleDayGroup.style.display = state.budget.mode === 'cycleDay' ? 'block' : 'none';
@@ -5725,8 +5747,7 @@
         }
 
         if (budgetAmt <= 0) {
-          budgetBarFill.style.width = '0%';
-          budgetBarFill.className = 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
+          setBudgetBar(0, 'bar-gold');
           budgetRemainingText.textContent = limited
             ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
             : (cycleMoneyTHB(windowInfo).income > 0
@@ -5741,18 +5762,14 @@
         } else {
           const pct = Math.min((spentTHB / budgetAmt) * 100, 100);
           const rawPct = Math.round((spentTHB / budgetAmt) * 100);
-          budgetBarFill.style.width = pct + '%';
           budgetPercentText.textContent = rawPct + '%';
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
+          setBudgetBar(pct, diff < 0 ? 'bar-over' : (rawPct > 80 ? 'bar-warn' : 'bar-gold'));
           if (diff >= 0) {
-            budgetBarFill.className = rawPct > 80
-              ? 'h-full bg-amber-500 rounded-full transition-all duration-500'
-              : 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
             budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {
-            budgetBarFill.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
             budgetRemainingText.textContent = `เกินงบประมาณ ${formatValueByCurrency(Math.abs(diff), 'THB')}${foreignSuffix}`;
           }
 
@@ -10772,6 +10789,9 @@
         document.documentElement.classList.remove('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
+        // 1.63: draw the home cards again once the page is visible (iPhone skipped changes made while it was hidden)
+        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
       }

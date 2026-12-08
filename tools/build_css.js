@@ -23,6 +23,12 @@ const input = '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n';
   let css = res.css.replace(/\/\*[\s\S]*?\*\//g, '');
   css = css.replace(/\s*\n\s*/g, ' ').replace(/\s*([{};,>])\s*/g, '$1').replace(/:\s+/g, ':').trim();
   css = css.replace(/;}/g, '}').replace(/(--[\w-]+):([;}])/g, '$1: $2'); // keep the empty custom properties as "--x: ;"
+  // 1.62: the play CDN (before 1.59) also added the -webkit- names Safari on iPhone still needs; the compiled file did not.
+  // Add them here (no autoprefixer needed): user-select (select-none), text-decoration / text-decoration-line (underline).
+  css = css.replace(/([{;])(user-select|text-decoration|text-decoration-line):([^;}]+)/g, '$1-webkit-$2:$3;$2:$3');
+  if (/(^|[{;])--tw-gradient-[\w-]+:[;}]/.test(css) || !/--tw-gradient-from-position: ;/.test(css)) {
+    console.log('[X] gradient variables lost in minifying (would hide every gradient)'); process.exit(1);
+  }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : null;
   if (prev !== css) fs.writeFileSync(OUT, css);

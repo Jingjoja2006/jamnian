@@ -193,6 +193,9 @@
         document.documentElement.classList.remove('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
+        // 1.63: draw the home cards again once the page is visible (iPhone skipped changes made while it was hidden)
+        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
       }

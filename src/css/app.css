@@ -84,6 +84,15 @@
       background: radial-gradient(125% 110% at 100% 0%, rgba(197, 155, 71, 0.24) 0%, rgba(26, 26, 26, 0.96) 45%, #121212 100%);
     }
 
+    /* 1.62: home budget bar. Plain colours (no Tailwind gradient variables), the same in light and dark mode.
+       The width slides only after the first render (bar-anim is added by setBudgetBar in js/10_budget.js). */
+    #budgetBarFill, #budgetBarFill.bar-gold { display: block; height: 100%; max-width: 100%; background-color: #C59B47; background-image: linear-gradient(to right, #C59B47, #D4AF37); }
+    #budgetBarFill.bar-warn { background-color: #F59E0B; background-image: none; }
+    #budgetBarFill.bar-over { background-color: #F43F5E; background-image: none; }
+    /* 1.63: no slide at all. On iPhone a width slide that starts while the PIN lock still hides the page is never
+       painted, so the bar stayed empty after unlocking until the screen was redrawn. */
+    #budgetBarFill, #budgetBarFill.bar-anim { transition: none; }
+
     table {
       width: 100%;
       border-collapse: collapse;

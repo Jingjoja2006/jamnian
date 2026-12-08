@@ -88,6 +88,19 @@
         return Math.max(0, round2(m.income - m.bills - m.savings));
       }
 
+      // 1.62: the home budget bar. Its colours live in css/app.css (#budgetBarFill.bar-gold / bar-warn / bar-over) as plain
+      // colours, so the fill never depends on Tailwind's gradient variables. The width is set at once on the first render
+      // (no 0% -> n% animation while the app is starting, which left the bar empty on an iPhone); later changes slide.
+      let budgetBarAnimate = false;
+      let budgetBarTimer = 0;
+      function setBudgetBar(pct, tone) {
+        const w = Math.max(0, Math.min(100, Number(pct) || 0));
+        budgetBarFill.className = 'h-full rounded-full ' + tone + (budgetBarAnimate ? ' bar-anim' : '');
+        budgetBarFill.style.width = w + '%';
+        budgetBarFill.dataset.pct = String(Math.round(w));
+        if (!budgetBarAnimate && !budgetBarTimer) budgetBarTimer = setTimeout(() => { budgetBarAnimate = true; budgetBarFill.classList.add('bar-anim'); }, 800);
+      }
+
       function renderBudgetSection() {
         try { renderHolidaySyncUI(); } catch (e) { /* holiday UI not ready yet during first load */ }
         cycleDayGroup.style.display = state.budget.mode === 'cycleDay' ? 'block' : 'none';
@@ -177,8 +190,7 @@
         }
 
         if (budgetAmt <= 0) {
-          budgetBarFill.style.width = '0%';
-          budgetBarFill.className = 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
+          setBudgetBar(0, 'bar-gold');
           budgetRemainingText.textContent = limited
             ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
             : (cycleMoneyTHB(windowInfo).income > 0
@@ -193,18 +205,14 @@
         } else {
           const pct = Math.min((spentTHB / budgetAmt) * 100, 100);
           const rawPct = Math.round((spentTHB / budgetAmt) * 100);
-          budgetBarFill.style.width = pct + '%';
           budgetPercentText.textContent = rawPct + '%';
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
+          setBudgetBar(pct, diff < 0 ? 'bar-over' : (rawPct > 80 ? 'bar-warn' : 'bar-gold'));
           if (diff >= 0) {
-            budgetBarFill.className = rawPct > 80
-              ? 'h-full bg-amber-500 rounded-full transition-all duration-500'
-              : 'h-full bg-gradient-to-r from-gold to-gold-satin rounded-full transition-all duration-500';
             budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {
-            budgetBarFill.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
             budgetRemainingText.textContent = `เกินงบประมาณ ${formatValueByCurrency(Math.abs(diff), 'THB')}${foreignSuffix}`;
           }
 
