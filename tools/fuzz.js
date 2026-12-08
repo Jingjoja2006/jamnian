@@ -139,7 +139,7 @@ const BAD_TEXT = /NaN|undefined|Infinity|\[object/;
       if (bad) { const i = text.indexOf(bad[0]); problems.push('bad text "' + text.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ') + '"'); }
       if (d.querySelector('img[src="x"], [onerror], script[src=""], b[data-x]')) problems.push('HTML injection element present');
       // amounts are masked as ฿••••• while "hide amounts" is on
-      // "spent / budget" with a food budget limit, or just the money left when there is no limit (1.46)
+      // "spent / budget" with a lifestyle budget limit, or just the money left when there is no limit (1.46)
       if (!/^(?:฿(?:[\d,]+\.\d{2}|•••••) \/ ฿(?:[\d,]+\.\d{2}|•••••)|-?฿(?:[\d,]+\.\d{2}|•••••))$/.test(d.getElementById('budgetStatusText').textContent.trim())) problems.push('budget status format: ' + d.getElementById('budgetStatusText').textContent);
 
       if (problems.length) {

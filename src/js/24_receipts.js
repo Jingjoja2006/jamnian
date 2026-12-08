@@ -264,10 +264,10 @@
           saveState();
           renderAll();
           if (tg.checked && !(Number(state.budget.amount) > 0)) {
-            triggerToast(tr('ใส่งบกินในช่องด้านล่างได้เลย', 'Type the food budget in the box below'), '🍽️');
+            triggerToast(tr('ใส่งบไลฟ์สไตล์ในช่องด้านล่างได้เลย', 'Type the lifestyle budget in the box below'), '🎨');
             try { budgetAmountInput.focus(); } catch (e) {}
           }
-          else triggerToast(tg.checked ? tr('จำกัดงบกินแล้ว', 'Food budget limit on') : tr('ไม่จำกัดงบกิน ใช้จากเงินเดือนทั้งหมด', 'No limit: spending comes from the whole salary'), tg.checked ? '🍽️' : '💰');
+          else triggerToast(tg.checked ? tr('จำกัดงบไลฟ์สไตล์แล้ว', 'Lifestyle budget limit on') : tr('ไม่จำกัดงบไลฟ์สไตล์ ใช้จากเงินเดือนทั้งหมด', 'No limit: spending comes from the whole salary'), tg.checked ? '🎨' : '💰');
         });
       })();
 

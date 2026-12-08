@@ -15,19 +15,19 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
-          <!-- 1.46: the food budget switch lives here (was on the home card in 1.45). Off = no budget box. -->
+          <!-- 1.46: the lifestyle budget switch lives here (was on the home card in 1.45). Off = no budget box. -->
           <label class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 cursor-pointer select-none">
             <span class="min-w-0">
-              <span class="block text-sm font-bold text-obsidian">จำกัดงบกิน</span>
+              <span class="block text-sm font-bold text-obsidian">จำกัดงบไลฟ์สไตล์</span>
               <span id="budgetLimitHint" class="block text-xs text-neutral-600 leading-snug"></span>
             </span>
-            <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
+            <input type="checkbox" id="budgetLimitToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบไลฟ์สไตล์">
             <span class="jn-switch" aria-hidden="true"></span>
           </label>
           <div id="budgetAmountGroup">
-            <label class="block text-sm font-bold text-obsidian mb-1" for="budgetAmountInput">🍽️ งบกินที่จำกัดไว้ต่อรอบ (บาท)</label>
+            <label class="block text-sm font-bold text-obsidian mb-1" for="budgetAmountInput">🎨 งบไลฟ์สไตล์ที่จำกัดไว้ต่อรอบ (บาท)</label>
             <input type="number" inputmode="decimal" id="budgetAmountInput" class="input font-bold text-gold-deep disabled:opacity-50 disabled:cursor-not-allowed" min="0" step="100" placeholder="ไม่ตั้งก็ได้">
-            <p id="budgetAmountOffNote" class="text-xs text-neutral-600 mt-1" style="display: none;">เปิด "จำกัดงบกิน" ก่อน จึงจะใส่งบกินได้</p>
+            <p id="budgetAmountOffNote" class="text-xs text-neutral-600 mt-1" style="display: none;">เปิด "จำกัดงบไลฟ์สไตล์" ก่อน จึงจะใส่งบไลฟ์สไตล์ได้</p>
           </div>
           <div class="adv-only"> <label class="block text-sm font-bold text-obsidian mb-1" for="budgetCycleMode">รูปแบบการกำหนดวัน</label>
             <select id="budgetCycleMode" class="select">
@@ -173,7 +173,7 @@
           </form>
           <div id="currencySubsection" class="adv-only pt-4 border-t border-neutral-200 space-y-4">
             <p class="text-sm font-bold text-obsidian">💱 สกุลเงิน</p>
-            <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 ใช้ได้ทันที: <strong>THB</strong> และ <strong>USD</strong> ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบกิน เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้</p>
+            <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 ใช้ได้ทันที: <strong>THB</strong> และ <strong>USD</strong> ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้</p>
             <div id="currencyList" class="space-y-2"></div>
             <form id="addCurrencyForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
               <div>
@@ -203,7 +203,7 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
-          <p class="text-xs text-neutral-600 leading-relaxed">🍽️ สวิตช์ "ค่ากิน" เปิด = รายจ่ายหมวดนี้นับรวมในงบกิน และในช่อง ค่ากิน ของเงินเดือนรอบนี้</p>
+          <p class="text-xs text-neutral-600 leading-relaxed">🎨 สวิตช์ "ไลฟ์สไตล์" เปิด = รายจ่ายหมวดนี้นับรวมในงบไลฟ์สไตล์ และในช่อง ไลฟ์สไตล์ ของเงินเดือนรอบนี้</p>
           <div class="space-y-2" id="tagListContainer"></div>
 
           <form id="addTagForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
@@ -226,10 +226,10 @@
             </div>
             <label id="newTagLivingGroup" class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-neutral-200 cursor-pointer select-none">
               <span class="min-w-0">
-                <span class="block text-sm font-bold text-obsidian">นับเป็นค่ากิน</span>
-                <span class="block text-xs text-neutral-600 leading-snug">นับรวมในงบกิน (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)</span>
+                <span class="block text-sm font-bold text-obsidian">นับเป็นไลฟ์สไตล์</span>
+                <span class="block text-xs text-neutral-600 leading-snug">นับรวมในงบไลฟ์สไตล์ (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)</span>
               </span>
-              <input type="checkbox" id="newTagLiving" class="sr-only peer cursor-pointer" checked aria-label="นับเป็นค่ากิน">
+              <input type="checkbox" id="newTagLiving" class="sr-only peer cursor-pointer" checked aria-label="นับเป็นไลฟ์สไตล์">
               <span class="jn-switch" aria-hidden="true"></span>
             </label>
             <div class="flex flex-wrap items-center justify-between gap-3 pt-1">

@@ -22,8 +22,8 @@ const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, canc
   ok(/ไม่บังคับ/.test(d.getElementById('setupWizard').textContent), 'fields marked optional');
   // 1.47: no "open with HTML Keep" page; 2 steps
   ok(!/HTML Keep/.test(d.getElementById('setupWizard').textContent) && d.querySelectorAll('#setupWizard .wizard-step').length === 2 && d.querySelectorAll('#setupWizard .indicator-dot').length === 2, 'no HTML Keep page, 2 steps');
-  // 1.47: food budget switch, off by default = the box cannot be typed in
-  ok(d.getElementById('wizardBudgetToggle') && !d.getElementById('wizardBudgetToggle').checked && d.getElementById('wizardBudgetInput').disabled, 'food budget: off, box locked');
+  // 1.47: lifestyle budget switch, off by default = the box cannot be typed in
+  ok(d.getElementById('wizardBudgetToggle') && !d.getElementById('wizardBudgetToggle').checked && d.getElementById('wizardBudgetInput').disabled, 'lifestyle budget: off, box locked');
   // 1.47: the name is required
   d.getElementById('wizardCreateVaultBtn').click(); await sleep(60);
   ok(!st(b.w) || !(st(b.w).profile && st(b.w).profile.name), 'no name: nothing saved');
@@ -37,7 +37,7 @@ const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, canc
   // ---- 2. leave everything else empty and continue ----
   d.getElementById('wizardNextBtn').click(); await sleep(80);
   let s = st(b.w);
-  ok(s.profile.name === 'นัท' && s.budget.limitOn === false, 'name saved, food budget limit off');
+  ok(s.profile.name === 'นัท' && s.budget.limitOn === false, 'name saved, lifestyle budget limit off');
   ok(s.accounts[0].name === '💵 บัญชีหลัก (เงินสด)', 'empty account name -> default name');
   ok(s.budget.amount === 0 && s.budget.salaryAmount === 0 && s.budget.startDay === 1, 'empty fields -> no budget, no salary, cycle day 1: ' + JSON.stringify([s.budget.amount, s.budget.salaryAmount, s.budget.startDay]));
   ok(s.transactions.length === 0, 'no salary entry created when salary left empty');
@@ -45,9 +45,9 @@ const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, canc
 
   // ---- 3. Settings: no salary field, summary without salary ----
   ok(!d.getElementById('salaryAmountInput'), 'salary field removed from Settings');
-  ok(!!d.getElementById('budgetAmountInput'), 'food budget field still in Settings');
-  // 1.46: no budget set = the food budget limit is off
-  ok(/ไม่จำกัดงบกิน|ยังไม่ได้ตั้งงบกิน/.test(d.getElementById('settingsSummary-budget').textContent) && !/เงินเดือน/.test(d.getElementById('settingsSummary-budget').textContent), 'budget summary: ' + d.getElementById('settingsSummary-budget').textContent);
+  ok(!!d.getElementById('budgetAmountInput'), 'lifestyle budget field still in Settings');
+  // 1.46: no budget set = the lifestyle budget limit is off
+  ok(/ไม่จำกัดงบไลฟ์สไตล์|ยังไม่ได้ตั้งงบไลฟ์สไตล์/.test(d.getElementById('settingsSummary-budget').textContent) && !/เงินเดือน/.test(d.getElementById('settingsSummary-budget').textContent), 'budget summary: ' + d.getElementById('settingsSummary-budget').textContent);
   ok(!/ลงเงินเดือนรอบนี้/.test(d.querySelector('details[data-section="budget"]').textContent), 'budget section has no long salary note (removed on request)');
 
   // ---- 4. finish the welcome screen, later run setup again: shows the values in use ----

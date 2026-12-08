@@ -61,7 +61,7 @@ const visible = el => el && el.style.display !== 'none' && !el.classList.contain
   // ---------- 5. shorter English ----------
   const all = [...d.body.children].filter(e => e.tagName !== 'SCRIPT').map(T).join(' '); // page text, not the app code
   ok(/Turn off to show categories, currencies and advanced options/.test(all) && !/keep the input and quick buttons/.test(all), 'simple mode text is short');
-  ok(/Food & living budget/.test(all) && !/bills not included/.test(all), 'home budget title is short');
+  ok(/Lifestyle budget/.test(all) && !/bills not included/.test(all), 'home budget title is short');
   ok(/Salary left/.test(all) && !/after everything/.test(all), 'salary left title is short');
   ok(/Tap Back up, then "Save to Files"/.test(all) && !/iCloud or this phone\)/.test(all), 'backup tip is short');
   ok(/Shown when you open the app, once per cycle/.test(all), 'alerts note is short');

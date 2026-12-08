@@ -7,7 +7,7 @@
             ? (!isEn() ? tag.keywords : ((en => en.length ? en : tag.keywords.filter(k => !/[ก-๛]/.test(k)))((EN_WORDS_V9[tag.id] || []).filter(k => tag.keywords.includes(k)))))
             : [];
           const kwText = kws.length ? kws.slice(0, 3).join(', ') + (kws.length > 3 ? '…' : '') : '';
-          // 1.55: one row per category: name and words, then the "ค่ากิน" switch (expense categories), then delete
+          // 1.55: one row per category: name and words, then the "ไลฟ์สไตล์" switch (expense categories), then delete
           const hasSwitch = tag.type !== 'income' && tag.id !== 'savings';
           const id = escapeHtml(tag.id);
           return `
@@ -19,8 +19,8 @@
                 ${tag.type === 'income' ? `<span class="block text-xs text-emerald-700 font-semibold">${tr('รายรับ', 'Income')}</span>` : ''}
               </span>
               ${hasSwitch ? `<label class="flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
-                <span class="text-xs font-bold text-neutral-700">${tr('ค่ากิน', 'Food')}</span>
-                <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นค่ากิน', 'Count "' + tag.name + '" as food'))}">
+                <span class="text-xs font-bold text-neutral-700">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
+                <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นไลฟ์สไตล์', 'Count "' + tag.name + '" as lifestyle'))}">
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>` : ''}
               ${!isDefaultOther ? `<button type="button" class="shrink-0 w-10 h-10 rounded-xl text-neutral-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer" data-remove-tag="${id}" aria-label="${escapeHtml(tr('ลบหมวดหมู่ ' + tag.name, 'Delete category ' + tag.name))}">🗑️</button>` : '<span class="w-10 shrink-0" aria-hidden="true"></span>'}
@@ -61,7 +61,7 @@
             saveState();
             renderTags();
             renderBudgetSection();
-            triggerToast(tag.inLiving ? tr(`นับ "${tag.name}" เป็นค่ากินแล้ว`, `"${tag.name}" now counts as food`) : tr(`ไม่นับ "${tag.name}" เป็นค่ากินแล้ว`, `"${tag.name}" no longer counts as food`), '🍽️');
+            triggerToast(tag.inLiving ? tr(`นับ "${tag.name}" เป็นไลฟ์สไตล์แล้ว`, `"${tag.name}" now counts as lifestyle`) : tr(`ไม่นับ "${tag.name}" เป็นไลฟ์สไตล์แล้ว`, `"${tag.name}" no longer counts as lifestyle`), '🎨');
           });
         });
 
@@ -111,7 +111,7 @@
         updateChatPreview(false);
         triggerToast('เพิ่มหมวดหมู่ใหม่สำเร็จ');
       });
-      // 1.55: the "ค่ากิน" switch in the form is only for expense categories
+      // 1.55: the "ไลฟ์สไตล์" switch in the form is only for expense categories
       function syncNewTagLiving() {
         const g = document.getElementById('newTagLivingGroup');
         if (g) g.style.display = newTagType.value === 'income' ? 'none' : '';
@@ -179,6 +179,12 @@
           const tag = state.tags.find(x => x.id === t.tagId);
           if (tag && tag.type === 'income') t.type = 'income';
         });
+
+        // 1.61, on every load (idempotent): the built-in category "บันเทิงและไลฟ์สไตล์" is now "บันเทิงและงานอดิเรก"
+        // (the word ไลฟ์สไตล์ is the name of the budget box). A name the user chose is left alone. Saved with the next change.
+        const OLD_ENT_NAME = 'บันเทิงและไลฟ์สไตล์', NEW_ENT_NAME = 'บันเทิงและงานอดิเรก';
+        state.tags.forEach(tag => { if (tag && tag.id === 'entertainment' && tag.name === OLD_ENT_NAME) tag.name = NEW_ENT_NAME; });
+        state.transactions.forEach(t => { if (t && t.tagId === 'entertainment' && t.tagName === OLD_ENT_NAME) t.tagName = NEW_ENT_NAME; });
 
         const fromVersion = Number(state.schemaVersion) || 0;
         if (fromVersion >= SCHEMA_VERSION) return;

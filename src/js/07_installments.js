@@ -1,5 +1,5 @@
       // --- 💳 INSTALLMENTS (ผ่อนชำระ) ---
-      // One entry per month on the due day, "[ผ่อน] name งวด k/N". The category does not count toward the food budget.
+      // One entry per month on the due day, "[ผ่อน] name งวด k/N". The category does not count toward the lifestyle budget.
       // Cents are spread so the total is exact: 10,000 / 3 = 3,333.33 + 3,333.33 + 3,333.34.
       function ensureInstallmentTag() {
         let tag = state.tags.find(t => t.id === 'installment');

@@ -1,7 +1,7 @@
       // --- 🎯 BUDGET ENGINE & VAULT SNAPSHOT ALERTS ---
       const NON_LIVING_DEFAULT_TAGS = ['bills', 'savings', 'family', 'installment'];
 
-      // A category counts toward the living ("งบกิน") budget unless the user switched it off
+      // A category counts toward the living ("งบไลฟ์สไตล์") budget unless the user switched it off
       // (default: bills, savings and family do not count).
       function tagCountsInLiving(tagId) {
         const tag = state.tags.find(t => t.id === tagId);
@@ -66,8 +66,8 @@
         return { cls: 'text-rose-300', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
       }
 
-      // 1.45: the food budget limit can be switched off on the home card. Off = the whole salary can be spent:
-      // the money for food & living is then this cycle's income minus bills and savings.
+      // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
+      // the money for lifestyle is then this cycle's income minus bills and savings.
       // Older data has no switch: a budget that was set means "on".
       function budgetLimited() {
         const b = state.budget || {};
@@ -132,11 +132,11 @@
         const budgetAmt = effectiveBudgetTHB(windowInfo);
         budgetStatusText.textContent = `${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')}`;
         const titleBadge = document.getElementById('budgetCardTitleBadge');
-        if (titleBadge) titleBadge.textContent = limited ? '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)' : '💰 เงินเหลือใช้รอบนี้';
+        if (titleBadge) titleBadge.textContent = limited ? '🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)' : '💰 เงินเหลือใช้รอบนี้';
         const limitToggle = document.getElementById('budgetLimitToggle');
         if (limitToggle) limitToggle.checked = limited;
         const limitHint = document.getElementById('budgetLimitHint');
-        if (limitHint) limitHint.textContent = limited ? 'จำกัดงบกินตามที่ตั้งไว้' : 'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม';
+        if (limitHint) limitHint.textContent = limited ? 'จำกัดงบไลฟ์สไตล์ตามที่ตั้งไว้' : 'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม';
         // 1.46: no limit = no budget to type (the amount is kept, and comes back when the limit is switched on)
         if (budgetAmountInput) budgetAmountInput.disabled = !limited;
         const amountOffNote = document.getElementById('budgetAmountOffNote');
@@ -183,7 +183,7 @@
             ? 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม'
             : (cycleMoneyTHB(windowInfo).income > 0
               ? 'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)'
-              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบกินในหน้าตั้งค่าเพื่อเริ่มติดตาม');
+              : 'ลงเงินเดือนรอบนี้ หรือตั้งงบไลฟ์สไตล์ในหน้าตั้งค่าเพื่อเริ่มติดตาม');
           budgetPercentText.textContent = '0%';
           const allowanceEl = document.getElementById('budgetDailyAllowanceText');
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
@@ -229,7 +229,7 @@
           const net = round2(m.income - m.bills - m.savings - m.living);
           budgetStatusText.textContent = formatValueByCurrency(net, 'THB');
           if (m.income > 0) {
-            budgetRemainingText.textContent = `ใช้กินไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
+            budgetRemainingText.textContent = `ใช้ไลฟ์สไตล์ไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
           }
         }
 
@@ -271,8 +271,8 @@
 
           const safeReserve = round2(totalIncome - totalBills - totalSavings - budgetAmt);
           if (cashflowSafeReserveSub) {
-            cashflowSafeReserveSub.textContent = `หากกันงบกินไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
-            // no limit: the whole salary is the food money, so "if the full food budget is kept aside" says nothing
+            cashflowSafeReserveSub.textContent = `หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
+            // no limit: the whole salary is the food money, so "if the full lifestyle budget is kept aside" says nothing
             cashflowSafeReserveSub.style.display = limited ? '' : 'none';
           }
 

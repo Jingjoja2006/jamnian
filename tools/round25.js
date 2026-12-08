@@ -42,7 +42,7 @@ const thaiLeft = (d, sel) => {
   ok(/Good evening, นัท/.test(T(d.getElementById('headerGreeting'))), 'greeting: ' + T(d.getElementById('headerGreeting')));
   const titles = [...d.querySelectorAll('#screen-settings details.settings-section > summary')].map(s => T(s.querySelector('.text-base')));
   ok(titles.every(t => !/[ก-๛]/.test(t)), 'all section titles in English: ' + titles.join(' | '));
-  ok(/Food budget ฿9,000.00 • cycle day 25/.test(T(d.getElementById('settingsSummary-budget'))), 'budget summary: ' + T(d.getElementById('settingsSummary-budget')));
+  ok(/Lifestyle budget ฿9,000.00 • cycle day 25/.test(T(d.getElementById('settingsSummary-budget'))), 'budget summary: ' + T(d.getElementById('settingsSummary-budget')));
   ok(/Day 25: this cycle 25-Nov-26 ➔ next 25-Dec-26/.test(T(d.getElementById('budgetCyclePreviewText'))), 'cycle preview with English dates: ' + T(d.getElementById('budgetCyclePreviewText')));
   ok(/^(คุณ)?นัท • No PIN$/.test(T(d.getElementById('settingsSummary-profile'))), 'profile summary: ' + T(d.getElementById('settingsSummary-profile')));
   ok(/⚠️ Never backed up • 2 entries only on this phone/.test(T(d.getElementById('lastBackupInfoText'))), 'backup status: ' + T(d.getElementById('lastBackupInfoText')));
@@ -88,10 +88,10 @@ const thaiLeft = (d, sel) => {
   d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(300);
   ok((await readState(w, '258013')).lang === 'th' && d.documentElement.lang === 'th', 'Thai saved');
   ok(/หน้าหลัก/.test(T(d.querySelector('nav'))) && !/Home/.test(T(d.querySelector('nav'))), 'menu back in Thai');
-  ok(/งบกิน ฿9,000.00 • ตัดรอบวันที่ 25/.test(T(d.getElementById('settingsSummary-budget'))) && /25 พ.ย. 69/.test(T(d.getElementById('budgetCyclePreviewText'))), 'summaries and Thai dates back');
+  ok(/งบไลฟ์สไตล์ ฿9,000.00 • ตัดรอบวันที่ 25/.test(T(d.getElementById('settingsSummary-budget'))) && /25 พ.ย. 69/.test(T(d.getElementById('budgetCyclePreviewText'))), 'summaries and Thai dates back');
   ok(d.getElementById('newAccountName').getAttribute('placeholder') === 'เช่น บัญชีเงินออม', 'placeholder back in Thai');
   const visibleText = ['header', 'nav', '#screen-settings', '#pinLockScreen'].map(s => T(d.querySelector(s))).join(' ');
-  const engLeft = (visibleText.match(/.{0,40}(Food budget|Never backed up|Quick add).{0,40}/g) || []);
+  const engLeft = (visibleText.match(/.{0,40}(Lifestyle budget|Never backed up|Quick add).{0,40}/g) || []);
   ok(engLeft.length === 0, 'no English left after switching back: ' + JSON.stringify(engLeft));
   ok(!(d.documentElement.textContent || '').includes('Good evening, นัท'), 'greeting back in Thai');
   ok(b.errors.length === 0, 'no errors: ' + JSON.stringify(b.errors));

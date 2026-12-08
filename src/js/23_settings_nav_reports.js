@@ -8,8 +8,8 @@
           const b = state.budget;
           const thb = v => formatValueByCurrency(v, 'THB');
           set('budget', b.mode === 'customRange'
-            ? `งบกิน ${thb(b.amount)} • ช่วง ${fmtDate(b.startDate)} ถึง ${fmtDate(b.endDate)}`
-            : `${!budgetLimited() ? 'ไม่จำกัดงบกิน' : (b.amount > 0 ? 'งบกิน ' + thb(b.amount) : 'ยังไม่ได้ตั้งงบกิน')} • ตัดรอบวันที่ ${b.startDay}`);
+            ? `งบไลฟ์สไตล์ ${thb(b.amount)} • ช่วง ${fmtDate(b.startDate)} ถึง ${fmtDate(b.endDate)}`
+            : `${!budgetLimited() ? 'ไม่จำกัดงบไลฟ์สไตล์' : (b.amount > 0 ? 'งบไลฟ์สไตล์ ' + thb(b.amount) : 'ยังไม่ได้ตั้งงบไลฟ์สไตล์')} • ตัดรอบวันที่ ${b.startDay}`);
           set('accounts', `${state.accounts.length} บัญชี • สกุลเงิน ${enabledCurrencies().join(', ')}`);
           set('profile', (displayName() || 'ยังไม่ได้ใส่ชื่อ') + ' • ' + (!readPinRecord() ? 'ไม่ได้ตั้ง PIN' : (vaultKey ? 'ล็อกด้วย PIN • เข้ารหัสแล้ว' : 'ล็อกด้วย PIN')));
           const instActive = (state.installments || []).filter(i => !i.finishedDate);
@@ -187,7 +187,7 @@
         income: { th: '💰 รายรับ', en: '💰 Income', test: t => t.type === 'income' },
         bills: { th: '📅 บิลประจำ', en: '📅 Bills', test: t => isFixedExpense(t) },
         savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isSavingsTx(t) },
-        living: { th: '🍽️ ค่ากิน', en: '🍽️ Food', test: t => isLivingExpense(t) }
+        living: { th: '🎨 ไลฟ์สไตล์', en: '🎨 Lifestyle', test: t => isLivingExpense(t) }
       };
       function openCycleDrill(kind) {
         if (!DRILL_KINDS[kind]) return;

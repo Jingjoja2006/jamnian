@@ -174,7 +174,7 @@ async function open(state, extra) {
   pb = await open(base({ transactions: money, lang: 'en' }), { jamnian_lang_v1: 'en' });
   ok(P('cashflowUsedText') === '39% of income used • 61% left' && P('planRatioText') === "Fixed costs = 10% of this cycle's income" && /Healthy/.test(P('planRatioLevel')), 'English shares: ' + P('cashflowUsedText') + ' | ' + P('planRatioText'));
   const labels = [...pb.d.querySelectorAll('#cashflowCardBody .cf-label')].map(T);
-  ok(labels.join(',') === '💰 Income,📅 Bills,🐷 Savings,🍽️ Food', 'English box titles are short: ' + labels.join(','));
+  ok(labels.join(',') === '💰 Income,📅 Bills,🐷 Savings,🎨 Lifestyle', 'English box titles are short: ' + labels.join(','));
 
   // ---------- English ----------
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);

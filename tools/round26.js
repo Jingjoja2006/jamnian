@@ -62,7 +62,7 @@ async function open(state) {
   b = await open(base('en'));
   ({ w, d } = b);
   const home = T(d.getElementById('screen-chat'));
-  ok(/Spent today ฿120.00/.test(home) && /Over today's budget by/.test(home) && /Food & living budget/.test(home), 'home cards in English');
+  ok(/Spent today ฿120.00/.test(home) && /Over today's budget by/.test(home) && /Lifestyle budget/.test(home), 'home cards in English');
   ok(/Cycle day 25: 25-Nov-26 ➔ 25-Dec-26/.test(T(d.getElementById('budgetPeriodLabel'))), 'cycle label: ' + T(d.getElementById('budgetPeriodLabel')));
   ok(/Installments per month ฿1,000.00 • 1 entry/.test(home), 'installments card');
   console.log('  info: home left: ' + JSON.stringify(thaiLeft(d, '#screen-chat')));

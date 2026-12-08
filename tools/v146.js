@@ -1,4 +1,4 @@
-// JamNian dev tool (not needed on the phone). Version 1.46: food budget switch in Settings (off = no budget box),
+// JamNian dev tool (not needed on the phone). Version 1.46: lifestyle budget switch in Settings (off = no budget box),
 // income categories are always income, card boxes also pick the type button, "money left" matches on home.
 // Usage: node v146.js
 const fs = require('fs');
@@ -51,7 +51,7 @@ async function open(state, extra) {
   // ---------- 5. no limit: the big number = เงินเหลือ ----------
   const big = T(d.getElementById('budgetStatusText')), left = T(d.getElementById('cashflowNetRemainingText'));
   ok(big === '฿21,480.00' && left === '฿21,480.00', 'no limit: home number = money left = 21,480: ' + big + ' / ' + left);
-  ok(/ใช้กินไป ฿20\.00 จาก ฿21,500\.00/.test(T(d.getElementById('budgetRemainingText'))), 'no limit: line under it explains 21,500: ' + T(d.getElementById('budgetRemainingText')));
+  ok(/ใช้ไลฟ์สไตล์ไป ฿20\.00 จาก ฿21,500\.00/.test(T(d.getElementById('budgetRemainingText'))), 'no limit: line under it explains 21,500: ' + T(d.getElementById('budgetRemainingText')));
 
   // ---------- 4. card boxes also pick the type button ----------
   const typeOn = () => (d.querySelector('[data-type-filter].active') || {}).getAttribute && d.querySelector('[data-type-filter].active').getAttribute('data-type-filter');

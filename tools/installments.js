@@ -38,7 +38,7 @@ async function addInst(b, f) {
   ok(/งวดละ ฿3,333\.33/.test(preview) && /งวดสุดท้าย ฿3,333\.34/.test(preview), 'preview spreads cents: ' + preview);
   let s = st(b.w);
   ok(s.installments.length === 1 && instTx(s).length === 0, 'no entry yet (day 5 already passed this month)');
-  ok(s.tags.some(t => t.id === 'installment' && t.inLiving === false), 'category "ผ่อนชำระ" created, not counted in the food budget');
+  ok(s.tags.some(t => t.id === 'installment' && t.inLiving === false), 'category "ผ่อนชำระ" created, not counted in the lifestyle budget');
   ok(d.getElementById('installmentsCard').style.display !== 'none', 'home card shown');
   const homeTxt = () => d.getElementById('installmentsCard').textContent.replace(/\s+/g, ' ');
   ok(/ผ่อนรวมเดือนละ ฿3,333\.33 • 1 รายการ/.test(homeTxt()) && /งวด 0\/3/.test(homeTxt()) && /งวดถัดไป 05-Jul-26/.test(homeTxt()) && /จบ Sep-26/.test(homeTxt()), 'home card: ' + homeTxt());
@@ -132,7 +132,7 @@ async function addInst(b, f) {
   const order = ['todaySummaryCard', 'quickFavoritesPanel', 'chatEntryForm', 'smartWarningBanner', 'budgetStatusText', 'installmentsCard', 'monthlyCashflowCard'];
   const pos = order.map(id => d.getElementById(id));
   const inOrder = pos.every((el, i) => i === 0 || (pos[i - 1].compareDocumentPosition(el) & b.w.Node.DOCUMENT_POSITION_FOLLOWING));
-  ok(inOrder, 'home order: today -> shortcuts -> record -> alerts -> food budget -> installments -> salary & bills');
+  ok(inOrder, 'home order: today -> shortcuts -> record -> alerts -> lifestyle budget -> installments -> salary & bills');
 
   // ---------- 9. today card and budget card say different, clear things ----------
   b = await open('2026-06-12', base({ transactions: [{ id: 't1', date: '2026-06-12', note: 'กาแฟ', amount: 65, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }] }));

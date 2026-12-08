@@ -52,7 +52,7 @@ const lastTx = b => st(b.w).transactions.find(t => t.amount === lastAmt) || {};
   d.getElementById('editTxTag').value = 'entertainment';
   fire(w, d.getElementById('editTxForm'), 'submit'); await sleep(60);
   if (d.getElementById('actionConfirmModal').style.display === 'flex') {
-    ok(/Category: Other → Entertainment & lifestyle/.test(T(d.getElementById('actionConfirmMessage'))), 'confirm lines in English: ' + T(d.getElementById('actionConfirmMessage')));
+    ok(/Category: Other → Entertainment & hobbies/.test(T(d.getElementById('actionConfirmMessage'))), 'confirm lines in English: ' + T(d.getElementById('actionConfirmMessage')));
     d.getElementById('actionConfirmOkBtn').click(); await sleep(60);
   }
   ok(/Saved\. "figurine" will go to this category/.test(T(d.getElementById('toastMessage'))), 'learned toast: ' + T(d.getElementById('toastMessage')));

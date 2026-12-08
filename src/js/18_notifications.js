@@ -23,7 +23,7 @@
       // Every message has a type (user can switch the type off), a severity (urgent / warning / info)
       // and a key that includes the cycle, date or bucket so a message appears once and can come back later.
       const NOTIFY_TYPES = {
-        budget:        { label: 'งบกินใกล้หมดหรือเกินงบ' },
+        budget:        { label: 'งบไลฟ์สไตล์ใกล้หมดหรือเกินงบ' },
         daily:         { label: 'ใกล้ถึงหรือเกินงบรายวัน' },
         pace:          { label: 'ใช้จ่ายเร็วกว่าเวลาในรอบ' },
         bills:         { label: 'บิลรายเดือนใกล้ถึงกำหนด' },
@@ -81,12 +81,12 @@
         if (budgetAmt > 0) {
           const pct = Math.round((spent / budgetAmt) * 100);
           if (pct >= 100) {
-            add('budget', 'urgent', `danger_overbudget_${win.start}`, '🚨', 'งบกินใช้เกินวงเงินแล้ว!',
-              `ยอดใช้จ่ายค่ากินในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว`,
+            add('budget', 'urgent', `danger_overbudget_${win.start}`, '🚨', 'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!',
+              `ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว`,
               { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
           } else if (pct >= 80) {
-            add('budget', 'warning', `warning_nearbudget_${win.start}`, '⚠️', 'งบกินใกล้แตะวงเงิน (80%+)',
-              `ใช้จ่ายค่ากินไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)}`,
+            add('budget', 'warning', `warning_nearbudget_${win.start}`, '⚠️', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)',
+              `ใช้จ่ายไลฟ์สไตล์ไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)}`,
               { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
           } else if (totalDays >= 7 && pct >= 40 && timePct <= 85 && (pct - timePct) >= 25) {
             // 2. Spending faster than the calendar
@@ -159,7 +159,7 @@
             const pctPrev = budgetAmt > 0 ? Math.round((prevSpent / budgetAmt) * 100) : null;
             add('summary', 'info', `cyclesummary_${win.start}`, pctPrev !== null && pctPrev <= 100 ? '🎉' : '📊',
               pctPrev === null ? 'สรุปรอบงบที่ผ่านมา' : (pctPrev <= 100 ? 'รอบที่แล้ว ใช้ไม่เกินงบ' : 'รอบที่แล้ว ใช้เกินงบ'),
-              `รอบ ${formatThaiDate(prev.start)} – ${formatThaiDate(prev.end)} ใช้งบกิน ${thb(prevSpent)}` +
+              `รอบ ${formatThaiDate(prev.start)} – ${formatThaiDate(prev.end)} ใช้งบไลฟ์สไตล์ ${thb(prevSpent)}` +
               (pctPrev !== null ? ` จาก ${thb(budgetAmt)} (${pctPrev}%)` : '') +
               (prevSaved > 0 ? ` • ออมได้ ${thb(prevSaved)}` : ''),
               { label: 'ดูรายงานรอบนั้น', kind: 'stats', arg: { start: prev.start, end: prev.end } });

@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). Version 1.55: Settings → หมวดหมู่ shows one row per category with a
-// "ค่ากิน" switch (was a small 🍽️✓/✗ button), the add form has the same switch, and deleting a category asks first.
+// "ไลฟ์สไตล์" switch (was a small 🍽️✓/✗ button), the add form has the same switch, and deleting a category asks first.
 // Usage: node v155.js
 const fs = require('fs');
 const path = require('path');
@@ -35,11 +35,11 @@ const confirmShown = d => d.getElementById('actionConfirmModal').style.display =
   ok(list.querySelectorAll('[data-tag-row]').length === st(w).tags.length, 'one row per category');
   ok(!/🍽️[✓✗]/.test(T(list)), 'no 🍽️✓ / ✗ buttons left');
   ok(sw('food') && sw('food').type === 'checkbox' && sw('food').checked, 'food: a switch, on');
-  ok(sw('food').nextElementSibling && sw('food').nextElementSibling.classList.contains('jn-switch'), 'same switch look as "จำกัดงบกิน"');
+  ok(sw('food').nextElementSibling && sw('food').nextElementSibling.classList.contains('jn-switch'), 'same switch look as "จำกัดงบไลฟ์สไตล์"');
   ok(sw('bills') && !sw('bills').checked, 'bills: switch off by default');
   ok(!sw('savings') && !sw('salary'), 'no switch on savings and income categories');
-  ok(/ค่ากิน/.test(T(row('food'))) && /ข้าว/.test(T(row('food'))), 'row shows the name, words and "ค่ากิน": ' + T(row('food')));
-  ok(/สวิตช์ "ค่ากิน" เปิด/.test(T(d.querySelector('[data-section="tags"]') || d.body)), 'explanation above the list');
+  ok(/ไลฟ์สไตล์/.test(T(row('food'))) && /ข้าว/.test(T(row('food'))), 'row shows the name, words and "ไลฟ์สไตล์": ' + T(row('food')));
+  ok(/สวิตช์ "ไลฟ์สไตล์" เปิด/.test(T(d.querySelector('[data-section="tags"]') || d.body)), 'explanation above the list');
 
   // switch off / on
   sw('food').click(); await sleep(50);
@@ -79,7 +79,7 @@ const confirmShown = d => d.getElementById('actionConfirmModal').style.display =
   // English
   b = await open(base({ lang: 'en' }), { storage: { jamnian_wizard_v5_done: 'true', jamnian_lang_v1: 'en', jamnian_v5_clean: JSON.stringify(base({ lang: 'en' })) } });
   ({ w, d } = b); await sleep(300);
-  ok(/Food/.test(T(d.querySelector('[data-tag-row="food"]'))) && /Counts as food/.test(T(d.getElementById('newTagLivingGroup'))), 'English labels');
+  ok(/Lifestyle/.test(T(d.querySelector('[data-tag-row="food"]'))) && /Counts as lifestyle/.test(T(d.getElementById('newTagLivingGroup'))), 'English labels');
 
   console.log((failN ? 'FAILED' : 'OK') + ' v155: ' + pass + ' passed, ' + failN + ' failed');
   process.exit(failN ? 1 : 0);

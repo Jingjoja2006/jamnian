@@ -86,19 +86,19 @@
               </label>
               <input type="number" inputmode="decimal" id="wizardSalaryInput" class="input font-bold text-emerald-700" placeholder="เว้นว่างได้" min="0" step="any">
             </div>
-            <!-- 1.47: limit the food budget or not (same switch as Settings → budget); off = the box cannot be typed in -->
+            <!-- 1.47: limit the lifestyle budget or not (same switch as Settings → budget); off = the box cannot be typed in -->
             <div class="bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
               <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
                 <span class="min-w-0">
-                  <span class="block text-sm font-bold text-obsidian">🍽️ จำกัดงบกิน</span>
+                  <span class="block text-sm font-bold text-obsidian">🎨 จำกัดงบไลฟ์สไตล์</span>
                   <span id="wizardBudgetHint" class="block text-xs text-neutral-600 leading-snug">ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม</span>
                 </span>
-                <input type="checkbox" id="wizardBudgetToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบกิน">
+                <input type="checkbox" id="wizardBudgetToggle" class="sr-only peer cursor-pointer" aria-label="จำกัดงบไลฟ์สไตล์">
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>
               <div>
-                <label class="block text-sm font-bold text-obsidian mb-1" for="wizardBudgetInput">งบกินต่อรอบ (บาท)</label>
-                <input type="number" inputmode="decimal" id="wizardBudgetInput" class="input font-bold text-gold-deep disabled:opacity-50 disabled:cursor-not-allowed" placeholder="เปิด &quot;จำกัดงบกิน&quot; ก่อน" min="0" step="any" disabled>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="wizardBudgetInput">งบไลฟ์สไตล์ต่อรอบ (บาท)</label>
+                <input type="number" inputmode="decimal" id="wizardBudgetInput" class="input font-bold text-gold-deep disabled:opacity-50 disabled:cursor-not-allowed" placeholder="เปิด &quot;จำกัดงบไลฟ์สไตล์&quot; ก่อน" min="0" step="any" disabled>
               </div>
             </div>
             <div>

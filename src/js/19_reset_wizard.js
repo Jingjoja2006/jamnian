@@ -109,15 +109,15 @@
         if (salaryInput) salaryInput.value = state.budget.salaryAmount > 0 ? state.budget.salaryAmount : '';
       }
 
-      // 1.47: the food budget box can only be typed in when "จำกัดงบกิน" is on
+      // 1.47: the lifestyle budget box can only be typed in when "จำกัดงบไลฟ์สไตล์" is on
       function syncWizardBudgetBox() {
         const tg = document.getElementById('wizardBudgetToggle');
         const box = document.getElementById('wizardBudgetInput');
         const hint = document.getElementById('wizardBudgetHint');
         if (!tg || !box) return;
         box.disabled = !tg.checked;
-        box.placeholder = tg.checked ? tr('เช่น 8000', 'e.g. 8000') : tr('เปิด "จำกัดงบกิน" ก่อน', 'Switch on "Limit food budget" first');
-        if (hint) hint.textContent = tg.checked ? tr('จำกัดงบกินตามที่ตั้งไว้', 'Food spending is limited to your budget') : tr('ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม', 'No limit: use the salary left after bills and savings');
+        box.placeholder = tg.checked ? tr('เช่น 8000', 'e.g. 8000') : tr('เปิด "จำกัดงบไลฟ์สไตล์" ก่อน', 'Switch on "Limit lifestyle budget" first');
+        if (hint) hint.textContent = tg.checked ? tr('จำกัดงบไลฟ์สไตล์ตามที่ตั้งไว้', 'Lifestyle spending is limited to your budget') : tr('ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม', 'No limit: use the salary left after bills and savings');
       }
       (function wireWizardBudget() {
         const tg = document.getElementById('wizardBudgetToggle');

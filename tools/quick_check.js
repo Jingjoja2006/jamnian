@@ -10,7 +10,7 @@ const APP = path.join(TOOLS, '..', 'JamNian.html');
 // Test libraries live in d:\JamNian\node_modules. Reinstall ALL of them in one command (npm install --no-save removes any package it is not told about):
 //   npm.cmd install --no-save --no-package-lock jsdom@31.0.1 playwright@1.65.1 tailwindcss@3.4.17 postcss@8
 const MODULES = [path.join(TOOLS, '..', 'node_modules')].filter(p => fs.existsSync(p));
-const UNIT = ['fuzz.js', 'v160.js', 'v159.js', 'v158.js', 'v157.js', 'v156.js', 'v155.js', 'v154.js', 'v153.js', 'v152.js', 'v151.js', 'v150.js', 'v149.js', 'v148.js', 'v147.js', 'receipt.js', 'v146.js', 'v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js'];
+const UNIT = ['fuzz.js', 'v161.js', 'v160.js', 'v159.js', 'v158.js', 'v157.js', 'v156.js', 'v155.js', 'v154.js', 'v153.js', 'v152.js', 'v151.js', 'v150.js', 'v149.js', 'v148.js', 'v147.js', 'receipt.js', 'v146.js', 'v145.js', 'v144.js', 'v143.js', 'v142.js', 'round42.js', 'round40.js', 'round39.js', 'round36.js', 'round34.js', 'round32.js', 'round31.js', 'ui.js', 'smoke.js', 'privacy.js', 'personal.js', 'bugfix.js', 'wizard.js', 'notify.js', 'goals.js'];
 // longest first, so the slow ones are not left running alone at the end
 const BROWSER = ['e2e.js webkit', 'e2e_layout.js webkit', 'e2e_dates.js webkit', 'e2e_csp.js webkit', 'e2e_pwa.js'];
 // how many tests run at the same time: app tests use one CPU core each; two browsers at once is the most a laptop handles well

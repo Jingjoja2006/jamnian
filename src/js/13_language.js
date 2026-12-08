@@ -9,7 +9,7 @@
       // by the Excel export. Names the user typed or renamed are not in the list, so they stay as typed.
       var CATEGORY_NAMES_EN = {
         'อาหารและเครื่องดื่ม': 'Food & drinks', 'เดินทาง': 'Transport', 'ช้อปปิ้งและของใช้': 'Shopping & household', 'บิลและค่าสาธารณูปโภค': 'Bills & utilities',
-        'ครอบครัวและคนที่รัก': 'Family & loved ones', 'สุขภาพและการแพทย์': 'Health & medical', 'บันเทิงและไลฟ์สไตล์': 'Entertainment & lifestyle', 'สัตว์เลี้ยง': 'Pets',
+        'ครอบครัวและคนที่รัก': 'Family & loved ones', 'สุขภาพและการแพทย์': 'Health & medical', 'บันเทิงและงานอดิเรก': 'Entertainment & hobbies', 'บันเทิงและไลฟ์สไตล์': 'Entertainment & hobbies', 'สัตว์เลี้ยง': 'Pets',
         'เงินเดือนและรายรับ': 'Salary & income', 'เงินออมและเงินเก็บ': 'Savings', '🐷 เงินออมและเงินเก็บ': '🐷 Savings', 'อื่นๆ': 'Other', 'ผ่อนชำระ': 'Installments'
       };
       var WALLET_NAMES_EN = { '💵 บัญชีหลัก (เงินสด)': '💵 Main account (cash)', 'บัญชีหลัก (เงินสด)': 'Main account (cash)', 'บัญชีหลัก': 'Main account' };
@@ -33,8 +33,8 @@
           'บันทึกด่วน': 'Quick add', 'หน้าหลัก': 'Home', 'ประวัติ': 'History', 'วางแผน': 'Plan', 'สถิติ': 'Stats', 'ตั้งค่า': 'Settings',
           // settings: groups and budget
           'โหมดง่าย: ซ่อนหมวดที่ไม่ค่อยใช้ไว้ (หมวดหมู่ สกุลเงิน) ปิดโหมดง่ายได้ที่ "การแสดงผล"': 'Simple mode: rarely used parts (categories, currencies) are hidden. Turn it off in "Display".',
-          '💰 เงินและรอบเงินเดือน': '💰 Money & pay cycle', 'งบประมาณและวันตัดรอบ': 'Budget & cycle day', 'ยังไม่ได้ตั้งงบกิน': 'No food budget set',
-          '🍽️ งบกินที่จำกัดไว้ต่อรอบ (บาท)': '🍽️ Food budget per cycle (THB)', 'ไม่ตั้งก็ได้': 'Optional', 'รูปแบบการกำหนดวัน': 'How the cycle is set',
+          '💰 เงินและรอบเงินเดือน': '💰 Money & pay cycle', 'งบประมาณและวันตัดรอบ': 'Budget & cycle day', 'ยังไม่ได้ตั้งงบไลฟ์สไตล์': 'No lifestyle budget set',
+          '🎨 งบไลฟ์สไตล์ที่จำกัดไว้ต่อรอบ (บาท)': '🎨 Lifestyle budget per cycle (THB)', 'ไม่ตั้งก็ได้': 'Optional', 'รูปแบบการกำหนดวัน': 'How the cycle is set',
           'วันเริ่มรอบของทุกเดือน': 'Same start day every month', 'ช่วงวันที่เริ่มต้น-สิ้นสุด': 'Custom start and end dates',
           'วันเริ่มรอบงบ / เงินเดือนออก (วันที่ 1 - 31)': 'Cycle start / payday (day 1-31)',
           '🏛️ เลื่อนเป็นวันทำการก่อนหน้า หากตรงกับวันหยุด ธปท. หรือเสาร์-อาทิตย์': '🏛️ Move to the working day before if it falls on a bank holiday or weekend',
@@ -50,16 +50,15 @@
           // wallets and currencies
           'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
-          'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบกิน เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
-            'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The food budget, savings goals and salary card count THB only; history and stats show each currency separately',
+          'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
+            'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',
           '• สกุลหลัก': '• main currency', 'ลบ': 'Delete', 'เพิ่มสกุลเงิน': 'Add currency', 'อื่น ๆ (พิมพ์รหัส 3 ตัวอักษรเอง)': 'Other (type a 3-letter code)',
           'รหัสสกุลเงิน 3 ตัวอักษร': '3-letter currency code', 'เช่น NZD': 'e.g. NZD', '+ เพิ่มสกุลเงิน': '+ Add currency',
           // categories and quick buttons
           '✏️ การบันทึก': '✏️ Recording', 'หมวดหมู่': 'Categories',
-          '🍽️ ✓ = นับรวมในงบกิน • ✗ = ไม่นับ (แตะที่ป้ายเพื่อสลับ)': '🍽️ ✓ = counts toward the food budget • ✗ = not counted (tap the label to switch)',
           'ชื่อหมวดหมู่': 'Category name', 'ประเภท': 'Type', 'รายจ่าย': 'Expense', 'รายรับ': 'Income', 'คำค้นหา (คั่นด้วยจุลภาค ,)': 'Keywords (separate with commas)',
           'สีป้าย:': 'Color:', '+ เพิ่มหมวดหมู่': '+ Add category', 'เช่น สุขภาพ': 'e.g. Health', 'เช่น ยา, คลินิก, หมอ': 'e.g. medicine, clinic, doctor',
-          'สลับการนับรวมในงบกิน': 'Switch counting in the food budget', 'นับรวมในงบกิน': 'Counts toward the food budget', 'ลบหมวดหมู่': 'Delete category',
+          'นับรวมในงบไลฟ์สไตล์': 'Counts toward the lifestyle budget', 'ลบหมวดหมู่': 'Delete category',
           'ปุ่มลัดบันทึกด่วน': 'Quick-add buttons', 'แสดงบนหน้าแรก': 'shown on home', 'ซ่อนอยู่': 'hidden', 'แสดงแผงปุ่มลัดบนหน้าแรก': 'Show quick-add buttons on home',
           'หากปิด จะแสดงตัวอย่างสั้น ๆ ใต้ช่องแชทแทน': 'When off, short examples show under the input instead', 'ชื่อรายการปุ่มลัด': 'Button label', 'จำนวนเงิน': 'Amount',
           'เช่น กาแฟ, วิน, ราเมง': 'e.g. coffee, taxi, ramen', 'เช่น 65': 'e.g. 65', '+ เพิ่มปุ่มลัด': '+ Add button', 'ปุ่ม': 'Button',
@@ -116,7 +115,7 @@
           [/^ยินดีต้อนรับกลับ (.+)$/, m => 'Welcome back, ' + noKhun(m[1])],
           [/^แอปจะเรียกว่า "(.+)"$/, m => 'The app will call you "' + noKhun(m[1]) + '"'],
           [/^คุณ(\S+)$/, m => (state && state.profile && state.profile.name && noKhun(state.profile.name.trim()) === m[1] ? m[1] : null)],
-          [/^งบกิน (.+)$/, m => 'Food budget ' + m[1]],
+          [/^งบไลฟ์สไตล์ (.+)$/, m => 'Lifestyle budget ' + m[1]],
           [/^ตัดรอบวันที่ (\d+)$/, m => 'cycle day ' + m[1]],
           [/^ช่วง (\S+) ถึง (\S+)$/, m => m[1] + ' to ' + m[2]],
           [/^([\d,]+) บัญชี$/, m => plural(m[1], 'account', 'accounts')],
@@ -178,12 +177,12 @@
           'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • หมวดหมู่ • กระเป๋าเงิน)': '(date • category • wallet)',
           'วันที่ทำรายการ': 'Date', 'หมวดหมู่ / โอนเงิน': 'Category / transfer', '✨ แยกหมวดอัตโนมัติ': '✨ Auto category', '🔄 โอนเงินข้ามบัญชี': '🔄 Transfer between accounts',
           'กระเป๋าเงิน / บัญชี': 'Wallet / account', 'โอนไปยังบัญชี': 'Transfer to', '⚠️ แจ้งเตือนสำคัญ': '⚠️ Important',
-          '🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)': '🍽️ Food & living budget (bills not included)', '🗓️ เหลือเวลาในรอบนี้:': '🗓️ Time left in this cycle:',
+          '🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)': '🎨 Lifestyle budget (bills not included)', '🗓️ เหลือเวลาในรอบนี้:': '🗓️ Time left in this cycle:',
           '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:': '🚨 Over budget this cycle • time left:', 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม': 'Set a budget (THB) in Settings to start tracking',
           'รายการผ่อน': 'Installments', 'จัดการ →': 'Manage →', 'งวดสุดท้าย!': 'last installment!',
-          'กระเป๋าเงินเดือน & หักบิลรายเดือน': 'Salary & monthly bills', 'แยกบิลคงที่และเงินออมออกจากงบกินไม่ให้ปนกัน': 'Keeps fixed bills and savings apart from the food budget',
+          'กระเป๋าเงินเดือน & หักบิลรายเดือน': 'Salary & monthly bills',
           '💰 ลงเงินเดือนรอบนี้': "💰 Enter this cycle's salary", '✅ ลงเงินเดือนแล้ว': '✅ Salary entered', '💰 รายรับ / เงินเดือน': '💰 Income / salary',
-          '📅 บิล & ภาระประจำ (ไม่นับงบกิน)': '📅 Bills & fixed costs (not in the food budget)', '🐷 หักเงินออมสะสม': '🐷 Savings', '🍽️ ใช้จ่ายงบกินไปแล้ว': '🍽️ Food budget spent',
+          '🐷 หักเงินออมสะสม': '🐷 Savings',
           '🏦 เงินเดือนคงเหลือสุทธิ (หลังหักทุกอย่าง)': '🏦 Salary left (after everything)',
           // history
           '📝 รายการบันทึกทั้งหมด': '📝 All entries', 'ทุกกระเป๋าเงิน': 'All wallets', 'ทุกหมวดหมู่': 'All categories', 'ทุกสกุลเงิน': 'All currencies', 'ทั้งหมด': 'All',
@@ -207,7 +206,6 @@
           'ยกเลิกแก้ไข': 'Cancel edit', 'เพิ่มเป้าหมาย': 'Add goal', 'บันทึกเป้าหมาย': 'Save goal', 'เช่น ไปญี่ปุ่น, ซื้อโทรศัพท์': 'e.g. trip to Japan, new phone', 'เช่น 30000': 'e.g. 30000',
           'เช่น japan, โตเกียว (คั่นด้วยจุลภาค)': 'e.g. japan, tokyo (comma separated)', 'ยังไม่มีรายการผ่อน': 'No installments', 'ผ่อนจบหมดแล้ว 🎉': 'All paid off 🎉',
           '💡 ทุกเดือนพอถึงวันตัด แอปจะจดค่าผ่อนให้เอง เช่น "[ผ่อน] มือถือ งวด 3/10" ในหมวด': '💡 Every month on the due day the app records the payment, e.g. "[ผ่อน] มือถือ งวด 3/10" in',
-          '(ไม่นับรวมงบกิน) ผ่อนครบแล้วรายการจะย้ายไปที่ "ผ่อนจบแล้ว"': '(not in the food budget). When it is paid off it moves to "Paid off"',
           '💰 โปะปิดยอด': '💰 Pay off now', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
           'ผ่อนกี่เดือน': 'Months', 'ตัดทุกวันที่': 'Due day', 'จ่ายไปแล้ว (งวด)': 'Already paid (months)', 'จ่ายจากกระเป๋า': 'Paid from',
           'กรอกยอดรวมและจำนวนเดือน แล้วแอปจะคำนวณยอดต่องวดให้': 'Enter the total and the months; the app works out each payment', '✅ ผ่อนจบแล้ว (': '✅ Paid off (',
@@ -222,14 +220,14 @@
           // จำเนียรบอก
           'ไม่ต้องเตือนเรื่องนี้อีก': 'Do not remind me about this', 'ไม่มีข้อความแจ้งเตือนใหม่ค้างอยู่': 'No new alerts', 'คุณอ่านข้อความทั้งหมดเรียบร้อยแล้ว': 'You have read everything',
           '🔔 เลือกเรื่องที่ให้จำเนียรบอก': '🔔 Choose what to be told about', 'ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ': 'Alerts appear only when you open the app, once per topic per cycle',
-          'งบกินใกล้หมดหรือเกินงบ': 'Food budget nearly used or over', 'ใกล้ถึงหรือเกินงบรายวัน': 'Near or over the daily budget', 'ใช้จ่ายเร็วกว่าเวลาในรอบ': 'Spending faster than the cycle',
+          'งบไลฟ์สไตล์ใกล้หมดหรือเกินงบ': 'Lifestyle budget nearly used or over', 'ใกล้ถึงหรือเกินงบรายวัน': 'Near or over the daily budget', 'ใช้จ่ายเร็วกว่าเวลาในรอบ': 'Spending faster than the cycle',
           'บิลรายเดือนใกล้ถึงกำหนด': 'Monthly bills coming up', 'สรุปเมื่อจบรอบงบ': 'Summary at the end of a cycle', 'ความคืบหน้าเป้าหมายออมเงิน': 'Savings goal progress',
           'รายการที่ยังไม่มีหมวดหมู่': 'Entries without a category', 'เตือนสำรองข้อมูล': 'Backup reminders', 'ถึงรอบเงินเดือนออก': 'Payday',
           'วันหยุดธนาคารและการเลื่อนรอบงบ': 'Bank holidays and moved cycles', 'รายการผ่อน (ก่อนวันตัด งวดสุดท้าย ผ่อนจบ)': 'Installments (due soon, last one, paid off)',
           'รับทราบ (อ่านแล้ว)': 'Mark as read', 'รับทราบ': 'Got it', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
           'ดูเป้าหมายออม': 'See goals', 'ดูรายงานรอบนั้น': 'See that cycle', 'ไปหน้าบันทึก': 'Go to Home', 'ดูวันหยุด': 'See holidays', 'ไปหน้าซิงก์': 'Go to sync', 'ดูการตั้งค่า': 'See settings',
           'ดูบิล': 'See bills', 'ดูรายการผ่อน': 'See installments', 'ไปดู': 'Show me', 'ไปตั้งค่า': 'Open Settings', 'เลิกทำ': 'Undo',
-          'งบกินใช้เกินวงเงินแล้ว!': 'Food budget exceeded!', 'งบกินใกล้แตะวงเงิน (80%+)': 'Food budget almost used (80%+)', 'ใช้เกินงบวันนี้แล้ว': "Over today's budget",
+          'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!': 'Lifestyle budget exceeded!', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)': 'Lifestyle budget almost used (80%+)', 'ใช้เกินงบวันนี้แล้ว': "Over today's budget",
           'ใกล้ถึงงบวันนี้': "Close to today's budget", 'สรุปรอบงบที่ผ่านมา': 'Last cycle summary', 'รอบที่แล้ว ใช้ไม่เกินงบ': 'Last cycle: within budget', 'รอบที่แล้ว ใช้เกินงบ': 'Last cycle: over budget',
           'รอบนี้ยังไม่ได้ออมเลย': 'No savings this cycle yet', 'แตะเพื่อดูรายการ แล้วแก้หมวดทีละรายการ แอปจะจำคำนั้นไว้ให้ครั้งต่อไป': 'Open them and set the category; the app remembers the word next time',
           'ไม่ได้สำรองข้อมูลมา 1 เดือนแล้ว': 'No backup for a month', 'กดสำรอง แล้วเก็บไฟล์ไว้ใน iCloud หรือในเครื่อง': 'Tap Back up and keep the file in iCloud or on this phone',
@@ -254,7 +252,7 @@
           'เพื่อล้างข้อมูลและกลับสู่หน้าตั้งค่าเริ่มต้น': 'to clear the data and go back to the setup screen', 'ยืนยันล้างข้อมูล': 'Clear data', 'พิมพ์ yes หรือ ตกลง': 'Type yes',
           // welcome screen
           'ตั้งค่าเริ่มต้น — JamNian (จำเนียร)': 'Setup — JamNian', 'ขนาดตัวอักษร:': 'Text size:', 'ไม่บังคับ': 'optional', 'ชื่อกระเป๋าเงินหลัก': 'Main wallet name', 'สกุลเงินหลัก': 'Main currency',
-          '💰 เงินเดือน (บาท)': '💰 Salary (THB)', '🍽️ งบกินต่อรอบ (บาท)': '🍽️ Food budget per cycle (THB)', '📅 วันเงินเดือนออก (วันที่ 1-31)': '📅 Payday (day 1-31)',
+          '💰 เงินเดือน (บาท)': '💰 Salary (THB)', '📅 วันเงินเดือนออก (วันที่ 1-31)': '📅 Payday (day 1-31)',
           'ทุกช่องเว้นว่างได้ และแก้ภายหลังได้ที่หน้าตั้งค่า (ถ้าวันเงินเดือนออกตรงวันหยุด ระบบเลื่อนเป็นวันทำการก่อนหน้าให้)': 'Every field is optional and can be changed in Settings (a payday on a holiday moves to the working day before)',
           '✅ บันทึกการตั้งค่าและสำรองข้อมูล': '✅ Save settings and back up', '📲 กู้คืนข้อมูลจากเครื่องเดิม': '📲 Restore from another phone', 'กดปุ่มด้านบนเพื่อเริ่มใช้งาน': 'Tap a button above to start',
           '📲 แนะนำการเปิดใช้งานไฟล์แอปพลิเคชัน': '📲 How to open the app', '💡 คำแนะนำสำคัญ:': '💡 Tip:',
@@ -274,7 +272,7 @@
           [/^เหลือวันนี้ (\S+)$/, m => 'left today ' + m[1]],
           [/^งบรอบนี้เหลือ (\S+)$/, m => 'Left this cycle ' + m[1]],
           [/^⚠️ เกินงบรอบนี้ (\S+) แล้ว$/, m => '⚠️ Over budget this cycle by ' + m[1]],
-          [/^งบวันนี้ = งบกินที่เหลือตอนเริ่มวัน (\S+) ÷ (\d+) วันที่เหลือในรอบ \(รวมวันนี้\)$/, m => "Today's budget = food budget left this morning " + m[1] + ' ÷ ' + m[2] + ' days left (incl. today)'],
+          [/^งบวันนี้ = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน (\S+) ÷ (\d+) วันที่เหลือในรอบ \(รวมวันนี้\)$/, m => "Today's budget = lifestyle budget left this morning " + m[1] + ' ÷ ' + m[2] + ' days left (incl. today)'],
           [/^🔥 บันทึกต่อเนื่อง (\d+) วัน$/, m => '🔥 ' + m[1] + '-day streak'],
           [/^ความคืบหน้า (.+)$/, m => 'Progress: ' + m[1]],
           [/^ความคืบหน้าการผ่อน (.+)$/, m => 'Installment progress: ' + m[1]],
@@ -301,7 +299,7 @@
           [/^ผ่อนอยู่ ([\d,]+) รายการ$/, m => m[1] + ' active'],
           [/^สกุลอื่น ([\d,]+) รายการ$/, m => m[1] + ' in other currencies'],
           [/^จากงบที่ตั้งไว้ (\S+)$/, m => 'of the budget ' + m[1]],
-          [/^หากกันงบกินไว้เต็มจำนวน \((\S+)\) จะเหลือเงินนิ่งๆ (\S+)$/, m => 'If you keep the full food budget (' + m[1] + ') you will have ' + m[2] + ' left'],
+          [/^หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน \((\S+)\) จะเหลือเงินนิ่งๆ (\S+)$/, m => 'If you keep the full lifestyle budget (' + m[1] + ') you will have ' + m[2] + ' left'],
           [/^ลงเงินเดือนรอบถัดไปได้วันที่ (\S+ \S+ \S+|\S+)$/, m => 'Next salary from ' + m[1]],
           [/^รายรับอื่นพิมพ์ในช่องแชท เช่น "โบนัส \+5000"$/, () => 'Other income: type it on Home, e.g. "bonus +5000"'],
           [/^วันที่ (.+)$/, m => m[1]],
@@ -334,8 +332,8 @@
           [/^และอีก (\d+) ข้อความ \(จะแสดงหลังกดรับทราบ\)$/, m => 'and ' + m[1] + ' more (shown after you mark these as read)'],
           [/^(.+) ถึงรอบเงินเดือนออกใหม่แล้ว!$/, m => 'Payday is here, ' + noKhun(m[1]) + '!'],
           [/^(วันนี้เงินเดือนออก )?รอบวันที่ (.+) อย่าลืมบันทึกเงินเดือนรอบนี้ เพื่อให้สรุปยอดถูกต้อง$/, m => (m[1] ? 'Payday today. ' : '') + 'Cycle from ' + m[2] + ': remember to enter your salary so the totals are right'],
-          [/^ยอดใช้จ่ายค่ากินในรอบนี้ \((\S+)\) เกินงบที่ตั้งไว้ (\S+) แล้ว$/, m => 'Food spending this cycle (' + m[1] + ') is ' + m[2] + ' over budget'],
-          [/^ใช้จ่ายค่ากินไปแล้ว (\d+)% \((.+)\) เหลือใช้ได้อีก (\S+)$/, m => m[1] + '% of the food budget used (' + m[2] + '), ' + m[3] + ' left'],
+          [/^ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ \((\S+)\) เกินงบที่ตั้งไว้ (\S+) แล้ว$/, m => 'Lifestyle spending this cycle (' + m[1] + ') is ' + m[2] + ' over budget'],
+          [/^ใช้จ่ายไลฟ์สไตล์ไปแล้ว (\d+)% \((.+)\) เหลือใช้ได้อีก (\S+)$/, m => m[1] + '% of the lifestyle budget used (' + m[2] + '), ' + m[3] + ' left'],
           [/^ผ่านไป (\d+)% ของรอบ แต่ใช้งบไปแล้ว (\d+)% \(([^)]+)\)(?: ถ้าใช้ในอัตรานี้ต่อไป คาดว่าจะใช้ถึง (\S+) ก่อนสิ้นรอบ)?$/, m => m[1] + '% of the cycle has passed but ' + m[2] + '% of the budget is used (' + m[3] + ')' + (m[4] ? '. At this pace you will spend about ' + m[4] : '')],
           [/^ใช้ไป (\S+) จากงบวันนี้ (\S+)$/, m => 'Spent ' + m[1] + " of today's " + m[2]],
           [/^พรุ่งนี้จะเหลือวันละ (\S+) \(ลดจากวันนี้ (\S+)\)$/, m => 'tomorrow ' + m[1] + ' a day (down from ' + m[2] + ')'],
@@ -348,7 +346,7 @@
           [/^(งวดสุดท้ายแล้ว! )?ค่าผ่อน "(.+)" ตัดวันนี้$/, m => (m[1] ? 'Last one! ' : '') + '"' + m[2] + '" is due today'],
           [/^(งวดสุดท้ายแล้ว! )?ค่าผ่อน "(.+)" อีก (\d+) วันถึงกำหนด$/, m => (m[1] ? 'Last one! ' : '') + '"' + m[2] + '" is due in ' + plural(m[3], 'day', 'days')],
           [/^งวด (\d+)\/(\d+) ยอด (\S+) ตัดวันที่ (.+) แอปจะจดให้เองในวันนั้น$/, m => 'Payment ' + m[1] + '/' + m[2] + ': ' + m[3] + ' on ' + m[4] + '. The app records it that day'],
-          [/^รอบ (.+) – (.+) ใช้งบกิน (\S+)(?: จาก (\S+) \((\d+)%\))?$/, m => m[1] + ' – ' + m[2] + ': food ' + m[3] + (m[4] ? ' of ' + m[4] + ' (' + m[5] + '%)' : '')],
+          [/^รอบ (.+) – (.+) ใช้งบไลฟ์สไตล์ (\S+)(?: จาก (\S+) \((\d+)%\))?$/, m => m[1] + ' – ' + m[2] + ': lifestyle ' + m[3] + (m[4] ? ' of ' + m[4] + ' (' + m[5] + '%)' : '')],
           [/^ออมได้ (\S+)$/, m => 'saved ' + m[1]],
           [/^ถึงเป้าหมาย "(.+)" แล้ว!$/, m => 'Goal "' + m[1] + '" reached!'],
           [/^ออมถึง (\d+)% ของเป้าหมาย "(.+)"$/, m => m[1] + '% of "' + m[2] + '" saved'],
@@ -417,8 +415,8 @@
           [/^📦 แตกบันทึกสำเร็จทั้งหมด (\d+) รายการเรียบร้อยแล้ว(?: \(ข้าม (\d+) บรรทัดที่ไม่มีจำนวนเงิน\))?$/, m => '📦 ' + plural(m[1], 'entry', 'entries') + ' saved' + (m[2] ? ' (' + plural(m[2], 'line', 'lines') + ' without an amount skipped)' : '')],
           [/^โอนข้ามสกุลเงิน \((\S+) → (\S+)\) ยังไม่รองรับ.*$/, m => 'Transfers between currencies (' + m[1] + ' → ' + m[2] + ') are not supported. Record an expense from one wallet and an income to the other'],
           [/^บันทึก "(.+)" \((\S+)\) เรียบร้อย$/, m => '"' + q(m[1]) + '" (' + m[2] + ') saved'],
-          [/^นับ "(.+)" ในงบกินแล้ว$/, m => '"' + q(m[1]) + '" now counts toward the food budget'],
-          [/^ไม่นับ "(.+)" ในงบกินแล้ว$/, m => '"' + q(m[1]) + '" no longer counts toward the food budget'],
+          [/^นับ "(.+)" ในงบไลฟ์สไตล์แล้ว$/, m => '"' + q(m[1]) + '" now counts toward the lifestyle budget'],
+          [/^ไม่นับ "(.+)" ในงบไลฟ์สไตล์แล้ว$/, m => '"' + q(m[1]) + '" no longer counts toward the lifestyle budget'],
           [/^ลบไม่ได้: กระเป๋านี้มี (\d+) รายการ$/, m => 'Cannot delete: this wallet has ' + plural(m[1], 'entry', 'entries')],
           [/^สกุลเงิน ([A-Z]{3}) ยังไม่ได้เปิดใช้ เพิ่มได้ที่ ตั้งค่า → สกุลเงิน$/, m => m[1] + ' is not switched on. Add it in Settings → Currencies'],
           [/^ลบ ([A-Z]{3}) ไม่ได้: ยังใช้อยู่ (\d+) รายการ และ (\d+) กระเป๋า$/, m => 'Cannot delete ' + m[1] + ': used in ' + plural(m[2], 'entry', 'entries') + ' and ' + plural(m[3], 'wallet', 'wallets')],
@@ -443,17 +441,17 @@
         );
         Object.assign(W, {
           '💡 พิมพ์ชื่อเป้าหมาย + จำนวนเงิน เช่น': '💡 Type the goal name + an amount, e.g.', 'ไม่บังคับ ชื่อเป้าหมายใช้ได้อยู่แล้ว': 'Optional. The goal name already works',
-          '💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบกิน': '💡 The app records each payment every month; not in the food budget',
+          '💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบไลฟ์สไตล์': '💡 The app records each payment every month; not in the lifestyle budget',
           '🕘 ใช้บ่อย': '🕘 Frequent', 'ธีม': 'Theme', 'สว่าง': 'Light', 'มืด': 'Dark', 'ตามเครื่อง': 'Device',
           'ธีมสว่าง': 'Light theme', 'ธีมมืด': 'Dark theme', 'ธีมตามเครื่อง': 'Device theme',
           'เปิดโหมดมืดแล้ว': 'Dark mode on', 'เปิดโหมดสว่างแล้ว': 'Light mode on', 'ธีมเปลี่ยนตามเครื่องแล้ว': 'Theme follows your phone'
         });
         // ----- round 31: shorter English (these win over the longer rules above) -----
         R.unshift(
-          [/^งบวันนี้ = งบกินที่เหลือตอนเริ่มวัน (\S+) ÷ (\d+) วันที่เหลือในรอบ \(รวมวันนี้\)$/, m => "Today's budget = " + m[1] + ' left ÷ ' + plural(m[2], 'day', 'days')],
+          [/^งบวันนี้ = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน (\S+) ÷ (\d+) วันที่เหลือในรอบ \(รวมวันนี้\)$/, m => "Today's budget = " + m[1] + ' left ÷ ' + plural(m[2], 'day', 'days')],
           [/^คงเหลือใช้ได้อีก (\S+)(?: \(ไม่รวมสกุลเงินอื่น ([\d,]+) รายการ\))?$/, m => m[1] + ' left' + (m[2] ? ' (excl. ' + ent(m[2]) + ' in other currencies)' : '')],
           [/^เกินงบประมาณ (\S+)(?: \(ไม่รวมสกุลเงินอื่น ([\d,]+) รายการ\))?$/, m => 'Over by ' + m[1] + (m[2] ? ' (excl. ' + ent(m[2]) + ' in other currencies)' : '')],
-          [/^หากกันงบกินไว้เต็มจำนวน \((\S+)\) จะเหลือเงินนิ่งๆ (\S+)$/, m => 'With the full food budget (' + m[1] + '): ' + m[2] + ' left'],
+          [/^หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน \((\S+)\) จะเหลือเงินนิ่งๆ (\S+)$/, m => 'With the full lifestyle budget (' + m[1] + '): ' + m[2] + ' left'],
           [/^(วันนี้เงินเดือนออก )?รอบวันที่ (.+) อย่าลืมบันทึกเงินเดือนรอบนี้ เพื่อให้สรุปยอดถูกต้อง$/, m => (m[1] ? 'Payday! ' : '') + 'Enter your salary for the cycle from ' + m[2]],
           [/^ผ่านไป (\d+)% ของรอบ แต่ใช้งบไปแล้ว (\d+)% \(([^)]+)\)(?: ถ้าใช้ในอัตรานี้ต่อไป คาดว่าจะใช้ถึง (\S+) ก่อนสิ้นรอบ)?$/, m => m[1] + '% of cycle gone, ' + m[2] + '% of budget used (' + m[3] + ')' + (m[4] ? '. At this pace: ' + m[4] : '')],
           [/^มี ([\d,]+) รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย$/, m => ent(m[1]) + ' only on this phone. Back up to keep them safe'],
@@ -465,7 +463,6 @@
           "โหมดง่าย: ซ่อนหมวดที่ไม่ค่อยใช้ไว้ (หมวดหมู่ สกุลเงิน) ปิดโหมดง่ายได้ที่ \"การแสดงผล\"": "Simple mode hides categories and currencies. Turn it off in \"Display\".",
           "🏛️ เลื่อนเป็นวันทำการก่อนหน้า หากตรงกับวันหยุด ธปท. หรือเสาร์-อาทิตย์": "🏛️ Move to the previous working day on holidays and weekends",
           "ใช้แบบช่วงวันที่ จึงไม่เลื่อนตามวันหยุด": "Custom dates: holidays do not move the cycle",
-          "🍽️ ✓ = นับรวมในงบกิน • ✗ = ไม่นับ (แตะที่ป้ายเพื่อสลับ)": "🍽️ ✓ counts in the food budget • tap to switch",
           "หากปิด จะแสดงตัวอย่างสั้น ๆ ใต้ช่องแชทแทน": "When off, examples show under the input",
           "✅ เปิดใช้ PIN อยู่ แอปจะขอ PIN ทุกครั้งที่เปิด": "✅ PIN on. Asked every time the app opens",
           "⚠️ PIN ที่ใช้อยู่เป็นแบบเก่า 4 หลัก ใส่ PIN เดิมแล้วตั้ง PIN ใหม่ 6 หลักด้านล่าง": "⚠️ Old 4-digit PIN. Enter it, then set a new 6-digit PIN below",
@@ -479,11 +476,10 @@
           "ถ้าเคยสำรองไว้ กดกู้คืนได้เลย ถ้าเริ่มใหม่ กดปิดได้": "Restore a backup, or close this to start fresh.",
           "ตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร": "Set a budget in Settings to see your daily limit",
           "✍️ วันนี้ยังไม่ได้บันทึกรายการ พิมพ์ในช่องด้านล่างได้เลย": "✍️ Nothing yet today. Type below to add",
-          "🍽️ กระเป๋าคุมงบกิน & ใช้ชีวิต (ไม่รวมบิล)": "🍽️ Food & living budget",
-          "แยกบิลคงที่และเงินออมออกจากงบกินไม่ให้ปนกัน": "Bills and savings, kept apart from food",
+          "🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)": "🎨 Lifestyle budget",
           "🏦 เงินเดือนคงเหลือสุทธิ (หลังหักทุกอย่าง)": "🏦 Salary left",
           "ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ": "Shown when you open the app, once per cycle",
-          "ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ \"ราเมง 800 เยน\" หรือ \"ราเมง 800 JPY\" ได้เลย • งบกิน เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้": "Add a currency first, then type e.g. \"ramen 800 JPY\". Budget, goals and salary count THB only.",
+          "ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ \"ราเมง 800 เยน\" หรือ \"ราเมง 800 JPY\" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้": "Add a currency first, then type e.g. \"ramen 800 JPY\". Budget, goals and salary count THB only.",
           "ปิดเพื่อแสดงหมวดหมู่ สกุลเงิน และตัวเลือกขั้นสูง": "Turn off to show categories, currencies and advanced options",
           // round 34: empty lists and leftovers
           'ยังไม่มีปุ่มลัด กด "ตั้งค่า" เพื่อเพิ่มรายการที่ใช้บ่อย': 'No quick-add buttons yet. Add them in "Settings"',
@@ -551,10 +547,10 @@
           'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง': 'PIN set. Your data is now encrypted with it • a forgotten PIN means clearing the data and restoring a backup',
           'ตั้ง PIN แล้ว': 'PIN set', 'ปิดการล็อกด้วย PIN แล้ว ข้อมูลในเครื่องไม่ได้เข้ารหัสแล้ว': 'PIN lock off. The data on this phone is no longer encrypted'
         });
-        // ----- 1.55: categories as rows with a "ค่ากิน" switch -----
+        // ----- 1.55: categories as rows with a "ไลฟ์สไตล์" switch -----
         Object.assign(W, {
-          '🍽️ สวิตช์ "ค่ากิน" เปิด = รายจ่ายหมวดนี้นับรวมในงบกิน และในช่อง ค่ากิน ของเงินเดือนรอบนี้': '🍽️ "Food" switch on = this category counts toward the food budget and the Food box of this pay cycle',
-          'นับเป็นค่ากิน': 'Counts as food', 'นับรวมในงบกิน (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)': 'Counts toward the food budget (switch off for things like rent or school fees)'
+          '🎨 สวิตช์ "ไลฟ์สไตล์" เปิด = รายจ่ายหมวดนี้นับรวมในงบไลฟ์สไตล์ และในช่อง ไลฟ์สไตล์ ของเงินเดือนรอบนี้': '🎨 "Lifestyle" switch on = this category counts toward the lifestyle budget and the Lifestyle box of this pay cycle',
+          'นับเป็นไลฟ์สไตล์': 'Counts as lifestyle', 'นับรวมในงบไลฟ์สไตล์ (ปิดสำหรับหมวดอย่างค่าเช่า หรือค่าเทอม)': 'Counts toward the lifestyle budget (switch off for things like rent or school fees)'
         });
         // ----- 1.56: choose a category for an unknown word -----
         Object.assign(W, {
@@ -577,27 +573,27 @@
           '📲 สแกนเพื่อดาวน์โหลดแอป': '📲 Scan to get the app', '📤 แชร์แอปให้เพื่อน': '📤 Share the app with friends',
           'ให้เพื่อนสแกน QR หรือส่งลิงก์ไป ข้อมูลของคุณไม่ได้ส่งไปด้วย': 'Friends can scan the QR or open the link. Your data is not shared.'
         });
-        // ----- 1.45: Reports tab, food budget switch, shorter salary card -----
+        // ----- 1.45: Reports tab, lifestyle budget switch, shorter salary card -----
         Object.assign(W, {
           'รายงาน': 'Reports', '📋 รายการ': '📋 Entries', '📊 กราฟ': '📊 Charts',
-          'จำกัดงบกิน': 'Limit food budget', 'จำกัดงบกินตามที่ตั้งไว้': 'Food spending is limited to your budget',
+          'จำกัดงบไลฟ์สไตล์': 'Limit lifestyle budget', 'จำกัดงบไลฟ์สไตล์ตามที่ตั้งไว้': 'Lifestyle spending is limited to your budget',
           'ไม่จำกัด: ใช้เงินเดือนที่เหลือหลังหักบิลและเงินออม': 'No limit: use the salary left after bills and savings',
           '💰 ใช้จากเงินเดือนทั้งหมด': '💰 Spending from the whole salary',
-          'ลงเงินเดือนรอบนี้ หรือตั้งงบกินในหน้าตั้งค่าเพื่อเริ่มติดตาม': "Enter this cycle's salary, or set a food budget in Settings, to start tracking",
+          'ลงเงินเดือนรอบนี้ หรือตั้งงบไลฟ์สไตล์ในหน้าตั้งค่าเพื่อเริ่มติดตาม': "Enter this cycle's salary, or set a lifestyle budget in Settings, to start tracking",
           'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)': "This cycle's salary is used up (after bills and savings)",
           'ลงเงินเดือนรอบนี้ หรือตั้งงบในหน้าตั้งค่า เพื่อดูว่าเหลือใช้ได้วันละเท่าไร': "Enter this cycle's salary, or set a budget in Settings, to see your daily limit",
           'เงินเดือนรอบนี้': 'This pay cycle', 'แตะช่องเพื่อดูรายการ': 'Tap a box to see its entries',
-          '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🍽️ ค่ากิน': '🍽️ Food', '🏦 เงินเหลือ': '🏦 Salary left',
+          '💰 รายรับ': '💰 Income', '📅 บิลประจำ': '📅 Bills', '🐷 เงินออม': '🐷 Savings', '🎨 ไลฟ์สไตล์': '🎨 Lifestyle', '🏦 เงินเหลือ': '🏦 Salary left',
           '✕ ดูทั้งหมด': '✕ Show all'
         });
         // ----- 1.49 -----
         Object.assign(W, {
           'ลบปุ่มลัดนี้ใช่หรือไม่?': 'Delete this quick-add button?', 'รายการที่บันทึกด้วยปุ่มนี้แล้วยังอยู่ครบ': 'Entries already saved with it stay', 'ลบปุ่มลัด': 'Delete button'
         });
-        // ----- 1.47: welcome screen (name required, food budget switch) -----
+        // ----- 1.47: welcome screen (name required, lifestyle budget switch) -----
         Object.assign(W, {
-          'ใส่ชื่อของคุณก่อน': 'Type your name first', '🍽️ จำกัดงบกิน': '🍽️ Limit food budget',
-          'งบกินต่อรอบ (บาท)': 'Food budget per cycle (THB)', 'เปิด "จำกัดงบกิน" ก่อน': 'Switch on "Limit food budget" first'
+          'ใส่ชื่อของคุณก่อน': 'Type your name first', '🎨 จำกัดงบไลฟ์สไตล์': '🎨 Limit lifestyle budget',
+          'งบไลฟ์สไตล์ต่อรอบ (บาท)': 'Lifestyle budget per cycle (THB)', 'เปิด "จำกัดงบไลฟ์สไตล์" ก่อน': 'Switch on "Limit lifestyle budget" first'
         });
         // ----- 1.47: receipts -----
         Object.assign(W, {
@@ -628,13 +624,13 @@
           [/^แก้ไขบิล (.+)$/, m => 'Edit bill ' + m[1]], [/^ลบบิล (.+)$/, m => 'Delete bill ' + m[1]],
           [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]]
         );
-        // ----- 1.46: food budget switch in Settings, "money left" on the home card -----
+        // ----- 1.46: lifestyle budget switch in Settings, "money left" on the home card -----
         Object.assign(W, {
-          '💰 เงินเหลือใช้รอบนี้': '💰 Money left this cycle', 'ไม่จำกัดงบกิน': 'No food budget limit',
-          'เปิด "จำกัดงบกิน" ก่อน จึงจะใส่งบกินได้': 'Switch on "Limit food budget" to type a budget'
+          '💰 เงินเหลือใช้รอบนี้': '💰 Money left this cycle', 'ไม่จำกัดงบไลฟ์สไตล์': 'No lifestyle budget limit',
+          'เปิด "จำกัดงบไลฟ์สไตล์" ก่อน จึงจะใส่งบไลฟ์สไตล์ได้': 'Switch on "Limit lifestyle budget" to type a budget'
         });
         R.unshift(
-          [/^ใช้กินไป (\S+) จาก (\S+) \(หลังหักบิลและเงินออม\)$/, m => 'Food spent ' + m[1] + ' of ' + m[2] + ' (after bills and savings)']
+          [/^ใช้ไลฟ์สไตล์ไป (\S+) จาก (\S+) \(หลังหักบิลและเงินออม\)$/, m => 'Lifestyle spent ' + m[1] + ' of ' + m[2] + ' (after bills and savings)']
         );
         R.unshift(
           [/^(\d+) นาทีที่แล้ว$/, m => plural(m[1], 'minute', 'minutes') + ' ago'],

@@ -1,4 +1,4 @@
-// JamNian dev tool (not needed on the phone). Version 1.45: History + Stats = one "รายงาน" tab, food budget switch,
+// JamNian dev tool (not needed on the phone). Version 1.45: History + Stats = one "รายงาน" tab, lifestyle budget switch,
 // shorter salary card whose boxes open their entries, month box stays in its frame. Usage: node v145.js
 const fs = require('fs');
 const path = require('path');
@@ -58,14 +58,14 @@ async function open(state, extra) {
   navs[0].click(); await sleep(30); navs[1].click(); await sleep(60);
   ok(d.getElementById('screen-list').classList.contains('active'), 'รายงาน reopens the last view');
 
-  // ---------- 2. food budget switch ----------
+  // ---------- 2. lifestyle budget switch ----------
   w.switchScreen('screen-chat'); await sleep(30);
   const toggle = d.getElementById('budgetLimitToggle');
   ok(toggle && !toggle.checked, 'no budget set: limit is off');
   // (1.46: off shows the money left = 30,000 - bills 5,000 - food 1,000, the same as "เงินเหลือ")
   ok(T(d.getElementById('budgetStatusText')) === '฿24,000.00', 'off: money left = income 30,000 - bills 5,000 - food 1,000: ' + T(d.getElementById('budgetStatusText')));
   ok(/เงินเหลือใช้รอบนี้/.test(T(d.getElementById('budgetCardTitleBadge'))), 'off: card title says money left');
-  ok(d.getElementById('cashflowSafeReserveSub').style.display === 'none', 'off: no "if the full food budget is kept" line');
+  ok(d.getElementById('cashflowSafeReserveSub').style.display === 'none', 'off: no "if the full lifestyle budget is kept" line');
   ok(/งบวันนี้/.test(T(d.getElementById('todaySummarySub'))), 'off: today card shows a daily amount: ' + T(d.getElementById('todaySummarySub')));
   toggle.checked = true; fire(w, toggle, 'change'); await sleep(60);
   ok(st(w).budget.limitOn === true && T(d.getElementById('budgetStatusText')) === '฿1,000.00 / ฿0.00', 'on with no budget: ' + T(d.getElementById('budgetStatusText')));

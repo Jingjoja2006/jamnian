@@ -1,6 +1,6 @@
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.60';
+    var APP_VERSION = '1.61';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.59';
@@ -231,7 +231,7 @@
         },
         {
           id: 'entertainment',
-          name: 'บันเทิงและไลฟ์สไตล์',
+          name: 'บันเทิงและงานอดิเรก',
           type: 'expense',
           color: '#9333ea',
           keywords: [

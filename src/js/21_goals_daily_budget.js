@@ -133,7 +133,7 @@
         if (howEl) {
           howEl.style.display = daily ? 'block' : 'none';
           howEl.textContent = daily
-            ? 'งบวันนี้ = งบกินที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)'
+            ? 'งบวันนี้ = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)'
             : '';
         }
 

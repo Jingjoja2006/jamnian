@@ -37,7 +37,7 @@ const chips = d => [...d.querySelectorAll('#chatHintsContainer .hint-chip')].map
   const plan = T(d.getElementById('screen-plan'));
   ok(/💡 พิมพ์ชื่อเป้าหมาย \+ จำนวนเงิน เช่น "ญี่ปุ่น 500"/.test(plan) && !/ระบบจะบันทึกเป็นเงินออม/.test(plan), 'goal tip is short');
   ok(/ไม่บังคับ ชื่อเป้าหมายใช้ได้อยู่แล้ว/.test(plan) && !/ตั้งชื่อ "ไปญี่ปุ่น"/.test(plan), 'goal keyword note is short');
-  ok(/💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบกิน/.test(plan) && !/ผ่อนครบแล้วรายการจะย้ายไป/.test(plan), 'installment tip is short');
+  ok(/💡 แอปจดค่าผ่อนให้เองทุกเดือน ไม่นับในงบไลฟ์สไตล์/.test(plan) && !/ผ่อนครบแล้วรายการจะย้ายไป/.test(plan), 'installment tip is short');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
   // ---------- 3. chips ----------

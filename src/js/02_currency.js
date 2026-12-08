@@ -1,5 +1,5 @@
       // ---------- 💱 Currencies ----------
-      // THB is the base currency: food budget, savings goals and the salary card count THB only.
+      // THB is the base currency: lifestyle budget, savings goals and the salary card count THB only.
       // THB and USD are on by default; other currencies are switched on in Settings -> สกุลเงิน.
       // Typed words are only the unambiguous ones, so "ผักดอง" never turns into Vietnamese dong.
       // (var + functions: hydrateParsedState runs before this point during startup, so no const here.)
