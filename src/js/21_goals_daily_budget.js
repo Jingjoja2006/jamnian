@@ -138,14 +138,25 @@
         }
 
         if (barTrack && barFill) {
+          const barRow = document.getElementById('todayBarRow');
+          const pctEl = document.getElementById('todayPctText');
           if (daily) {
             const w = Math.min(100, Math.round(daily.pct));
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
             barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
+            // 1.70: the share of today's budget next to the bar, in the bar's colour (shown even when amounts are hidden)
+            if (pctEl) {
+              const p = Math.round(daily.pct);
+              pctEl.textContent = tr(`ใช้ไป ${p}% ของงบวันนี้`, `${p}% of today's budget used`);
+              pctEl.className = 'today-pct ' + gaugeClass(daily.pct).replace('gauge-g', 'gauge-t');
+            }
+            if (barRow) barRow.style.display = '';
           } else {
             barTrack.style.display = 'none';
+            if (barRow) barRow.style.display = 'none';
+            if (pctEl) pctEl.textContent = '';
           }
         }
 

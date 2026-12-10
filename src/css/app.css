@@ -389,3 +389,18 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
 @media (max-width: 360px) {
   html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
 }
+/* 1.70: home "วันนี้" card: the bar and "ใช้ไป N% ของงบวันนี้" on one row; the text takes the bar's colour
+   (darker shades for reading on white, lighter ones in dark mode) */
+.today-bar-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; }
+.today-bar-row #todayBarTrack { flex: 1 1 7rem; min-width: 0; }
+.today-pct { flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gauge-t1 { color: #15803D; }
+.gauge-t2 { color: #4D7C0F; }
+.gauge-t3 { color: #B45309; }
+.gauge-t4 { color: #C2410C; }
+.gauge-t5 { color: #DC2626; }
+html.theme-dark .gauge-t1 { color: #4ADE80; }
+html.theme-dark .gauge-t2 { color: #A3E635; }
+html.theme-dark .gauge-t3 { color: #FBBF24; }
+html.theme-dark .gauge-t4 { color: #FB923C; }
+html.theme-dark .gauge-t5 { color: #F87171; }

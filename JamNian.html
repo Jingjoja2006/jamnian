@@ -420,6 +420,21 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
 @media (max-width: 360px) {
   html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
 }
+/* 1.70: home "วันนี้" card: the bar and "ใช้ไป N% ของงบวันนี้" on one row; the text takes the bar's colour
+   (darker shades for reading on white, lighter ones in dark mode) */
+.today-bar-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; }
+.today-bar-row #todayBarTrack { flex: 1 1 7rem; min-width: 0; }
+.today-pct { flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gauge-t1 { color: #15803D; }
+.gauge-t2 { color: #4D7C0F; }
+.gauge-t3 { color: #B45309; }
+.gauge-t4 { color: #C2410C; }
+.gauge-t5 { color: #DC2626; }
+html.theme-dark .gauge-t1 { color: #4ADE80; }
+html.theme-dark .gauge-t2 { color: #A3E635; }
+html.theme-dark .gauge-t3 { color: #FBBF24; }
+html.theme-dark .gauge-t4 { color: #FB923C; }
+html.theme-dark .gauge-t5 { color: #F87171; }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -696,8 +711,12 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
           <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
-          <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
+          <!-- 1.70: the bar with the share of today's budget next to it -->
+          <div id="todayBarRow" class="today-bar-row" style="display: none;">
+            <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
+            </div>
+            <span id="todayPctText" class="today-pct gauge-t1"></span>
           </div>
           <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
@@ -10547,14 +10566,25 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
         }
 
         if (barTrack && barFill) {
+          const barRow = document.getElementById('todayBarRow');
+          const pctEl = document.getElementById('todayPctText');
           if (daily) {
             const w = Math.min(100, Math.round(daily.pct));
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
             barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
+            // 1.70: the share of today's budget next to the bar, in the bar's colour (shown even when amounts are hidden)
+            if (pctEl) {
+              const p = Math.round(daily.pct);
+              pctEl.textContent = tr(`ใช้ไป ${p}% ของงบวันนี้`, `${p}% of today's budget used`);
+              pctEl.className = 'today-pct ' + gaugeClass(daily.pct).replace('gauge-g', 'gauge-t');
+            }
+            if (barRow) barRow.style.display = '';
           } else {
             barTrack.style.display = 'none';
+            if (barRow) barRow.style.display = 'none';
+            if (pctEl) pctEl.textContent = '';
           }
         }
 

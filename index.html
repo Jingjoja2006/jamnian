@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-wwDaLpeHdf75wi4uNzI4vL50FJwktgG7e8d2RBpkpu8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-RfEcyVE+SsQA80mp2zhR+Cx/BmtM+9KB5+0rn0laQj0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -421,6 +421,21 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
 @media (max-width: 360px) {
   html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
 }
+/* 1.70: home "วันนี้" card: the bar and "ใช้ไป N% ของงบวันนี้" on one row; the text takes the bar's colour
+   (darker shades for reading on white, lighter ones in dark mode) */
+.today-bar-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; }
+.today-bar-row #todayBarTrack { flex: 1 1 7rem; min-width: 0; }
+.today-pct { flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gauge-t1 { color: #15803D; }
+.gauge-t2 { color: #4D7C0F; }
+.gauge-t3 { color: #B45309; }
+.gauge-t4 { color: #C2410C; }
+.gauge-t5 { color: #DC2626; }
+html.theme-dark .gauge-t1 { color: #4ADE80; }
+html.theme-dark .gauge-t2 { color: #A3E635; }
+html.theme-dark .gauge-t3 { color: #FBBF24; }
+html.theme-dark .gauge-t4 { color: #FB923C; }
+html.theme-dark .gauge-t5 { color: #F87171; }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -697,8 +712,12 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
           <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
-          <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
+          <!-- 1.70: the bar with the share of today's budget next to it -->
+          <div id="todayBarRow" class="today-bar-row" style="display: none;">
+            <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
+            </div>
+            <span id="todayPctText" class="today-pct gauge-t1"></span>
           </div>
           <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
@@ -10548,14 +10567,25 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
         }
 
         if (barTrack && barFill) {
+          const barRow = document.getElementById('todayBarRow');
+          const pctEl = document.getElementById('todayPctText');
           if (daily) {
             const w = Math.min(100, Math.round(daily.pct));
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
             barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
+            // 1.70: the share of today's budget next to the bar, in the bar's colour (shown even when amounts are hidden)
+            if (pctEl) {
+              const p = Math.round(daily.pct);
+              pctEl.textContent = tr(`ใช้ไป ${p}% ของงบวันนี้`, `${p}% of today's budget used`);
+              pctEl.className = 'today-pct ' + gaugeClass(daily.pct).replace('gauge-g', 'gauge-t');
+            }
+            if (barRow) barRow.style.display = '';
           } else {
             barTrack.style.display = 'none';
+            if (barRow) barRow.style.display = 'none';
+            if (pctEl) pctEl.textContent = '';
           }
         }
 
