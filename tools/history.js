@@ -20,8 +20,8 @@ const tx = o => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8)
   await sleep(450);
   const { w, d } = b;
   w.switchScreen('screen-list'); await sleep(60);
-  // 1.64: the list starts on this pay cycle (กำหนดช่วง); the daily view is one tap away
-  ok(d.querySelector('.period-segment-btn.active').getAttribute('data-period') === 'custom', 'list starts on the pay cycle (custom)');
+  // 1.67: the list starts on รายวัน (today)
+  ok(d.querySelector('.period-segment-btn.active').getAttribute('data-period') === 'daily', 'list starts on รายวัน (daily)');
   d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   const card = d.getElementById('historySummaryCard');
   const wrap = d.getElementById('transactionTableWrapper');

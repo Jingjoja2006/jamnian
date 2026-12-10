@@ -55,7 +55,7 @@
       const loadedSavedAt = Number(state.savedAt) || 0;
 
       runStartupMigrations();
-      showHistoryCycle(); // 1.64: the entry list starts on this pay cycle
+      showHistoryCycle(); // 1.67: the entry list starts on รายวัน (today)
       renderAll();
       setTimeout(maybeShowPlanTabHint, 2500);
       setTimeout(maybeGreetToday, 1200);

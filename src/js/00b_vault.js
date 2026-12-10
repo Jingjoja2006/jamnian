@@ -137,7 +137,7 @@
             hydrateParsedState(parsed);
             runStartupMigrations();
             syncFormControlsFromState();
-            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.64: the list starts on this pay cycle
+            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.67: the list starts on รายวัน (today)
             saveState();
             renderAll();
             if (typeof updateChatPreview === 'function') updateChatPreview(false);

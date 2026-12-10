@@ -1,5 +1,5 @@
-// JamNian dev tool (not needed on the phone). Version 1.64: Reports → รายการ opens on this pay cycle again
-// (กำหนดช่วง = the salary cycle, type filter ทั้งหมด). A period picked inside Reports stays while the user stays there.
+// JamNian dev tool (not needed on the phone). Version 1.64 (changed in 1.67): Reports → รายการ opens on รายวัน = today; กำหนดช่วง starts on the pay cycle
+// (type filter ทั้งหมด). A period picked inside Reports stays while the user stays there.
 // Usage: node v164.js
 const fs = require('fs');
 const path = require('path');
@@ -43,7 +43,7 @@ function view(d) {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
   ok(v && Number(v.split('.')[1]) >= 64, 'APP_VERSION >= 1.64: ' + v);
 
-  // ---------- 1. fresh open, bottom nav รายงาน → the list shows this pay cycle (25 Nov - 24 Dec) ----------
+  // ---------- 1. fresh open, bottom nav รายงาน → the list shows รายวัน today; กำหนดช่วง = this pay cycle (25 Nov - 24 Dec) ----------
   let b = open(base({}));
   await sleep(700);
   let { w, d } = b;
@@ -51,9 +51,16 @@ function view(d) {
   navs()[1].click(); await sleep(80);
   ok(d.getElementById('screen-list').classList.contains('active'), 'รายงาน opens the entry list');
   let s = view(d);
-  ok(s.period === 'custom' && s.customShown, 'กำหนดช่วง button is active: ' + s.period);
+  ok(s.period === 'daily' && !s.customShown, 'รายวัน button is active: ' + s.period);
   ok(s.type === 'all', 'type filter ทั้งหมด: ' + s.type);
-  ok(s.start === '2026-11-25' && s.end === '2026-12-24', 'range = this cycle 25 Nov - 24 Dec: ' + s.start + ' - ' + s.end);
+  ok(d.getElementById('historyDayInput').value === '2026-12-15', 'day = today 2026-12-15: ' + d.getElementById('historyDayInput').value);
+  ok(/^วันที่ /.test(s.label) && /15/.test(s.label), 'label วันที่ <today>: ' + s.label);
+  ok(!/INCYCLEA/.test(s.rows) && !/BEFORECYCLE/.test(s.rows), 'only today is listed (no cycle entries)');
+  // tapping กำหนดช่วง starts on the pay cycle (25 Nov - 24 Dec)
+  d.querySelector('.period-segment-btn[data-period="custom"]').click(); await sleep(60);
+  s = view(d);
+  ok(s.period === 'custom' && s.customShown, 'กำหนดช่วง tapped: custom shown');
+  ok(s.start === '2026-11-25' && s.end === '2026-12-24', 'กำหนดช่วง inputs = this cycle 25 Nov - 24 Dec: ' + s.start + ' - ' + s.end);
   ok(/^ช่วง: .+ ถึง .+$/.test(s.label) && /25/.test(s.label.split('ถึง')[0]) && /24/.test(s.label.split('ถึง')[1]), 'label shows the cycle dates: ' + s.label);
   ok(/INCYCLEA/.test(s.rows) && /INCYCLEB/.test(s.rows) && /NOVONLY/.test(s.rows), 'cycle entries listed');
   ok(!/BEFORECYCLE/.test(s.rows) && !/AFTERFIX/.test(s.rows), 'entries outside the cycle are not listed');
@@ -80,11 +87,11 @@ function view(d) {
   navs()[1].click(); await sleep(60);
   ok(view(d).period === 'monthly', 'tapping รายงาน inside Reports keeps the period');
 
-  // ---------- 3. Home, then รายงาน again → back to the cycle ----------
+  // ---------- 3. Home, then รายงาน again → back to รายวัน today ----------
   navs()[0].click(); await sleep(40);
   navs()[1].click(); await sleep(80);
   s = view(d);
-  ok(s.period === 'custom' && s.start === '2026-11-25' && s.end === '2026-12-24', 'from Home: list back on the cycle: ' + s.period + ' ' + s.start + ' - ' + s.end);
+  ok(s.period === 'daily', 'from Home: list back on today: ' + s.period);
 
   // ---------- 4. home salary card drill still works ----------
   navs()[0].click(); await sleep(40);
@@ -95,16 +102,16 @@ function view(d) {
   navs()[1].click(); await sleep(80);
   ok(view(d).type === 'all', 'after the drill, รายงาน shows all types again');
 
-  // ---------- 5. reload with a saved monthly period → cycle ----------
+  // ---------- 5. reload with a saved monthly period → รายวัน today ----------
   const saved = JSON.parse(w.localStorage.getItem('jamnian_v5_clean'));
   saved.activePeriod = 'monthly'; saved.historySelectedMonth = '2026-11';
   b = open(saved);
   await sleep(700);
   ({ w, d } = b);
   s = view(d);
-  ok(s.period === 'custom' && s.start === '2026-11-25' && s.end === '2026-12-24', 'after reload the list is on the cycle: ' + s.period + ' ' + s.start + ' - ' + s.end);
+  ok(s.period === 'daily' && d.getElementById('historyDayInput').value === '2026-12-15', 'after reload the list is on today: ' + s.period);
   w.switchScreen('screen-list'); await sleep(60);
-  ok(!/BEFORECYCLE/.test(view(d).rows) && /INCYCLEA/.test(view(d).rows), 'after reload: cycle entries only');
+  ok(!/BEFORECYCLE/.test(view(d).rows) && !/INCYCLEA/.test(view(d).rows), 'after reload: today only');
   ok(b.errors.length === 0, 'no errors: ' + b.errors.slice(0, 2).join(' | '));
 
   // ---------- 6. budget mode customRange (fixed dates) ----------
@@ -112,6 +119,7 @@ function view(d) {
   await sleep(700);
   ({ w, d } = b);
   d.querySelectorAll('nav .nav-item')[1].click(); await sleep(80);
+  d.querySelector('.period-segment-btn[data-period="custom"]').click(); await sleep(60);
   s = view(d);
   ok(s.period === 'custom' && s.start === '2026-11-27' && s.end === '2027-01-10', 'customRange: list uses the fixed dates: ' + s.start + ' - ' + s.end);
   ok(/AFTERFIX/.test(s.rows) && /NOVONLY/.test(s.rows) && !/BEFORECYCLE/.test(s.rows) && !/INCYCLEA/.test(s.rows), 'customRange: entries inside the fixed dates only');
@@ -121,6 +129,7 @@ function view(d) {
   await sleep(700);
   ({ w, d } = b);
   d.querySelectorAll('nav .nav-item')[1].click(); await sleep(120);
+  d.querySelector('.period-segment-btn[data-period="custom"]').click(); await sleep(60);
   s = view(d);
   ok(s.period === 'custom' && s.start === '2026-11-25', 'English: cycle range: ' + s.start);
   ok(/^.+ to .+$/.test(s.label) && !/[ก-๙]/.test(s.label), 'English label: ' + s.label);

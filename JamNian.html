@@ -2175,7 +2175,7 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.66';
+    var APP_VERSION = '1.67';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.62';
@@ -2702,7 +2702,7 @@
             hydrateParsedState(parsed);
             runStartupMigrations();
             syncFormControlsFromState();
-            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.64: the list starts on this pay cycle
+            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.67: the list starts on รายวัน (today)
             saveState();
             renderAll();
             if (typeof updateChatPreview === 'function') updateChatPreview(false);
@@ -11513,13 +11513,13 @@
         if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
         syncPeriodButtonsUI();
       }
-      // 1.64: the entry list shows this pay cycle (as "กำหนดช่วง") when Reports is opened and when the app starts
+      // The entry list's starting period when Reports is opened from another tab and when the app starts.
+      // 1.67: today ("รายวัน"). (1.64 used the pay cycle.) Tapping "กำหนดช่วง" still starts at this pay cycle
+      // (1.47, period buttons in js/24_receipts.js). The name is kept because several places call it.
       function showHistoryCycle() {
-        const win = getBudgetDateWindow();
-        if (!win || !isDateStr(win.start) || !isDateStr(win.end)) return;
-        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
-        if (historyCustomStart) historyCustomStart.value = win.start;
-        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        state.activePeriod = 'daily';
+        state.historySelectedDay = todayStr;
+        if (historyDayInput) historyDayInput.value = todayStr;
         syncPeriodButtonsUI();
       }
       function openReportView(target) {
@@ -12054,7 +12054,7 @@
       const loadedSavedAt = Number(state.savedAt) || 0;
 
       runStartupMigrations();
-      showHistoryCycle(); // 1.64: the entry list starts on this pay cycle
+      showHistoryCycle(); // 1.67: the entry list starts on รายวัน (today)
       renderAll();
       setTimeout(maybeShowPlanTabHint, 2500);
       setTimeout(maybeGreetToday, 1200);

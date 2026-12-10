@@ -164,13 +164,13 @@
         if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
         syncPeriodButtonsUI();
       }
-      // 1.64: the entry list shows this pay cycle (as "กำหนดช่วง") when Reports is opened and when the app starts
+      // The entry list's starting period when Reports is opened from another tab and when the app starts.
+      // 1.67: today ("รายวัน"). (1.64 used the pay cycle.) Tapping "กำหนดช่วง" still starts at this pay cycle
+      // (1.47, period buttons in js/24_receipts.js). The name is kept because several places call it.
       function showHistoryCycle() {
-        const win = getBudgetDateWindow();
-        if (!win || !isDateStr(win.start) || !isDateStr(win.end)) return;
-        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
-        if (historyCustomStart) historyCustomStart.value = win.start;
-        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        state.activePeriod = 'daily';
+        state.historySelectedDay = todayStr;
+        if (historyDayInput) historyDayInput.value = todayStr;
         syncPeriodButtonsUI();
       }
       function openReportView(target) {

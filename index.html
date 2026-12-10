@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-gTLitFgGZUGpborNMaUZvc3ZckTgiAw7k5uCnHjY1Tc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-nVowj994mycKqaxw34tcVzr9lCLcs1obcroDlNlHQlo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2176,7 +2176,7 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.66';
+    var APP_VERSION = '1.67';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.62';
@@ -2703,7 +2703,7 @@
             hydrateParsedState(parsed);
             runStartupMigrations();
             syncFormControlsFromState();
-            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.64: the list starts on this pay cycle
+            if (typeof showHistoryCycle === 'function') showHistoryCycle(); // 1.67: the list starts on รายวัน (today)
             saveState();
             renderAll();
             if (typeof updateChatPreview === 'function') updateChatPreview(false);
@@ -11514,13 +11514,13 @@
         if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
         syncPeriodButtonsUI();
       }
-      // 1.64: the entry list shows this pay cycle (as "กำหนดช่วง") when Reports is opened and when the app starts
+      // The entry list's starting period when Reports is opened from another tab and when the app starts.
+      // 1.67: today ("รายวัน"). (1.64 used the pay cycle.) Tapping "กำหนดช่วง" still starts at this pay cycle
+      // (1.47, period buttons in js/24_receipts.js). The name is kept because several places call it.
       function showHistoryCycle() {
-        const win = getBudgetDateWindow();
-        if (!win || !isDateStr(win.start) || !isDateStr(win.end)) return;
-        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
-        if (historyCustomStart) historyCustomStart.value = win.start;
-        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        state.activePeriod = 'daily';
+        state.historySelectedDay = todayStr;
+        if (historyDayInput) historyDayInput.value = todayStr;
         syncPeriodButtonsUI();
       }
       function openReportView(target) {
@@ -12055,7 +12055,7 @@
       const loadedSavedAt = Number(state.savedAt) || 0;
 
       runStartupMigrations();
-      showHistoryCycle(); // 1.64: the entry list starts on this pay cycle
+      showHistoryCycle(); // 1.67: the entry list starts on รายวัน (today)
       renderAll();
       setTimeout(maybeShowPlanTabHint, 2500);
       setTimeout(maybeGreetToday, 1200);

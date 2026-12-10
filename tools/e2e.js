@@ -121,8 +121,8 @@ async function chat(page, text) {
   await nav(page, 'screen-list');
   await page.waitForTimeout(400);
   const sumTxt = await page.evaluate(() => document.getElementById('historySummaryCard').textContent.replace(/\s+/g, ' ').trim());
-  // 1.64: the list opens on this pay cycle (กำหนดช่วง), which holds today's entries
-  ok(/สรุปช่วงที่เลือก/.test(sumTxt) && /฿685\.00/.test(sumTxt) && /3 รายการ/.test(sumTxt), 'history summary card: ' + sumTxt);
+  // 1.67: the list opens on รายวัน (today)
+  ok(/สรุปวันนี้/.test(sumTxt) && /฿685\.00/.test(sumTxt) && /3 รายการ/.test(sumTxt), 'history summary card: ' + sumTxt);
   const cardBox = await page.locator('#historySummaryCard').boundingBox();
   ok(cardBox && cardBox.y + cardBox.height <= 844 + 400, 'summary card position y=' + (cardBox && Math.round(cardBox.y)));
   await page.locator('#historySummaryCard').scrollIntoViewIfNeeded();

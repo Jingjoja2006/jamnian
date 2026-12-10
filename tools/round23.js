@@ -24,7 +24,7 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   let { w, d } = b;
   ok(/1 ธ.ค. 69 ➔ 1 ม.ค. 70/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in Thai พ.ศ.: ' + text(d.getElementById('budgetPeriodLabel')));
   w.switchScreen('screen-list'); await sleep(60);
-  // 1.64: the list opens on this pay cycle; pick รายวัน for the daily checks
+  // 1.67: the list opens on รายวัน; the tap below keeps the daily checks explicit
   d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   ok(text(d.querySelector('#transactionTableBody td')).trim() === '15 ธ.ค.', 'history row date: ' + text(d.querySelector('#transactionTableBody td')));
   ok(/วันที่ 15 ธ.ค. 69/.test(text(d.getElementById('activePeriodDescription'))), 'period label: ' + text(d.getElementById('activePeriodDescription')));

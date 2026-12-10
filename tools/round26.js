@@ -69,7 +69,7 @@ async function open(state) {
   ok(thaiLeft(d, '#screen-chat').length === 0, 'no Thai left on home (apart from typing examples and user data)');
 
   w.switchScreen('screen-list'); await sleep(80);
-  // 1.64: the list opens on this pay cycle; pick รายวัน for the daily checks
+  // 1.67: the list opens on รายวัน; the tap below keeps the daily checks explicit
   d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
   const hist = T(d.getElementById('screen-list'));
   ok(/All entries/.test(hist) && /📊 Today/.test(hist) && /Spent/.test(hist), 'history in English');
