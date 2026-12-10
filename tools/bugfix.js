@@ -145,13 +145,13 @@ async function open(state, extra) {
     const label = bb => bb.d.getElementById('budgetPeriodLabel').textContent;
     // start day 1; 1 Aug 2026 is Saturday so the next start rolls back to Fri 31 Jul
     let bb = await openAt('2026-07-31', { budget: { startDay: 1, mode: 'cycleDay', weekendRollback: true } });
-    // 1.70: the roll-back note now sits right after the start date it explains
-    ok(/31-Jul-26( \([^)]*\))? ➔ 01-Sep-26/.test(label(bb)), 'on 31 Jul the new cycle has started (today inside the window): ' + label(bb));
+    // 1.73: the card shows "📅 first day – last day"; a moved start is explained behind ⓘ (#budgetShiftInfo)
+    ok(/31-Jul-26 – 31-Aug-26/.test(label(bb)), 'on 31 Jul the new cycle has started (today inside the window): ' + label(bb));
     bb = await openAt('2026-07-30', { budget: { startDay: 1, mode: 'cycleDay', weekendRollback: true } });
-    ok(/01-Jul-26 ➔ 31-Jul-26/.test(label(bb)), 'on 30 Jul still the July cycle: ' + label(bb));
+    ok(/01-Jul-26 – 30-Jul-26/.test(label(bb)), 'on 30 Jul still the July cycle (ends the day before the moved start): ' + label(bb));
     // start day 31 in a 30-day month without a holiday: no "shifted" note
     bb = await openAt('2026-09-30', { budget: { startDay: 31, mode: 'cycleDay', weekendRollback: true } });
-    ok(/30-Sep-26 ➔/.test(label(bb)) && !/เลื่อน/.test(label(bb)), 'clamp to month end is not called a holiday shift: ' + label(bb));
+    ok(/30-Sep-26 –/.test(label(bb)) && bb.d.getElementById('budgetShiftInfoBtn').style.display === 'none' && !/เลื่อน/.test(bb.d.getElementById('budgetShiftInfo').textContent), 'clamp to month end is not called a holiday shift: ' + label(bb));
     // goal percentage never rounds up to 100
     bb = await openAt('2026-07-15', { goals: [{ id: 'g1', name: 'เที่ยว', target: 30000, keywords: [], start: '' }], transactions: [tx({ date: '2026-07-15', tagId: 'savings', tagName: '🐷 เงินออมและเงินเก็บ', amount: 29900, goalId: 'g1' })] });
     ok(/\(99%\)/.test(bb.d.getElementById('todaySummaryGoals').textContent) && !/🏆/.test(bb.d.getElementById('todaySummaryGoals').textContent), '29,900 / 30,000 shows 99%: ' + bb.d.getElementById('todaySummaryGoals').textContent);

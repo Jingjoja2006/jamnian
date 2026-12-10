@@ -140,8 +140,8 @@ async function addInst(b, f) {
   const sub = d.getElementById('todaySummarySub').textContent;
   const how = d.getElementById('todaySummaryHow').textContent;
   ok(/^💰 ใช้ได้อีก ฿[\d,]+\.\d{2} \/ ฿[\d,]+\.\d{2}$/.test(sub), 'today card: left today / can spend today only (1.70 wording): ' + sub);
-  // 1.70: built from the budget card's numbers: (left this cycle + spent today) ÷ days
-  ok(/= \(เหลือทั้งรอบ ฿[\d,]+\.\d{2} \+ ใช้วันนี้ ฿65\.00\) ÷ 19 วัน$/.test(how), 'today card explains where the number comes from: ' + how);
+  // 1.73: built from the budget card's numbers, short and in whole baht: (left this cycle + spent today) ÷ days
+  ok(/^🧮 \(เหลือ ฿[\d,]+ \+ วันนี้ ฿65\) ÷ 19 วัน$/.test(how), 'today card explains where the number comes from: ' + how);
   const row = d.getElementById('budgetDailyAllowanceBox').textContent.replace(/\s+/g, ' ');
   ok(!/เฉลี่ย|\/ วัน/.test(row) && /เหลือเวลาในรอบนี้: 19 วัน \(ถึง 30-Jun-26\)/.test(row), 'budget card shows time left, no second per-day number: ' + row);
   ok(b.errors.length === 0, 'no runtime errors (wording): ' + JSON.stringify(b.errors));

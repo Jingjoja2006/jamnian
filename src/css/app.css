@@ -405,3 +405,24 @@ html.theme-dark .gauge-b2 { background-color: #1A2E05; color: #A3E635; }
 html.theme-dark .gauge-b3 { background-color: #422006; color: #FBBF24; }
 html.theme-dark .gauge-b4 { background-color: #431407; color: #FB923C; }
 html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
+/* 1.73: the mood badge is a button; its legend shows the 5 levels in one row, the current one outlined */
+button.today-badge { border: 0; cursor: pointer; }
+.mood-legend { border: 1px solid #E5E5E5; border-radius: 0.75rem; padding: 0.5rem; background: #FAFAF9; }
+html.theme-dark .mood-legend { border-color: #3A3A3E; background: #1C1C1E; }
+.mood-legend-title { font-size: 0.75rem; font-weight: 700; color: #404040; margin-bottom: 0.375rem; white-space: nowrap; }
+html.theme-dark .mood-legend-title { color: #D4D4D4; }
+.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; }
+.mood-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0.3rem 0; border-radius: 0.625rem;
+  border: 2px solid transparent; font-weight: 700; line-height: 1.2; text-align: center; }
+.mood-cell > span:first-child { font-size: 1.05rem; }
+.mood-cell .fit-amt { font-size: 0.6875rem; max-width: 100%; }
+.mood-cell.mood-now { border-color: currentColor; }
+.mood-legend-now { font-size: 0.75rem; font-weight: 700; color: #404040; margin-top: 0.375rem; }
+html.theme-dark .mood-legend-now { color: #D4D4D4; }
+/* 1.73: one-line rows with a small ⓘ that opens a short explanation (budget card dates, today card formula) */
+.info-row { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
+.info-row .fit-amt { min-width: 0; }
+.info-dot { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px;
+  margin: -6px 0; font-size: 0.9375rem; font-weight: 700; line-height: 1; cursor: pointer; background: transparent; border: 0; }
+.info-link { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  background: transparent; border: 0; padding: 0; white-space: nowrap; }

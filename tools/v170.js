@@ -172,7 +172,14 @@ async function open(state, o) {
     transactions: [tx('e1', '2026-12-04', 'ข้าว', 120, 'expense', 'food', 'อาหารและเครื่องดื่ม')] }), { day: '2026-12-05' });
   ({ w, d } = b);
   const label = T(d.getElementById('budgetPeriodLabel'));
-  ok(/เลื่อนเป็นวันศุกร์ที่ 27/.test(label) && label.indexOf('เลื่อน') < label.indexOf('➔'), 'roll-back note right after the start date it explains: ' + label);
+  // 1.73: the card shows the dates only; ⓘ opens the reason for the moved start
+  const shiftBtn = d.getElementById('budgetShiftInfoBtn'), shiftBox = d.getElementById('budgetShiftInfo');
+  ok(label === '📅 27 พ.ย. 26 – 28 ธ.ค. 26' && !/เลื่อน/.test(label), 'budget card: first and last day only: ' + label);
+  ok(shiftBtn.style.display !== 'none' && shiftBox.style.display === 'none', 'moved start: ⓘ shown, the reason hidden until tapped');
+  shiftBtn.click(); await sleep(30);
+  ok(shiftBox.style.display !== 'none' && T(shiftBox) === 'เลื่อนจากวันอาทิตย์ที่ 29 เป็นวันศุกร์ที่ 27' && shiftBtn.getAttribute('aria-expanded') === 'true', 'ⓘ opens: ' + T(shiftBox));
+  shiftBtn.click(); await sleep(30);
+  ok(shiftBox.style.display === 'none', 'ⓘ again closes it');
   ok(T(d.getElementById('cashflowNetRemainingText')) === '—' && /ยังไม่ลงเงินเดือนรอบนี้/.test(T(d.getElementById('cashflowSafeReserveSub'))) && d.getElementById('cashflowSafeReserveSub').style.display !== 'none', 'no salary yet: "เงินเหลือ" shows a dash and says why: ' + T(d.getElementById('cashflowNetRemainingText')));
   ok(/ยังไม่ลงเงินเดือนรอบนี้/.test(T(d.getElementById('budgetRemainingText'))), 'home card explains the minus number: ' + T(d.getElementById('budgetRemainingText')));
   ok(/แตะชื่อหมวดเพื่อดูชื่อเต็ม/.test(T(d.getElementById('tagTapHint'))), 'categories: tap hint');
@@ -217,9 +224,31 @@ async function open(state, o) {
   let tc = await todayCase(120);
   ok(tc.shown && tc.text === '😊 23%' && /gauge-b1/.test(tc.cls), '120 of 529.41: 😊 23%, green: ' + tc.text + ' ' + tc.cls);
   ok(tc.sub === '💰 ใช้ได้อีก ฿409.41 / ฿529.41', 'line under it: ' + tc.sub);
-  ok(tc.how === 'ใช้ได้วันนี้ ฿529.41 = (เหลือทั้งรอบ ฿8,880.00 + ใช้วันนี้ ฿120.00) ÷ 17 วัน' && !/งบวันนี้/.test(tc.sub + tc.how), 'how line uses the budget card\'s numbers: ' + tc.how);
+  // 1.73: short formula, whole baht, hidden until "ⓘ ที่มาของตัวเลข" is tapped
+  ok(tc.how === '🧮 (เหลือ ฿8,880 + วันนี้ ฿120) ÷ 17 วัน' && !/งบวันนี้/.test(tc.sub + tc.how), 'how line uses the budget card\'s numbers: ' + tc.how);
+  {
+    const hb = tc.b.d.getElementById('todayHowBtn'), he = tc.b.d.getElementById('todaySummaryHow');
+    ok(hb.style.display !== 'none' && he.style.display === 'none' && T(hb) === 'ⓘ ที่มาของตัวเลข', 'formula hidden at first, button shown: ' + T(hb));
+    hb.click(); await sleep(40);
+    ok(he.style.display !== 'none' && /fit-amt/.test(he.className) && T(hb) === 'ⓘ ซ่อนที่มาของตัวเลข' && hb.getAttribute('aria-expanded') === 'true', 'tap: formula shown on one line (fit-amt): ' + T(hb));
+    hb.click(); await sleep(40);
+    ok(he.style.display === 'none', 'tap again: hidden');
+  }
   ok(T(tc.b.d.getElementById('budgetRemainingText')) === 'ทั้งรอบใช้ได้อีก ฿8,880.00', 'budget card: "ทั้งรอบใช้ได้อีก": ' + T(tc.b.d.getElementById('budgetRemainingText')));
-  ok(tc.aria === 'ใช้ไป 23% ของที่ใช้ได้วันนี้', 'screen readers get the full sentence: ' + tc.aria);
+  ok(/^ใช้ไป 23% ของที่ใช้ได้วันนี้ • แตะเพื่อดูความหมาย/.test(tc.aria), 'screen readers get the full sentence: ' + tc.aria);
+  // 1.73: tapping the badge opens the 5 levels, the current one outlined; tapping again closes
+  {
+    const dd = tc.b.d, badge = dd.getElementById('todayPctBadge'), leg = dd.getElementById('todayMoodLegend');
+    ok(badge.tagName === 'BUTTON' && leg.style.display === 'none' && badge.getAttribute('aria-expanded') === 'false', 'legend closed at first; the badge is a button');
+    badge.click(); await sleep(40);
+    const cells = [...leg.querySelectorAll('.mood-cell')];
+    ok(leg.style.display !== 'none' && dd.getElementById('todayPctBadge').getAttribute('aria-expanded') === 'true', 'tap: legend opens');
+    ok(cells.map(c => T(c)).join(' | ') === '😊0–49 | 🙂50–69 | 😐70–84 | 😬85–99 | 😭100+', '5 levels with their ranges: ' + cells.map(c => T(c)).join(' | '));
+    ok(cells[0].classList.contains('mood-now') && cells.filter(c => c.classList.contains('mood-now')).length === 1, 'the current level (😊) is outlined');
+    ok(T(dd.getElementById('todayMoodNow')) === 'ตอนนี้: 😊 ยังใช้ได้สบาย' && T(dd.getElementById('todayMoodTitle')) === 'ใช้ไปกี่ % ของที่ใช้ได้วันนี้', 'title and "now" line: ' + T(dd.getElementById('todayMoodNow')));
+    dd.getElementById('todayPctBadge').click(); await sleep(40);
+    ok(leg.style.display === 'none', 'tap again: closed');
+  }
   tc = await todayCase(300);
   ok(tc.text === '🙂 57%' && /gauge-b2/.test(tc.cls), '300: 🙂 57%: ' + tc.text);
   tc = await todayCase(400);
@@ -228,12 +257,14 @@ async function open(state, o) {
   ok(tc.text === '😬 94%' && /gauge-b4/.test(tc.cls), '500: 😬 94%, orange: ' + tc.text);
   tc = await todayCase(800);
   ok(tc.text === '😭 151%' && /gauge-b5/.test(tc.cls), '800: over, real number, 😭 red: ' + tc.text);
+  tc.b.d.getElementById('todayPctBadge').click(); await sleep(40);
+  ok(tc.b.d.querySelector('.mood-cell[data-mood="5"]').classList.contains('mood-now') && T(tc.b.d.getElementById('todayMoodNow')) === 'ตอนนี้: 😭 เกินที่ใช้ได้วันนี้', 'over: 😭 outlined: ' + T(tc.b.d.getElementById('todayMoodNow')));
   ok(tc.sub === '⚠️ เกินมา ฿270.59 • พรุ่งนี้ใช้ได้วันละ ฿512.50', 'over: ' + tc.sub);
   tc = await todayCase(120, { privacyMode: true });
   ok(tc.text === '😊 23%' && !/409/.test(tc.sub), 'amounts hidden: the badge still shows, amounts do not: ' + tc.text + ' | ' + tc.sub);
   tc = await todayCase(120, { lang: 'en' });
   ok(tc.text === '😊 23%' && tc.sub === '💰 Left ฿409.41 / ฿529.41' && !THAI.test(tc.how + tc.aria), 'English: ' + tc.sub + ' | ' + tc.how);
-  ok(tc.how === 'Today ฿529.41 = (฿8,880.00 left this cycle + ฿120.00 today) ÷ 17 days' && T(tc.b.d.getElementById('budgetRemainingText')) === 'Left this cycle ฿8,880.00', 'English how line and budget card: ' + tc.how + ' | ' + T(tc.b.d.getElementById('budgetRemainingText')));
+  ok(tc.how === '🧮 (฿8,880 left + ฿120 today) ÷ 17 days' && T(tc.b.d.getElementById('todayHowBtn')) === 'ⓘ How it is worked out' && T(tc.b.d.getElementById('budgetRemainingText')) === 'Left this cycle ฿8,880.00', 'English how line and budget card: ' + tc.how + ' | ' + T(tc.b.d.getElementById('budgetRemainingText')));
   tc = await todayCase(800, { lang: 'en' });
   ok(tc.sub === '⚠️ Over by ฿270.59 • tomorrow ฿512.50 a day', 'English over: ' + tc.sub);
   tc = await todayCase(120, { budget: { amount: 0, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false } });

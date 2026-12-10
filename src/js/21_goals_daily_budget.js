@@ -92,6 +92,38 @@
         return { limit: round2(limit), todaySpent, pct, remainingDays, remainingAfter, tomorrow: round2(tomorrow), level };
       }
 
+      // 1.73: the mood badge opens / closes the 5 levels under the amount; the level now is outlined
+      let todayMoodOpen = false;
+      const MOOD_WORDS = [['ยังใช้ได้สบาย', 'Plenty left'], ['ใช้ไปเกินครึ่งแล้ว', 'Over half used'], ['เริ่มใกล้แล้ว', 'Getting close'],
+        ['เกือบหมดแล้ว', 'Almost used up'], ['เกินที่ใช้ได้วันนี้', "Over today's limit"]];
+      function renderTodayMoodLegend(level, face) {
+        const box = document.getElementById('todayMoodLegend');
+        if (!box) return;
+        const open = todayMoodOpen && level > 0;
+        box.style.display = open ? '' : 'none';
+        const title = document.getElementById('todayMoodTitle');
+        if (title) title.textContent = tr('ใช้ไปกี่ % ของที่ใช้ได้วันนี้', "% of today's limit used");
+        box.querySelectorAll('.mood-cell').forEach(c => {
+          const n = Number(c.getAttribute('data-mood'));
+          c.classList.toggle('mood-now', n === level);
+          c.setAttribute('aria-label', MOOD_WORDS[n - 1] ? tr(MOOD_WORDS[n - 1][0], MOOD_WORDS[n - 1][1]) + ' ' + c.textContent.trim().replace(/^\D+/, '') + '%' : '');
+        });
+        const now = document.getElementById('todayMoodNow');
+        if (now) now.textContent = level > 0 ? tr('ตอนนี้: ' + face + ' ' + MOOD_WORDS[level - 1][0], 'Now: ' + face + ' ' + MOOD_WORDS[level - 1][1]) : '';
+        if (open) scheduleFitAmounts();
+      }
+      (function wireTodayMood() {
+        const badge = document.getElementById('todayPctBadge');
+        if (badge) badge.addEventListener('click', () => { todayMoodOpen = !todayMoodOpen; renderBudgetSection(); });
+      })();
+
+      // 1.73: the "ⓘ ที่มาของตัวเลข" button opens / closes the short formula on the today card
+      let todayHowOpen = false;
+      (function wireTodayHow() {
+        const btn = document.getElementById('todayHowBtn');
+        if (btn) btn.addEventListener('click', () => { todayHowOpen = !todayHowOpen; renderBudgetSection(); });
+      })();
+
       function renderTodaySummary(windowInfo, spentTHB, budgetAmt) {
         const mainEl = document.getElementById('todaySummaryMain');
         if (!mainEl) return;
@@ -132,20 +164,27 @@
         }
 
         const howEl = document.getElementById('todaySummaryHow');
+        const howBtn = document.getElementById('todayHowBtn');
         if (howEl) {
-          howEl.style.display = daily ? 'block' : 'none';
+          // 1.70: built from the numbers on the budget card: (left this cycle + spent today) ÷ days left (incl. today).
+          // 1.73: short, whole baht, one line, and hidden until "ⓘ ที่มาของตัวเลข" is tapped.
+          const baht = v => (isPrivacyOn() ? thb(v) : '฿' + Math.round(v).toLocaleString('en-US'));
           howEl.textContent = daily
-            // 1.70: built from the numbers on the budget card: (left this cycle + spent today) ÷ days left (incl. today)
             ? (() => {
-                const leftNow = thb(round2(budgetAmt - spentTHB)), spentToday = thb(daily.todaySpent);
-                const days = daily.remainingDays;
+                const leftNow = baht(round2(budgetAmt - spentTHB)), spentToday = baht(daily.todaySpent);
+                const days = daily.remainingDays, daysEn = days + (days === 1 ? ' day' : ' days');
                 return daily.todaySpent > 0
-                  ? tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = (เหลือทั้งรอบ ${leftNow} + ใช้วันนี้ ${spentToday}) ÷ ${days} วัน`,
-                    `Today ${thb(daily.limit)} = (${leftNow} left this cycle + ${spentToday} today) ÷ ${days} ${days === 1 ? 'day' : 'days'}`)
-                  : tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = เหลือทั้งรอบ ${leftNow} ÷ ${days} วัน`,
-                    `Today ${thb(daily.limit)} = ${leftNow} left this cycle ÷ ${days} ${days === 1 ? 'day' : 'days'}`);
+                  ? tr(`🧮 (เหลือ ${leftNow} + วันนี้ ${spentToday}) ÷ ${days} วัน`, `🧮 (${leftNow} left + ${spentToday} today) ÷ ${daysEn}`)
+                  : tr(`🧮 เหลือ ${leftNow} ÷ ${days} วัน`, `🧮 ${leftNow} left ÷ ${daysEn}`);
               })()
             : '';
+          const open = !!daily && todayHowOpen;
+          howEl.style.display = open ? 'block' : 'none';
+          if (howBtn) {
+            howBtn.style.display = daily ? '' : 'none';
+            howBtn.textContent = open ? tr('ⓘ ซ่อนที่มาของตัวเลข', 'ⓘ Hide how it is worked out') : tr('ⓘ ที่มาของตัวเลข', 'ⓘ How it is worked out');
+            howBtn.setAttribute('aria-expanded', String(open));
+          }
         }
 
         if (barTrack && barFill) {
@@ -161,15 +200,20 @@
             if (badge) {
               const p = Math.round(daily.pct);
               const g = gaugeClass(daily.pct);
-              const face = { 'gauge-g1': '😊', 'gauge-g2': '🙂', 'gauge-g3': '😐', 'gauge-g4': '😬', 'gauge-g5': '😭' }[g];
+              const level = Number(g.slice(-1));
+              const face = ['😊', '🙂', '😐', '😬', '😭'][level - 1];
               badge.textContent = face + ' ' + p + '%';
               badge.className = 'today-badge ' + g.replace('gauge-g', 'gauge-b');
-              badge.setAttribute('aria-label', tr(`ใช้ไป ${p}% ของที่ใช้ได้วันนี้`, `${p}% of today's limit used`));
+              badge.setAttribute('aria-label', tr(`ใช้ไป ${p}% ของที่ใช้ได้วันนี้ • แตะเพื่อดูความหมายของแต่ละหน้า`, `${p}% of today's limit used • tap to see what each face means`));
+              badge.setAttribute('aria-expanded', String(todayMoodOpen));
               badge.style.display = '';
+              renderTodayMoodLegend(level, face);
             }
           } else {
             barTrack.style.display = 'none';
             if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
+            todayMoodOpen = false;
+            renderTodayMoodLegend(0, '');
           }
         }
 

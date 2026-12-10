@@ -26,7 +26,8 @@ const MMDD = /(^|[^\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])/;
 
   // home / budget card
   const label = d.getElementById('budgetPeriodLabel').textContent;
-  ok(/25-Nov-26 ➔ 25-Dec-26|2\d-Nov-26 ➔ 2\d-Dec-26/.test(label), 'budget cycle label dd-MMM-yy: ' + label);
+  // 1.73: the card shows the first and the last day of the cycle
+  ok(/2\d-Nov-26 – 2\d-Dec-26/.test(label), 'budget cycle label dd-MMM-yy: ' + label);
   ok(/\d{2}-[A-Z][a-z]{2} ~ \d{2}-[A-Z][a-z]{2}/.test(d.getElementById('cashflowCycleTag').textContent), 'cashflow tag dd-MMM: ' + d.getElementById('cashflowCycleTag').textContent);
 
   // history: daily (short), monthly (short), yearly (full), custom (full)

@@ -326,6 +326,7 @@
           const note = rollback && cycleStartResult.shiftReason ? ` (day ${targetDay} is ${why}, moved to ${dayEn} ${cycleStart.getDate()})` : '';
           return {
             start: startStr, end: endStr, nextStart: nextStartStr,
+            startShiftReason: rollback ? (cycleStartResult.shiftReason || '') : '', // 1.73: why this cycle's start moved
             nextShifted: rollback && !!nextCycleStartResult.shiftReason,
             nextShiftReason: nextCycleStartResult.shiftReason || '',
             targetDay: targetDay,
@@ -348,6 +349,7 @@
           start: startStr,
           end: endStr,
           nextStart: nextStartStr,
+          startShiftReason: rollback ? (cycleStartResult.shiftReason || '') : '', // 1.73: why this cycle's start moved
           nextShifted: rollback && !!nextCycleStartResult.shiftReason,
           nextShiftReason: nextCycleStartResult.shiftReason || '',
           targetDay: targetDay,

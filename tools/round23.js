@@ -22,7 +22,7 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   // ---------- 1. Thai dates, พ.ศ. by default ----------
   let b = await open(base());
   let { w, d } = b;
-  ok(/1 ธ.ค. 69 ➔ 1 ม.ค. 70/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in Thai พ.ศ.: ' + text(d.getElementById('budgetPeriodLabel')));
+  ok(/📅 1 ธ.ค. 69 – 3\d ธ.ค. 69/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in Thai พ.ศ. (1.73: first – last day): ' + text(d.getElementById('budgetPeriodLabel')));
   w.switchScreen('screen-list'); await sleep(60);
   // 1.67: the list opens on รายวัน; the tap below keeps the daily checks explicit
   d.querySelector('.period-segment-btn[data-period="daily"]').click(); await sleep(60);
@@ -38,7 +38,7 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   // switch to ค.ศ.
   d.querySelector('.era-btn[data-era="ce"]').click(); await sleep(60);
   ok(st(w).dateEra === 'ce' && d.querySelector('.era-btn[data-era="ce"]').classList.contains('active'), 'ค.ศ. saved');
-  ok(/1 ธ.ค. 26 ➔ 1 ม.ค. 27/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in ค.ศ.: ' + text(d.getElementById('budgetPeriodLabel')));
+  ok(/📅 1 ธ.ค. 26 – 3\d ธ.ค. 26/.test(text(d.getElementById('budgetPeriodLabel'))), 'budget cycle in ค.ศ.: ' + text(d.getElementById('budgetPeriodLabel')));
   w.switchScreen('screen-list'); await sleep(60);
   ok(/ปี ค.ศ. 2026/.test(text(d.getElementById('activePeriodDescription'))), 'year label in ค.ศ.: ' + text(d.getElementById('activePeriodDescription')));
   ok(/ค.ศ. 2026/.test(text(d.getElementById('historyYearInput'))), 'year options in ค.ศ.: ' + text(d.getElementById('historyYearInput')).slice(0, 60));

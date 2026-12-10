@@ -55,7 +55,8 @@ const okFetch = (log) => async (url) => { log.push(url); return { ok: true, stat
     await sleep(350);
     const label = bb.d.getElementById('budgetPeriodLabel').textContent;
     const expected = fmt(refWindow(today, day));
-    ok(label.includes(': ' + expected + ' '), `today ${today} startDay ${day}: expected start ${expected}, label "${label}"`);
+    // 1.73: the card shows "📅 start – end"
+    ok(label.includes('📅 ' + expected + ' – '), `today ${today} startDay ${day}: expected start ${expected}, label "${label}"`);
     ok(bb.errors.length === 0, 'no errors for ' + today);
   }
 

@@ -93,6 +93,42 @@
         return Math.max(0, round2(m.income - m.bills - m.savings));
       }
 
+      // 1.73: "เลื่อนจากวันอาทิตย์ที่ 29 เป็นวันศุกร์ที่ 27" behind the ⓘ next to the cycle dates (only when the start moved)
+      let budgetShiftInfoOpen = false;
+      function budgetShiftText(win) {
+        const why = win && win.startShiftReason;
+        if (!why || !win.targetDay) return '';
+        const d = parseLocalDate(win.start);
+        const dayTh = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()];
+        const dayEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+        if (isEn()) {
+          let whyEn = holidayNameEn(why);
+          if (/^(Saturday|Sunday)$/.test(whyEn)) return `Moved from ${whyEn.slice(0, 3)} ${win.targetDay} to ${dayEn} ${d.getDate()}`;
+          if (whyEn === why && /[ก-๛]/.test(whyEn)) whyEn = 'a holiday';
+          return `Moved from day ${win.targetDay} (${whyEn}) to ${dayEn} ${d.getDate()}`;
+        }
+        return /^วัน(เสาร์|อาทิตย์)$/.test(why)
+          ? `เลื่อนจาก${why}ที่ ${win.targetDay} เป็นวัน${dayTh}ที่ ${d.getDate()}`
+          : `เลื่อนจากวันที่ ${win.targetDay} (${why}) เป็นวัน${dayTh}ที่ ${d.getDate()}`;
+      }
+      function renderBudgetShiftInfo(win) {
+        const btn = document.getElementById('budgetShiftInfoBtn');
+        const box = document.getElementById('budgetShiftInfo');
+        if (!btn || !box) return;
+        const text = budgetShiftText(win);
+        box.textContent = text;
+        btn.style.display = text ? '' : 'none';
+        if (!text) budgetShiftInfoOpen = false;
+        box.style.display = text && budgetShiftInfoOpen ? '' : 'none';
+        btn.setAttribute('aria-expanded', String(!!(text && budgetShiftInfoOpen)));
+        scheduleFitAmounts(); // one line: shrinks a little on a small screen instead of wrapping
+        btn.setAttribute('aria-label', tr('ทำไมวันเริ่มรอบถูกเลื่อน', 'Why the cycle start moved'));
+      }
+      (function wireBudgetShiftInfo() {
+        const btn = document.getElementById('budgetShiftInfoBtn');
+        if (btn) btn.addEventListener('click', () => { budgetShiftInfoOpen = !budgetShiftInfoOpen; renderBudgetShiftInfo(getBudgetDateWindow()); });
+      })();
+
       // 1.65: gauge colour by how much of the limit is used (css/app.css .gauge-g1 ... .gauge-g5, plain colours):
       // 0-49% green, 50-69% lime, 70-84% amber, 85-99% orange, 100% or more red. Used by the home budget bar and the "today" bar.
       function gaugeClass(usedPct) {
@@ -135,7 +171,9 @@
         }
 
         const windowInfo = getBudgetDateWindow();
-        budgetPeriodLabel.textContent = windowInfo.label;
+        // 1.73: the card shows only this cycle's first and last day; a moved start is explained behind ⓘ
+        budgetPeriodLabel.textContent = '📅 ' + fmtDate(windowInfo.start) + ' – ' + fmtDate(windowInfo.end);
+        renderBudgetShiftInfo(windowInfo);
 
         const cyclePreviewEl = document.getElementById('budgetCyclePreviewText');
         if (cyclePreviewEl && windowInfo.previewText) {

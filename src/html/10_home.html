@@ -66,10 +66,24 @@
           <!-- 1.70: the mood badge (😊 23%) shows the share of what can be spent today -->
           <div class="today-head">
             <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
-            <span id="todayPctBadge" class="today-badge gauge-b1" role="img" style="display: none;"></span>
+            <button type="button" id="todayPctBadge" class="today-badge gauge-b1" aria-expanded="false" aria-controls="todayMoodLegend" style="display: none;"></button>
+          </div>
+          <!-- 1.73: tapping the mood badge opens the 5 levels (the current one is outlined); tap again to close -->
+          <div id="todayMoodLegend" class="mood-legend" style="display: none;">
+            <p id="todayMoodTitle" class="mood-legend-title"></p>
+            <div class="mood-row">
+              <span class="mood-cell gauge-b1" data-mood="1"><span aria-hidden="true">😊</span><span class="fit-amt">0–49</span></span>
+              <span class="mood-cell gauge-b2" data-mood="2"><span aria-hidden="true">🙂</span><span class="fit-amt">50–69</span></span>
+              <span class="mood-cell gauge-b3" data-mood="3"><span aria-hidden="true">😐</span><span class="fit-amt">70–84</span></span>
+              <span class="mood-cell gauge-b4" data-mood="4"><span aria-hidden="true">😬</span><span class="fit-amt">85–99</span></span>
+              <span class="mood-cell gauge-b5" data-mood="5"><span aria-hidden="true">😭</span><span class="fit-amt">100+</span></span>
+            </div>
+            <p id="todayMoodNow" class="fit-amt mood-legend-now"></p>
           </div>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
-          <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
+          <!-- 1.73: how today's amount is worked out, behind a tap (short, one line) -->
+          <button type="button" id="todayHowBtn" class="info-link text-gold-deep" aria-expanded="false" aria-controls="todaySummaryHow" style="display: none;">ⓘ ที่มาของตัวเลข</button>
+          <p id="todaySummaryHow" class="fit-amt text-xs text-neutral-600 leading-snug" style="display: none;"></p>
           <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
@@ -205,7 +219,12 @@
           </div>
 
           <div class="text-xs text-neutral-300 font-medium leading-snug mt-1">
-            <strong id="budgetPeriodLabel" class="font-semibold text-neutral-200">รอบงบประมาณปัจจุบัน</strong>
+            <!-- 1.73: only the dates of this cycle on one line; when the start was moved, ⓘ shows why -->
+            <div class="info-row">
+              <strong id="budgetPeriodLabel" class="fit-amt font-semibold text-neutral-200">รอบงบประมาณปัจจุบัน</strong>
+              <button type="button" id="budgetShiftInfoBtn" class="info-dot text-gold-satin" aria-expanded="false" aria-controls="budgetShiftInfo" style="display: none;">ⓘ</button>
+            </div>
+            <p id="budgetShiftInfo" class="fit-amt text-xs text-neutral-300 mt-0.5" style="display: none;"></p>
           </div>
 
           <div class="mt-2.5 flex items-baseline justify-between gap-2">

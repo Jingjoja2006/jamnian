@@ -74,6 +74,89 @@
         }
       } catch (e) {}
 
+      // ---------- 1.73: Settings → About: "ตรวจหาอัปเดต" / "อัปเดตตอนนี้" ----------
+      // Normal case: the browser downloads the new version and it waits; the button installs it (the page reloads).
+      // If no new version arrives although the website already has a newer one (a stuck copy), the button clears only
+      // the app's own cached files and reloads from the website. The saved data (localStorage, IndexedDB) is never touched.
+      var aboutUpdateState = { reg: null, busy: false, msg: '', waitingVersion: '' };
+      function renderAboutUpdate() {
+        const box = document.getElementById('aboutUpdateBox');
+        const text = document.getElementById('aboutUpdateText');
+        const btn = document.getElementById('aboutUpdateBtn');
+        if (!box || !text || !btn) return;
+        const usable = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+        box.style.display = usable ? '' : 'none';
+        if (!usable) return;
+        const reg = aboutUpdateState.reg;
+        const waiting = !!(reg && reg.waiting);
+        if (aboutUpdateState.busy) {
+          text.textContent = aboutUpdateState.msg || tr('กำลังตรวจหาเวอร์ชันใหม่…', 'Checking for a new version…');
+          btn.textContent = tr('⏳ กรุณารอสักครู่', '⏳ Please wait');
+          btn.disabled = true;
+          return;
+        }
+        btn.disabled = false;
+        if (waiting) {
+          const v = aboutUpdateState.waitingVersion;
+          text.textContent = v ? tr('⬆️ มีเวอร์ชันใหม่ ' + v + ' พร้อมติดตั้ง', '⬆️ Version ' + v + ' is ready to install') : tr('⬆️ มีเวอร์ชันใหม่พร้อมติดตั้ง', '⬆️ A new version is ready to install');
+          btn.textContent = tr('⬆️ อัปเดตตอนนี้', '⬆️ Update now');
+        } else {
+          text.textContent = aboutUpdateState.msg || tr('แอปตรวจหาเวอร์ชันใหม่ให้เองทุกครั้งที่เปิด กดตรวจเองได้ถ้ายังไม่ขึ้นข้อความอัปเดต', 'The app checks for a new version each time it opens. Check here if no update message appeared');
+          btn.textContent = tr('🔄 ตรวจหาอัปเดต', '🔄 Check for updates');
+        }
+      }
+      async function liveAppVersion() {
+        try {
+          const res = await fetch('sw.js?check=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return '';
+          return ((await res.text()).match(/const APP_VERSION = '(\d+\.\d+)'/) || [])[1] || '';
+        } catch (e) { return ''; }
+      }
+      function versionIsLess(a, b) {
+        const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0); }
+        return false;
+      }
+      // the stuck-copy repair: the app's cached files and its service worker go, the page loads fresh from the website
+      async function forceFreshApp() {
+        try { const keys = await caches.keys(); await Promise.all(keys.filter(k => k.startsWith('jamnian-')).map(k => caches.delete(k))); } catch (e) {}
+        try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch (e) {}
+        location.reload();
+      }
+      async function checkForUpdateNow() {
+        const st = aboutUpdateState;
+        if (st.busy) return;
+        if (st.reg && st.reg.waiting) { st.busy = true; st.msg = tr('กำลังติดตั้ง…', 'Installing…'); renderAboutUpdate(); st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); return; }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) { st.msg = tr('⚠️ ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง', '⚠️ No internet. Connect and try again'); renderAboutUpdate(); return; }
+        st.busy = true; st.msg = ''; renderAboutUpdate();
+        try {
+          if (st.reg) await st.reg.update().catch(() => {});
+          // a new version may take a few seconds to download
+          for (let i = 0; i < 20 && st.reg && !st.reg.waiting; i++) {
+            if (!st.reg.installing && i > 3) break;
+            await new Promise(r => setTimeout(r, 500));
+          }
+          if (st.reg && st.reg.waiting) {
+            st.msg = tr('กำลังติดตั้งเวอร์ชันใหม่…', 'Installing the new version…'); renderAboutUpdate();
+            st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); // the page reloads when it takes over
+            return;
+          }
+          const live = await liveAppVersion();
+          if (!live) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); return; }
+          if (versionIsLess(APP_VERSION, live)) {
+            st.msg = tr('กำลังโหลดเวอร์ชัน ' + live + ' ใหม่ทั้งหมด…', 'Loading version ' + live + ' fresh…'); renderAboutUpdate();
+            await forceFreshApp();
+            return;
+          }
+          st.busy = false; st.msg = tr('✅ เป็นเวอร์ชันล่าสุดแล้ว (' + APP_VERSION + ')', '✅ You have the latest version (' + APP_VERSION + ')'); renderAboutUpdate();
+        } catch (e) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); }
+      }
+      (function wireAboutUpdate() {
+        const btn = document.getElementById('aboutUpdateBtn');
+        if (btn) btn.addEventListener('click', checkForUpdateNow);
+        renderAboutUpdate();
+      })();
+
       // ---------- Installable web app (PWA) ----------
       // Only on a https address (or localhost for testing). In HTML Keep or a local file nothing happens.
       // A new version waits until the user taps "Update", so nothing changes in the middle of typing.
@@ -97,7 +180,17 @@
           };
           const offerUpdate = worker => {
             if (!worker || !hadController) return;
-            const show = v => triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 15000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
+            // 1.73: the message waits until the PIN screen is gone (shown under it, it was easy to miss), and it is
+            // shown a moment after the start-up messages so they do not replace it. Settings → About also lists it.
+            const show = v => {
+              if (v) aboutUpdateState.waitingVersion = v;
+              renderAboutUpdate();
+              const tryShow = (left) => {
+                if (typeof appLocked !== 'undefined' && appLocked && left > 0) { setTimeout(() => tryShow(left - 1), 2000); return; }
+                triggerToast(v ? tr('มีเวอร์ชันใหม่ ' + v, 'New version ' + v) : 'มีเวอร์ชันใหม่ของแอป', '⬆️', { label: 'อัปเดต', duration: 20000, onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) });
+              };
+              setTimeout(() => tryShow(600), 2600);
+            };
             // ask the new version for its number (older versions do not answer: then no number)
             try {
               const ch = new MessageChannel();
@@ -124,6 +217,8 @@
             } catch (e) { show(''); }
           };
           navigator.serviceWorker.register('sw.js').then(reg => {
+            aboutUpdateState.reg = reg;
+            renderAboutUpdate();
             if (reg.waiting) offerUpdate(reg.waiting);
             reg.addEventListener('updatefound', () => {
               const nw = reg.installing;
