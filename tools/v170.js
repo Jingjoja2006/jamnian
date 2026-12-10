@@ -252,22 +252,24 @@ async function open(state, o) {
   const food = (id, date, amt) => tx(id, date, 'ข้าว', amt, 'expense', 'food', 'อาหารและเครื่องดื่ม');
   const PACE_TX = [food('p1', '2026-12-01', 1000), food('p2', '2026-12-03', 500), food('p3', '2026-12-15', 120),
     tx('p4', '2026-12-05', '[บิลรายเดือน] ค่าไฟ', 800, 'expense', 'bills', 'บิลและค่าสาธารณูปโภค')];
+  // 1.72: the average-per-day / "over plan" line is gone (it felt like pressure); only the no-spend days stay
+  const noAvg = p => !p.paceShown && p.pace === '' && !/ใช้เฉลี่ยวันละ|เกินแผน|ต่ำกว่าแผน|under plan|over plan|Avg ฿/.test(p.home);
   let pc = await paceCase(PACE_TX);
-  ok(pc.paceShown && pc.pace === '📊 ใช้เฉลี่ยวันละ ฿108 • ต่ำกว่าแผน ฿182' && /text-gold-deep/.test(pc.paceCls) && /fit-amt/.test(pc.paceCls), 'average 1,620 / 15 days vs plan 9,000 / 31 days, whole baht: ' + pc.pace);
+  ok(noAvg(pc), 'no average / plan line on Home: ' + pc.pace);
   ok(pc.nsShown && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 12 วัน', 'no-spend days: 14 finished days, lifestyle spending on 2 (a bill does not count): ' + pc.ns);
   ok(!/บันทึกต่อเนื่อง|บันทึกวันนี้แล้ว|🔥/.test(pc.home), 'no streak on Home');
   pc = await paceCase(PACE_TX.concat([food('p5', '2026-12-02', 5000)]));
-  ok(pc.pace === '📊 ใช้เฉลี่ยวันละ ฿441 • เกินแผน ฿151' && /text-amber-800/.test(pc.paceCls) && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 11 วัน', 'faster than the plan: amber; 11 no-spend days: ' + pc.pace + ' | ' + pc.ns);
+  ok(noAvg(pc) && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 11 วัน', 'spending fast: still no "over plan" line; 11 no-spend days: ' + pc.ns);
   pc = await paceCase([food('n1', '2026-12-15', 50)]);
   ok(!pc.paceShown && !pc.nsShown, 'first day of using the app: nothing shown (days before it are not "no-spend")');
   pc = await paceCase([food('n1', '2026-12-10', 50), food('n2', '2026-12-15', 50)]);
-  ok(pc.pace === '📊 ใช้เฉลี่ยวันละ ฿17 • ต่ำกว่าแผน ฿273' && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 4 วัน', 'started on 10 Dec: counted from the first entry: ' + pc.pace + ' | ' + pc.ns);
+  ok(pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 4 วัน', 'started on 10 Dec: counted from the first entry: ' + pc.ns);
   pc = await paceCase(PACE_TX, { budget: { amount: 0, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false } });
-  ok(!pc.paceShown, 'no budget: no average line');
+  ok(!pc.paceShown && !pc.nsShown, 'no budget: nothing shown');
   pc = await paceCase(PACE_TX, { lang: 'en' });
-  ok(pc.pace === '📊 Avg ฿108/day • ฿182 under plan' && pc.ns === '🌱 12 no-spend days this cycle', 'English: ' + pc.pace + ' | ' + pc.ns);
+  ok(noAvg(pc) && pc.ns === '🌱 12 no-spend days this cycle', 'English: ' + pc.ns);
   pc = await paceCase(PACE_TX, { privacyMode: true });
-  ok(!/108|182|290/.test(pc.pace) && /฿•••••/.test(pc.pace) && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 12 วัน', 'amounts hidden: the average is masked, the day count shows: ' + pc.pace);
+  ok(pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 12 วัน', 'amounts hidden: the day count shows: ' + pc.ns);
   ok(pc.b.errors.length === 0, 'no errors (pace): ' + JSON.stringify(pc.b.errors));
 
   // ---------- 10. layout rules ----------

@@ -2213,7 +2213,7 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.71';
+    var APP_VERSION = '1.72';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.70';
@@ -10630,23 +10630,12 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
         }
 
         if (streakEl) {
-          // 1.70: average per day against the budget's pace + no-spend days (instead of the streak)
+          // 1.70: no-spend days (instead of the streak). 1.72: the "average per day vs plan" line was removed
+          // (being told "over plan by ฿…" every day felt like pressure); the element stays hidden.
           const pace = cyclePaceInfo(windowInfo, spentTHB, budgetAmt);
           const noSpendEl = document.getElementById('todaySummaryNoSpend');
-          if (pace) {
-            // whole baht here (an average does not need satang); masked like every amount when amounts are hidden
-            const baht = v => (isPrivacyOn() ? thb(v) : '฿' + Math.round(v).toLocaleString('en-US'));
-            const avg = Math.round(pace.avg), plan = Math.round(pace.pace), gap = Math.abs(plan - avg);
-            const verdict = avg === plan ? tr('ตรงตามแผน', 'on plan')
-              : (avg < plan ? tr('ต่ำกว่าแผน ' + baht(gap), baht(gap) + ' under plan') : tr('เกินแผน ' + baht(gap), baht(gap) + ' over plan'));
-            // short English on purpose: it stays on one line on a 320 px phone (the line also shrinks to fit, see .fit-amt)
-            streakEl.textContent = tr(`📊 ใช้เฉลี่ยวันละ ${baht(avg)} • ${verdict}`, `📊 Avg ${baht(avg)}/day • ${verdict}`);
-            streakEl.className = 'fit-amt text-sm font-bold ' + (avg > plan ? 'text-amber-800' : 'text-gold-deep');
-            streakEl.style.display = '';
-          } else {
-            streakEl.textContent = '';
-            streakEl.style.display = 'none';
-          }
+          streakEl.textContent = '';
+          streakEl.style.display = 'none';
           if (noSpendEl) {
             const n = pace ? pace.noSpend : 0;
             noSpendEl.textContent = n > 0 ? tr(`🌱 รอบนี้มีวันไม่ใช้เงิน ${n} วัน`, `🌱 ${n} no-spend ${n === 1 ? 'day' : 'days'} this cycle`) : '';
