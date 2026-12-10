@@ -192,9 +192,14 @@
           const pace = cyclePaceInfo(windowInfo, spentTHB, budgetAmt);
           const noSpendEl = document.getElementById('todaySummaryNoSpend');
           if (pace) {
-            streakEl.textContent = tr(`📊 เฉลี่ยรอบนี้ ${thb(pace.avg)}/วัน • ตามงบ ${thb(pace.pace)}/วัน`,
-              `📊 Average this cycle ${thb(pace.avg)}/day • budget ${thb(pace.pace)}/day`);
-            streakEl.className = 'text-sm font-bold ' + (pace.over ? 'text-amber-800' : 'text-gold-deep');
+            // whole baht here (an average does not need satang); masked like every amount when amounts are hidden
+            const baht = v => (isPrivacyOn() ? thb(v) : '฿' + Math.round(v).toLocaleString('en-US'));
+            const avg = Math.round(pace.avg), plan = Math.round(pace.pace), gap = Math.abs(plan - avg);
+            const verdict = avg === plan ? tr('ตรงตามแผน', 'on plan')
+              : (avg < plan ? tr('ต่ำกว่าแผน ' + baht(gap), baht(gap) + ' under plan') : tr('เกินแผน ' + baht(gap), baht(gap) + ' over plan'));
+            // short English on purpose: it stays on one line on a 320 px phone (the line also shrinks to fit, see .fit-amt)
+            streakEl.textContent = tr(`📊 ใช้เฉลี่ยวันละ ${baht(avg)} • ${verdict}`, `📊 Avg ${baht(avg)}/day • ${verdict}`);
+            streakEl.className = 'fit-amt text-sm font-bold ' + (avg > plan ? 'text-amber-800' : 'text-gold-deep');
             streakEl.style.display = '';
           } else {
             streakEl.textContent = '';
@@ -205,6 +210,7 @@
             noSpendEl.textContent = n > 0 ? tr(`🌱 รอบนี้มีวันไม่ใช้เงิน ${n} วัน`, `🌱 ${n} no-spend ${n === 1 ? 'day' : 'days'} this cycle`) : '';
             noSpendEl.style.display = n > 0 ? '' : 'none';
           }
+          scheduleFitAmounts();
         }
 
         if (goalsBox) {
