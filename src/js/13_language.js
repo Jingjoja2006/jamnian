@@ -660,6 +660,7 @@
           [/^💰 เงินเดือนเข้าบัญชีหลัก$/, () => '💰 Salary to the main account'],
           [/^🐷 หักเก็บเข้า (.+)$/, m => `🐷 Saved to ${WALLET_NAMES_EN[m[1]] || m[1]}`],
           [/^แก้ไขรายการ (.+)$/, m => 'Edit entry ' + m[1]],
+          [/^ทั้งรอบใช้ได้อีก (\S+)(?: \(ไม่รวมสกุลเงินอื่น ([\d,]+) รายการ\))?$/, m => 'Left this cycle ' + m[1] + (m[2] ? ' (excl. ' + ent(m[2]) + ' in other currencies)' : '')],
           [/^จะลบรายการ ([\d,]+) รายการ$/, m => ent(m[1]) + ' will be deleted']
         );
         Object.assign(W, {

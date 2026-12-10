@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-YThWlE3iRTGvEB4LKIe9bF+93+o5Ln1QsJ4/XoiPx/w=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-uxNGN5kcvB2hYqkeT6e/wqsdPVA65YG63iH7x4p8uT4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -720,7 +720,9 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
           <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
-          <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
+          <!-- 1.70: average per day this cycle vs the budget's pace, and no-spend days (the streak was removed) -->
+          <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep" style="display: none;"></p>
+          <p id="todaySummaryNoSpend" class="text-sm font-bold text-emerald-700" style="display: none;"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
         </div>
 
@@ -5872,7 +5874,8 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
           const diff = budgetAmt - spentTHB;
           setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
           if (diff >= 0) {
-            budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
+            // 1.70: "ทั้งรอบ" so it is not mixed up with "ใช้ได้อีก" (today only) on the today card
+            budgetRemainingText.textContent = `ทั้งรอบใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {
             budgetRemainingText.textContent = `เกินงบประมาณ ${formatValueByCurrency(Math.abs(diff), 'THB')}${foreignSuffix}`;
           }
@@ -7358,6 +7361,7 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
           [/^💰 เงินเดือนเข้าบัญชีหลัก$/, () => '💰 Salary to the main account'],
           [/^🐷 หักเก็บเข้า (.+)$/, m => `🐷 Saved to ${WALLET_NAMES_EN[m[1]] || m[1]}`],
           [/^แก้ไขรายการ (.+)$/, m => 'Edit entry ' + m[1]],
+          [/^ทั้งรอบใช้ได้อีก (\S+)(?: \(ไม่รวมสกุลเงินอื่น ([\d,]+) รายการ\))?$/, m => 'Left this cycle ' + m[1] + (m[2] ? ' (excl. ' + ent(m[2]) + ' in other currencies)' : '')],
           [/^จะลบรายการ ([\d,]+) รายการ$/, m => ent(m[1]) + ' will be deleted']
         );
         Object.assign(W, {
@@ -10417,15 +10421,24 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
       }
 
       // --- 📋 TODAY SUMMARY (plain-language answer to "how am I doing?") ---
-      function computeStreak() {
-        const days = new Set(state.transactions.filter(t => !/^tx_(rec|sal)/.test(String(t.id))).map(t => t.date));
-        let d = days.has(todayStr) ? todayStr : addDaysStr(todayStr, -1);
-        let count = 0;
-        while (days.has(d) && count < 3650) {
-          count++;
-          d = addDaysStr(d, -1);
-        }
-        return { count, todayDone: days.has(todayStr) };
+      // 1.70: the "days in a row" streak is gone (a day with nothing to record broke it). Instead:
+      // the average lifestyle spending per day in this cycle against the budget's pace, and the days with no lifestyle spending.
+      function cyclePaceInfo(win, spentTHB, budgetAmt) {
+        if (!(budgetAmt > 0) || !win || !win.start || !win.end) return null;
+        const firstEntry = state.transactions.reduce((m, t) => (!m || t.date < m ? t.date : m), '');
+        if (!firstEntry) return null;
+        // count from the start of the cycle, or from the first entry ever if the app was started inside this cycle
+        const from = firstEntry > win.start ? firstEntry : win.start;
+        if (from > todayStr) return null;
+        const daysSoFar = daysBetweenStr(from, todayStr) + 1; // including today
+        if (daysSoFar < 2) return null;
+        const cycleDays = daysBetweenStr(win.start, win.end) + 1;
+        const avg = round2(spentTHB / daysSoFar);
+        const pace = round2(budgetAmt / cycleDays);
+        // no-spend days: finished days (before today) without any lifestyle spending
+        const spentDays = new Set(state.transactions.filter(t => t.date >= from && t.date < todayStr && isLivingExpense(t)).map(t => t.date));
+        const noSpend = Math.max(0, (daysSoFar - 1) - spentDays.size);
+        return { avg, pace, noSpend, over: avg > pace };
       }
 
       // ---------- Savings goals (many). A saving belongs to a goal through tx.goalId; it always stays in the savings category. ----------
@@ -10565,8 +10578,16 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
         if (howEl) {
           howEl.style.display = daily ? 'block' : 'none';
           howEl.textContent = daily
-            ? tr('ใช้ได้วันนี้ ' + thb(daily.limit) + ' = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)',
-              'Today ' + thb(daily.limit) + ' = ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' left ÷ ' + daily.remainingDays + (daily.remainingDays === 1 ? ' day' : ' days'))
+            // 1.70: built from the numbers on the budget card: (left this cycle + spent today) ÷ days left (incl. today)
+            ? (() => {
+                const leftNow = thb(round2(budgetAmt - spentTHB)), spentToday = thb(daily.todaySpent);
+                const days = daily.remainingDays;
+                return daily.todaySpent > 0
+                  ? tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = (เหลือทั้งรอบ ${leftNow} + ใช้วันนี้ ${spentToday}) ÷ ${days} วัน`,
+                    `Today ${thb(daily.limit)} = (${leftNow} left this cycle + ${spentToday} today) ÷ ${days} ${days === 1 ? 'day' : 'days'}`)
+                  : tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = เหลือทั้งรอบ ${leftNow} ÷ ${days} วัน`,
+                    `Today ${thb(daily.limit)} = ${leftNow} left this cycle ÷ ${days} ${days === 1 ? 'day' : 'days'}`);
+              })()
             : '';
         }
 
@@ -10610,13 +10631,22 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
         }
 
         if (streakEl) {
-          const streak = computeStreak();
-          if (streak.count >= 2) {
-            streakEl.textContent = '🔥 บันทึกต่อเนื่อง ' + streak.count + ' วัน' + (streak.todayDone ? '' : ' • วันนี้ยังไม่ได้บันทึก');
-          } else if (!streak.todayDone) {
-            streakEl.textContent = '✍️ วันนี้ยังไม่ได้บันทึกรายการ พิมพ์ในช่องด้านล่างได้เลย';
+          // 1.70: average per day against the budget's pace + no-spend days (instead of the streak)
+          const pace = cyclePaceInfo(windowInfo, spentTHB, budgetAmt);
+          const noSpendEl = document.getElementById('todaySummaryNoSpend');
+          if (pace) {
+            streakEl.textContent = tr(`📊 เฉลี่ยรอบนี้ ${thb(pace.avg)}/วัน • ตามงบ ${thb(pace.pace)}/วัน`,
+              `📊 Average this cycle ${thb(pace.avg)}/day • budget ${thb(pace.pace)}/day`);
+            streakEl.className = 'text-sm font-bold ' + (pace.over ? 'text-amber-800' : 'text-gold-deep');
+            streakEl.style.display = '';
           } else {
-            streakEl.textContent = '✅ บันทึกวันนี้แล้ว';
+            streakEl.textContent = '';
+            streakEl.style.display = 'none';
+          }
+          if (noSpendEl) {
+            const n = pace ? pace.noSpend : 0;
+            noSpendEl.textContent = n > 0 ? tr(`🌱 รอบนี้มีวันไม่ใช้เงิน ${n} วัน`, `🌱 ${n} no-spend ${n === 1 ? 'day' : 'days'} this cycle`) : '';
+            noSpendEl.style.display = n > 0 ? '' : 'none';
           }
         }
 

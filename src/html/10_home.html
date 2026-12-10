@@ -73,7 +73,9 @@
           <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
-          <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
+          <!-- 1.70: average per day this cycle vs the budget's pace, and no-spend days (the streak was removed) -->
+          <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep" style="display: none;"></p>
+          <p id="todaySummaryNoSpend" class="text-sm font-bold text-emerald-700" style="display: none;"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
         </div>
 

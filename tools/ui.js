@@ -64,16 +64,8 @@ const mk = (date, amount, id) => ({ id, date, note: 'กาแฟ', amount, type
   ok(/ตั้งงบในหน้าตั้งค่า/.test(d.getElementById('todaySummarySub').textContent), 'no budget yet: invites to set one: ' + d.getElementById('todaySummarySub').textContent);
   const bAmt = d.getElementById('budgetAmountInput'); bAmt.value = '10000'; fire(w, bAmt, 'input'); fire(w, bAmt, 'change'); await sleep(60);
   ok(/ใช้ได้อีก/.test(d.getElementById('todaySummarySub').textContent), 'daily allowance sentence after setting a budget: ' + d.getElementById('todaySummarySub').textContent);
-  ok(/บันทึกวันนี้แล้ว/.test(d.getElementById('todaySummaryStreak').textContent), 'recorded-today message: ' + d.getElementById('todaySummaryStreak').textContent);
-
-  // ---- streak ----
-  const t0 = new Date(); const y1 = new Date(); y1.setDate(y1.getDate() - 1); const y2 = new Date(); y2.setDate(y2.getDate() - 2); const y4 = new Date(); y4.setDate(y4.getDate() - 4);
-  const sb = boot(FILE, { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify({ schemaVersion: 6, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], transactions: [mk(ds(t0), 10, 'a'), mk(ds(y1), 10, 'b'), mk(ds(y2), 10, 'c'), mk(ds(y4), 10, 'd')] }) } });
-  await sleep(500);
-  ok(/บันทึกต่อเนื่อง 3 วัน/.test(sb.d.getElementById('todaySummaryStreak').textContent), 'streak = 3 (gap breaks it): ' + sb.d.getElementById('todaySummaryStreak').textContent);
-  const sb2 = boot(FILE, { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify({ schemaVersion: 6, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], transactions: [mk(ds(y1), 10, 'b'), mk(ds(y2), 10, 'c')] }) } });
-  await sleep(500);
-  ok(/บันทึกต่อเนื่อง 2 วัน/.test(sb2.d.getElementById('todaySummaryStreak').textContent), 'streak alive until end of today: ' + sb2.d.getElementById('todaySummaryStreak').textContent);
+  // 1.70: the "days in a row" streak is gone (replaced by the average per day and no-spend days, tested in v170.js)
+  ok(!/บันทึกต่อเนื่อง|บันทึกวันนี้แล้ว/.test(d.getElementById('screen-chat').textContent), 'no streak text on Home');
 
   // ---- goal ----
   ({ w, d, errors } = boot(FILE, { storage: { jamnian_wizard_v5_done: 'true' } }));

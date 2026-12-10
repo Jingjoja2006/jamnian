@@ -218,7 +218,8 @@
           const diff = budgetAmt - spentTHB;
           setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
           if (diff >= 0) {
-            budgetRemainingText.textContent = `คงเหลือใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
+            // 1.70: "ทั้งรอบ" so it is not mixed up with "ใช้ได้อีก" (today only) on the today card
+            budgetRemainingText.textContent = `ทั้งรอบใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
           } else {
             budgetRemainingText.textContent = `เกินงบประมาณ ${formatValueByCurrency(Math.abs(diff), 'THB')}${foreignSuffix}`;
           }

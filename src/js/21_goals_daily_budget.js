@@ -135,8 +135,16 @@
         if (howEl) {
           howEl.style.display = daily ? 'block' : 'none';
           howEl.textContent = daily
-            ? tr('ใช้ได้วันนี้ ' + thb(daily.limit) + ' = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)',
-              'Today ' + thb(daily.limit) + ' = ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' left ÷ ' + daily.remainingDays + (daily.remainingDays === 1 ? ' day' : ' days'))
+            // 1.70: built from the numbers on the budget card: (left this cycle + spent today) ÷ days left (incl. today)
+            ? (() => {
+                const leftNow = thb(round2(budgetAmt - spentTHB)), spentToday = thb(daily.todaySpent);
+                const days = daily.remainingDays;
+                return daily.todaySpent > 0
+                  ? tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = (เหลือทั้งรอบ ${leftNow} + ใช้วันนี้ ${spentToday}) ÷ ${days} วัน`,
+                    `Today ${thb(daily.limit)} = (${leftNow} left this cycle + ${spentToday} today) ÷ ${days} ${days === 1 ? 'day' : 'days'}`)
+                  : tr(`ใช้ได้วันนี้ ${thb(daily.limit)} = เหลือทั้งรอบ ${leftNow} ÷ ${days} วัน`,
+                    `Today ${thb(daily.limit)} = ${leftNow} left this cycle ÷ ${days} ${days === 1 ? 'day' : 'days'}`);
+              })()
             : '';
         }
 
@@ -180,13 +188,22 @@
         }
 
         if (streakEl) {
-          const streak = computeStreak();
-          if (streak.count >= 2) {
-            streakEl.textContent = '🔥 บันทึกต่อเนื่อง ' + streak.count + ' วัน' + (streak.todayDone ? '' : ' • วันนี้ยังไม่ได้บันทึก');
-          } else if (!streak.todayDone) {
-            streakEl.textContent = '✍️ วันนี้ยังไม่ได้บันทึกรายการ พิมพ์ในช่องด้านล่างได้เลย';
+          // 1.70: average per day against the budget's pace + no-spend days (instead of the streak)
+          const pace = cyclePaceInfo(windowInfo, spentTHB, budgetAmt);
+          const noSpendEl = document.getElementById('todaySummaryNoSpend');
+          if (pace) {
+            streakEl.textContent = tr(`📊 เฉลี่ยรอบนี้ ${thb(pace.avg)}/วัน • ตามงบ ${thb(pace.pace)}/วัน`,
+              `📊 Average this cycle ${thb(pace.avg)}/day • budget ${thb(pace.pace)}/day`);
+            streakEl.className = 'text-sm font-bold ' + (pace.over ? 'text-amber-800' : 'text-gold-deep');
+            streakEl.style.display = '';
           } else {
-            streakEl.textContent = '✅ บันทึกวันนี้แล้ว';
+            streakEl.textContent = '';
+            streakEl.style.display = 'none';
+          }
+          if (noSpendEl) {
+            const n = pace ? pace.noSpend : 0;
+            noSpendEl.textContent = n > 0 ? tr(`🌱 รอบนี้มีวันไม่ใช้เงิน ${n} วัน`, `🌱 ${n} no-spend ${n === 1 ? 'day' : 'days'} this cycle`) : '';
+            noSpendEl.style.display = n > 0 ? '' : 'none';
           }
         }
 

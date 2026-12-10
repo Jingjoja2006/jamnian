@@ -228,14 +228,23 @@
       }
 
       // --- 📋 TODAY SUMMARY (plain-language answer to "how am I doing?") ---
-      function computeStreak() {
-        const days = new Set(state.transactions.filter(t => !/^tx_(rec|sal)/.test(String(t.id))).map(t => t.date));
-        let d = days.has(todayStr) ? todayStr : addDaysStr(todayStr, -1);
-        let count = 0;
-        while (days.has(d) && count < 3650) {
-          count++;
-          d = addDaysStr(d, -1);
-        }
-        return { count, todayDone: days.has(todayStr) };
+      // 1.70: the "days in a row" streak is gone (a day with nothing to record broke it). Instead:
+      // the average lifestyle spending per day in this cycle against the budget's pace, and the days with no lifestyle spending.
+      function cyclePaceInfo(win, spentTHB, budgetAmt) {
+        if (!(budgetAmt > 0) || !win || !win.start || !win.end) return null;
+        const firstEntry = state.transactions.reduce((m, t) => (!m || t.date < m ? t.date : m), '');
+        if (!firstEntry) return null;
+        // count from the start of the cycle, or from the first entry ever if the app was started inside this cycle
+        const from = firstEntry > win.start ? firstEntry : win.start;
+        if (from > todayStr) return null;
+        const daysSoFar = daysBetweenStr(from, todayStr) + 1; // including today
+        if (daysSoFar < 2) return null;
+        const cycleDays = daysBetweenStr(win.start, win.end) + 1;
+        const avg = round2(spentTHB / daysSoFar);
+        const pace = round2(budgetAmt / cycleDays);
+        // no-spend days: finished days (before today) without any lifestyle spending
+        const spentDays = new Set(state.transactions.filter(t => t.date >= from && t.date < todayStr && isLivingExpense(t)).map(t => t.date));
+        const noSpend = Math.max(0, (daysSoFar - 1) - spentDays.size);
+        return { avg, pace, noSpend, over: avg > pace };
       }
 

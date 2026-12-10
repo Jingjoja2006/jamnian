@@ -217,7 +217,8 @@ async function open(state, o) {
   let tc = await todayCase(120);
   ok(tc.shown && tc.text === '😊 23%' && /gauge-b1/.test(tc.cls), '120 of 529.41: 😊 23%, green: ' + tc.text + ' ' + tc.cls);
   ok(tc.sub === '💰 ใช้ได้อีก ฿409.41 / ฿529.41', 'line under it: ' + tc.sub);
-  ok(/^ใช้ได้วันนี้ ฿529\.41 = /.test(tc.how) && !/งบวันนี้/.test(tc.sub + tc.how), 'no more "งบวันนี้ / เหลือวันนี้": ' + tc.how);
+  ok(tc.how === 'ใช้ได้วันนี้ ฿529.41 = (เหลือทั้งรอบ ฿8,880.00 + ใช้วันนี้ ฿120.00) ÷ 17 วัน' && !/งบวันนี้/.test(tc.sub + tc.how), 'how line uses the budget card\'s numbers: ' + tc.how);
+  ok(T(tc.b.d.getElementById('budgetRemainingText')) === 'ทั้งรอบใช้ได้อีก ฿8,880.00', 'budget card: "ทั้งรอบใช้ได้อีก": ' + T(tc.b.d.getElementById('budgetRemainingText')));
   ok(tc.aria === 'ใช้ไป 23% ของที่ใช้ได้วันนี้', 'screen readers get the full sentence: ' + tc.aria);
   tc = await todayCase(300);
   ok(tc.text === '🙂 57%' && /gauge-b2/.test(tc.cls), '300: 🙂 57%: ' + tc.text);
@@ -232,6 +233,7 @@ async function open(state, o) {
   ok(tc.text === '😊 23%' && !/409/.test(tc.sub), 'amounts hidden: the badge still shows, amounts do not: ' + tc.text + ' | ' + tc.sub);
   tc = await todayCase(120, { lang: 'en' });
   ok(tc.text === '😊 23%' && tc.sub === '💰 Left ฿409.41 / ฿529.41' && !THAI.test(tc.how + tc.aria), 'English: ' + tc.sub + ' | ' + tc.how);
+  ok(tc.how === 'Today ฿529.41 = (฿8,880.00 left this cycle + ฿120.00 today) ÷ 17 days' && T(tc.b.d.getElementById('budgetRemainingText')) === 'Left this cycle ฿8,880.00', 'English how line and budget card: ' + tc.how + ' | ' + T(tc.b.d.getElementById('budgetRemainingText')));
   tc = await todayCase(800, { lang: 'en' });
   ok(tc.sub === '⚠️ Over by ฿270.59 • tomorrow ฿512.50 a day', 'English over: ' + tc.sub);
   tc = await todayCase(120, { budget: { amount: 0, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false } });
@@ -239,6 +241,34 @@ async function open(state, o) {
   ok(tc.b.errors.length === 0, 'no errors (today badge): ' + JSON.stringify(tc.b.errors));
   ok(/\.gauge-b5 \{ background-color: #FEE2E2; color: #DC2626; \}/.test(html) && /html\.theme-dark \.gauge-b1 \{ background-color: #052E16; color: #4ADE80; \}/.test(html), 'badge colours for light and dark mode');
   ok(!/🔥 \d+%/.test(html), 'no fire icon on the badge');
+
+  // ---------- 9c. instead of the streak: average per day vs the budget's pace, and no-spend days ----------
+  // budget 9,000 for 1-31 Dec (31 days) = 290.32 a day; today 15 Dec = 15 days so far
+  const paceCase = async (txs, extra) => {
+    const bb = await open(base(Object.assign({ budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: txs }, extra || {})));
+    const p = bb.d.getElementById('todaySummaryStreak'), n = bb.d.getElementById('todaySummaryNoSpend');
+    return { b: bb, pace: T(p), paceShown: p.style.display !== 'none', paceCls: p.className, ns: T(n), nsShown: n.style.display !== 'none', home: T(bb.d.getElementById('screen-chat')) };
+  };
+  const food = (id, date, amt) => tx(id, date, 'ข้าว', amt, 'expense', 'food', 'อาหารและเครื่องดื่ม');
+  const PACE_TX = [food('p1', '2026-12-01', 1000), food('p2', '2026-12-03', 500), food('p3', '2026-12-15', 120),
+    tx('p4', '2026-12-05', '[บิลรายเดือน] ค่าไฟ', 800, 'expense', 'bills', 'บิลและค่าสาธารณูปโภค')];
+  let pc = await paceCase(PACE_TX);
+  ok(pc.paceShown && pc.pace === '📊 เฉลี่ยรอบนี้ ฿108.00/วัน • ตามงบ ฿290.32/วัน' && /text-gold-deep/.test(pc.paceCls), 'average 1,620 / 15 days vs 9,000 / 31 days: ' + pc.pace);
+  ok(pc.nsShown && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 12 วัน', 'no-spend days: 14 finished days, lifestyle spending on 2 (a bill does not count): ' + pc.ns);
+  ok(!/บันทึกต่อเนื่อง|บันทึกวันนี้แล้ว|🔥/.test(pc.home), 'no streak on Home');
+  pc = await paceCase(PACE_TX.concat([food('p5', '2026-12-02', 5000)]));
+  ok(/เฉลี่ยรอบนี้ ฿441\.33\/วัน/.test(pc.pace) && /text-amber-800/.test(pc.paceCls) && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 11 วัน', 'faster than the budget: amber; 11 no-spend days: ' + pc.pace + ' | ' + pc.ns);
+  pc = await paceCase([food('n1', '2026-12-15', 50)]);
+  ok(!pc.paceShown && !pc.nsShown, 'first day of using the app: nothing shown (days before it are not "no-spend")');
+  pc = await paceCase([food('n1', '2026-12-10', 50), food('n2', '2026-12-15', 50)]);
+  ok(pc.pace === '📊 เฉลี่ยรอบนี้ ฿16.67/วัน • ตามงบ ฿290.32/วัน' && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 4 วัน', 'started on 10 Dec: counted from the first entry: ' + pc.pace + ' | ' + pc.ns);
+  pc = await paceCase(PACE_TX, { budget: { amount: 0, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false } });
+  ok(!pc.paceShown, 'no budget: no average line');
+  pc = await paceCase(PACE_TX, { lang: 'en' });
+  ok(pc.pace === '📊 Average this cycle ฿108.00/day • budget ฿290.32/day' && pc.ns === '🌱 12 no-spend days this cycle', 'English: ' + pc.pace + ' | ' + pc.ns);
+  pc = await paceCase(PACE_TX, { privacyMode: true });
+  ok(!/108|290/.test(pc.pace) && pc.ns === '🌱 รอบนี้มีวันไม่ใช้เงิน 12 วัน', 'amounts hidden: the average is masked, the day count shows: ' + pc.pace);
+  ok(pc.b.errors.length === 0, 'no errors (pace): ' + JSON.stringify(pc.b.errors));
 
   // ---------- 10. layout rules ----------
   ok(/html\[data-scale="xlarge"\] \.hist-sum-grid \{ grid-template-columns: 1fr; \}/.test(html) && /#transactionTableBody td:nth-child\(2\) div, #transactionTableBody td:nth-child\(2\) span \{ overflow-wrap: anywhere; \}/.test(html), 'largest text: summary tiles stack, long words wrap');
