@@ -30,6 +30,15 @@ fs.writeFileSync(path.join(REPO, '_config.yml'), [
   '  - node_modules',
   ''].join('\n'));
 try { fs.unlinkSync(path.join(REPO, '.nojekyll')); } catch (e) {}
+// 1.70: every text file keeps LF line ends (as the build writes them), so Git on Windows no longer warns
+// "LF will be replaced by CRLF" for each file. The libraries and pictures are never changed by Git.
+fs.writeFileSync(path.join(REPO, '.gitattributes'), [
+  '# Written by tools/sync_repo.js. Line ends stay LF (as built); Git does not touch the libraries or pictures.',
+  '* text=auto eol=lf',
+  'vendor/** -text',
+  '*.png binary',
+  '*.xlsx binary',
+  ''].join('\n'));
 // 1.50: the source files (src\) go along too, as a fresh copy so a removed part does not linger in the repo.
 const srcDir = path.join(ROOT, 'src');
 if (fs.existsSync(srcDir)) {

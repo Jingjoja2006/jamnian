@@ -7,7 +7,10 @@ let pw;
 pw = require('./pw_fast'); // playwright + disk cache for the CDN libraries
 const URL_ = 'file:///d:/JamNian/JamNian.html';
 const which = process.argv[2] || 'webkit';
-const reportMode = process.argv[3] === 'report';
+const reportMode = process.argv.slice(3).includes('report');
+// 1.70: "2/3" = run only every 3rd case starting at the 2nd, so quick_check can run the parts side by side (all cases still run)
+const shardArg = process.argv.slice(3).find(a => /^\d+\/\d+$/.test(a)) || '1/1';
+const [shardK, shardN] = shardArg.split('/').map(Number);
 let pass = 0, failN = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN++; console.log('FAIL ' + m); } };
 const today = new Date();
@@ -134,7 +137,8 @@ const SETTINGS_165 = () => {
     if (width === 320 && theme === 'dark' && lang === 'en') continue; // keep the run short; each part is covered by another combination
     combos.push({ width, theme, scale, lang });
   }
-  for (const cb of combos) {
+  const mine = combos.filter((c, i) => i % shardN === shardK - 1);
+  for (const cb of mine) {
     const tag = `${cb.width} ${cb.theme} ${cb.scale} ${cb.lang}`;
     const context = await browser.newContext({ viewport: { width: cb.width, height: 740 }, locale: 'th-TH' });
     const st = Object.assign({}, STATE, { theme: cb.theme, uiScale: cb.scale, lang: cb.lang });
@@ -143,7 +147,9 @@ const SETTINGS_165 = () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(URL_, { waitUntil: 'load' });
-    await page.waitForTimeout(1800);
+    // 1.70: wait until the app has drawn the home screen and the fonts are in, then a short settle (was a fixed 1.8 s)
+    await page.waitForFunction(() => /\d/.test((document.getElementById('todaySummaryMain') || {}).textContent || '') && (!document.fonts || document.fonts.status === 'loaded'), null, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(600);
     await page.evaluate(() => { const p = document.getElementById('paycheckPromptModal'); if (p && p.style.display === 'flex' && window.closePaycheckPromptModal) window.closePaycheckPromptModal(); });
     const found = [];
     const look = async where => { const f = await page.evaluate(AUDIT); f.forEach(x => found.push(where + ': ' + x)); };
@@ -207,8 +213,11 @@ const SETTINGS_165 = () => {
     if (!reportMode) ok(uniq.length === 0 && errors.length === 0, tag + ': ' + (uniq.length ? uniq.slice(0, 6).join(' || ') : 'tidy') + (errors.length ? ' errors ' + JSON.stringify(errors) : ''));
     await context.close();
   }
-  fs.writeFileSync(path.join(__dirname, `z_layout_${which}.txt`), all.join('\n') + '\n', 'utf8');
+  // the findings file is written for a whole run (or a report); the parts run by quick_check print their results instead
+  if (shardN === 1 || reportMode) fs.writeFileSync(path.join(__dirname, `z_layout_${which}${shardN > 1 ? '_' + shardK + 'of' + shardN : ''}.txt`), all.join('\n') + '\n', 'utf8');
   await browser.close();
-  console.log(`${which}: ${pass} passed, ${failN} failed`);
+  // a part must have run its cases (a wrong part number would otherwise pass with nothing checked)
+  if (!mine.length) { console.log('FAIL no cases in part ' + shardArg); process.exit(1); }
+  console.log(`${which}${shardN > 1 ? ' part ' + shardArg : ''}: ${pass} passed, ${failN} failed (${mine.length} of ${combos.length} cases)`);
   process.exit(failN ? 1 : 0);
 })().catch(e => { console.log('FAIL crash', String(e.message).split('\n').slice(0, 6).join(' | ')); process.exit(1); });

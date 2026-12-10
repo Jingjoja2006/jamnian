@@ -1,0 +1,5 @@
+# Written by tools/sync_repo.js. Line ends stay LF (as built); Git does not touch the libraries or pictures.
+* text=auto eol=lf
+vendor/** -text
+*.png binary
+*.xlsx binary
