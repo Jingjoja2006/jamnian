@@ -752,7 +752,7 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
               <textarea
                 id="chatInput"
                 rows="1"
-                placeholder="เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)" aria-label="พิมพ์รายการรายรับรายจ่าย"
+                placeholder="เช่น กาแฟ 65" aria-label="พิมพ์รายการรายรับรายจ่าย"
                 class="w-full text-lg font-medium text-obsidian placeholder:text-neutral-500 bg-transparent focus:outline-none resize-none overflow-y-auto max-h-40 leading-relaxed py-1"
                 autocomplete="off"
               ></textarea>
@@ -2213,7 +2213,7 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.70';
+    var APP_VERSION = '1.71';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     var SECURITY_MIN_VERSION = '1.70';
@@ -7067,7 +7067,7 @@ html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
         // ----- round 3: short messages (toasts, notices, errors) -----
         const q = s => (trPiece(s) || s);
         Object.assign(W, {
-          'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. coffee 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. coffee 65 (tap 🎤 to speak)',
+          'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. coffee 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. coffee 65 (tap 🎤 to speak)', 'เช่น กาแฟ 65': 'e.g. coffee 65',
           '▲ ย่อลง': '▲ Less', 'บันทึกในเครื่องไม่สำเร็จ (พื้นที่เต็ม) กรุณาสำรองข้อมูลตอนนี้': 'Could not save on this phone (storage full). Back up now',
           'ลบปุ่มลัดแล้ว': 'Quick-add button deleted', 'เพิ่มปุ่มลัดจดด่วนสำเร็จ': 'Quick-add button added', 'ลบบิลอัตโนมัติแล้ว': 'Bill deleted', 'เพิ่มบิลอัตโนมัติสำเร็จ': 'Bill added',
           'ใส่ชื่อรายการผ่อนก่อน เช่น มือถือ': 'Enter a name first, e.g. phone', 'ใส่ยอดรวมที่ต้องผ่อน': 'Enter the total to pay', 'จำนวนเดือนต้องอยู่ระหว่าง 1–120': 'Months must be 1–120',

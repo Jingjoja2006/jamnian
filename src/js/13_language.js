@@ -367,7 +367,7 @@
         // ----- round 3: short messages (toasts, notices, errors) -----
         const q = s => (trPiece(s) || s);
         Object.assign(W, {
-          'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. coffee 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. coffee 65 (tap 🎤 to speak)',
+          'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. coffee 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. coffee 65 (tap 🎤 to speak)', 'เช่น กาแฟ 65': 'e.g. coffee 65',
           '▲ ย่อลง': '▲ Less', 'บันทึกในเครื่องไม่สำเร็จ (พื้นที่เต็ม) กรุณาสำรองข้อมูลตอนนี้': 'Could not save on this phone (storage full). Back up now',
           'ลบปุ่มลัดแล้ว': 'Quick-add button deleted', 'เพิ่มปุ่มลัดจดด่วนสำเร็จ': 'Quick-add button added', 'ลบบิลอัตโนมัติแล้ว': 'Bill deleted', 'เพิ่มบิลอัตโนมัติสำเร็จ': 'Bill added',
           'ใส่ชื่อรายการผ่อนก่อน เช่น มือถือ': 'Enter a name first, e.g. phone', 'ใส่ยอดรวมที่ต้องผ่อน': 'Enter the total to pay', 'จำนวนเดือนต้องอยู่ระหว่าง 1–120': 'Months must be 1–120',
