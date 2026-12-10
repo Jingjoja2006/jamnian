@@ -63,7 +63,7 @@ const mk = (date, amount, id) => ({ id, date, note: 'กาแฟ', amount, type
   ok(/วันนี้ใช้ไป ฿65\.00/.test(d.getElementById('todaySummaryMain').textContent), 'summary updates: ' + d.getElementById('todaySummaryMain').textContent);
   ok(/ตั้งงบในหน้าตั้งค่า/.test(d.getElementById('todaySummarySub').textContent), 'no budget yet: invites to set one: ' + d.getElementById('todaySummarySub').textContent);
   const bAmt = d.getElementById('budgetAmountInput'); bAmt.value = '10000'; fire(w, bAmt, 'input'); fire(w, bAmt, 'change'); await sleep(60);
-  ok(/งบวันนี้/.test(d.getElementById('todaySummarySub').textContent), 'daily allowance sentence after setting a budget: ' + d.getElementById('todaySummarySub').textContent);
+  ok(/ใช้ได้อีก/.test(d.getElementById('todaySummarySub').textContent), 'daily allowance sentence after setting a budget: ' + d.getElementById('todaySummarySub').textContent);
   ok(/บันทึกวันนี้แล้ว/.test(d.getElementById('todaySummaryStreak').textContent), 'recorded-today message: ' + d.getElementById('todaySummaryStreak').textContent);
 
   // ---- streak ----

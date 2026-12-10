@@ -206,28 +206,39 @@ async function open(state, o) {
   ok(a3 && /• 1 entry$/.test(a3), 'English: "1 entry": ' + a3);
   ok(b.errors.length === 0, 'no errors (Excel): ' + JSON.stringify(b.errors));
 
-  // ---------- 9b. home "วันนี้" card: % of today's budget next to the bar ----------
-  // budget 9,000 from 1 Dec, today 15 Dec: 17 days left (incl. today), nothing spent before today -> today's budget 529.41
+  // ---------- 9b. home "วันนี้" card: mood badge (😊 23%) and "💰 ใช้ได้อีก ฿… / ฿…" ----------
+  // budget 9,000 from 1 Dec, today 15 Dec: 17 days left (incl. today), nothing spent before today -> 529.41 can be spent today
   const todayCase = async (amount, extra) => {
     const bb = await open(base(Object.assign({ budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false },
       transactions: [tx('d1', '2026-12-15', 'ข้าว', amount, 'expense', 'food', 'อาหารและเครื่องดื่ม')] }, extra || {})));
-    const el = bb.d.getElementById('todayPctText');
-    return { b: bb, text: T(el), cls: el.className, row: bb.d.getElementById('todayBarRow').style.display };
+    const el = bb.d.getElementById('todayPctBadge');
+    return { b: bb, text: T(el), cls: el.className, shown: el.style.display !== 'none', aria: el.getAttribute('aria-label') || '', sub: T(bb.d.getElementById('todaySummarySub')), how: T(bb.d.getElementById('todaySummaryHow')) };
   };
   let tc = await todayCase(120);
-  ok(tc.text === 'ใช้ไป 23% ของงบวันนี้' && /gauge-t1/.test(tc.cls) && tc.row !== 'none', '120 of 529.41: 23%, green: ' + tc.text + ' ' + tc.cls);
+  ok(tc.shown && tc.text === '😊 23%' && /gauge-b1/.test(tc.cls), '120 of 529.41: 😊 23%, green: ' + tc.text + ' ' + tc.cls);
+  ok(tc.sub === '💰 ใช้ได้อีก ฿409.41 / ฿529.41', 'line under it: ' + tc.sub);
+  ok(/^ใช้ได้วันนี้ ฿529\.41 = /.test(tc.how) && !/งบวันนี้/.test(tc.sub + tc.how), 'no more "งบวันนี้ / เหลือวันนี้": ' + tc.how);
+  ok(tc.aria === 'ใช้ไป 23% ของที่ใช้ได้วันนี้', 'screen readers get the full sentence: ' + tc.aria);
+  tc = await todayCase(300);
+  ok(tc.text === '🙂 57%' && /gauge-b2/.test(tc.cls), '300: 🙂 57%: ' + tc.text);
+  tc = await todayCase(400);
+  ok(tc.text === '😐 76%' && /gauge-b3/.test(tc.cls), '400: 😐 76%: ' + tc.text);
   tc = await todayCase(500);
-  ok(tc.text === 'ใช้ไป 94% ของงบวันนี้' && /gauge-t4/.test(tc.cls), '500: 94%, orange: ' + tc.text + ' ' + tc.cls);
+  ok(tc.text === '😬 94%' && /gauge-b4/.test(tc.cls), '500: 😬 94%, orange: ' + tc.text);
   tc = await todayCase(800);
-  ok(tc.text === 'ใช้ไป 151% ของงบวันนี้' && /gauge-t5/.test(tc.cls), '800: over, real number, red: ' + tc.text + ' ' + tc.cls);
+  ok(tc.text === '😭 151%' && /gauge-b5/.test(tc.cls), '800: over, real number, 😭 red: ' + tc.text);
+  ok(tc.sub === '⚠️ เกินมา ฿270.59 • พรุ่งนี้ใช้ได้วันละ ฿512.50', 'over: ' + tc.sub);
   tc = await todayCase(120, { privacyMode: true });
-  ok(tc.text === 'ใช้ไป 23% ของงบวันนี้', 'amounts hidden: the % still shows: ' + tc.text);
+  ok(tc.text === '😊 23%' && !/409/.test(tc.sub), 'amounts hidden: the badge still shows, amounts do not: ' + tc.text + ' | ' + tc.sub);
   tc = await todayCase(120, { lang: 'en' });
-  ok(tc.text === "23% of today's budget used", 'English: ' + tc.text);
+  ok(tc.text === '😊 23%' && tc.sub === '💰 Left ฿409.41 / ฿529.41' && !THAI.test(tc.how + tc.aria), 'English: ' + tc.sub + ' | ' + tc.how);
+  tc = await todayCase(800, { lang: 'en' });
+  ok(tc.sub === '⚠️ Over by ฿270.59 • tomorrow ฿512.50 a day', 'English over: ' + tc.sub);
   tc = await todayCase(120, { budget: { amount: 0, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false } });
-  ok(tc.row === 'none' && tc.text === '', 'no budget: no bar and no %');
-  ok(tc.b.errors.length === 0, 'no errors (today %): ' + JSON.stringify(tc.b.errors));
-  ok(/\.gauge-t5 \{ color: #DC2626; \}/.test(html) && /html\.theme-dark \.gauge-t1 \{ color: #4ADE80; \}/.test(html), '% colours for light and dark mode');
+  ok(!tc.shown && tc.text === '', 'no budget: no badge');
+  ok(tc.b.errors.length === 0, 'no errors (today badge): ' + JSON.stringify(tc.b.errors));
+  ok(/\.gauge-b5 \{ background-color: #FEE2E2; color: #DC2626; \}/.test(html) && /html\.theme-dark \.gauge-b1 \{ background-color: #052E16; color: #4ADE80; \}/.test(html), 'badge colours for light and dark mode');
+  ok(!/🔥 \d+%/.test(html), 'no fire icon on the badge');
 
   // ---------- 10. layout rules ----------
   ok(/html\[data-scale="xlarge"\] \.hist-sum-grid \{ grid-template-columns: 1fr; \}/.test(html) && /#transactionTableBody td:nth-child\(2\) div, #transactionTableBody td:nth-child\(2\) span \{ overflow-wrap: anywhere; \}/.test(html), 'largest text: summary tiles stack, long words wrap');

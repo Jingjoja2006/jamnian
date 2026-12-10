@@ -108,14 +108,16 @@
 
         if (subEl) {
           if (daily) {
+            // 1.70: "💰 ใช้ได้อีก ฿409.41 / ฿529.41" (what can still be spent today / what could be spent today)
             if (daily.pct >= 100) {
               subEl.textContent = daily.remainingAfter > 0
-                ? '⚠️ เกินงบวันนี้ ' + thb(daily.todaySpent - daily.limit) + ' • พรุ่งนี้เหลือวันละ ' + thb(daily.tomorrow)
+                ? tr('⚠️ เกินมา ' + thb(daily.todaySpent - daily.limit) + ' • พรุ่งนี้ใช้ได้วันละ ' + thb(daily.tomorrow),
+                  '⚠️ Over by ' + thb(daily.todaySpent - daily.limit) + ' • tomorrow ' + thb(daily.tomorrow) + ' a day')
                 : '⚠️ งบรอบนี้หมดแล้ว (เกิน ' + thb(-daily.remainingAfter) + ')';
               subEl.className = 'text-base text-amber-800 font-bold leading-snug';
             } else {
-              subEl.textContent = 'งบวันนี้ ' + thb(daily.limit) + ' • เหลือวันนี้ ' + thb(daily.limit - daily.todaySpent);
-              subEl.className = (daily.pct >= 80 ? 'text-base text-amber-800 font-semibold' : 'text-base text-neutral-700') + ' leading-snug';
+              subEl.textContent = tr('💰 ใช้ได้อีก ', '💰 Left ') + thb(daily.limit - daily.todaySpent) + ' / ' + thb(daily.limit);
+              subEl.className = (daily.pct >= 85 ? 'text-base text-amber-800 font-semibold' : 'text-base text-neutral-700') + ' leading-snug';
             }
           } else if (budgetAmt > 0) {
             const diff = budgetAmt - spentTHB;
@@ -133,30 +135,33 @@
         if (howEl) {
           howEl.style.display = daily ? 'block' : 'none';
           howEl.textContent = daily
-            ? 'งบวันนี้ = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)'
+            ? tr('ใช้ได้วันนี้ ' + thb(daily.limit) + ' = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)',
+              'Today ' + thb(daily.limit) + ' = ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' left ÷ ' + daily.remainingDays + (daily.remainingDays === 1 ? ' day' : ' days'))
             : '';
         }
 
         if (barTrack && barFill) {
-          const barRow = document.getElementById('todayBarRow');
-          const pctEl = document.getElementById('todayPctText');
+          const badge = document.getElementById('todayPctBadge');
           if (daily) {
             const w = Math.min(100, Math.round(daily.pct));
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
             barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
-            // 1.70: the share of today's budget next to the bar, in the bar's colour (shown even when amounts are hidden)
-            if (pctEl) {
+            // 1.70: a mood badge with the share of what can be spent today, in the bar's colours
+            // (😊 0-49, 🙂 50-69, 😐 70-84, 😬 85-99, 😭 100+). Shown even when amounts are hidden: a % is not an amount.
+            if (badge) {
               const p = Math.round(daily.pct);
-              pctEl.textContent = tr(`ใช้ไป ${p}% ของงบวันนี้`, `${p}% of today's budget used`);
-              pctEl.className = 'today-pct ' + gaugeClass(daily.pct).replace('gauge-g', 'gauge-t');
+              const g = gaugeClass(daily.pct);
+              const face = { 'gauge-g1': '😊', 'gauge-g2': '🙂', 'gauge-g3': '😐', 'gauge-g4': '😬', 'gauge-g5': '😭' }[g];
+              badge.textContent = face + ' ' + p + '%';
+              badge.className = 'today-badge ' + g.replace('gauge-g', 'gauge-b');
+              badge.setAttribute('aria-label', tr(`ใช้ไป ${p}% ของที่ใช้ได้วันนี้`, `${p}% of today's limit used`));
+              badge.style.display = '';
             }
-            if (barRow) barRow.style.display = '';
           } else {
             barTrack.style.display = 'none';
-            if (barRow) barRow.style.display = 'none';
-            if (pctEl) pctEl.textContent = '';
+            if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
           }
         }
 

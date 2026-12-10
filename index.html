@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-RfEcyVE+SsQA80mp2zhR+Cx/BmtM+9KB5+0rn0laQj0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-YThWlE3iRTGvEB4LKIe9bF+93+o5Ln1QsJ4/XoiPx/w=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -421,21 +421,22 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
 @media (max-width: 360px) {
   html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
 }
-/* 1.70: home "วันนี้" card: the bar and "ใช้ไป N% ของงบวันนี้" on one row; the text takes the bar's colour
-   (darker shades for reading on white, lighter ones in dark mode) */
-.today-bar-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; }
-.today-bar-row #todayBarTrack { flex: 1 1 7rem; min-width: 0; }
-.today-pct { flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gauge-t1 { color: #15803D; }
-.gauge-t2 { color: #4D7C0F; }
-.gauge-t3 { color: #B45309; }
-.gauge-t4 { color: #C2410C; }
-.gauge-t5 { color: #DC2626; }
-html.theme-dark .gauge-t1 { color: #4ADE80; }
-html.theme-dark .gauge-t2 { color: #A3E635; }
-html.theme-dark .gauge-t3 { color: #FBBF24; }
-html.theme-dark .gauge-t4 { color: #FB923C; }
-html.theme-dark .gauge-t5 { color: #F87171; }
+/* 1.70: home "วันนี้" card: "วันนี้ใช้ไป ฿…" with a mood badge (😊 23%) at the right, in the bar's colours
+   (soft background, darker text on white; dark background, lighter text in dark mode). It drops under the amount when there is no room. */
+.today-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 0.5rem; row-gap: 0.25rem; }
+.today-head #todaySummaryMain { min-width: 0; }
+.today-badge { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.65rem; border-radius: 9999px;
+  font-size: 0.9375rem; font-weight: 700; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gauge-b1 { background-color: #DCFCE7; color: #15803D; }
+.gauge-b2 { background-color: #ECFCCB; color: #4D7C0F; }
+.gauge-b3 { background-color: #FEF3C7; color: #B45309; }
+.gauge-b4 { background-color: #FFEDD5; color: #C2410C; }
+.gauge-b5 { background-color: #FEE2E2; color: #DC2626; }
+html.theme-dark .gauge-b1 { background-color: #052E16; color: #4ADE80; }
+html.theme-dark .gauge-b2 { background-color: #1A2E05; color: #A3E635; }
+html.theme-dark .gauge-b3 { background-color: #422006; color: #FBBF24; }
+html.theme-dark .gauge-b4 { background-color: #431407; color: #FB923C; }
+html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -709,15 +710,15 @@ html.theme-dark .gauge-t5 { color: #F87171; }
 
         <!-- TODAY SUMMARY: plain-language status -->
         <div id="todaySummaryCard" class="bg-white border border-neutral-200 rounded-2xl p-4 shadow-card space-y-2" aria-live="polite">
-          <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
+          <!-- 1.70: the mood badge (😊 23%) shows the share of what can be spent today -->
+          <div class="today-head">
+            <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
+            <span id="todayPctBadge" class="today-badge gauge-b1" role="img" style="display: none;"></span>
+          </div>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
-          <!-- 1.70: the bar with the share of today's budget next to it -->
-          <div id="todayBarRow" class="today-bar-row" style="display: none;">
-            <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
-            </div>
-            <span id="todayPctText" class="today-pct gauge-t1"></span>
+          <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
           <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>
@@ -10537,14 +10538,16 @@ html.theme-dark .gauge-t5 { color: #F87171; }
 
         if (subEl) {
           if (daily) {
+            // 1.70: "💰 ใช้ได้อีก ฿409.41 / ฿529.41" (what can still be spent today / what could be spent today)
             if (daily.pct >= 100) {
               subEl.textContent = daily.remainingAfter > 0
-                ? '⚠️ เกินงบวันนี้ ' + thb(daily.todaySpent - daily.limit) + ' • พรุ่งนี้เหลือวันละ ' + thb(daily.tomorrow)
+                ? tr('⚠️ เกินมา ' + thb(daily.todaySpent - daily.limit) + ' • พรุ่งนี้ใช้ได้วันละ ' + thb(daily.tomorrow),
+                  '⚠️ Over by ' + thb(daily.todaySpent - daily.limit) + ' • tomorrow ' + thb(daily.tomorrow) + ' a day')
                 : '⚠️ งบรอบนี้หมดแล้ว (เกิน ' + thb(-daily.remainingAfter) + ')';
               subEl.className = 'text-base text-amber-800 font-bold leading-snug';
             } else {
-              subEl.textContent = 'งบวันนี้ ' + thb(daily.limit) + ' • เหลือวันนี้ ' + thb(daily.limit - daily.todaySpent);
-              subEl.className = (daily.pct >= 80 ? 'text-base text-amber-800 font-semibold' : 'text-base text-neutral-700') + ' leading-snug';
+              subEl.textContent = tr('💰 ใช้ได้อีก ', '💰 Left ') + thb(daily.limit - daily.todaySpent) + ' / ' + thb(daily.limit);
+              subEl.className = (daily.pct >= 85 ? 'text-base text-amber-800 font-semibold' : 'text-base text-neutral-700') + ' leading-snug';
             }
           } else if (budgetAmt > 0) {
             const diff = budgetAmt - spentTHB;
@@ -10562,30 +10565,33 @@ html.theme-dark .gauge-t5 { color: #F87171; }
         if (howEl) {
           howEl.style.display = daily ? 'block' : 'none';
           howEl.textContent = daily
-            ? 'งบวันนี้ = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)'
+            ? tr('ใช้ได้วันนี้ ' + thb(daily.limit) + ' = งบไลฟ์สไตล์ที่เหลือตอนเริ่มวัน ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' ÷ ' + daily.remainingDays + ' วันที่เหลือในรอบ (รวมวันนี้)',
+              'Today ' + thb(daily.limit) + ' = ' + thb(round2(budgetAmt - (spentTHB - daily.todaySpent))) + ' left ÷ ' + daily.remainingDays + (daily.remainingDays === 1 ? ' day' : ' days'))
             : '';
         }
 
         if (barTrack && barFill) {
-          const barRow = document.getElementById('todayBarRow');
-          const pctEl = document.getElementById('todayPctText');
+          const badge = document.getElementById('todayPctBadge');
           if (daily) {
             const w = Math.min(100, Math.round(daily.pct));
             barTrack.style.display = 'block';
             barTrack.setAttribute('aria-valuenow', String(w));
             barFill.style.width = w + '%';
             barFill.className = 'h-full rounded-full ' + gaugeClass(daily.pct);
-            // 1.70: the share of today's budget next to the bar, in the bar's colour (shown even when amounts are hidden)
-            if (pctEl) {
+            // 1.70: a mood badge with the share of what can be spent today, in the bar's colours
+            // (😊 0-49, 🙂 50-69, 😐 70-84, 😬 85-99, 😭 100+). Shown even when amounts are hidden: a % is not an amount.
+            if (badge) {
               const p = Math.round(daily.pct);
-              pctEl.textContent = tr(`ใช้ไป ${p}% ของงบวันนี้`, `${p}% of today's budget used`);
-              pctEl.className = 'today-pct ' + gaugeClass(daily.pct).replace('gauge-g', 'gauge-t');
+              const g = gaugeClass(daily.pct);
+              const face = { 'gauge-g1': '😊', 'gauge-g2': '🙂', 'gauge-g3': '😐', 'gauge-g4': '😬', 'gauge-g5': '😭' }[g];
+              badge.textContent = face + ' ' + p + '%';
+              badge.className = 'today-badge ' + g.replace('gauge-g', 'gauge-b');
+              badge.setAttribute('aria-label', tr(`ใช้ไป ${p}% ของที่ใช้ได้วันนี้`, `${p}% of today's limit used`));
+              badge.style.display = '';
             }
-            if (barRow) barRow.style.display = '';
           } else {
             barTrack.style.display = 'none';
-            if (barRow) barRow.style.display = 'none';
-            if (pctEl) pctEl.textContent = '';
+            if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
           }
         }
 

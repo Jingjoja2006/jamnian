@@ -63,15 +63,15 @@
 
         <!-- TODAY SUMMARY: plain-language status -->
         <div id="todaySummaryCard" class="bg-white border border-neutral-200 rounded-2xl p-4 shadow-card space-y-2" aria-live="polite">
-          <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
+          <!-- 1.70: the mood badge (😊 23%) shows the share of what can be spent today -->
+          <div class="today-head">
+            <p id="todaySummaryMain" class="text-xl font-bold text-obsidian leading-snug">วันนี้ใช้ไป ฿0.00</p>
+            <span id="todayPctBadge" class="today-badge gauge-b1" role="img" style="display: none;"></span>
+          </div>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <p id="todaySummaryHow" class="text-xs text-neutral-600 leading-snug" style="display: none;"></p>
-          <!-- 1.70: the bar with the share of today's budget next to it -->
-          <div id="todayBarRow" class="today-bar-row" style="display: none;">
-            <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
-            </div>
-            <span id="todayPctText" class="today-pct gauge-t1"></span>
+          <div id="todayBarTrack" style="display: none;" class="h-2.5 bg-neutral-200 rounded-full overflow-hidden" role="progressbar" aria-label="การใช้จ่ายเทียบกับงบวันนี้" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="todayBarFill" class="h-full rounded-full gauge-g1" style="width: 0%;"></div>
           </div>
           <p id="todaySummaryStreak" class="text-sm font-bold text-gold-deep"></p>
           <div id="todaySummaryGoals" style="display: none;" class="pt-1 space-y-2"></div>

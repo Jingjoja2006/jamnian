@@ -66,7 +66,7 @@ async function open(state, extra) {
   ok(T(d.getElementById('budgetStatusText')) === '฿24,000.00', 'off: money left = income 30,000 - bills 5,000 - food 1,000: ' + T(d.getElementById('budgetStatusText')));
   ok(/เงินเหลือใช้รอบนี้/.test(T(d.getElementById('budgetCardTitleBadge'))), 'off: card title says money left');
   ok(d.getElementById('cashflowSafeReserveSub').style.display === 'none', 'off: no "if the full lifestyle budget is kept" line');
-  ok(/งบวันนี้/.test(T(d.getElementById('todaySummarySub'))), 'off: today card shows a daily amount: ' + T(d.getElementById('todaySummarySub')));
+  ok(/ใช้ได้อีก/.test(T(d.getElementById('todaySummarySub'))), 'off: today card shows a daily amount: ' + T(d.getElementById('todaySummarySub')));
   toggle.checked = true; fire(w, toggle, 'change'); await sleep(60);
   ok(st(w).budget.limitOn === true && T(d.getElementById('budgetStatusText')) === '฿1,000.00 / ฿0.00', 'on with no budget: ' + T(d.getElementById('budgetStatusText')));
   ok(/ในหน้าตั้งค่าเพื่อเริ่มติดตาม/.test(T(d.getElementById('budgetRemainingText'))), 'on with no budget: invites to set one');

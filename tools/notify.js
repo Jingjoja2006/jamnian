@@ -142,7 +142,7 @@ const salary = date => tx(date, 30000, { type: 'income', note: '💰 เงิ�
   b = await open('2026-06-12', base({ transactions: [salary('2026-06-01'), tx('2026-06-12', 45)] }));
   await openModal(b);
   ok(titles(b).some(t => /ใกล้ถึงงบวันนี้/.test(t)), 'daily 80% info: ' + titles(b));
-  ok(b.d.getElementById('todaySummarySub').textContent.includes('งบวันนี้ ฿52.63'), 'card shows the fixed daily allowance: ' + b.d.getElementById('todaySummarySub').textContent);
+  ok(b.d.getElementById('todaySummarySub').textContent.includes('/ ฿52.63'), 'card shows the fixed daily allowance: ' + b.d.getElementById('todaySummarySub').textContent);
   ok(b.d.getElementById('todayBarFill').style.width === '86%' && b.d.getElementById('todayBarFill').classList.contains('gauge-g4'), 'bar 86% orange (gauge-g4)');
   b = await open('2026-06-12', base({ transactions: [salary('2026-06-01'), tx('2026-06-12', 60)] }));
   await openModal(b);
@@ -151,7 +151,7 @@ const salary = date => tx(date, 30000, { type: 'income', note: '💰 เงิ�
   ok(b.d.getElementById('todayBarFill').classList.contains('gauge-g5') && !b.d.getElementById('notificationBadgeCount').classList.contains('bg-neutral-600'), 'over-limit bar red (gauge-g5); badge shows attention');
   b = await open('2026-06-12', base({ transactions: [salary('2026-06-01'), tx('2026-06-10', 500), tx('2026-06-12', 22)] }));
   await openModal(b);
-  ok(titles(b).some(t => /ใกล้ถึงงบวันนี้/.test(t)) && b.d.getElementById('todaySummarySub').textContent.includes('งบวันนี้ ฿26.32'), 'earlier spending lowers today\'s allowance (26.32): ' + b.d.getElementById('todaySummarySub').textContent);
+  ok(titles(b).some(t => /ใกล้ถึงงบวันนี้/.test(t)) && b.d.getElementById('todaySummarySub').textContent.includes('/ ฿26.32'), 'earlier spending lowers today\'s allowance (26.32): ' + b.d.getElementById('todaySummarySub').textContent);
   b = await open('2026-06-12', base({ budget: { amount: 0, startDay: 1, mode: 'cycleDay', weekendRollback: true }, transactions: [salary('2026-06-01'), tx('2026-06-12', 900)] }));
   await openModal(b);
   ok(!titles(b).some(t => /งบวันนี้/.test(t)), 'no daily messages without a budget');

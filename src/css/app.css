@@ -389,18 +389,19 @@ html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-ali
 @media (max-width: 360px) {
   html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
 }
-/* 1.70: home "วันนี้" card: the bar and "ใช้ไป N% ของงบวันนี้" on one row; the text takes the bar's colour
-   (darker shades for reading on white, lighter ones in dark mode) */
-.today-bar-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; }
-.today-bar-row #todayBarTrack { flex: 1 1 7rem; min-width: 0; }
-.today-pct { flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gauge-t1 { color: #15803D; }
-.gauge-t2 { color: #4D7C0F; }
-.gauge-t3 { color: #B45309; }
-.gauge-t4 { color: #C2410C; }
-.gauge-t5 { color: #DC2626; }
-html.theme-dark .gauge-t1 { color: #4ADE80; }
-html.theme-dark .gauge-t2 { color: #A3E635; }
-html.theme-dark .gauge-t3 { color: #FBBF24; }
-html.theme-dark .gauge-t4 { color: #FB923C; }
-html.theme-dark .gauge-t5 { color: #F87171; }
+/* 1.70: home "วันนี้" card: "วันนี้ใช้ไป ฿…" with a mood badge (😊 23%) at the right, in the bar's colours
+   (soft background, darker text on white; dark background, lighter text in dark mode). It drops under the amount when there is no room. */
+.today-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 0.5rem; row-gap: 0.25rem; }
+.today-head #todaySummaryMain { min-width: 0; }
+.today-badge { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.65rem; border-radius: 9999px;
+  font-size: 0.9375rem; font-weight: 700; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gauge-b1 { background-color: #DCFCE7; color: #15803D; }
+.gauge-b2 { background-color: #ECFCCB; color: #4D7C0F; }
+.gauge-b3 { background-color: #FEF3C7; color: #B45309; }
+.gauge-b4 { background-color: #FFEDD5; color: #C2410C; }
+.gauge-b5 { background-color: #FEE2E2; color: #DC2626; }
+html.theme-dark .gauge-b1 { background-color: #052E16; color: #4ADE80; }
+html.theme-dark .gauge-b2 { background-color: #1A2E05; color: #A3E635; }
+html.theme-dark .gauge-b3 { background-color: #422006; color: #FBBF24; }
+html.theme-dark .gauge-b4 { background-color: #431407; color: #FB923C; }
+html.theme-dark .gauge-b5 { background-color: #450A0A; color: #F87171; }

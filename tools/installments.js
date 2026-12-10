@@ -139,7 +139,7 @@ async function addInst(b, f) {
   d = b.d;
   const sub = d.getElementById('todaySummarySub').textContent;
   const how = d.getElementById('todaySummaryHow').textContent;
-  ok(/^งบวันนี้ ฿[\d,]+\.\d{2} • เหลือวันนี้ ฿[\d,]+\.\d{2}$/.test(sub), 'today card: budget today and left today only: ' + sub);
+  ok(/^💰 ใช้ได้อีก ฿[\d,]+\.\d{2} \/ ฿[\d,]+\.\d{2}$/.test(sub), 'today card: left today / can spend today only (1.70 wording): ' + sub);
   ok(/÷ 19 วันที่เหลือในรอบ/.test(how) && /฿9,000\.00/.test(how), 'today card explains where the number comes from: ' + how);
   const row = d.getElementById('budgetDailyAllowanceBox').textContent.replace(/\s+/g, ' ');
   ok(!/เฉลี่ย|\/ วัน/.test(row) && /เหลือเวลาในรอบนี้: 19 วัน \(ถึง 30-Jun-26\)/.test(row), 'budget card shows time left, no second per-day number: ' + row);
