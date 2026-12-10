@@ -1,0 +1,9 @@
+# Written by tools/sync_repo.js. GitHub Pages (Jekyll) does not publish these files and folders.
+exclude:
+  - JamNian.html
+  - src
+  - tools
+  - package.json
+  - package-lock.json
+  - README.md
+  - node_modules

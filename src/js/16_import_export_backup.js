@@ -174,6 +174,18 @@
         delete exportedState.pinLock;
         return JSON.stringify(exportedState, null, pretty ? 2 : 0);
       }
+      // 1.70: the PIN record taken over from an encrypted backup: only { v, kdf, iter, salt, wrap, len, autoLock }, each checked
+      function cleanBackupPinRecord(rec) {
+        if (!isVaultPinRecord(rec) || !vaultIterOk(rec.iter)) return null;
+        const b64 = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(s);
+        if (rec.kdf != null && rec.kdf !== 'PBKDF2-SHA256') return null;
+        if (!b64(rec.salt, 64) || !b64(rec.wrap.iv, 64) || !b64(rec.wrap.ct, 256)) return null;
+        const out = { v: 2, kdf: 'PBKDF2-SHA256', salt: rec.salt, wrap: { iv: rec.wrap.iv, ct: rec.wrap.ct },
+          len: rec.len === 4 ? 4 : 6, autoLock: [0, 3, 5].includes(rec.autoLock) ? rec.autoLock : 0 };
+        if (rec.iter != null) out.iter = Number(rec.iter);
+        return out;
+      }
+      window.cleanBackupPinRecord = cleanBackupPinRecord; // for the tests (a pure check, changes nothing)
       function isEncryptedBackup(parsed) {
         return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && vaultIterOk(parsed.pinLock.iter) && isVaultEnvelope(parsed.vault);
       }
@@ -475,9 +487,11 @@
         try { skipBackupPin = localStorage.getItem('jamnian_skip_backup_pin_v1') === '1'; localStorage.removeItem('jamnian_skip_backup_pin_v1'); } catch (e) {}
         const adopt = pendingVaultAdopt;
         pendingVaultAdopt = null;
-        if (adopt && !skipBackupPin && !isPinRecord(readPinRecord())) {
+        const cleanRec = adopt ? cleanBackupPinRecord(adopt.rec) : null;
+        if (adopt && cleanRec && !skipBackupPin && !isPinRecord(readPinRecord())) {
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
-          pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
+          // 1.70: only the known, checked fields are copied (nothing else from the file is kept)
+          pinRestored = writePinRecord(cleanRec);
           if (pinRestored) { vaultKey = adopt.dek; }
         }
         // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
@@ -494,6 +508,7 @@
         updateChatPreview(false);
         const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
         showPortabilityNotice(msg, false);
-        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว' : ''), '📲');
+        // 1.70: say clearly that the PIN now comes from the file
+        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲', pinRestored ? { duration: 8000 } : undefined);
       }
 

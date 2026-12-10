@@ -145,7 +145,8 @@ async function open(state, extra) {
     const label = bb => bb.d.getElementById('budgetPeriodLabel').textContent;
     // start day 1; 1 Aug 2026 is Saturday so the next start rolls back to Fri 31 Jul
     let bb = await openAt('2026-07-31', { budget: { startDay: 1, mode: 'cycleDay', weekendRollback: true } });
-    ok(/31-Jul-26 ➔ 01-Sep-26/.test(label(bb)), 'on 31 Jul the new cycle has started (today inside the window): ' + label(bb));
+    // 1.70: the roll-back note now sits right after the start date it explains
+    ok(/31-Jul-26( \([^)]*\))? ➔ 01-Sep-26/.test(label(bb)), 'on 31 Jul the new cycle has started (today inside the window): ' + label(bb));
     bb = await openAt('2026-07-30', { budget: { startDay: 1, mode: 'cycleDay', weekendRollback: true } });
     ok(/01-Jul-26 ➔ 31-Jul-26/.test(label(bb)), 'on 30 Jul still the July cycle: ' + label(bb));
     // start day 31 in a 30-day month without a holiday: no "shifted" note

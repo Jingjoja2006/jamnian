@@ -358,11 +358,13 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '')
+        // 1.70: the single quote too, and 0 stays "0"
+        return String(str == null ? '' : str)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function renderAll() {
@@ -389,8 +391,8 @@
         // ask for this cycle's salary (or post bills) for data it cannot see. They run right after the PIN opens it.
         if (!vaultSealed) {
           processMonthlyPaycheckAutomation();
-          processMonthlyRecurringBills();
-          if (processInstallments() > 0) {
+          const billsPosted = processMonthlyRecurringBills();
+          if (processInstallments() + billsPosted > 0) {
             renderBudgetSection();
             renderAnalyticsAndTable();
             updateSettingsSummaries();

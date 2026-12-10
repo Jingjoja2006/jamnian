@@ -1,7 +1,7 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = 'c39f2e2acb8b';
-const APP_VERSION = '1.67';
-const MIN_SAFE = '1.62';
+const VERSION = '7c90f717c14d';
+const APP_VERSION = '1.70';
+const MIN_SAFE = '1.70';
 const CACHE = 'jamnian-' + VERSION;
 // the app's own files, including the libraries in vendor/ (same site)
 const CORE = [

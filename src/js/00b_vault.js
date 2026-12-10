@@ -90,9 +90,13 @@
         // 1.54: display settings stay readable next to the ciphertext, so the PIN lock screen already looks the way the
         // user set the app (dark mode, language, text size). They say nothing about the user's money.
         const ui = { theme: state.theme, lang: state.lang, uiScale: state.uiScale, simpleMode: state.simpleMode, dateEra: state.dateEra, pinHaptics: state.pinHaptics };
+        // 1.70: the "forgot PIN" screen says what clearing would remove: the number of entries and the last backup day
+        // (no amounts, names or notes)
+        const meta = { count: state.transactions.length, lastBackup: state.everExported && isDateStr(state.lastVaultExportDate) ? state.lastVaultExportDate : '' };
         vaultEncryptText(key, text, savedAt).then(env => {
           if (seq !== vaultSaveSeq || key !== vaultKey) return;
           env.ui = ui;
+          env.meta = meta;
           let ok = true;
           try { localStorage.setItem(VAULT_LS_KEY, JSON.stringify(env)); } catch (e) { ok = false; }
           try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}

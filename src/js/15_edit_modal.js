@@ -175,12 +175,14 @@
         const sumPerCurr = {};
         filtered.forEach(t => {
           const c = normalizeCurrencyCode(t.currency);
-          if (!sumPerCurr[c]) sumPerCurr[c] = { income: 0, expense: 0 };
-          if (t.type === 'income') sumPerCurr[c].income += t.amount;
+          if (!sumPerCurr[c]) sumPerCurr[c] = { income: 0, expense: 0, savings: 0 };
+          // 1.68: savings is not "จ่าย"; it is shown on its own line and still leaves "สุทธิ"
+          if (isSavingsTx(t)) sumPerCurr[c].savings += t.amount;
+          else if (t.type === 'income') sumPerCurr[c].income += t.amount;
           else if (t.type === 'expense') sumPerCurr[c].expense += t.amount;
         });
         let currs = Object.keys(sumPerCurr);
-        if (currs.length === 0) { sumPerCurr.THB = { income: 0, expense: 0 }; currs = ['THB']; }
+        if (currs.length === 0) { sumPerCurr.THB = { income: 0, expense: 0, savings: 0 }; currs = ['THB']; }
         currs.sort((a, b) => (a === 'THB' ? -1 : b === 'THB' ? 1 : a.localeCompare(b)));
 
         const box = (label, value, color) => `
@@ -191,15 +193,17 @@
         summaryPills.innerHTML = currs.map(c => {
           const income = round2(sumPerCurr[c].income);
           const expense = round2(sumPerCurr[c].expense);
-          const net = round2(income - expense);
+          const savings = round2(sumPerCurr[c].savings);
+          const net = round2(income - expense - savings);
           return `
             <div class="space-y-1">
               ${currs.length > 1 ? `<span class="block text-xs font-bold text-neutral-600">${escapeHtml(c)}</span>` : ''}
-              <div class="grid grid-cols-3 gap-2">
+              <div class="hist-sum-grid grid grid-cols-3 gap-2">
                 ${box('จ่าย', (expense > 0 ? '-' : '') + formatValueByCurrency(expense, c), expense > 0 ? 'text-rose-600' : 'text-obsidian')}
                 ${box('รับ', (income > 0 ? '+' : '') + formatValueByCurrency(income, c), income > 0 ? 'text-emerald-700' : 'text-obsidian')}
                 ${box('สุทธิ', (net > 0 ? '+' : '') + formatValueByCurrency(net, c), net < 0 ? 'text-rose-600' : 'text-obsidian')}
               </div>
+              ${savings > 0 ? `<p class="text-xs font-bold text-gold-deep text-center">${escapeHtml(tr('🐷 ออม ', '🐷 Saved ')) + formatValueByCurrency(savings, c)} <span class="font-normal text-neutral-600">${escapeHtml(tr('(ไม่นับเป็นรายจ่าย)', '(not counted as spending)'))}</span></p>` : ''}
             </div>`;
         }).join('');
       }
@@ -231,7 +235,7 @@
             labels.push(fmtDateShort(dStr));
             const dayTxs = currFiltered.filter(t => t.date === dStr);
             incomeSeries.push(dayTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(dayTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(dayTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
           }
         } else if (diffDays <= 90) {
           let currentDate = new Date(sDate.getTime());
@@ -242,7 +246,7 @@
             
             const weekTxs = currFiltered.filter(t => t.date >= toDateStr(currentDate) && t.date <= toDateStr(weekEnd > eDate ? eDate : weekEnd));
             incomeSeries.push(weekTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(weekTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(weekTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
             
             currentDate.setDate(currentDate.getDate() + 7);
           }
@@ -258,7 +262,7 @@
             
             const monthTxs = currFiltered.filter(t => t.date.startsWith(mStr));
             incomeSeries.push(monthTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(monthTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(monthTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
             
             currentDate.setMonth(currentDate.getMonth() + 1);
           }
@@ -303,15 +307,17 @@
           }
         });
 
-        const expenseByTag = {};
-        currFiltered.filter(t => t.type === 'expense').forEach(t => {
-          if (!expenseByTag[t.tagName]) {
-            expenseByTag[t.tagName] = { amount: 0, color: t.tagColor || '#404040' };
+        // 1.70: a Map, so a category named "constructor" or "__proto__" is counted like any other
+        const expenseByTag = new Map();
+        currFiltered.filter(isSpendTx).forEach(t => {
+          if (!expenseByTag.has(t.tagName)) {
+            expenseByTag.set(t.tagName, { amount: 0, color: t.tagColor || '#404040' });
           }
-          expenseByTag[t.tagName].amount = round2(expenseByTag[t.tagName].amount + t.amount);
+          const e = expenseByTag.get(t.tagName);
+          e.amount = round2(e.amount + t.amount);
         });
 
-        const catEntries = Object.entries(expenseByTag).sort((a, b) => b[1].amount - a[1].amount);
+        const catEntries = Array.from(expenseByTag.entries()).sort((a, b) => b[1].amount - a[1].amount);
         const catLabels = catEntries.length > 0 ? catEntries.map(e => (isEn() ? (trPiece(e[0]) || e[0]) : e[0])) : [tr('ยังไม่มีรายจ่าย', 'No spending yet')];
         const catData = catEntries.length > 0 ? catEntries.map(e => e[1].amount) : [0];
         const catColors = catEntries.length > 0 ? catEntries.map(e => (isDark() && /^#(121212|1a1a1a|262626|000000)$/i.test(e[1].color) ? '#E5E5E5' : e[1].color)) : [isDark() ? '#3A3A3E' : '#E5E5E5'];

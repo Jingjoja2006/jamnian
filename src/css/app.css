@@ -373,3 +373,19 @@
     /* Category chips: long names wrap inside the chip */
     #tagListContainer > span { max-width: 100%; flex-wrap: wrap; }
     #tagListContainer > span > span:not(.rounded-full) { min-width: 0; overflow-wrap: anywhere; }
+
+/* 1.70: Reports → รายการ never gets wider than the screen. Long words (Thai has no spaces) wrap anywhere,
+   so the amount column always stays whole; at the largest text size the date and amount are a little smaller. */
+#transactionTableWrapper table { width: 100%; }
+#transactionTableBody td:nth-child(2) { width: 100%; }
+#transactionTableBody td:nth-child(2) div, #transactionTableBody td:nth-child(2) span { overflow-wrap: anywhere; }
+html[data-scale="xlarge"] #transactionTableBody td:first-child, html[data-scale="xlarge"] #transactionTableBody td:last-child { font-size: 0.8rem; }
+/* 1.70: the จ่าย / รับ / สุทธิ tiles: one per row at the largest text size, so amounts are never cut off */
+html[data-scale="xlarge"] .hist-sum-grid { grid-template-columns: 1fr; }
+html[data-scale="xlarge"] .hist-sum-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; }
+html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-align: right; }
+/* 1.70: the type and period buttons wrap inside their own cell (English words are longer) instead of running into the next one */
+#historyTypeBar .seg-btn, .period-segment-btn { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; padding-left: 2px; padding-right: 2px; }
+@media (max-width: 360px) {
+  html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
+}

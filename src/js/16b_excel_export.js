@@ -214,9 +214,12 @@
         const ws = xpNewSheet();
         let row = 0;
         xpSet(ws, row++, 0, tr('JamNian • สรุปรายรับรายจ่าย', 'JamNian • Income & expense summary'), xpStyle.title);
-        xpSet(ws, row++, 0, tr('ช่วง: ', 'Period: ') + r.label + ' (' + fmtDate(r.start) + ' – ' + fmtDate(r.end) + ')', xpStyle.sub);
-        xpSet(ws, row++, 0, tr('ส่งออกเมื่อ ', 'Exported ') + fmtDate(todayStr) + tr(' • ทั้งหมด ', ' • ') + list.length + tr(' รายการ', ' entries'), xpStyle.sub);
-        if (S.otherCurrency) xpSet(ws, row++, 0, tr(`มี ${S.otherCurrency} รายการเป็นสกุลเงินอื่น ไม่นับในสรุปนี้ (ดูในแผ่น "รายการ")`, `${S.otherCurrency} entries in other currencies are not in this summary (see "Entries")`), xpStyle.sub);
+        // 1.70: the dates are added only when the name of the period does not already hold them (pay cycle, own dates)
+        const rangeText = fmtDate(r.start) + ' – ' + fmtDate(r.end);
+        xpSet(ws, row++, 0, tr('ช่วง: ', 'Period: ') + r.label + (String(r.label).indexOf(rangeText) >= 0 ? '' : ' (' + rangeText + ')'), xpStyle.sub);
+        const entriesEn = n => n + (n === 1 ? ' entry' : ' entries');
+        xpSet(ws, row++, 0, tr('ส่งออกเมื่อ ', 'Exported ') + fmtDate(todayStr) + tr(' • ทั้งหมด ' + list.length + ' รายการ', ' • ' + entriesEn(list.length)), xpStyle.sub);
+        if (S.otherCurrency) xpSet(ws, row++, 0, tr(`มี ${S.otherCurrency} รายการเป็นสกุลเงินอื่น ไม่นับในสรุปนี้ (ดูในแผ่น "รายการ")`, `${entriesEn(S.otherCurrency)} in other currencies ${S.otherCurrency === 1 ? 'is' : 'are'} not in this summary (see "Entries")`), xpStyle.sub);
         row++;
         xpSet(ws, row++, 0, tr('ภาพรวม (บาท)', 'Overview (THB)'), xpStyle.section);
         [[tr('รายรับ', 'Income'), S.income, xpStyle.income], [tr('รายจ่าย', 'Expenses'), S.expense, xpStyle.expense],
@@ -270,33 +273,37 @@
         // ---------- sheet 2: รายการ ----------
         const we = xpNewSheet();
         const heads = [tr('วันที่', 'Date'), tr('ประเภท', 'Type'), tr('หมวดหมู่', 'Category'), tr('รายการ', 'Description'), tr('กระเป๋าเงิน', 'Wallet'),
-          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
+          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
         heads.forEach((h, c) => xpSet(we, 0, c, h, xpStyle.head));
+        // 1.68: savings has its own column (as in the summary), so the expense total never includes savings
+        const xpCol = t => t.type === 'income' ? 'income' : (isSavingsTx(t) ? 'savings' : (t.type === 'transfer' ? 'transfer' : 'expense'));
         list.forEach((t, i) => {
           const r2 = i + 1;
           const a = Math.round((Number(t.amount) || 0) * 100) / 100;
+          const k = xpCol(t);
           xpSet(we, r2, 0, { date: t.date }, xpStyle.row);
           xpSet(we, r2, 1, xpTypeName(t), xpStyle.row);
           xpSet(we, r2, 2, t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : catNameOut(t.tagName || ''), xpStyle.row);
           xpSet(we, r2, 3, t.note || '', xpStyle.row);
           xpSet(we, r2, 4, walletNameOut(t.accountName || '') + (t.type === 'transfer' && t.toAccountName ? ' → ' + walletNameOut(t.toAccountName) : ''), xpStyle.row);
-          xpSet(we, r2, 5, t.type === 'income' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 6, t.type === 'expense' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 7, t.type === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 8, normalizeCurrencyCode(t.currency), xpStyle.row);
-          xpSet(we, r2, 9, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
+          xpSet(we, r2, 5, k === 'income' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 6, k === 'expense' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 7, k === 'savings' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 8, k === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 9, normalizeCurrencyCode(t.currency), xpStyle.row);
+          xpSet(we, r2, 10, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
         });
         const last = list.length + 1; // last data row (1-based)
         const totalRow = list.length + 1; // 0-based index of the total row
         const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
-        const thbSum = type => Math.round(thb.filter(t => t.type === type).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
+        const thbSum = kind => Math.round(thb.filter(t => xpCol(t) === kind).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
         xpSet(we, totalRow, 0, tr('รวม (บาท)', 'Total (THB)'), xpStyle.total);
-        for (let c = 1; c <= 9; c++) if (c < 5 || c > 7) xpSet(we, totalRow, c, '', xpStyle.total);
-        [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'transfer']].forEach(([col, c, type]) => {
-          xpSet(we, totalRow, c, { f: `SUMIF($I$2:$I$${last},"THB",${col}2:${col}${last})`, v: thbSum(type) }, xpStyle.total, XP_MONEY);
+        for (let c = 1; c <= 10; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
+        [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'savings'], ['I', 8, 'transfer']].forEach(([col, c, kind]) => {
+          xpSet(we, totalRow, c, { f: `SUMIF($J$2:$J$${last},"THB",${col}2:${col}${last})`, v: thbSum(kind) }, xpStyle.total, XP_MONEY);
         });
-        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 9, 18]);
-        entries['!autofilter'] = { ref: 'A1:J' + last };
+        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18]);
+        entries['!autofilter'] = { ref: 'A1:K' + last };
         return { summary, entries, totals: S };
       }
 

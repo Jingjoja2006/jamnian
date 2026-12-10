@@ -590,30 +590,48 @@
           changed = true;
         }
 
+        // 1.68: also posts the months missed while the app was closed (up to 12 months back),
+        // from the month after the last posted one, or from the month the bill was added.
+        const billDateIn = (rec, ym) => {
+          const last = new Date(parseInt(ym.slice(0, 4), 10), parseInt(ym.slice(5, 7), 10), 0).getDate();
+          const day = Math.min(Math.max(parseInt(rec.dayOfMonth, 10) || 1, 1), last);
+          return `${ym}-${String(day).padStart(2, '0')}`;
+        };
+        const oldestMonth = monthKeyAdd(currentMonthKey, -11);
         let processedCount = 0;
         state.recurring.forEach(rec => {
-          if (rec.lastProcessedMonth === currentMonthKey) return;
-          const billDate = billDateFor(rec);
-          if (billDate > todayStr) return;
+          let ym;
+          if (/^\d{4}-\d{2}$/.test(rec.lastProcessedMonth || '')) ym = monthKeyAdd(rec.lastProcessedMonth, 1);
+          else if (isDateStr(rec.startDate)) ym = rec.startDate.slice(0, 7);
+          else ym = currentMonthKey;
+          if (ym < oldestMonth) ym = oldestMonth;
 
           const acc = state.accounts.find(a => a.id === rec.accountId) || state.accounts[0];
           const tag = state.tags.find(t => t.id === 'bills') || getFallbackTag();
-
-          state.transactions.push({
-            id: 'tx_rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            date: billDate,
-            note: `[บิลรายเดือน] ${rec.title}`,
-            amount: rec.amount,
-            tagId: tag.id,
-            tagName: tag.name,
-            tagColor: tag.color,
-            type: 'expense',
-            accountId: acc.id,
-            accountName: acc.name,
-            currency: acc.currency || 'THB'
-          });
-          rec.lastProcessedMonth = currentMonthKey;
-          processedCount++;
+          let guard = 0;
+          while (ym <= currentMonthKey && guard++ < 13) {
+            const billDate = billDateIn(rec, ym);
+            if (billDate > todayStr) break;
+            if (!isDateStr(rec.startDate) || billDate >= rec.startDate) {
+              state.transactions.push({
+                id: 'tx_rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                date: billDate,
+                note: `[บิลรายเดือน] ${rec.title}`,
+                amount: rec.amount,
+                tagId: tag.id,
+                tagName: tag.name,
+                tagColor: tag.color,
+                type: 'expense',
+                accountId: acc.id,
+                accountName: acc.name,
+                currency: acc.currency || 'THB'
+              });
+              processedCount++;
+            }
+            rec.lastProcessedMonth = ym;
+            changed = true;
+            ym = monthKeyAdd(ym, 1);
+          }
         });
 
         if (processedCount > 0) {
@@ -623,5 +641,6 @@
         } else if (changed) {
           saveState();
         }
+        return processedCount;
       }
 

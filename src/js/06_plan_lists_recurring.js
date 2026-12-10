@@ -121,7 +121,8 @@
           return;
         }
 
-        // A bill added after its day this month starts next month; a bill still ahead this month is posted on its day.
+        // A bill added after its day this month starts next month. A bill due today is posted now,
+        // and one still ahead this month is posted on its day.
         const monthKey = todayStr.slice(0, 7);
         const dueDay = Math.min(day, new Date(parseInt(todayStr.slice(0, 4), 10), parseInt(todayStr.slice(5, 7), 10), 0).getDate());
         const dueThisMonth = `${monthKey}-${String(dueDay).padStart(2, '0')}`;
@@ -131,11 +132,16 @@
           amount: amount,
           accountId: newRecurringAccount.value,
           dayOfMonth: day,
-          lastProcessedMonth: dueThisMonth <= todayStr ? monthKey : ''
+          lastProcessedMonth: dueThisMonth < todayStr ? monthKey : '',
+          startDate: todayStr
         });
 
         resetRecurringForm();
         saveState();
+        if (dueThisMonth === todayStr && processMonthlyRecurringBills() > 0) {
+          renderBudgetSection();
+          renderAnalyticsAndTable();
+        }
         renderRecurring();
         updateSettingsSummaries();
         renderPlanSummary();

@@ -68,9 +68,10 @@ async function open(state, extra, beforeParse) {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
   ok(v && /^1\.\d+$/.test(v) && Number(v.split('.')[1]) >= 42, 'APP_VERSION is 1.xx (>= 1.42): ' + v);
   b = await open(base({}));
-  ok(T(b.d.getElementById('appVersionText')) === 'เวอร์ชัน ' + v, 'footer: ' + T(b.d.getElementById('appVersionText')));
+  // 1.70: the version is shown only in Settings → About
+  ok(!b.d.getElementById('appVersionText') && T(b.d.getElementById('aboutVersionText')) === v, 'version only in About: ' + T(b.d.getElementById('aboutVersionText')));
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' });
-  ok(T(b.d.getElementById('appVersionText')) === 'Version ' + v, 'footer in English');
+  ok(T(b.d.getElementById('aboutVersionText')) === v, 'About version in English');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
   console.log(`v142: ${pass} passed, ${failN} failed`);

@@ -5,16 +5,19 @@
       var previewPickedTag = ''; // category chosen with the button for the entry being typed ('' = none)
       let tagPickHandler = null;
 
-      function pickableTags() {
-        return state.tags.filter(t => t.type !== 'income' && t.id !== 'savings' && t.id !== 'other');
+      // 1.70: income entries are offered the income categories, expenses the expense ones
+      function pickableTags(kind) {
+        const want = kind === 'income' ? 'income' : 'expense';
+        return state.tags.filter(t => (t.type === 'income' ? 'income' : 'expense') === want && t.id !== 'savings' && t.id !== 'other');
       }
-      function openTagPicker(note, onPick) {
+      window.pickableTags = pickableTags; // for the tests (read only)
+      function openTagPicker(note, onPick, kind) {
         const m = document.getElementById('tagPickModal');
         const list = document.getElementById('tagPickList');
         if (!m || !list) return;
         const noteEl = document.getElementById('tagPickNote');
         if (noteEl) noteEl.textContent = note ? '"' + note + '"' : '';
-        list.innerHTML = pickableTags().map(t => `
+        list.innerHTML = pickableTags(kind).map(t => `
           <button type="button" data-pick-tag="${escapeHtml(t.id)}" class="flex items-center gap-2 w-full text-left bg-white border border-neutral-200 hover:border-gold-border rounded-xl px-3 py-2.5 min-h-[48px] text-sm font-bold text-obsidian cursor-pointer active:scale-95 transition">
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtml(t.color)}" aria-hidden="true"></span>
             <span class="min-w-0 break-words leading-snug">${escapeHtml(t.name)}</span>
@@ -48,7 +51,7 @@
             previewPickedTag = id;
             overrideTagSelect.value = id;
             overrideTagSelect.dispatchEvent(new Event('change'));
-          });
+          }, parsed && parsed.isExplicitIncome ? 'income' : 'expense');
         });
         // the entry box was emptied: the choice was only for that entry
         chatInput.addEventListener('input', () => {
@@ -81,7 +84,7 @@
               triggerToast(tr('ยกเลิกแล้ว', 'Undone'), '↩️');
             }
           });
-        });
+        }, tx.type === 'income' ? 'income' : 'expense');
       }
 
       // the message after saving one typed entry
@@ -98,7 +101,7 @@
           });
           return;
         }
-        if (tx.tagId === 'other' && parsedTag && parsedTag.id === 'other' && pickableTags().length) {
+        if (tx.tagId === 'other' && parsedTag && parsedTag.id === 'other' && pickableTags(tx.type === 'income' ? 'income' : 'expense').length) {
           triggerToast(base + tr(' • อยู่ในหมวด อื่นๆ', ' • filed under Other'), '❓', {
             label: tr('เลือกหมวด', 'Choose'), duration: 7000, onClick: () => pickTagForSavedTx(tx.id)
           });

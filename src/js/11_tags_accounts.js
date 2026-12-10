@@ -316,13 +316,29 @@
               triggerToast(`ลบไม่ได้: กระเป๋านี้มี ${usedBy} รายการ`, '⚠️');
               return;
             }
-            state.accounts = state.accounts.filter(acc => acc.id !== id);
-            state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
-            if (state.accountFilter === id) state.accountFilter = 'all';
-            saveState();
-            renderAccounts();
-            transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
-            renderAll();
+            // 1.70: ask first, as for categories and bills
+            const acc = state.accounts.find(a => a.id === id);
+            if (!acc) return;
+            const other = state.accounts.find(a => a.id !== id);
+            const billsHere = state.recurring.filter(r => r.accountId === id).length;
+            openActionConfirm({
+              tone: 'danger',
+              icon: '🗑️',
+              title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
+              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
+                .concat(billsHere > 0 && other ? [tr('บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Monthly bills from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
+              confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
+              onConfirm: () => {
+                if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
+                state.accounts = state.accounts.filter(a => a.id !== id);
+                state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
+                if (state.accountFilter === id) state.accountFilter = 'all';
+                saveState();
+                renderAccounts();
+                transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+                renderAll();
+              }
+            });
           });
         });
       }

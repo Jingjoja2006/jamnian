@@ -149,7 +149,7 @@ async function chat(page, text) {
   }, xb64);
   const goalRow = sheet.rows.find(r => r['เป้าหมายออม'] === 'ไปญี่ปุ่น');
   const entryRows = sheet.rows.filter(r => r['รายการ'] !== undefined && r['รายการ'] !== '');
-  ok(sheet.sheets.join('|') === 'สรุป|รายการ' && entryRows.length === 3 && goalRow && [goalRow['รายจ่าย'], goalRow['โอนเงิน']].includes(500), 'Excel content readable, sheet "รายการ", goal column filled: sheets=' + sheet.sheets.join('|') + ' rows=' + entryRows.length);
+  ok(sheet.sheets.join('|') === 'สรุป|รายการ' && entryRows.length === 3 && goalRow && [goalRow['รายจ่าย'], goalRow['เงินออม'], goalRow['โอนเงิน']].includes(500), 'Excel content readable, sheet "รายการ", goal column filled: sheets=' + sheet.sheets.join('|') + ' rows=' + entryRows.length);
   ok(sheet.rows.some(r => String(r['วันที่']).startsWith('รวม')), 'total row present');
   // style (bold header): only checked when the library hands styles back on read
   if (/"bold":true|"b":1|"b":true/.test(sheet.styleInfo)) ok(true, 'header cell is bold');

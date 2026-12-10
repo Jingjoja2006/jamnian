@@ -38,12 +38,10 @@ async function open(state, extra, beforeParse) {
   w.openSettingsSection('about'); await sleep(60);
   ok(d.getElementById('screen-settings').classList.contains('active') && about.open, 'openSettingsSection("about") works');
 
-  // ---------- 2. footer hidden only on Settings ----------
-  const footer = d.getElementById('appFooter');
-  ok(footer.style.display === 'none', 'Settings: no maker / version footer');
-  for (const scr of ['screen-chat', 'screen-list', 'screen-plan', 'screen-reports']) {
+  // ---------- 2. 1.70: no maker / version footer on any page ----------
+  for (const scr of ['screen-chat', 'screen-list', 'screen-plan', 'screen-reports', 'screen-settings']) {
     w.switchScreen(scr); await sleep(20);
-    ok(footer.style.display !== 'none', 'footer still shown on ' + scr);
+    ok(!d.getElementById('appFooter') && !/Natt Tsub|เวอร์ชัน 1\./.test(T(d.getElementById(scr)).replace(T(about), '')), 'no maker / version on ' + scr);
   }
 
   // ---------- 3. share button ----------

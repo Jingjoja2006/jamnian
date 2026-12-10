@@ -30,6 +30,34 @@
         const s = Math.ceil(ms / 1000);
         return s >= 90 ? tr(Math.ceil(s / 60) + ' นาที', Math.ceil(s / 60) + ' min') : tr(s + ' วินาที', s + ' s');
       }
+      // 1.70: while the PIN keys wait, the time left counts down every second
+      let pinWaitTimer = null;
+      function pinWaitTick() {
+        const err = document.getElementById('pinLockError');
+        const left = pinBlockedUntil - Date.now();
+        if (!appLocked || left <= 0) {
+          clearInterval(pinWaitTimer); pinWaitTimer = null;
+          if (err && appLocked && /รอ |Wait /.test(err.textContent)) err.textContent = tr('ลองใส่ PIN ใหม่ได้แล้ว', 'You can try the PIN again');
+          return;
+        }
+        if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(left);
+      }
+      function startPinWaitCountdown() {
+        if (pinBlockedUntil <= Date.now()) return;
+        pinWaitTick();
+        if (!pinWaitTimer) pinWaitTimer = setInterval(pinWaitTick, 1000);
+      }
+      // 1.70: another open tab of the app shares the same count, so two tabs do not give twice the tries
+      window.addEventListener('storage', e => {
+        if (e.key !== PIN_TRIES_KEY) return;
+        try {
+          const t = JSON.parse(e.newValue || 'null');
+          pinFailTotal = t && typeof t === 'object' ? Math.max(0, Math.min(10000, Number(t.n) || 0)) : 0;
+          pinFailCount = pinFailTotal % 5;
+          pinBlockedUntil = t && typeof t === 'object' ? Math.min(Number(t.until) || 0, Date.now() + 30 * 60000) : 0;
+          if (appLocked) startPinWaitCountdown();
+        } catch (err) {}
+      });
 
       function sha256Hex(ascii) {
         // compact SHA-256 (works without crypto.subtle, which some HTML viewers do not offer)
@@ -180,6 +208,7 @@
         document.documentElement.classList.add('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'false');
+        startPinWaitCountdown(); // 1.70: a wait still running (also after reopening the app) is shown right away
       }
 
       function unlockApp() {
@@ -206,7 +235,7 @@
         if (!appLocked || pinChecking) return;
         const err = document.getElementById('pinLockError');
         if (Date.now() < pinBlockedUntil) {
-          if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(pinBlockedUntil - Date.now());
+          startPinWaitCountdown();
           return;
         }
         if (key === 'del') { pinEntry = pinEntry.slice(0, -1); renderPinDots(); return; }
@@ -252,7 +281,8 @@
           pinBlockedUntil = Date.now() + wait;
           pinFailCount = 0;
           savePinTries();
-          if (err) err.textContent = rounds === 1 ? 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่' : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+          if (err) err.textContent = rounds === 1 ? tr('ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่', 'Wrong 5 times. Wait 30 s and try again') : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+          if (!pinWaitTimer) pinWaitTimer = setInterval(pinWaitTick, 1000);
         } else {
           savePinTries();
           if (err) err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
@@ -304,20 +334,16 @@
         });
       }
 
-      // app version, shown at the bottom of the page. 1.<round>: raise it by 1 with every change that is published.
+      // 1.70: the maker's name and the app version are shown only in Settings → About (no footer on the pages)
       var MAKER_NAME_TH = 'ณัฐฏ์ ทรัพย์อมรพันธ์', MAKER_NAME_EN = 'Natt Tsub-amornphan';
       // also called from renderAll, so it follows a language switch
       function renderAppVersion() {
-        const el = document.getElementById('appVersionText');
-        if (el) el.textContent = tr('เวอร์ชัน ', 'Version ') + APP_VERSION;
         const about = document.getElementById('aboutVersionText');
         if (about) about.textContent = APP_VERSION;
         // the maker's name in the app's language
-        const maker = tr(MAKER_NAME_TH, MAKER_NAME_EN);
-        ['appMakerName', 'aboutMakerName'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = maker; });
+        const mk = document.getElementById('aboutMakerName');
+        if (mk) mk.textContent = tr(MAKER_NAME_TH, MAKER_NAME_EN);
         fitMakerName();
-        const prefix = document.getElementById('appMakerPrefix');
-        if (prefix) prefix.textContent = tr('พัฒนาโดย', 'Powered by');
       }
       // 1.65: the English name stays on one line: smaller type (CSS .maker-en), then a few steps smaller if it still does not fit
       function fitMakerName() {
@@ -365,6 +391,7 @@
             document.getElementById('pinForgetPanel').style.display = '';
             const input = document.getElementById('pinForgetConfirmInput');
             if (input) input.value = '';
+            renderPinForgetFacts();
             return;
           }
           if (e.target.closest('#pinCancelBtn')) {
@@ -396,8 +423,37 @@
         });
       })();
 
+      // 1.70: what clearing would remove: the number of entries and the last backup day (read from the plain note
+      // saved next to the encrypted data, or from the open data)
+      function pinForgetFacts() {
+        let count = null, last = '';
+        if (vaultSealed) {
+          const envs = [vaultSealed.local, vaultSealed.idb].filter(x => isVaultEnvelope(x) && x.meta && typeof x.meta === 'object')
+            .sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+          const m = envs[0] && envs[0].meta;
+          if (m && Number.isInteger(m.count) && m.count >= 0) count = m.count;
+          if (m && isDateStr(m.lastBackup)) last = m.lastBackup;
+        } else if (state && Array.isArray(state.transactions)) {
+          count = state.transactions.length;
+          last = state.everExported && isDateStr(state.lastVaultExportDate) ? state.lastVaultExportDate : '';
+        }
+        return { count, last };
+      }
+      function renderPinForgetFacts() {
+        const box = document.getElementById('pinForgetFacts');
+        if (!box) return;
+        const f = pinForgetFacts();
+        const lines = [];
+        if (f.count !== null) lines.push(tr(`จะลบรายการ ${f.count.toLocaleString('en-US')} รายการ`, `${f.count.toLocaleString('en-US')} ${f.count === 1 ? 'entry' : 'entries'} will be deleted`));
+        lines.push(f.last ? tr('สำรองล่าสุด ' + fmtDate(f.last), 'Last backup ' + fmtDate(f.last)) : tr('ยังไม่เคยสำรองข้อมูล', 'Never backed up'));
+        box.innerHTML = lines.map((l, i) => `<p class="${i === 0 ? 'font-bold' : ''}">⚠️ ${escapeHtml(l)}</p>`).join('');
+        box.style.display = '';
+      }
+
       // Forgotten PIN: the only way in is to clear this phone's data (and every local copy), then restore a backup file.
       function wipeForForgottenPin() {
+        // 1.70: the wrong-PIN count and wait are kept (clearing is not a way to get more tries for a restored PIN)
+        const keepTries = { n: pinFailTotal, until: pinBlockedUntil };
         // the backup holds the forgotten PIN: the next restore must not bring it back
         try { localStorage.setItem('jamnian_skip_backup_pin_v1', '1'); } catch (e) {}
         writePinRecord(null);
@@ -410,6 +466,10 @@
         state = createFreshDefaultState();
         saveState();
         unlockApp();
+        pinFailTotal = keepTries.n;
+        pinFailCount = pinFailTotal % 5;
+        pinBlockedUntil = keepTries.until;
+        savePinTries();
         syncFormControlsFromState();
         renderAll();
         switchScreen('screen-chat');
@@ -547,6 +607,8 @@
               const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
               if (!writePinRecord({ salt, hash: hashPin(pin, salt), len: 6, autoLock })) { triggerToast('บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️'); return; }
             }
+            // 1.70: a PIN the user just chose here starts with no wrong tries
+            pinFailTotal = 0; pinFailCount = 0; pinBlockedUntil = 0; savePinTries();
             clearPinInputs();
             renderAll();
             triggerToast(has ? 'เปลี่ยน PIN แล้ว'

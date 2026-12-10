@@ -193,17 +193,13 @@
           const curr = normalizeCurrencyCode(t.currency);
           if (!statsPerCurrency[curr]) statsPerCurrency[curr] = { income: 0, expense: 0, balance: 0, savings: 0 };
           
-          if (t.type === 'transfer') {
-            if (t.tagId === 'savings' || t.tagName.includes('🐷')) {
-              statsPerCurrency[curr].savings += t.amount;
-            }
+          // 1.68: savings is its own total, never part of "รายจ่าย" (same as the salary card and Excel)
+          if (isSavingsTx(t)) {
+            statsPerCurrency[curr].savings += t.amount;
           } else if (t.type === 'income') {
             statsPerCurrency[curr].income += t.amount;
-          } else {
+          } else if (t.type === 'expense') {
             statsPerCurrency[curr].expense += t.amount;
-            if (t.tagId === 'savings') {
-              statsPerCurrency[curr].savings += t.amount;
-            }
           }
         });
 
@@ -217,7 +213,7 @@
           s.income = round2(s.income);
           s.expense = round2(s.expense);
           s.savings = round2(s.savings);
-          s.balance = round2(s.income - s.expense);
+          s.balance = round2(s.income - s.expense - s.savings);
         });
         chartCurrencySelect.innerHTML = statCurrencies.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(currencyLabel(c))}</option>`).join('');
         chartCurrencySelect.value = state.chartCurrency;
@@ -271,20 +267,20 @@
                 <div class="flex items-center justify-between font-bold text-gold-deep border-b border-gold-border/70 pb-1.5">
                   <span class="flex items-center gap-1.5">
                     <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                    🔄 กระแสการโอนย้ายเงิน
+                    ${escapeHtml(tr('🔄 กระแสการโอนย้ายเงิน', '🔄 Money moved between wallets'))}
                   </span>
                   <span class="text-sm tabular-nums">${formatValueByCurrency(transferTotal, sampleCurr)}</span>
                 </div>
                 <div class="space-y-1">
                   ${transfersInPeriod.map(t => `
                     <div class="flex items-center justify-between text-neutral-700">
-                      <span>${escapeHtml(t.accountName)} ➔ ${escapeHtml(t.toAccountName || 'บัญชีปลายทาง')}</span>
+                      <span>${escapeHtml(walletNameOut(t.accountName))} ➔ ${escapeHtml(t.toAccountName ? walletNameOut(t.toAccountName) : tr('บัญชีปลายทาง', 'Destination wallet'))}</span>
                       <strong class="text-obsidian tabular-nums">${formatValueByCurrency(t.amount, t.currency)}</strong>
                     </div>
                   `).join('')}
                 </div>
                 <p class="text-xs text-neutral-600 pt-1 border-t border-gold-border/50">
-                  *การโอนเงินระหว่างกระเป๋าของตนเองจะไม่ถูกนับเป็นรายจ่ายซ้ำซ้อน เพื่อคงความแม่นยำของยอดเงินคงเหลือสุทธิค่ะ
+                  ${escapeHtml(tr('*การโอนเงินระหว่างกระเป๋าของตนเองไม่นับเป็นรายจ่าย ยอดคงเหลือสุทธิจึงไม่ถูกนับซ้ำ', '*Moving money between your own wallets is not spending, so the net amount is not counted twice'))}
                 </p>
               </div>
             `;

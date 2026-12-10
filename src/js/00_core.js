@@ -1,9 +1,17 @@
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.67';
+    var APP_VERSION = '1.70';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
-    var SECURITY_MIN_VERSION = '1.62';
+    var SECURITY_MIN_VERSION = '1.70';
+    // 1.70: the app never runs inside another site's frame (a page could lay fake buttons over the PIN keys).
+    // A meta tag cannot forbid framing, so the page hides itself and tries to open on its own instead.
+    try {
+      if (window.top !== window.self) {
+        document.documentElement.style.display = 'none';
+        try { window.top.location = window.location.href; } catch (e) {}
+      }
+    } catch (e) { document.documentElement.style.display = 'none'; }
     (function () {
       function getLocalTodayStr() {
         const now = new Date();

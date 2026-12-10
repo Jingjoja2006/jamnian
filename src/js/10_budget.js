@@ -18,6 +18,11 @@
                (t.type === 'expense' && t.tagId === 'savings');
       }
 
+      // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
+      function isSpendTx(t) {
+        return t.type === 'expense' && !isSavingsTx(t);
+      }
+
       function isLivingExpense(t) {
         return t.type === 'expense' && t.tagId !== 'savings' && tagCountsInLiving(t.tagId) && !hasBillNote(t);
       }
@@ -240,6 +245,9 @@
           budgetStatusText.textContent = formatValueByCurrency(net, 'THB');
           if (m.income > 0) {
             budgetRemainingText.textContent = `ใช้ไลฟ์สไตล์ไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
+          } else if (net < 0) {
+            // 1.70: spending before the salary is entered: say why the number is below zero
+            budgetRemainingText.textContent = tr('ยังไม่ลงเงินเดือนรอบนี้ ยอดนี้ยังไม่รวมเงินเดือน', 'No salary entered this cycle yet, so it is not counted here');
           }
         }
 
@@ -274,16 +282,20 @@
           }
 
           const actualNet = round2(totalIncome - totalBills - totalSavings - totalLiving);
-          cashflowNetRemainingEl.textContent = formatValueByCurrency(actualNet, 'THB');
-          cashflowNetRemainingEl.className = actualNet >= 0
+          // 1.70: no income yet this cycle: "money left" is not known, so no minus number (a dash and a short note)
+          const noIncomeYet = totalIncome === 0;
+          cashflowNetRemainingEl.textContent = noIncomeYet ? '—' : formatValueByCurrency(actualNet, 'THB');
+          cashflowNetRemainingEl.className = actualNet >= 0 || noIncomeYet
             ? 'fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums'
             : 'fit-amt max-w-[55%] text-right text-lg font-bold text-rose-400 tabular-nums';
 
           const safeReserve = round2(totalIncome - totalBills - totalSavings - budgetAmt);
           if (cashflowSafeReserveSub) {
-            cashflowSafeReserveSub.textContent = `หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
+            cashflowSafeReserveSub.textContent = noIncomeYet
+              ? tr('ยังไม่ลงเงินเดือนรอบนี้', 'No salary entered this cycle yet')
+              : `หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
             // no limit: the whole salary is the food money, so "if the full lifestyle budget is kept aside" says nothing
-            cashflowSafeReserveSub.style.display = limited ? '' : 'none';
+            cashflowSafeReserveSub.style.display = limited || noIncomeYet ? '' : 'none';
           }
 
           // 1.47: each box as a share of this cycle's income, and how much of the income is already taken

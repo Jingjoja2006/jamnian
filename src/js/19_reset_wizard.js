@@ -68,7 +68,7 @@
             nextBtn.style.display = 'none';
           } else {
             nextBtn.style.display = 'inline-flex';
-            nextBtn.textContent = step === 2 ? 'เริ่มใช้งาน JamNian' : 'ถัดไป';
+            nextBtn.textContent = step === 2 ? tr('เริ่มใช้งาน JamNian', 'Start using JamNian') : tr('ถัดไป', 'Next');
           }
         }
 

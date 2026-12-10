@@ -166,18 +166,28 @@
         if (lines.length > 1) {
           const parsedLines = lines.map(l => parseChatMessage(l)).filter(p => p && p.valid);
           if (parsedLines.length === 0) {
-            previewText.innerHTML = '<span class="text-rose-600 font-bold">ไม่พบตัวเลขจำนวนเงินในข้อความที่วาง</span>';
+            previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('ไม่พบตัวเลขจำนวนเงินในข้อความที่วาง', 'No amounts found in the pasted text'))}</span>`;
             previewTagBadge.innerHTML = '';
             return;
           }
 
-          const totalSum = parsedLines.reduce((s, p) => s + p.amount, 0);
+          // 1.70: income lines are not added to the spending total (they are shown on their own)
+          const pickedTag = overrideId !== 'auto' && overrideId !== 'transfer' ? state.tags.find(t => t.id === overrideId) : null;
+          const isIncomeLine = p => overrideId !== 'transfer' && (pickedTag ? pickedTag.type === 'income' : !!(p.tag && p.tag.type === 'income')) && !checkIsSavingsIntent(p.note || '');
+          const sumOf = list => round2(list.reduce((s, p) => s + p.amount, 0));
+          const incomeSum = sumOf(parsedLines.filter(isIncomeLine));
+          const spendSum = sumOf(parsedLines.filter(p => !isIncomeLine(p)));
           const sampleCurr = parsedLines[0].detectedCurrency || (userManuallyChangedCurrency ? transactionCurrencySelect.value : getSelectedAccountDefaultCurrency());
-
-          previewText.innerHTML = `📦 วางข้อความยาว: ตรวจพบ <strong class="text-obsidian">${parsedLines.length} รายการ</strong> • ยอดรวม <strong class="text-obsidian tabular-nums">${formatMoneyRaw(totalSum, sampleCurr)}</strong>`;
+          const n = parsedLines.length;
+          const nText = tr(n + ' รายการ', n + (n === 1 ? ' entry' : ' entries'));
+          const strong = s => `<strong class="text-obsidian tabular-nums">${s}</strong>`;
+          const parts = [escapeHtml(tr('📦 วางข้อความยาว: พบ ', '📦 Pasted text: ')) + strong(escapeHtml(nText))];
+          if (spendSum > 0 || incomeSum === 0) parts.push(escapeHtml(tr(overrideId === 'transfer' ? 'ยอดโอน ' : 'รายจ่ายรวม ', overrideId === 'transfer' ? 'Transfers ' : 'Spending ')) + strong(formatMoneyRaw(spendSum, sampleCurr)));
+          if (incomeSum > 0) parts.push(escapeHtml(tr('รายรับรวม ', 'Income ')) + strong('+' + formatMoneyRaw(incomeSum, sampleCurr)));
+          previewText.innerHTML = parts.join(' • ');
           previewTagBadge.innerHTML = `
             <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1 text-xs text-gold-deep font-bold">
-              ✨ แตกบันทึกแยก ${parsedLines.length} รายการ
+              ${escapeHtml(tr('✨ แตกบันทึกแยก ' + n + ' รายการ', '✨ Saved as ' + nText))}
             </span>
           `;
           return;
@@ -190,7 +200,7 @@
             transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
           }
           if (showValidationError) {
-            previewText.innerHTML = '<span class="text-rose-600 font-bold">กรุณาพิมพ์ชื่อรายการและตัวเลข เช่น "กาแฟ 65"</span>';
+            previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('กรุณาพิมพ์ชื่อรายการและตัวเลข เช่น "กาแฟ 65"', 'Type a name and an amount, e.g. "coffee 65"'))}</span>`;
           } else {
             previewText.textContent = 'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65';
           }
@@ -199,7 +209,7 @@
         }
 
         if (parsed.detectedCurrency && !isCurrencyEnabled(parsed.detectedCurrency)) {
-          previewText.innerHTML = `<span class="text-rose-600 font-bold">สกุลเงิน ${escapeHtml(parsed.detectedCurrency)} ยังไม่ได้เปิดใช้</span> • เพิ่มได้ที่ ตั้งค่า → สกุลเงิน`;
+          previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('สกุลเงิน ' + parsed.detectedCurrency + ' ยังไม่ได้เปิดใช้', parsed.detectedCurrency + ' is not switched on'))}</span> • ${escapeHtml(tr('เพิ่มได้ที่ ตั้งค่า → สกุลเงิน', 'Add it in Settings → Currencies'))}`;
           previewTagBadge.innerHTML = '';
           return;
         }
@@ -211,11 +221,11 @@
         transactionCurrencySelect.value = effectiveCurrency;
 
         if (overrideId === 'transfer') {
-          previewText.innerHTML = `โอนเงิน: <strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>`;
+          previewText.innerHTML = `${escapeHtml(tr('โอนเงิน: ', 'Transfer: '))}<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>`;
           previewTagBadge.innerHTML = `
             <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-amber-700 font-bold border-amber-300">
               <span class="w-2.5 h-2.5 rounded-full inline-block bg-amber-500"></span>
-              โอนเงินข้ามบัญชี
+              ${escapeHtml(tr('โอนเงินข้ามบัญชี', 'Transfer between wallets'))}
             </span>
           `;
           return;
@@ -227,13 +237,13 @@
           if (found) finalTag = found;
         }
 
-        const typeLabel = finalTag.type === 'income' ? 'รายรับ' : 'รายจ่าย';
+        const typeLabel = finalTag.type === 'income' ? tr('รายรับ', 'income') : tr('รายจ่าย', 'expense');
         if (parsed.valid) {
-          const dateHint = parsed.dateShift ? ` • 📅 ${parsed.dateShift === -1 ? 'เมื่อวาน' : 'เมื่อวานซืน'}` : '';
-          const numberHint = parsed.multipleNumbers ? ' <span class="text-amber-700 font-bold">(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)</span>' : '';
+          const dateHint = parsed.dateShift ? ` • 📅 ${escapeHtml(parsed.dateShift === -1 ? tr('เมื่อวาน', 'yesterday') : tr('เมื่อวานซืน', 'the day before yesterday'))}` : '';
+          const numberHint = parsed.multipleNumbers ? ` <span class="text-amber-700 font-bold">${escapeHtml(tr('(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)', '(several numbers: the last one is the amount)'))}</span>` : '';
           previewText.innerHTML = `<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>${dateHint}${numberHint}`;
         } else {
-          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">กรุณาใส่จำนวนเงินมากกว่า 0</span>`;
+          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">${escapeHtml(tr('กรุณาใส่จำนวนเงินมากกว่า 0', 'Enter an amount above 0'))}</span>`;
         }
 
         // 1.56: the app could not tell the category (it would be "อื่นๆ"): offer a button to choose one.
@@ -257,7 +267,7 @@
         previewTagBadge.innerHTML = `
           <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-obsidian font-bold" style="border-color:${escapeHtml(finalTag.color)};">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escapeHtml(finalTag.color)}"></span>
-            ${escapeHtml(finalTag.name)} (${typeLabel})
+            ${escapeHtml(isEn() ? catNameOut(finalTag.name) + ' (' + typeLabel + ')' : finalTag.name + ' (' + typeLabel + ')')}
           </span>
         `;
         }
@@ -268,10 +278,10 @@
           const savingsIntent = overrideId === 'auto' && checkIsSavingsIntent(val);
           if (goalHit || savingsIntent) {
             const goals = state.goals || [];
-            let label = '🐷 เงินออมและเงินเก็บ';
+            let label = tr('🐷 เงินออมและเงินเก็บ', '🐷 Savings');
             if (goalHit) label += ' • 🎯 ' + goalHit.name;
             else if (goals.length === 1) label += ' • 🎯 ' + goals[0].name;
-            else if (goals.length >= 2) label += ' • จะถามว่าเข้าเป้าหมายไหน';
+            else if (goals.length >= 2) label += tr(' • จะถามว่าเข้าเป้าหมายไหน', ' • you will be asked which goal');
             previewTagBadge.innerHTML = `
               <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-gold-deep font-bold break-words">
                 ${escapeHtml(label)}

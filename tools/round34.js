@@ -60,7 +60,7 @@ async function restoreEnc(b, json, pin) {
   // ---------- 2. English leftovers ----------
   const home = T(d.getElementById('screen-chat'));
   ok(/No quick-add buttons yet\. Add them in "Settings"/.test(home), 'empty quick-add buttons in English');
-  ok(/Cycle day 29: 27-Nov-26 ➔ 29-Dec-26 \(day 29 is a Sunday, moved to Fri 27\)/.test(T(d.getElementById('budgetPeriodLabel'))), 'cycle line in English: ' + T(d.getElementById('budgetPeriodLabel')));
+  ok(/Cycle day 29: 27-Nov-26 \(day 29 is a Sunday, moved to Fri 27\) ➔ 29-Dec-26/.test(T(d.getElementById('budgetPeriodLabel'))), 'cycle line in English: ' + T(d.getElementById('budgetPeriodLabel')));
   ok(/'Other income: type it on Home, e\.g\. "bonus \+5000"'/.test(html) && !/e\.g\. "โบนัส \+5000"'/.test(html), 'salary hint example in English');
   const plan = T(d.getElementById('screen-plan'));
   ok(/No installments yet\. Add one below/.test(plan) && /No goals yet\. Add one below, e\.g\. "Trip to Japan" 30,000 THB/.test(plan), 'empty installments and goals in English');

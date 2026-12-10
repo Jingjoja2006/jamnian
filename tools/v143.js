@@ -26,12 +26,13 @@ const html = fs.readFileSync(FILE, 'utf8');
   const b = boot(FILE, { storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) } });
   await sleep(600);
   const { d } = b;
-  const ver = () => T(d.getElementById('appVersionText'));
-  ok(ver() === 'เวอร์ชัน ' + v, 'Thai at start: ' + ver());
+  // 1.70: the version is only in Settings → About, the same number in both languages
+  const ver = () => T(d.getElementById('aboutVersionText'));
+  ok(!d.getElementById('appVersionText') && ver() === v, 'Thai at start: ' + ver());
   d.querySelector('.lang-btn[data-lang="en"]').click(); await sleep(120);
-  ok(ver() === 'Version ' + v, 'after switching to English: ' + ver());
+  ok(ver() === v && T(d.getElementById('aboutMakerName')) === 'Natt Tsub-amornphan', 'after switching to English: ' + ver());
   d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(120);
-  ok(ver() === 'เวอร์ชัน ' + v, 'after switching back to Thai: ' + ver());
+  ok(ver() === v && T(d.getElementById('aboutMakerName')) === 'ณัฐฏ์ ทรัพย์อมรพันธ์', 'after switching back to Thai: ' + ver());
   ok(b.errors.length === 0, 'no errors: ' + JSON.stringify(b.errors));
 
   console.log(`v143: ${pass} passed, ${failN} failed`);

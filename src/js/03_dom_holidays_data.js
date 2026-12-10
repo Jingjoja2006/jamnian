@@ -329,8 +329,9 @@
             nextShifted: rollback && !!nextCycleStartResult.shiftReason,
             nextShiftReason: nextCycleStartResult.shiftReason || '',
             targetDay: targetDay,
-            label: `Cycle day ${targetDay}: ${fmtDate(startStr)} ➔ ${fmtDate(nextStartStr)}${note}`,
-            previewText: `Day ${targetDay}: this cycle ${fmtDate(startStr)} ➔ next ${fmtDate(nextStartStr)}${note}`
+            // 1.70: the note is about the start of this cycle, so it follows that date
+            label: `Cycle day ${targetDay}: ${fmtDate(startStr)}${note} ➔ ${fmtDate(nextStartStr)}`,
+            previewText: `Day ${targetDay}: this cycle ${fmtDate(startStr)}${note} ➔ next ${fmtDate(nextStartStr)}`
           };
         }
         if (rollback && cycleStartResult.shiftReason) {
@@ -339,8 +340,9 @@
           shiftNote = ` (เลื่อนเป็นวัน${dayNameTh}ที่ ${cycleStart.getDate()} เพราะ${reasonText})`;
         }
 
-        const label = `รอบวันที่ ${targetDay}: ${fmtDate(startStr)} ➔ ${fmtDate(nextStartStr)}${shiftNote}`;
-        const preview = `ยึดวันที่ ${targetDay} เป็นหลัก: รอบปัจจุบันเริ่ม ${fmtDate(startStr)} ➔ ตัดรอบใหม่ ${fmtDate(nextStartStr)}${shiftNote}`;
+        // 1.70: the note is about the start of this cycle, so it follows that date
+        const label = `รอบวันที่ ${targetDay}: ${fmtDate(startStr)}${shiftNote} ➔ ${fmtDate(nextStartStr)}`;
+        const preview = `ยึดวันที่ ${targetDay} เป็นหลัก: รอบปัจจุบันเริ่ม ${fmtDate(startStr)}${shiftNote} ➔ ตัดรอบใหม่ ${fmtDate(nextStartStr)}`;
 
         return {
           start: startStr,

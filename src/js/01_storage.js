@@ -1,6 +1,10 @@
       // ---------- Data sanitising (protects the app from corrupt or hand-edited vault files) ----------
+      // 1.70: names that every JavaScript object already has are never used as an id (a file could carry "__proto__")
+      var RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+        'toString', 'toLocaleString', 'valueOf', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
       function safeId(value, fallback) {
-        const s = String(value == null ? '' : value).replace(/[^\w.\-]/g, '_');
+        let s = String(value == null ? '' : value).replace(/[^\w.\-]/g, '_').slice(0, 80);
+        if (RESERVED_IDS.has(s)) s = 'x_' + s;
         return s || fallback;
       }
 
@@ -78,8 +82,8 @@
             currency: normalizeCurrencyCode(t.currency)
           };
           if (type === 'transfer' || t.toAccountId) {
-            clean.toAccountId = String(t.toAccountId == null ? '' : t.toAccountId);
-            clean.toAccountName = String(t.toAccountName == null ? '' : t.toAccountName);
+            clean.toAccountId = String(t.toAccountId == null ? '' : t.toAccountId).slice(0, 80);
+            clean.toAccountName = String(t.toAccountName == null ? '' : t.toAccountName).slice(0, 100);
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
@@ -125,7 +129,7 @@
           seen.add(id);
           out.push({
             id,
-            name: String(a.name == null ? '' : a.name).trim() || ('บัญชี ' + (out.length + 1)),
+            name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
             currency: normalizeCurrencyCode(a.currency)
           });
         });
@@ -137,7 +141,7 @@
         list.forEach((f, i) => {
           if (!f || typeof f !== 'object') return;
           const amount = toNumberOrNull(f.amount);
-          const title = String(f.title == null ? '' : f.title).trim();
+          const title = String(f.title == null ? '' : f.title).trim().slice(0, 60);
           if (!title || amount === null || amount <= 0) return;
           out.push({ id: safeId(f.id, 'fav_imp_' + i), title, amount });
         });
@@ -149,16 +153,17 @@
         list.forEach((r, i) => {
           if (!r || typeof r !== 'object') return;
           const amount = toNumberOrNull(r.amount);
-          const title = String(r.title == null ? '' : r.title).trim();
+          const title = String(r.title == null ? '' : r.title).trim().slice(0, 60);
           const day = parseInt(r.dayOfMonth, 10);
           if (!title || amount === null || amount <= 0 || !Number.isFinite(day)) return;
           out.push({
             id: safeId(r.id, 'rec_imp_' + i),
             title,
             amount,
-            accountId: String(r.accountId == null ? '' : r.accountId),
+            accountId: String(r.accountId == null ? '' : r.accountId).slice(0, 80),
             dayOfMonth: Math.min(Math.max(day, 1), 31),
-            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : ''
+            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : '',
+            startDate: isDateStr(r.startDate) ? r.startDate : ''
           });
         });
         return out;
@@ -205,7 +210,7 @@
         nb.weekendRollback = typeof b.weekendRollback === 'boolean' ? b.weekendRollback : true;
         if (typeof b.limitOn === 'boolean') nb.limitOn = b.limitOn; else delete nb.limitOn;
         nb.customHolidays = Array.isArray(b.customHolidays)
-          ? b.customHolidays.filter(h => h && isDateStr(h.date)).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name) }))
+          ? b.customHolidays.filter(h => h && isDateStr(h.date)).slice(0, 500).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name).slice(0, 60) }))
           : [];
         nb.excludedHolidays = Array.isArray(b.excludedHolidays) ? b.excludedHolidays.filter(isDateStr) : [];
         return nb;

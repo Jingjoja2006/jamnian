@@ -83,16 +83,17 @@ const findRow = (ws, col, re) => { for (let r = 1; r < 200; r++) { const c = ws[
   ok(Math.abs(val(S, 'D' + (rCatHead + 1)) - 300 / 465) < 1e-9 && cell(S, 'D' + (rCatHead + 1)).z === '0%', '% of expenses');
   ok(!findRow(S, 'A', /แยกรายเดือน/), 'one month: no month table');
   // entries sheet
-  ok(val(E, 'A1') === 'วันที่' && val(E, 'F1') === 'รายรับ' && val(E, 'G1') === 'รายจ่าย' && val(E, 'H1') === 'โอนเงิน' && cell(E, 'A1').s.font.bold, 'entries header, bold');
+  ok(val(E, 'A1') === 'วันที่' && val(E, 'F1') === 'รายรับ' && val(E, 'G1') === 'รายจ่าย' && val(E, 'H1') === 'เงินออม' && val(E, 'I1') === 'โอนเงิน' && cell(E, 'A1').s.font.bold, 'entries header, bold (1.68: savings column)');
   ok(cell(E, 'A2').t === 'n' && cell(E, 'A2').z === 'dd/mm/yyyy' && val(E, 'A2') === 46358, 'real Excel date (2 Dec 2026 = 46358): ' + val(E, 'A2'));
   ok(val(E, 'D2') === 'ข้าวมันไก่' && val(E, 'G2') === 120 && val(E, 'F2') === '', 'expense in its own column');
   const rF = findRow(E, 'D', /HYPERLINK/);
   ok(rF && cell(E, 'D' + rF).t === 's' && !cell(E, 'D' + rF).f, '"=HYPERLINK..." stays plain text, never a formula');
-  ok(findRow(E, 'D', /coffee/) && val(E, 'I' + findRow(E, 'D', /coffee/)) === 'USD', 'other currency listed with its code');
+  ok(findRow(E, 'D', /coffee/) && val(E, 'J' + findRow(E, 'D', /coffee/)) === 'USD', 'other currency listed with its code');
   const rTot = findRow(E, 'A', /^รวม/);
-  ok(rTot === 7 && cell(E, 'G7').f === 'SUMIF($I$2:$I$6,"THB",G2:G6)' && val(E, 'G7') === 1465, 'total row: SUMIF baht only: ' + (cell(E, 'G7') || {}).f + ' = ' + val(E, 'G7'));
-  ok(E['!autofilter'] && E['!autofilter'].ref === 'A1:J6' && Array.isArray(E['!cols']) && E['!cols'].length === 10, 'filter and column widths');
-  ok(E['!ref'] === 'A1:J7', 'sheet range: ' + E['!ref']);
+  ok(rTot === 7 && cell(E, 'G7').f === 'SUMIF($J$2:$J$6,"THB",G2:G6)' && val(E, 'G7') === 465, 'total row: SUMIF baht only, expense without savings: ' + (cell(E, 'G7') || {}).f + ' = ' + val(E, 'G7'));
+  ok(cell(E, 'H7').f === 'SUMIF($J$2:$J$6,"THB",H2:H6)' && val(E, 'H7') === 1000, 'savings total in its own column: ' + val(E, 'H7'));
+  ok(E['!autofilter'] && E['!autofilter'].ref === 'A1:K6' && Array.isArray(E['!cols']) && E['!cols'].length === 11, 'filter and column widths');
+  ok(E['!ref'] === 'A1:K7', 'sheet range: ' + E['!ref']);
   ok(/ส่งออก Excel แล้ว 5 รายการ/.test(T(d.getElementById('toastMessage'))), 'done message: ' + T(d.getElementById('toastMessage')));
 
   // ---------- yearly: month table ----------

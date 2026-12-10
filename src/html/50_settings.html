@@ -118,7 +118,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-obsidian mb-1" for="newHolidayName">ชื่อวันหยุด</label>
-                    <input type="text" id="newHolidayName" class="input py-2 text-sm" placeholder="เช่น วันหยุดพิเศษ ครม., หยุดบริษัท" required>
+                    <input type="text" id="newHolidayName" class="input py-2 text-sm" maxlength="60" placeholder="เช่น วันหยุดพิเศษ ครม., หยุดบริษัท" required>
                   </div>
                 </div>
                 <div class="text-right">
@@ -152,7 +152,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountName">ชื่อบัญชี</label>
-                <input type="text" id="newAccountName" class="input" placeholder="เช่น บัญชีเงินออม" required>
+                <input type="text" id="newAccountName" class="input" maxlength="60" placeholder="เช่น บัญชีเงินออม" required>
               </div>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountCurrency">สกุลเงิน</label>
@@ -201,13 +201,14 @@
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
           <p class="text-xs text-neutral-600 leading-relaxed">🎨 สวิตช์ "ไลฟ์สไตล์" เปิด = รายจ่ายหมวดนี้นับรวมในงบไลฟ์สไตล์ และในช่อง ไลฟ์สไตล์ ของเงินเดือนรอบนี้</p>
+          <p id="tagTapHint" class="text-xs text-neutral-600 leading-relaxed">👆 แตะชื่อหมวดเพื่อดูชื่อเต็ม</p>
           <div class="space-y-2" id="tagListContainer"></div>
 
           <form id="addTagForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newTagName">ชื่อหมวดหมู่</label>
-                <input type="text" id="newTagName" class="input" placeholder="เช่น สุขภาพ" required>
+                <input type="text" id="newTagName" class="input" maxlength="100" placeholder="เช่น สุขภาพ" required>
               </div>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newTagType">ประเภท</label>
@@ -270,7 +271,7 @@
           <form id="addFavoriteForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
             <div>
               <label class="block text-sm font-bold text-obsidian mb-1" for="newFavoriteTitle">ชื่อรายการปุ่มลัด</label>
-              <input type="text" id="newFavoriteTitle" class="input" placeholder="เช่น กาแฟ, วิน, ราเมง" required>
+              <input type="text" id="newFavoriteTitle" class="input" maxlength="60" placeholder="เช่น กาแฟ, วิน, ราเมง" required>
             </div>
             <div class="grid grid-cols-1 gap-2.5">
               <div>
@@ -489,8 +490,6 @@
         </details>
 
       </section>
-
-      <footer id="appFooter" class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6"><span id="appMakerPrefix">พัฒนาโดย</span> <span id="appMakerName">ณัฐฏ์ ทรัพย์อมรพันธ์</span><span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
 
     </main>
 

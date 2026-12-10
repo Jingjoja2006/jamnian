@@ -147,15 +147,9 @@ const opts = (d, id) => [...d.getElementById(id).options].map(o => o.value);
 
   // ---------- 8/9. wording and credit ----------
   ok(/สำรองข้อมูลตอนนี้/.test(b.d.querySelector('details[data-section="backup"]').textContent), 'backup button renamed');
-  const footer = b.d.querySelector('#main-scroll > footer');
-  // 1.47: the name follows the app's language (this test runs in Thai)
-  ok(footer && footer.textContent.trim().startsWith('พัฒนาโดย ณัฐฏ์ ทรัพย์อมรพันธ์'), 'credit footer in the scroll area: ' + footer.textContent.trim().slice(0, 50));
-  for (const scr of ['screen-chat', 'screen-list', 'screen-plan', 'screen-reports']) {
-    b.w.switchScreen(scr); await sleep(20);
-    ok(b.w.getComputedStyle(footer).display !== 'none', 'credit visible on ' + scr);
-  }
-  b.w.switchScreen('screen-settings'); await sleep(20);
-  ok(b.w.getComputedStyle(footer).display === 'none', 'no credit footer on Settings (it is in About)');
+  // 1.70: the maker's name is only in Settings → About (no footer on any page)
+  ok(!b.d.querySelector('#main-scroll > footer') && !b.d.getElementById('appFooter'), 'no credit footer on the pages');
+  ok(/ณัฐฏ์ ทรัพย์อมรพันธ์/.test(b.d.getElementById('aboutMakerName').textContent), 'credit in Settings → About');
   ok(b.errors.length === 0, 'no runtime errors: ' + JSON.stringify(b.errors));
   console.log(`\n${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

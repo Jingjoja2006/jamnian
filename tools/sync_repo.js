@@ -1,5 +1,5 @@
 // Copies the app and its tests into the GitHub folder (d:\JamNian\pwa), ready to push. Usage: node tools/sync_repo.js
-// GitHub then runs every test and publishes only if all pass (see .github/workflows/test-and-publish.yml).
+// GitHub Pages publishes the branch as it is pushed; .github/workflows/test-and-publish.yml only runs the tests as a report.
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -15,6 +15,21 @@ for (const old of ['GOOGLE_DRIVE_SETUP.md']) { try { fs.unlinkSync(path.join(REP
 // d:\JamNian\tools is the only source of the tests.
 fs.mkdirSync(path.join(REPO, 'tools'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'JamNian.html'), path.join(REPO, 'JamNian.html'));
+// 1.70: JamNian.html (the test copy, without the security policy), the sources and the tests stay in the repo for the
+// GitHub tests, but GitHub Pages does not publish them: Pages builds the branch with Jekyll, which skips these.
+// Never add a .nojekyll file: it would switch this list off.
+fs.writeFileSync(path.join(REPO, '_config.yml'), [
+  '# Written by tools/sync_repo.js. GitHub Pages (Jekyll) does not publish these files and folders.',
+  'exclude:',
+  '  - JamNian.html',
+  '  - src',
+  '  - tools',
+  '  - package.json',
+  '  - package-lock.json',
+  '  - README.md',
+  '  - node_modules',
+  ''].join('\n'));
+try { fs.unlinkSync(path.join(REPO, '.nojekyll')); } catch (e) {}
 // 1.50: the source files (src\) go along too, as a fresh copy so a removed part does not linger in the repo.
 const srcDir = path.join(ROOT, 'src');
 if (fs.existsSync(srcDir)) {

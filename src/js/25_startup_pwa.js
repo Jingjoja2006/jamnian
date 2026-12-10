@@ -40,10 +40,17 @@
       // ---------- Buttons without inline onclick (1.59) ----------
       // The page's Content-Security-Policy blocks inline event attributes, so a button says what it does with
       // data-action="functionName" (and optional data-arg="text"). One listener runs window[functionName](arg).
+      // 1.70: only these functions can be started this way (never alert, eval or any other global)
+      var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker',
+        'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
+        'openEditModal', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
+        'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {
         const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
         if (!el) return;
-        const fn = window[el.getAttribute('data-action')];
+        const name = el.getAttribute('data-action');
+        if (!DATA_ACTIONS.has(name)) return;
+        const fn = window[name];
         if (typeof fn !== 'function') return;
         const arg = el.getAttribute('data-arg');
         if (arg === null) fn(); else fn(arg);

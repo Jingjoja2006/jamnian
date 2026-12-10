@@ -649,6 +649,29 @@
           '🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓️ Holidays for planning (bank + yours)',
           '🗓 วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓 Holidays for planning (bank + yours)'
         });
+        // ----- 1.70: notes and names the app writes itself are shown in English (the saved text stays Thai) -----
+        const TH_SHORT_MON = { 'ม.ค.': 'Jan', 'ก.พ.': 'Feb', 'มี.ค.': 'Mar', 'เม.ย.': 'Apr', 'พ.ค.': 'May', 'มิ.ย.': 'Jun', 'ก.ค.': 'Jul', 'ส.ค.': 'Aug', 'ก.ย.': 'Sep', 'ต.ค.': 'Oct', 'พ.ย.': 'Nov', 'ธ.ค.': 'Dec' };
+        const shortDateEn = s => String(s).replace(/(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/g, x => TH_SHORT_MON[x]);
+        R.push(
+          [/^\[ผ่อน\] (.+) งวด (\d+)\/(\d+)$/, m => `[Installment] ${m[1]} payment ${m[2]}/${m[3]}`],
+          [/^\[ผ่อน\] (.+) โปะปิดยอด \(งวด (.+)\)$/, m => `[Installment] ${m[1]} paid off (payments ${m[2]})`],
+          [/^\[บิลรายเดือน\] (.+)$/, m => `[Monthly bill] ${m[1]}`],
+          [/^💰 เงินเดือนเข้าบัญชีหลัก \[รอบ (.+)\]$/, m => `💰 Salary to the main account [cycle ${shortDateEn(m[1])}]`],
+          [/^💰 เงินเดือนเข้าบัญชีหลัก$/, () => '💰 Salary to the main account'],
+          [/^🐷 หักเก็บเข้า (.+)$/, m => `🐷 Saved to ${WALLET_NAMES_EN[m[1]] || m[1]}`],
+          [/^แก้ไขรายการ (.+)$/, m => 'Edit entry ' + m[1]],
+          [/^จะลบรายการ ([\d,]+) รายการ$/, m => ent(m[1]) + ' will be deleted']
+        );
+        Object.assign(W, {
+          'หักเก็บเงิน': 'Saved', '🐷 หักเก็บเงิน': '🐷 Saved', 'บัญชีหลัก': 'Main account',
+          '👆 แตะชื่อหมวดเพื่อดูชื่อเต็ม': '👆 Tap a name to see it in full',
+          'ลบกระเป๋าเงินนี้ใช่หรือไม่?': 'Delete this wallet?', 'ลบกระเป๋า': 'Delete wallet', 'ลบบัญชี': 'Delete wallet',
+          'ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ': 'It has no entries. You can add it again any time',
+          'บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก': 'Monthly bills from this wallet will be paid from',
+          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app',
+          'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
+          'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
+        });
         i18nCache = { W, R };
         return i18nCache;
       }

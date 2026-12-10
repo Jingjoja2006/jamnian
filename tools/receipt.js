@@ -91,9 +91,10 @@ const SEVEN = ['7-Eleven สาขา 12345', 'ใบเสร็จรับเ
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
   // ---------- English + maker name ----------
-  ok(T(d.getElementById('appFooter')).startsWith('พัฒนาโดย ณัฐฏ์ ทรัพย์อมรพันธ์'), 'Thai footer: ' + T(d.getElementById('appFooter')).slice(0, 40));
+  // 1.70: the name is only in Settings → About
+  ok(!d.getElementById('appFooter') && T(d.getElementById('aboutMakerName')) === 'ณัฐฏ์ ทรัพย์อมรพันธ์', 'Thai maker name in About: ' + T(d.getElementById('aboutMakerName')));
   b = await open(base({ lang: 'en' }), { jamnian_lang_v1: 'en' }); ({ w, d } = b);
-  ok(T(d.getElementById('appFooter')).startsWith('Powered by Natt Tsub-amornphan'), 'English footer: ' + T(d.getElementById('appFooter')).slice(0, 40));
+  ok(T(d.getElementById('aboutMakerName')) === 'Natt Tsub-amornphan', 'English maker name in About: ' + T(d.getElementById('aboutMakerName')));
   d.getElementById('receiptOpenBtn').click(); await sleep(40);
   const THAI = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
   const en = T(d.getElementById('receiptModal')) + ' ' + T(d.getElementById('receiptOpenBtn'));

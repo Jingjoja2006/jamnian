@@ -102,10 +102,6 @@
 
         const mainScroll = document.getElementById('main-scroll');
         if (mainScroll) mainScroll.scrollTop = 0;
-        // maker and version are in Settings → About, so the footer is not repeated there
-        const footer = document.getElementById('appFooter');
-        if (footer) footer.style.display = screenId === 'screen-settings' ? 'none' : '';
-
         if (screenId === 'screen-reports' || screenId === 'screen-list') {
           renderAnalyticsAndTable();
         }

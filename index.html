@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-nVowj994mycKqaxw34tcVzr9lCLcs1obcroDlNlHQlo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-wwDaLpeHdf75wi4uNzI4vL50FJwktgG7e8d2RBpkpu8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -405,6 +405,22 @@
     /* Category chips: long names wrap inside the chip */
     #tagListContainer > span { max-width: 100%; flex-wrap: wrap; }
     #tagListContainer > span > span:not(.rounded-full) { min-width: 0; overflow-wrap: anywhere; }
+
+/* 1.70: Reports → รายการ never gets wider than the screen. Long words (Thai has no spaces) wrap anywhere,
+   so the amount column always stays whole; at the largest text size the date and amount are a little smaller. */
+#transactionTableWrapper table { width: 100%; }
+#transactionTableBody td:nth-child(2) { width: 100%; }
+#transactionTableBody td:nth-child(2) div, #transactionTableBody td:nth-child(2) span { overflow-wrap: anywhere; }
+html[data-scale="xlarge"] #transactionTableBody td:first-child, html[data-scale="xlarge"] #transactionTableBody td:last-child { font-size: 0.8rem; }
+/* 1.70: the จ่าย / รับ / สุทธิ tiles: one per row at the largest text size, so amounts are never cut off */
+html[data-scale="xlarge"] .hist-sum-grid { grid-template-columns: 1fr; }
+html[data-scale="xlarge"] .hist-sum-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; }
+html[data-scale="xlarge"] .hist-sum-grid > div .fit-amt { min-width: 0; text-align: right; }
+/* 1.70: the type and period buttons wrap inside their own cell (English words are longer) instead of running into the next one */
+#historyTypeBar .seg-btn, .period-segment-btn { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; padding-left: 2px; padding-right: 2px; }
+@media (max-width: 360px) {
+  html[lang="en"] #historyTypeBar .seg-btn, html[lang="en"] .period-segment-btn { font-size: 0.6875rem; }
+}
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -446,6 +462,7 @@
       <p class="text-lg font-bold text-obsidian">ลืม PIN</p>
       <p id="pinWipeText" class="text-sm text-neutral-700 leading-relaxed">ข้อมูลในเครื่องเข้ารหัสด้วย PIN จึงเปิดโดยไม่มี PIN ไม่ได้ วิธีเดียวคือ <strong>ล้างข้อมูลทั้งหมดในเครื่องนี้</strong> แล้วกู้คืนจากไฟล์สำรองที่หน้าต้อนรับ รายการที่ยังไม่ได้สำรองจะหายไป</p>
       <p class="text-xs text-neutral-600 leading-relaxed">ไฟล์สำรองที่ทำตอนมี PIN ต้องใช้ PIN นั้นเปิด</p>
+      <div id="pinForgetFacts" class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-sm text-rose-900 text-left space-y-1" style="display: none;"></div>
       <label class="block text-sm text-neutral-700" for="pinForgetConfirmInput">พิมพ์คำว่า "ล้าง" เพื่อยืนยัน</label>
       <input type="text" id="pinForgetConfirmInput" class="input text-center" autocomplete="off">
       <button type="button" id="pinForgetWipeBtn" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl cursor-pointer">ล้างข้อมูลและ PIN</button>
@@ -1191,7 +1208,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringTitle">ชื่อบิลรายเดือน</label>
-                <input type="text" id="newRecurringTitle" class="input" placeholder="เช่น ค่าไฟ, เน็ต" required>
+                <input type="text" id="newRecurringTitle" class="input" maxlength="60" placeholder="เช่น ค่าไฟ, เน็ต" required>
               </div>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newRecurringAmount">จำนวนเงิน</label>
@@ -1411,7 +1428,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-obsidian mb-1" for="newHolidayName">ชื่อวันหยุด</label>
-                    <input type="text" id="newHolidayName" class="input py-2 text-sm" placeholder="เช่น วันหยุดพิเศษ ครม., หยุดบริษัท" required>
+                    <input type="text" id="newHolidayName" class="input py-2 text-sm" maxlength="60" placeholder="เช่น วันหยุดพิเศษ ครม., หยุดบริษัท" required>
                   </div>
                 </div>
                 <div class="text-right">
@@ -1445,7 +1462,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountName">ชื่อบัญชี</label>
-                <input type="text" id="newAccountName" class="input" placeholder="เช่น บัญชีเงินออม" required>
+                <input type="text" id="newAccountName" class="input" maxlength="60" placeholder="เช่น บัญชีเงินออม" required>
               </div>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountCurrency">สกุลเงิน</label>
@@ -1494,13 +1511,14 @@
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
           <p class="text-xs text-neutral-600 leading-relaxed">🎨 สวิตช์ "ไลฟ์สไตล์" เปิด = รายจ่ายหมวดนี้นับรวมในงบไลฟ์สไตล์ และในช่อง ไลฟ์สไตล์ ของเงินเดือนรอบนี้</p>
+          <p id="tagTapHint" class="text-xs text-neutral-600 leading-relaxed">👆 แตะชื่อหมวดเพื่อดูชื่อเต็ม</p>
           <div class="space-y-2" id="tagListContainer"></div>
 
           <form id="addTagForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newTagName">ชื่อหมวดหมู่</label>
-                <input type="text" id="newTagName" class="input" placeholder="เช่น สุขภาพ" required>
+                <input type="text" id="newTagName" class="input" maxlength="100" placeholder="เช่น สุขภาพ" required>
               </div>
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newTagType">ประเภท</label>
@@ -1563,7 +1581,7 @@
           <form id="addFavoriteForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
             <div>
               <label class="block text-sm font-bold text-obsidian mb-1" for="newFavoriteTitle">ชื่อรายการปุ่มลัด</label>
-              <input type="text" id="newFavoriteTitle" class="input" placeholder="เช่น กาแฟ, วิน, ราเมง" required>
+              <input type="text" id="newFavoriteTitle" class="input" maxlength="60" placeholder="เช่น กาแฟ, วิน, ราเมง" required>
             </div>
             <div class="grid grid-cols-1 gap-2.5">
               <div>
@@ -1782,8 +1800,6 @@
         </details>
 
       </section>
-
-      <footer id="appFooter" class="text-center text-xs text-neutral-500 px-5 pt-1 pb-6"><span id="appMakerPrefix">พัฒนาโดย</span> <span id="appMakerName">ณัฐฏ์ ทรัพย์อมรพันธ์</span><span id="appVersionText" class="block mt-1 text-neutral-400"></span></footer>
 
     </main>
 
@@ -2176,10 +2192,18 @@
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.67';
+    var APP_VERSION = '1.70';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
-    var SECURITY_MIN_VERSION = '1.62';
+    var SECURITY_MIN_VERSION = '1.70';
+    // 1.70: the app never runs inside another site's frame (a page could lay fake buttons over the PIN keys).
+    // A meta tag cannot forbid framing, so the page hides itself and tries to open on its own instead.
+    try {
+      if (window.top !== window.self) {
+        document.documentElement.style.display = 'none';
+        try { window.top.location = window.location.href; } catch (e) {}
+      }
+    } catch (e) { document.documentElement.style.display = 'none'; }
     (function () {
       function getLocalTodayStr() {
         const now = new Date();
@@ -2656,9 +2680,13 @@
         // 1.54: display settings stay readable next to the ciphertext, so the PIN lock screen already looks the way the
         // user set the app (dark mode, language, text size). They say nothing about the user's money.
         const ui = { theme: state.theme, lang: state.lang, uiScale: state.uiScale, simpleMode: state.simpleMode, dateEra: state.dateEra, pinHaptics: state.pinHaptics };
+        // 1.70: the "forgot PIN" screen says what clearing would remove: the number of entries and the last backup day
+        // (no amounts, names or notes)
+        const meta = { count: state.transactions.length, lastBackup: state.everExported && isDateStr(state.lastVaultExportDate) ? state.lastVaultExportDate : '' };
         vaultEncryptText(key, text, savedAt).then(env => {
           if (seq !== vaultSaveSeq || key !== vaultKey) return;
           env.ui = ui;
+          env.meta = meta;
           let ok = true;
           try { localStorage.setItem(VAULT_LS_KEY, JSON.stringify(env)); } catch (e) { ok = false; }
           try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -2713,8 +2741,12 @@
         return false;
       }
       // ---------- Data sanitising (protects the app from corrupt or hand-edited vault files) ----------
+      // 1.70: names that every JavaScript object already has are never used as an id (a file could carry "__proto__")
+      var RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+        'toString', 'toLocaleString', 'valueOf', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
       function safeId(value, fallback) {
-        const s = String(value == null ? '' : value).replace(/[^\w.\-]/g, '_');
+        let s = String(value == null ? '' : value).replace(/[^\w.\-]/g, '_').slice(0, 80);
+        if (RESERVED_IDS.has(s)) s = 'x_' + s;
         return s || fallback;
       }
 
@@ -2792,8 +2824,8 @@
             currency: normalizeCurrencyCode(t.currency)
           };
           if (type === 'transfer' || t.toAccountId) {
-            clean.toAccountId = String(t.toAccountId == null ? '' : t.toAccountId);
-            clean.toAccountName = String(t.toAccountName == null ? '' : t.toAccountName);
+            clean.toAccountId = String(t.toAccountId == null ? '' : t.toAccountId).slice(0, 80);
+            clean.toAccountName = String(t.toAccountName == null ? '' : t.toAccountName).slice(0, 100);
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
@@ -2839,7 +2871,7 @@
           seen.add(id);
           out.push({
             id,
-            name: String(a.name == null ? '' : a.name).trim() || ('บัญชี ' + (out.length + 1)),
+            name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
             currency: normalizeCurrencyCode(a.currency)
           });
         });
@@ -2851,7 +2883,7 @@
         list.forEach((f, i) => {
           if (!f || typeof f !== 'object') return;
           const amount = toNumberOrNull(f.amount);
-          const title = String(f.title == null ? '' : f.title).trim();
+          const title = String(f.title == null ? '' : f.title).trim().slice(0, 60);
           if (!title || amount === null || amount <= 0) return;
           out.push({ id: safeId(f.id, 'fav_imp_' + i), title, amount });
         });
@@ -2863,16 +2895,17 @@
         list.forEach((r, i) => {
           if (!r || typeof r !== 'object') return;
           const amount = toNumberOrNull(r.amount);
-          const title = String(r.title == null ? '' : r.title).trim();
+          const title = String(r.title == null ? '' : r.title).trim().slice(0, 60);
           const day = parseInt(r.dayOfMonth, 10);
           if (!title || amount === null || amount <= 0 || !Number.isFinite(day)) return;
           out.push({
             id: safeId(r.id, 'rec_imp_' + i),
             title,
             amount,
-            accountId: String(r.accountId == null ? '' : r.accountId),
+            accountId: String(r.accountId == null ? '' : r.accountId).slice(0, 80),
             dayOfMonth: Math.min(Math.max(day, 1), 31),
-            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : ''
+            lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : '',
+            startDate: isDateStr(r.startDate) ? r.startDate : ''
           });
         });
         return out;
@@ -2919,7 +2952,7 @@
         nb.weekendRollback = typeof b.weekendRollback === 'boolean' ? b.weekendRollback : true;
         if (typeof b.limitOn === 'boolean') nb.limitOn = b.limitOn; else delete nb.limitOn;
         nb.customHolidays = Array.isArray(b.customHolidays)
-          ? b.customHolidays.filter(h => h && isDateStr(h.date)).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name) }))
+          ? b.customHolidays.filter(h => h && isDateStr(h.date)).slice(0, 500).map(h => ({ date: h.date, name: String(h.name == null ? '' : h.name).slice(0, 60) }))
           : [];
         nb.excludedHolidays = Array.isArray(b.excludedHolidays) ? b.excludedHolidays.filter(isDateStr) : [];
         return nb;
@@ -3662,8 +3695,9 @@
             nextShifted: rollback && !!nextCycleStartResult.shiftReason,
             nextShiftReason: nextCycleStartResult.shiftReason || '',
             targetDay: targetDay,
-            label: `Cycle day ${targetDay}: ${fmtDate(startStr)} ➔ ${fmtDate(nextStartStr)}${note}`,
-            previewText: `Day ${targetDay}: this cycle ${fmtDate(startStr)} ➔ next ${fmtDate(nextStartStr)}${note}`
+            // 1.70: the note is about the start of this cycle, so it follows that date
+            label: `Cycle day ${targetDay}: ${fmtDate(startStr)}${note} ➔ ${fmtDate(nextStartStr)}`,
+            previewText: `Day ${targetDay}: this cycle ${fmtDate(startStr)}${note} ➔ next ${fmtDate(nextStartStr)}`
           };
         }
         if (rollback && cycleStartResult.shiftReason) {
@@ -3672,8 +3706,9 @@
           shiftNote = ` (เลื่อนเป็นวัน${dayNameTh}ที่ ${cycleStart.getDate()} เพราะ${reasonText})`;
         }
 
-        const label = `รอบวันที่ ${targetDay}: ${fmtDate(startStr)} ➔ ${fmtDate(nextStartStr)}${shiftNote}`;
-        const preview = `ยึดวันที่ ${targetDay} เป็นหลัก: รอบปัจจุบันเริ่ม ${fmtDate(startStr)} ➔ ตัดรอบใหม่ ${fmtDate(nextStartStr)}${shiftNote}`;
+        // 1.70: the note is about the start of this cycle, so it follows that date
+        const label = `รอบวันที่ ${targetDay}: ${fmtDate(startStr)}${shiftNote} ➔ ${fmtDate(nextStartStr)}`;
+        const preview = `ยึดวันที่ ${targetDay} เป็นหลัก: รอบปัจจุบันเริ่ม ${fmtDate(startStr)}${shiftNote} ➔ ตัดรอบใหม่ ${fmtDate(nextStartStr)}`;
 
         return {
           start: startStr,
@@ -3855,18 +3890,28 @@
         if (lines.length > 1) {
           const parsedLines = lines.map(l => parseChatMessage(l)).filter(p => p && p.valid);
           if (parsedLines.length === 0) {
-            previewText.innerHTML = '<span class="text-rose-600 font-bold">ไม่พบตัวเลขจำนวนเงินในข้อความที่วาง</span>';
+            previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('ไม่พบตัวเลขจำนวนเงินในข้อความที่วาง', 'No amounts found in the pasted text'))}</span>`;
             previewTagBadge.innerHTML = '';
             return;
           }
 
-          const totalSum = parsedLines.reduce((s, p) => s + p.amount, 0);
+          // 1.70: income lines are not added to the spending total (they are shown on their own)
+          const pickedTag = overrideId !== 'auto' && overrideId !== 'transfer' ? state.tags.find(t => t.id === overrideId) : null;
+          const isIncomeLine = p => overrideId !== 'transfer' && (pickedTag ? pickedTag.type === 'income' : !!(p.tag && p.tag.type === 'income')) && !checkIsSavingsIntent(p.note || '');
+          const sumOf = list => round2(list.reduce((s, p) => s + p.amount, 0));
+          const incomeSum = sumOf(parsedLines.filter(isIncomeLine));
+          const spendSum = sumOf(parsedLines.filter(p => !isIncomeLine(p)));
           const sampleCurr = parsedLines[0].detectedCurrency || (userManuallyChangedCurrency ? transactionCurrencySelect.value : getSelectedAccountDefaultCurrency());
-
-          previewText.innerHTML = `📦 วางข้อความยาว: ตรวจพบ <strong class="text-obsidian">${parsedLines.length} รายการ</strong> • ยอดรวม <strong class="text-obsidian tabular-nums">${formatMoneyRaw(totalSum, sampleCurr)}</strong>`;
+          const n = parsedLines.length;
+          const nText = tr(n + ' รายการ', n + (n === 1 ? ' entry' : ' entries'));
+          const strong = s => `<strong class="text-obsidian tabular-nums">${s}</strong>`;
+          const parts = [escapeHtml(tr('📦 วางข้อความยาว: พบ ', '📦 Pasted text: ')) + strong(escapeHtml(nText))];
+          if (spendSum > 0 || incomeSum === 0) parts.push(escapeHtml(tr(overrideId === 'transfer' ? 'ยอดโอน ' : 'รายจ่ายรวม ', overrideId === 'transfer' ? 'Transfers ' : 'Spending ')) + strong(formatMoneyRaw(spendSum, sampleCurr)));
+          if (incomeSum > 0) parts.push(escapeHtml(tr('รายรับรวม ', 'Income ')) + strong('+' + formatMoneyRaw(incomeSum, sampleCurr)));
+          previewText.innerHTML = parts.join(' • ');
           previewTagBadge.innerHTML = `
             <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1 text-xs text-gold-deep font-bold">
-              ✨ แตกบันทึกแยก ${parsedLines.length} รายการ
+              ${escapeHtml(tr('✨ แตกบันทึกแยก ' + n + ' รายการ', '✨ Saved as ' + nText))}
             </span>
           `;
           return;
@@ -3879,7 +3924,7 @@
             transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
           }
           if (showValidationError) {
-            previewText.innerHTML = '<span class="text-rose-600 font-bold">กรุณาพิมพ์ชื่อรายการและตัวเลข เช่น "กาแฟ 65"</span>';
+            previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('กรุณาพิมพ์ชื่อรายการและตัวเลข เช่น "กาแฟ 65"', 'Type a name and an amount, e.g. "coffee 65"'))}</span>`;
           } else {
             previewText.textContent = 'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65';
           }
@@ -3888,7 +3933,7 @@
         }
 
         if (parsed.detectedCurrency && !isCurrencyEnabled(parsed.detectedCurrency)) {
-          previewText.innerHTML = `<span class="text-rose-600 font-bold">สกุลเงิน ${escapeHtml(parsed.detectedCurrency)} ยังไม่ได้เปิดใช้</span> • เพิ่มได้ที่ ตั้งค่า → สกุลเงิน`;
+          previewText.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(tr('สกุลเงิน ' + parsed.detectedCurrency + ' ยังไม่ได้เปิดใช้', parsed.detectedCurrency + ' is not switched on'))}</span> • ${escapeHtml(tr('เพิ่มได้ที่ ตั้งค่า → สกุลเงิน', 'Add it in Settings → Currencies'))}`;
           previewTagBadge.innerHTML = '';
           return;
         }
@@ -3900,11 +3945,11 @@
         transactionCurrencySelect.value = effectiveCurrency;
 
         if (overrideId === 'transfer') {
-          previewText.innerHTML = `โอนเงิน: <strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>`;
+          previewText.innerHTML = `${escapeHtml(tr('โอนเงิน: ', 'Transfer: '))}<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>`;
           previewTagBadge.innerHTML = `
             <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-amber-700 font-bold border-amber-300">
               <span class="w-2.5 h-2.5 rounded-full inline-block bg-amber-500"></span>
-              โอนเงินข้ามบัญชี
+              ${escapeHtml(tr('โอนเงินข้ามบัญชี', 'Transfer between wallets'))}
             </span>
           `;
           return;
@@ -3916,13 +3961,13 @@
           if (found) finalTag = found;
         }
 
-        const typeLabel = finalTag.type === 'income' ? 'รายรับ' : 'รายจ่าย';
+        const typeLabel = finalTag.type === 'income' ? tr('รายรับ', 'income') : tr('รายจ่าย', 'expense');
         if (parsed.valid) {
-          const dateHint = parsed.dateShift ? ` • 📅 ${parsed.dateShift === -1 ? 'เมื่อวาน' : 'เมื่อวานซืน'}` : '';
-          const numberHint = parsed.multipleNumbers ? ' <span class="text-amber-700 font-bold">(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)</span>' : '';
+          const dateHint = parsed.dateShift ? ` • 📅 ${escapeHtml(parsed.dateShift === -1 ? tr('เมื่อวาน', 'yesterday') : tr('เมื่อวานซืน', 'the day before yesterday'))}` : '';
+          const numberHint = parsed.multipleNumbers ? ` <span class="text-amber-700 font-bold">${escapeHtml(tr('(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)', '(several numbers: the last one is the amount)'))}</span>` : '';
           previewText.innerHTML = `<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>${dateHint}${numberHint}`;
         } else {
-          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">กรุณาใส่จำนวนเงินมากกว่า 0</span>`;
+          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">${escapeHtml(tr('กรุณาใส่จำนวนเงินมากกว่า 0', 'Enter an amount above 0'))}</span>`;
         }
 
         // 1.56: the app could not tell the category (it would be "อื่นๆ"): offer a button to choose one.
@@ -3946,7 +3991,7 @@
         previewTagBadge.innerHTML = `
           <span class="bg-white border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-obsidian font-bold" style="border-color:${escapeHtml(finalTag.color)};">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${escapeHtml(finalTag.color)}"></span>
-            ${escapeHtml(finalTag.name)} (${typeLabel})
+            ${escapeHtml(isEn() ? catNameOut(finalTag.name) + ' (' + typeLabel + ')' : finalTag.name + ' (' + typeLabel + ')')}
           </span>
         `;
         }
@@ -3957,10 +4002,10 @@
           const savingsIntent = overrideId === 'auto' && checkIsSavingsIntent(val);
           if (goalHit || savingsIntent) {
             const goals = state.goals || [];
-            let label = '🐷 เงินออมและเงินเก็บ';
+            let label = tr('🐷 เงินออมและเงินเก็บ', '🐷 Savings');
             if (goalHit) label += ' • 🎯 ' + goalHit.name;
             else if (goals.length === 1) label += ' • 🎯 ' + goals[0].name;
-            else if (goals.length >= 2) label += ' • จะถามว่าเข้าเป้าหมายไหน';
+            else if (goals.length >= 2) label += tr(' • จะถามว่าเข้าเป้าหมายไหน', ' • you will be asked which goal');
             previewTagBadge.innerHTML = `
               <span class="bg-gold-tint border border-gold-border px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs text-gold-deep font-bold break-words">
                 ${escapeHtml(label)}
@@ -4293,7 +4338,8 @@
           return;
         }
 
-        // A bill added after its day this month starts next month; a bill still ahead this month is posted on its day.
+        // A bill added after its day this month starts next month. A bill due today is posted now,
+        // and one still ahead this month is posted on its day.
         const monthKey = todayStr.slice(0, 7);
         const dueDay = Math.min(day, new Date(parseInt(todayStr.slice(0, 4), 10), parseInt(todayStr.slice(5, 7), 10), 0).getDate());
         const dueThisMonth = `${monthKey}-${String(dueDay).padStart(2, '0')}`;
@@ -4303,11 +4349,16 @@
           amount: amount,
           accountId: newRecurringAccount.value,
           dayOfMonth: day,
-          lastProcessedMonth: dueThisMonth <= todayStr ? monthKey : ''
+          lastProcessedMonth: dueThisMonth < todayStr ? monthKey : '',
+          startDate: todayStr
         });
 
         resetRecurringForm();
         saveState();
+        if (dueThisMonth === todayStr && processMonthlyRecurringBills() > 0) {
+          renderBudgetSection();
+          renderAnalyticsAndTable();
+        }
         renderRecurring();
         updateSettingsSummaries();
         renderPlanSummary();
@@ -5477,16 +5528,19 @@
       var previewPickedTag = ''; // category chosen with the button for the entry being typed ('' = none)
       let tagPickHandler = null;
 
-      function pickableTags() {
-        return state.tags.filter(t => t.type !== 'income' && t.id !== 'savings' && t.id !== 'other');
+      // 1.70: income entries are offered the income categories, expenses the expense ones
+      function pickableTags(kind) {
+        const want = kind === 'income' ? 'income' : 'expense';
+        return state.tags.filter(t => (t.type === 'income' ? 'income' : 'expense') === want && t.id !== 'savings' && t.id !== 'other');
       }
-      function openTagPicker(note, onPick) {
+      window.pickableTags = pickableTags; // for the tests (read only)
+      function openTagPicker(note, onPick, kind) {
         const m = document.getElementById('tagPickModal');
         const list = document.getElementById('tagPickList');
         if (!m || !list) return;
         const noteEl = document.getElementById('tagPickNote');
         if (noteEl) noteEl.textContent = note ? '"' + note + '"' : '';
-        list.innerHTML = pickableTags().map(t => `
+        list.innerHTML = pickableTags(kind).map(t => `
           <button type="button" data-pick-tag="${escapeHtml(t.id)}" class="flex items-center gap-2 w-full text-left bg-white border border-neutral-200 hover:border-gold-border rounded-xl px-3 py-2.5 min-h-[48px] text-sm font-bold text-obsidian cursor-pointer active:scale-95 transition">
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtml(t.color)}" aria-hidden="true"></span>
             <span class="min-w-0 break-words leading-snug">${escapeHtml(t.name)}</span>
@@ -5520,7 +5574,7 @@
             previewPickedTag = id;
             overrideTagSelect.value = id;
             overrideTagSelect.dispatchEvent(new Event('change'));
-          });
+          }, parsed && parsed.isExplicitIncome ? 'income' : 'expense');
         });
         // the entry box was emptied: the choice was only for that entry
         chatInput.addEventListener('input', () => {
@@ -5553,7 +5607,7 @@
               triggerToast(tr('ยกเลิกแล้ว', 'Undone'), '↩️');
             }
           });
-        });
+        }, tx.type === 'income' ? 'income' : 'expense');
       }
 
       // the message after saving one typed entry
@@ -5570,7 +5624,7 @@
           });
           return;
         }
-        if (tx.tagId === 'other' && parsedTag && parsedTag.id === 'other' && pickableTags().length) {
+        if (tx.tagId === 'other' && parsedTag && parsedTag.id === 'other' && pickableTags(tx.type === 'income' ? 'income' : 'expense').length) {
           triggerToast(base + tr(' • อยู่ในหมวด อื่นๆ', ' • filed under Other'), '❓', {
             label: tr('เลือกหมวด', 'Choose'), duration: 7000, onClick: () => pickTagForSavedTx(tx.id)
           });
@@ -5596,6 +5650,11 @@
       function isSavingsTx(t) {
         return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷'))) ||
                (t.type === 'expense' && t.tagId === 'savings');
+      }
+
+      // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
+      function isSpendTx(t) {
+        return t.type === 'expense' && !isSavingsTx(t);
       }
 
       function isLivingExpense(t) {
@@ -5820,6 +5879,9 @@
           budgetStatusText.textContent = formatValueByCurrency(net, 'THB');
           if (m.income > 0) {
             budgetRemainingText.textContent = `ใช้ไลฟ์สไตล์ไป ${formatValueByCurrency(m.living, 'THB')} จาก ${formatValueByCurrency(budgetAmt, 'THB')} (หลังหักบิลและเงินออม)`;
+          } else if (net < 0) {
+            // 1.70: spending before the salary is entered: say why the number is below zero
+            budgetRemainingText.textContent = tr('ยังไม่ลงเงินเดือนรอบนี้ ยอดนี้ยังไม่รวมเงินเดือน', 'No salary entered this cycle yet, so it is not counted here');
           }
         }
 
@@ -5854,16 +5916,20 @@
           }
 
           const actualNet = round2(totalIncome - totalBills - totalSavings - totalLiving);
-          cashflowNetRemainingEl.textContent = formatValueByCurrency(actualNet, 'THB');
-          cashflowNetRemainingEl.className = actualNet >= 0
+          // 1.70: no income yet this cycle: "money left" is not known, so no minus number (a dash and a short note)
+          const noIncomeYet = totalIncome === 0;
+          cashflowNetRemainingEl.textContent = noIncomeYet ? '—' : formatValueByCurrency(actualNet, 'THB');
+          cashflowNetRemainingEl.className = actualNet >= 0 || noIncomeYet
             ? 'fit-amt max-w-[55%] text-right text-lg font-bold text-white tabular-nums'
             : 'fit-amt max-w-[55%] text-right text-lg font-bold text-rose-400 tabular-nums';
 
           const safeReserve = round2(totalIncome - totalBills - totalSavings - budgetAmt);
           if (cashflowSafeReserveSub) {
-            cashflowSafeReserveSub.textContent = `หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
+            cashflowSafeReserveSub.textContent = noIncomeYet
+              ? tr('ยังไม่ลงเงินเดือนรอบนี้', 'No salary entered this cycle yet')
+              : `หากกันงบไลฟ์สไตล์ไว้เต็มจำนวน (${formatValueByCurrency(budgetAmt, 'THB')}) จะเหลือเงินนิ่งๆ ${formatValueByCurrency(safeReserve, 'THB')}`;
             // no limit: the whole salary is the food money, so "if the full lifestyle budget is kept aside" says nothing
-            cashflowSafeReserveSub.style.display = limited ? '' : 'none';
+            cashflowSafeReserveSub.style.display = limited || noIncomeYet ? '' : 'none';
           }
 
           // 1.47: each box as a share of this cycle's income, and how much of the income is already taken
@@ -6271,13 +6337,29 @@
               triggerToast(`ลบไม่ได้: กระเป๋านี้มี ${usedBy} รายการ`, '⚠️');
               return;
             }
-            state.accounts = state.accounts.filter(acc => acc.id !== id);
-            state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
-            if (state.accountFilter === id) state.accountFilter = 'all';
-            saveState();
-            renderAccounts();
-            transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
-            renderAll();
+            // 1.70: ask first, as for categories and bills
+            const acc = state.accounts.find(a => a.id === id);
+            if (!acc) return;
+            const other = state.accounts.find(a => a.id !== id);
+            const billsHere = state.recurring.filter(r => r.accountId === id).length;
+            openActionConfirm({
+              tone: 'danger',
+              icon: '🗑️',
+              title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
+              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
+                .concat(billsHere > 0 && other ? [tr('บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Monthly bills from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
+              confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
+              onConfirm: () => {
+                if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
+                state.accounts = state.accounts.filter(a => a.id !== id);
+                state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
+                if (state.accountFilter === id) state.accountFilter = 'all';
+                saveState();
+                renderAccounts();
+                transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+                renderAll();
+              }
+            });
           });
         });
       }
@@ -7245,6 +7327,29 @@
           '🗓️ วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓️ Holidays for planning (bank + yours)',
           '🗓 วันหยุดสำหรับวางแผน (ธปท. และที่เพิ่มเอง)': '🗓 Holidays for planning (bank + yours)'
         });
+        // ----- 1.70: notes and names the app writes itself are shown in English (the saved text stays Thai) -----
+        const TH_SHORT_MON = { 'ม.ค.': 'Jan', 'ก.พ.': 'Feb', 'มี.ค.': 'Mar', 'เม.ย.': 'Apr', 'พ.ค.': 'May', 'มิ.ย.': 'Jun', 'ก.ค.': 'Jul', 'ส.ค.': 'Aug', 'ก.ย.': 'Sep', 'ต.ค.': 'Oct', 'พ.ย.': 'Nov', 'ธ.ค.': 'Dec' };
+        const shortDateEn = s => String(s).replace(/(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/g, x => TH_SHORT_MON[x]);
+        R.push(
+          [/^\[ผ่อน\] (.+) งวด (\d+)\/(\d+)$/, m => `[Installment] ${m[1]} payment ${m[2]}/${m[3]}`],
+          [/^\[ผ่อน\] (.+) โปะปิดยอด \(งวด (.+)\)$/, m => `[Installment] ${m[1]} paid off (payments ${m[2]})`],
+          [/^\[บิลรายเดือน\] (.+)$/, m => `[Monthly bill] ${m[1]}`],
+          [/^💰 เงินเดือนเข้าบัญชีหลัก \[รอบ (.+)\]$/, m => `💰 Salary to the main account [cycle ${shortDateEn(m[1])}]`],
+          [/^💰 เงินเดือนเข้าบัญชีหลัก$/, () => '💰 Salary to the main account'],
+          [/^🐷 หักเก็บเข้า (.+)$/, m => `🐷 Saved to ${WALLET_NAMES_EN[m[1]] || m[1]}`],
+          [/^แก้ไขรายการ (.+)$/, m => 'Edit entry ' + m[1]],
+          [/^จะลบรายการ ([\d,]+) รายการ$/, m => ent(m[1]) + ' will be deleted']
+        );
+        Object.assign(W, {
+          'หักเก็บเงิน': 'Saved', '🐷 หักเก็บเงิน': '🐷 Saved', 'บัญชีหลัก': 'Main account',
+          '👆 แตะชื่อหมวดเพื่อดูชื่อเต็ม': '👆 Tap a name to see it in full',
+          'ลบกระเป๋าเงินนี้ใช่หรือไม่?': 'Delete this wallet?', 'ลบกระเป๋า': 'Delete wallet', 'ลบบัญชี': 'Delete wallet',
+          'ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ': 'It has no entries. You can add it again any time',
+          'บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก': 'Monthly bills from this wallet will be paid from',
+          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app',
+          'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
+          'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
+        });
         i18nCache = { W, R };
         return i18nCache;
       }
@@ -7581,17 +7686,13 @@
           const curr = normalizeCurrencyCode(t.currency);
           if (!statsPerCurrency[curr]) statsPerCurrency[curr] = { income: 0, expense: 0, balance: 0, savings: 0 };
           
-          if (t.type === 'transfer') {
-            if (t.tagId === 'savings' || t.tagName.includes('🐷')) {
-              statsPerCurrency[curr].savings += t.amount;
-            }
+          // 1.68: savings is its own total, never part of "รายจ่าย" (same as the salary card and Excel)
+          if (isSavingsTx(t)) {
+            statsPerCurrency[curr].savings += t.amount;
           } else if (t.type === 'income') {
             statsPerCurrency[curr].income += t.amount;
-          } else {
+          } else if (t.type === 'expense') {
             statsPerCurrency[curr].expense += t.amount;
-            if (t.tagId === 'savings') {
-              statsPerCurrency[curr].savings += t.amount;
-            }
           }
         });
 
@@ -7605,7 +7706,7 @@
           s.income = round2(s.income);
           s.expense = round2(s.expense);
           s.savings = round2(s.savings);
-          s.balance = round2(s.income - s.expense);
+          s.balance = round2(s.income - s.expense - s.savings);
         });
         chartCurrencySelect.innerHTML = statCurrencies.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(currencyLabel(c))}</option>`).join('');
         chartCurrencySelect.value = state.chartCurrency;
@@ -7659,20 +7760,20 @@
                 <div class="flex items-center justify-between font-bold text-gold-deep border-b border-gold-border/70 pb-1.5">
                   <span class="flex items-center gap-1.5">
                     <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                    🔄 กระแสการโอนย้ายเงิน
+                    ${escapeHtml(tr('🔄 กระแสการโอนย้ายเงิน', '🔄 Money moved between wallets'))}
                   </span>
                   <span class="text-sm tabular-nums">${formatValueByCurrency(transferTotal, sampleCurr)}</span>
                 </div>
                 <div class="space-y-1">
                   ${transfersInPeriod.map(t => `
                     <div class="flex items-center justify-between text-neutral-700">
-                      <span>${escapeHtml(t.accountName)} ➔ ${escapeHtml(t.toAccountName || 'บัญชีปลายทาง')}</span>
+                      <span>${escapeHtml(walletNameOut(t.accountName))} ➔ ${escapeHtml(t.toAccountName ? walletNameOut(t.toAccountName) : tr('บัญชีปลายทาง', 'Destination wallet'))}</span>
                       <strong class="text-obsidian tabular-nums">${formatValueByCurrency(t.amount, t.currency)}</strong>
                     </div>
                   `).join('')}
                 </div>
                 <p class="text-xs text-neutral-600 pt-1 border-t border-gold-border/50">
-                  *การโอนเงินระหว่างกระเป๋าของตนเองจะไม่ถูกนับเป็นรายจ่ายซ้ำซ้อน เพื่อคงความแม่นยำของยอดเงินคงเหลือสุทธิค่ะ
+                  ${escapeHtml(tr('*การโอนเงินระหว่างกระเป๋าของตนเองไม่นับเป็นรายจ่าย ยอดคงเหลือสุทธิจึงไม่ถูกนับซ้ำ', '*Moving money between your own wallets is not spending, so the net amount is not counted twice'))}
                 </p>
               </div>
             `;
@@ -7861,12 +7962,14 @@
         const sumPerCurr = {};
         filtered.forEach(t => {
           const c = normalizeCurrencyCode(t.currency);
-          if (!sumPerCurr[c]) sumPerCurr[c] = { income: 0, expense: 0 };
-          if (t.type === 'income') sumPerCurr[c].income += t.amount;
+          if (!sumPerCurr[c]) sumPerCurr[c] = { income: 0, expense: 0, savings: 0 };
+          // 1.68: savings is not "จ่าย"; it is shown on its own line and still leaves "สุทธิ"
+          if (isSavingsTx(t)) sumPerCurr[c].savings += t.amount;
+          else if (t.type === 'income') sumPerCurr[c].income += t.amount;
           else if (t.type === 'expense') sumPerCurr[c].expense += t.amount;
         });
         let currs = Object.keys(sumPerCurr);
-        if (currs.length === 0) { sumPerCurr.THB = { income: 0, expense: 0 }; currs = ['THB']; }
+        if (currs.length === 0) { sumPerCurr.THB = { income: 0, expense: 0, savings: 0 }; currs = ['THB']; }
         currs.sort((a, b) => (a === 'THB' ? -1 : b === 'THB' ? 1 : a.localeCompare(b)));
 
         const box = (label, value, color) => `
@@ -7877,15 +7980,17 @@
         summaryPills.innerHTML = currs.map(c => {
           const income = round2(sumPerCurr[c].income);
           const expense = round2(sumPerCurr[c].expense);
-          const net = round2(income - expense);
+          const savings = round2(sumPerCurr[c].savings);
+          const net = round2(income - expense - savings);
           return `
             <div class="space-y-1">
               ${currs.length > 1 ? `<span class="block text-xs font-bold text-neutral-600">${escapeHtml(c)}</span>` : ''}
-              <div class="grid grid-cols-3 gap-2">
+              <div class="hist-sum-grid grid grid-cols-3 gap-2">
                 ${box('จ่าย', (expense > 0 ? '-' : '') + formatValueByCurrency(expense, c), expense > 0 ? 'text-rose-600' : 'text-obsidian')}
                 ${box('รับ', (income > 0 ? '+' : '') + formatValueByCurrency(income, c), income > 0 ? 'text-emerald-700' : 'text-obsidian')}
                 ${box('สุทธิ', (net > 0 ? '+' : '') + formatValueByCurrency(net, c), net < 0 ? 'text-rose-600' : 'text-obsidian')}
               </div>
+              ${savings > 0 ? `<p class="text-xs font-bold text-gold-deep text-center">${escapeHtml(tr('🐷 ออม ', '🐷 Saved ')) + formatValueByCurrency(savings, c)} <span class="font-normal text-neutral-600">${escapeHtml(tr('(ไม่นับเป็นรายจ่าย)', '(not counted as spending)'))}</span></p>` : ''}
             </div>`;
         }).join('');
       }
@@ -7917,7 +8022,7 @@
             labels.push(fmtDateShort(dStr));
             const dayTxs = currFiltered.filter(t => t.date === dStr);
             incomeSeries.push(dayTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(dayTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(dayTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
           }
         } else if (diffDays <= 90) {
           let currentDate = new Date(sDate.getTime());
@@ -7928,7 +8033,7 @@
             
             const weekTxs = currFiltered.filter(t => t.date >= toDateStr(currentDate) && t.date <= toDateStr(weekEnd > eDate ? eDate : weekEnd));
             incomeSeries.push(weekTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(weekTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(weekTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
             
             currentDate.setDate(currentDate.getDate() + 7);
           }
@@ -7944,7 +8049,7 @@
             
             const monthTxs = currFiltered.filter(t => t.date.startsWith(mStr));
             incomeSeries.push(monthTxs.filter(t => t.type === 'income').reduce((s, t) => round2(s + t.amount), 0));
-            expenseSeries.push(monthTxs.filter(t => t.type === 'expense').reduce((s, t) => round2(s + t.amount), 0));
+            expenseSeries.push(monthTxs.filter(isSpendTx).reduce((s, t) => round2(s + t.amount), 0));
             
             currentDate.setMonth(currentDate.getMonth() + 1);
           }
@@ -7989,15 +8094,17 @@
           }
         });
 
-        const expenseByTag = {};
-        currFiltered.filter(t => t.type === 'expense').forEach(t => {
-          if (!expenseByTag[t.tagName]) {
-            expenseByTag[t.tagName] = { amount: 0, color: t.tagColor || '#404040' };
+        // 1.70: a Map, so a category named "constructor" or "__proto__" is counted like any other
+        const expenseByTag = new Map();
+        currFiltered.filter(isSpendTx).forEach(t => {
+          if (!expenseByTag.has(t.tagName)) {
+            expenseByTag.set(t.tagName, { amount: 0, color: t.tagColor || '#404040' });
           }
-          expenseByTag[t.tagName].amount = round2(expenseByTag[t.tagName].amount + t.amount);
+          const e = expenseByTag.get(t.tagName);
+          e.amount = round2(e.amount + t.amount);
         });
 
-        const catEntries = Object.entries(expenseByTag).sort((a, b) => b[1].amount - a[1].amount);
+        const catEntries = Array.from(expenseByTag.entries()).sort((a, b) => b[1].amount - a[1].amount);
         const catLabels = catEntries.length > 0 ? catEntries.map(e => (isEn() ? (trPiece(e[0]) || e[0]) : e[0])) : [tr('ยังไม่มีรายจ่าย', 'No spending yet')];
         const catData = catEntries.length > 0 ? catEntries.map(e => e[1].amount) : [0];
         const catColors = catEntries.length > 0 ? catEntries.map(e => (isDark() && /^#(121212|1a1a1a|262626|000000)$/i.test(e[1].color) ? '#E5E5E5' : e[1].color)) : [isDark() ? '#3A3A3E' : '#E5E5E5'];
@@ -8209,6 +8316,18 @@
         delete exportedState.pinLock;
         return JSON.stringify(exportedState, null, pretty ? 2 : 0);
       }
+      // 1.70: the PIN record taken over from an encrypted backup: only { v, kdf, iter, salt, wrap, len, autoLock }, each checked
+      function cleanBackupPinRecord(rec) {
+        if (!isVaultPinRecord(rec) || !vaultIterOk(rec.iter)) return null;
+        const b64 = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(s);
+        if (rec.kdf != null && rec.kdf !== 'PBKDF2-SHA256') return null;
+        if (!b64(rec.salt, 64) || !b64(rec.wrap.iv, 64) || !b64(rec.wrap.ct, 256)) return null;
+        const out = { v: 2, kdf: 'PBKDF2-SHA256', salt: rec.salt, wrap: { iv: rec.wrap.iv, ct: rec.wrap.ct },
+          len: rec.len === 4 ? 4 : 6, autoLock: [0, 3, 5].includes(rec.autoLock) ? rec.autoLock : 0 };
+        if (rec.iter != null) out.iter = Number(rec.iter);
+        return out;
+      }
+      window.cleanBackupPinRecord = cleanBackupPinRecord; // for the tests (a pure check, changes nothing)
       function isEncryptedBackup(parsed) {
         return !!parsed && typeof parsed === 'object' && parsed.jamnianBackup === 'encrypted-1' && isVaultPinRecord(parsed.pinLock) && vaultIterOk(parsed.pinLock.iter) && isVaultEnvelope(parsed.vault);
       }
@@ -8510,9 +8629,11 @@
         try { skipBackupPin = localStorage.getItem('jamnian_skip_backup_pin_v1') === '1'; localStorage.removeItem('jamnian_skip_backup_pin_v1'); } catch (e) {}
         const adopt = pendingVaultAdopt;
         pendingVaultAdopt = null;
-        if (adopt && !skipBackupPin && !isPinRecord(readPinRecord())) {
+        const cleanRec = adopt ? cleanBackupPinRecord(adopt.rec) : null;
+        if (adopt && cleanRec && !skipBackupPin && !isPinRecord(readPinRecord())) {
           // 1.52: an encrypted backup opened with its PIN: this phone takes the same PIN and data key
-          pinRestored = writePinRecord(Object.assign({}, adopt.rec, { autoLock: typeof adopt.rec.autoLock === 'number' ? adopt.rec.autoLock : 0 }));
+          // 1.70: only the known, checked fields are copied (nothing else from the file is kept)
+          pinRestored = writePinRecord(cleanRec);
           if (pinRestored) { vaultKey = adopt.dek; }
         }
         // 1.57: an old plain backup's PIN (a hash) is no longer taken over. Anyone can write such a file, and taking
@@ -8529,7 +8650,8 @@
         updateChatPreview(false);
         const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
         showPortabilityNotice(msg, false);
-        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว' : ''), '📲');
+        // 1.70: say clearly that the PIN now comes from the file
+        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲', pinRestored ? { duration: 8000 } : undefined);
       }
 
       // --- 📊 1.58: Excel export ---
@@ -8748,9 +8870,12 @@
         const ws = xpNewSheet();
         let row = 0;
         xpSet(ws, row++, 0, tr('JamNian • สรุปรายรับรายจ่าย', 'JamNian • Income & expense summary'), xpStyle.title);
-        xpSet(ws, row++, 0, tr('ช่วง: ', 'Period: ') + r.label + ' (' + fmtDate(r.start) + ' – ' + fmtDate(r.end) + ')', xpStyle.sub);
-        xpSet(ws, row++, 0, tr('ส่งออกเมื่อ ', 'Exported ') + fmtDate(todayStr) + tr(' • ทั้งหมด ', ' • ') + list.length + tr(' รายการ', ' entries'), xpStyle.sub);
-        if (S.otherCurrency) xpSet(ws, row++, 0, tr(`มี ${S.otherCurrency} รายการเป็นสกุลเงินอื่น ไม่นับในสรุปนี้ (ดูในแผ่น "รายการ")`, `${S.otherCurrency} entries in other currencies are not in this summary (see "Entries")`), xpStyle.sub);
+        // 1.70: the dates are added only when the name of the period does not already hold them (pay cycle, own dates)
+        const rangeText = fmtDate(r.start) + ' – ' + fmtDate(r.end);
+        xpSet(ws, row++, 0, tr('ช่วง: ', 'Period: ') + r.label + (String(r.label).indexOf(rangeText) >= 0 ? '' : ' (' + rangeText + ')'), xpStyle.sub);
+        const entriesEn = n => n + (n === 1 ? ' entry' : ' entries');
+        xpSet(ws, row++, 0, tr('ส่งออกเมื่อ ', 'Exported ') + fmtDate(todayStr) + tr(' • ทั้งหมด ' + list.length + ' รายการ', ' • ' + entriesEn(list.length)), xpStyle.sub);
+        if (S.otherCurrency) xpSet(ws, row++, 0, tr(`มี ${S.otherCurrency} รายการเป็นสกุลเงินอื่น ไม่นับในสรุปนี้ (ดูในแผ่น "รายการ")`, `${entriesEn(S.otherCurrency)} in other currencies ${S.otherCurrency === 1 ? 'is' : 'are'} not in this summary (see "Entries")`), xpStyle.sub);
         row++;
         xpSet(ws, row++, 0, tr('ภาพรวม (บาท)', 'Overview (THB)'), xpStyle.section);
         [[tr('รายรับ', 'Income'), S.income, xpStyle.income], [tr('รายจ่าย', 'Expenses'), S.expense, xpStyle.expense],
@@ -8804,33 +8929,37 @@
         // ---------- sheet 2: รายการ ----------
         const we = xpNewSheet();
         const heads = [tr('วันที่', 'Date'), tr('ประเภท', 'Type'), tr('หมวดหมู่', 'Category'), tr('รายการ', 'Description'), tr('กระเป๋าเงิน', 'Wallet'),
-          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
+          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
         heads.forEach((h, c) => xpSet(we, 0, c, h, xpStyle.head));
+        // 1.68: savings has its own column (as in the summary), so the expense total never includes savings
+        const xpCol = t => t.type === 'income' ? 'income' : (isSavingsTx(t) ? 'savings' : (t.type === 'transfer' ? 'transfer' : 'expense'));
         list.forEach((t, i) => {
           const r2 = i + 1;
           const a = Math.round((Number(t.amount) || 0) * 100) / 100;
+          const k = xpCol(t);
           xpSet(we, r2, 0, { date: t.date }, xpStyle.row);
           xpSet(we, r2, 1, xpTypeName(t), xpStyle.row);
           xpSet(we, r2, 2, t.type === 'transfer' ? tr('โอนเงิน', 'Transfer') : catNameOut(t.tagName || ''), xpStyle.row);
           xpSet(we, r2, 3, t.note || '', xpStyle.row);
           xpSet(we, r2, 4, walletNameOut(t.accountName || '') + (t.type === 'transfer' && t.toAccountName ? ' → ' + walletNameOut(t.toAccountName) : ''), xpStyle.row);
-          xpSet(we, r2, 5, t.type === 'income' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 6, t.type === 'expense' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 7, t.type === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
-          xpSet(we, r2, 8, normalizeCurrencyCode(t.currency), xpStyle.row);
-          xpSet(we, r2, 9, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
+          xpSet(we, r2, 5, k === 'income' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 6, k === 'expense' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 7, k === 'savings' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 8, k === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
+          xpSet(we, r2, 9, normalizeCurrencyCode(t.currency), xpStyle.row);
+          xpSet(we, r2, 10, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
         });
         const last = list.length + 1; // last data row (1-based)
         const totalRow = list.length + 1; // 0-based index of the total row
         const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
-        const thbSum = type => Math.round(thb.filter(t => t.type === type).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
+        const thbSum = kind => Math.round(thb.filter(t => xpCol(t) === kind).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
         xpSet(we, totalRow, 0, tr('รวม (บาท)', 'Total (THB)'), xpStyle.total);
-        for (let c = 1; c <= 9; c++) if (c < 5 || c > 7) xpSet(we, totalRow, c, '', xpStyle.total);
-        [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'transfer']].forEach(([col, c, type]) => {
-          xpSet(we, totalRow, c, { f: `SUMIF($I$2:$I$${last},"THB",${col}2:${col}${last})`, v: thbSum(type) }, xpStyle.total, XP_MONEY);
+        for (let c = 1; c <= 10; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
+        [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'savings'], ['I', 8, 'transfer']].forEach(([col, c, kind]) => {
+          xpSet(we, totalRow, c, { f: `SUMIF($J$2:$J$${last},"THB",${col}2:${col}${last})`, v: thbSum(kind) }, xpStyle.total, XP_MONEY);
         });
-        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 9, 18]);
-        entries['!autofilter'] = { ref: 'A1:J' + last };
+        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18]);
+        entries['!autofilter'] = { ref: 'A1:K' + last };
         return { summary, entries, totals: S };
       }
 
@@ -9691,30 +9820,48 @@
           changed = true;
         }
 
+        // 1.68: also posts the months missed while the app was closed (up to 12 months back),
+        // from the month after the last posted one, or from the month the bill was added.
+        const billDateIn = (rec, ym) => {
+          const last = new Date(parseInt(ym.slice(0, 4), 10), parseInt(ym.slice(5, 7), 10), 0).getDate();
+          const day = Math.min(Math.max(parseInt(rec.dayOfMonth, 10) || 1, 1), last);
+          return `${ym}-${String(day).padStart(2, '0')}`;
+        };
+        const oldestMonth = monthKeyAdd(currentMonthKey, -11);
         let processedCount = 0;
         state.recurring.forEach(rec => {
-          if (rec.lastProcessedMonth === currentMonthKey) return;
-          const billDate = billDateFor(rec);
-          if (billDate > todayStr) return;
+          let ym;
+          if (/^\d{4}-\d{2}$/.test(rec.lastProcessedMonth || '')) ym = monthKeyAdd(rec.lastProcessedMonth, 1);
+          else if (isDateStr(rec.startDate)) ym = rec.startDate.slice(0, 7);
+          else ym = currentMonthKey;
+          if (ym < oldestMonth) ym = oldestMonth;
 
           const acc = state.accounts.find(a => a.id === rec.accountId) || state.accounts[0];
           const tag = state.tags.find(t => t.id === 'bills') || getFallbackTag();
-
-          state.transactions.push({
-            id: 'tx_rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            date: billDate,
-            note: `[บิลรายเดือน] ${rec.title}`,
-            amount: rec.amount,
-            tagId: tag.id,
-            tagName: tag.name,
-            tagColor: tag.color,
-            type: 'expense',
-            accountId: acc.id,
-            accountName: acc.name,
-            currency: acc.currency || 'THB'
-          });
-          rec.lastProcessedMonth = currentMonthKey;
-          processedCount++;
+          let guard = 0;
+          while (ym <= currentMonthKey && guard++ < 13) {
+            const billDate = billDateIn(rec, ym);
+            if (billDate > todayStr) break;
+            if (!isDateStr(rec.startDate) || billDate >= rec.startDate) {
+              state.transactions.push({
+                id: 'tx_rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                date: billDate,
+                note: `[บิลรายเดือน] ${rec.title}`,
+                amount: rec.amount,
+                tagId: tag.id,
+                tagName: tag.name,
+                tagColor: tag.color,
+                type: 'expense',
+                accountId: acc.id,
+                accountName: acc.name,
+                currency: acc.currency || 'THB'
+              });
+              processedCount++;
+            }
+            rec.lastProcessedMonth = ym;
+            changed = true;
+            ym = monthKeyAdd(ym, 1);
+          }
         });
 
         if (processedCount > 0) {
@@ -9724,6 +9871,7 @@
         } else if (changed) {
           saveState();
         }
+        return processedCount;
       }
 
       // Factory Reset Modal
@@ -9796,7 +9944,7 @@
             nextBtn.style.display = 'none';
           } else {
             nextBtn.style.display = 'inline-flex';
-            nextBtn.textContent = step === 2 ? 'เริ่มใช้งาน JamNian' : 'ถัดไป';
+            nextBtn.textContent = step === 2 ? tr('เริ่มใช้งาน JamNian', 'Start using JamNian') : tr('ถัดไป', 'Next');
           }
         }
 
@@ -10618,6 +10766,34 @@
         const s = Math.ceil(ms / 1000);
         return s >= 90 ? tr(Math.ceil(s / 60) + ' นาที', Math.ceil(s / 60) + ' min') : tr(s + ' วินาที', s + ' s');
       }
+      // 1.70: while the PIN keys wait, the time left counts down every second
+      let pinWaitTimer = null;
+      function pinWaitTick() {
+        const err = document.getElementById('pinLockError');
+        const left = pinBlockedUntil - Date.now();
+        if (!appLocked || left <= 0) {
+          clearInterval(pinWaitTimer); pinWaitTimer = null;
+          if (err && appLocked && /รอ |Wait /.test(err.textContent)) err.textContent = tr('ลองใส่ PIN ใหม่ได้แล้ว', 'You can try the PIN again');
+          return;
+        }
+        if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(left);
+      }
+      function startPinWaitCountdown() {
+        if (pinBlockedUntil <= Date.now()) return;
+        pinWaitTick();
+        if (!pinWaitTimer) pinWaitTimer = setInterval(pinWaitTick, 1000);
+      }
+      // 1.70: another open tab of the app shares the same count, so two tabs do not give twice the tries
+      window.addEventListener('storage', e => {
+        if (e.key !== PIN_TRIES_KEY) return;
+        try {
+          const t = JSON.parse(e.newValue || 'null');
+          pinFailTotal = t && typeof t === 'object' ? Math.max(0, Math.min(10000, Number(t.n) || 0)) : 0;
+          pinFailCount = pinFailTotal % 5;
+          pinBlockedUntil = t && typeof t === 'object' ? Math.min(Number(t.until) || 0, Date.now() + 30 * 60000) : 0;
+          if (appLocked) startPinWaitCountdown();
+        } catch (err) {}
+      });
 
       function sha256Hex(ascii) {
         // compact SHA-256 (works without crypto.subtle, which some HTML viewers do not offer)
@@ -10768,6 +10944,7 @@
         document.documentElement.classList.add('pin-locked');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'false');
+        startPinWaitCountdown(); // 1.70: a wait still running (also after reopening the app) is shown right away
       }
 
       function unlockApp() {
@@ -10794,7 +10971,7 @@
         if (!appLocked || pinChecking) return;
         const err = document.getElementById('pinLockError');
         if (Date.now() < pinBlockedUntil) {
-          if (err) err.textContent = tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(pinBlockedUntil - Date.now());
+          startPinWaitCountdown();
           return;
         }
         if (key === 'del') { pinEntry = pinEntry.slice(0, -1); renderPinDots(); return; }
@@ -10840,7 +11017,8 @@
           pinBlockedUntil = Date.now() + wait;
           pinFailCount = 0;
           savePinTries();
-          if (err) err.textContent = rounds === 1 ? 'ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่' : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+          if (err) err.textContent = rounds === 1 ? tr('ใส่ผิด 5 ครั้ง รอ 30 วินาทีแล้วลองใหม่', 'Wrong 5 times. Wait 30 s and try again') : tr('ใส่ผิดหลายครั้ง รอ ', 'Too many wrong tries. Wait ') + pinWaitText(wait);
+          if (!pinWaitTimer) pinWaitTimer = setInterval(pinWaitTick, 1000);
         } else {
           savePinTries();
           if (err) err.textContent = `PIN ไม่ถูกต้อง (เหลืออีก ${5 - pinFailCount} ครั้งก่อนต้องรอ)`;
@@ -10892,20 +11070,16 @@
         });
       }
 
-      // app version, shown at the bottom of the page. 1.<round>: raise it by 1 with every change that is published.
+      // 1.70: the maker's name and the app version are shown only in Settings → About (no footer on the pages)
       var MAKER_NAME_TH = 'ณัฐฏ์ ทรัพย์อมรพันธ์', MAKER_NAME_EN = 'Natt Tsub-amornphan';
       // also called from renderAll, so it follows a language switch
       function renderAppVersion() {
-        const el = document.getElementById('appVersionText');
-        if (el) el.textContent = tr('เวอร์ชัน ', 'Version ') + APP_VERSION;
         const about = document.getElementById('aboutVersionText');
         if (about) about.textContent = APP_VERSION;
         // the maker's name in the app's language
-        const maker = tr(MAKER_NAME_TH, MAKER_NAME_EN);
-        ['appMakerName', 'aboutMakerName'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = maker; });
+        const mk = document.getElementById('aboutMakerName');
+        if (mk) mk.textContent = tr(MAKER_NAME_TH, MAKER_NAME_EN);
         fitMakerName();
-        const prefix = document.getElementById('appMakerPrefix');
-        if (prefix) prefix.textContent = tr('พัฒนาโดย', 'Powered by');
       }
       // 1.65: the English name stays on one line: smaller type (CSS .maker-en), then a few steps smaller if it still does not fit
       function fitMakerName() {
@@ -10953,6 +11127,7 @@
             document.getElementById('pinForgetPanel').style.display = '';
             const input = document.getElementById('pinForgetConfirmInput');
             if (input) input.value = '';
+            renderPinForgetFacts();
             return;
           }
           if (e.target.closest('#pinCancelBtn')) {
@@ -10984,8 +11159,37 @@
         });
       })();
 
+      // 1.70: what clearing would remove: the number of entries and the last backup day (read from the plain note
+      // saved next to the encrypted data, or from the open data)
+      function pinForgetFacts() {
+        let count = null, last = '';
+        if (vaultSealed) {
+          const envs = [vaultSealed.local, vaultSealed.idb].filter(x => isVaultEnvelope(x) && x.meta && typeof x.meta === 'object')
+            .sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+          const m = envs[0] && envs[0].meta;
+          if (m && Number.isInteger(m.count) && m.count >= 0) count = m.count;
+          if (m && isDateStr(m.lastBackup)) last = m.lastBackup;
+        } else if (state && Array.isArray(state.transactions)) {
+          count = state.transactions.length;
+          last = state.everExported && isDateStr(state.lastVaultExportDate) ? state.lastVaultExportDate : '';
+        }
+        return { count, last };
+      }
+      function renderPinForgetFacts() {
+        const box = document.getElementById('pinForgetFacts');
+        if (!box) return;
+        const f = pinForgetFacts();
+        const lines = [];
+        if (f.count !== null) lines.push(tr(`จะลบรายการ ${f.count.toLocaleString('en-US')} รายการ`, `${f.count.toLocaleString('en-US')} ${f.count === 1 ? 'entry' : 'entries'} will be deleted`));
+        lines.push(f.last ? tr('สำรองล่าสุด ' + fmtDate(f.last), 'Last backup ' + fmtDate(f.last)) : tr('ยังไม่เคยสำรองข้อมูล', 'Never backed up'));
+        box.innerHTML = lines.map((l, i) => `<p class="${i === 0 ? 'font-bold' : ''}">⚠️ ${escapeHtml(l)}</p>`).join('');
+        box.style.display = '';
+      }
+
       // Forgotten PIN: the only way in is to clear this phone's data (and every local copy), then restore a backup file.
       function wipeForForgottenPin() {
+        // 1.70: the wrong-PIN count and wait are kept (clearing is not a way to get more tries for a restored PIN)
+        const keepTries = { n: pinFailTotal, until: pinBlockedUntil };
         // the backup holds the forgotten PIN: the next restore must not bring it back
         try { localStorage.setItem('jamnian_skip_backup_pin_v1', '1'); } catch (e) {}
         writePinRecord(null);
@@ -10998,6 +11202,10 @@
         state = createFreshDefaultState();
         saveState();
         unlockApp();
+        pinFailTotal = keepTries.n;
+        pinFailCount = pinFailTotal % 5;
+        pinBlockedUntil = keepTries.until;
+        savePinTries();
         syncFormControlsFromState();
         renderAll();
         switchScreen('screen-chat');
@@ -11135,6 +11343,8 @@
               const salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
               if (!writePinRecord({ salt, hash: hashPin(pin, salt), len: 6, autoLock })) { triggerToast('บันทึก PIN ไม่สำเร็จ (พื้นที่เครื่องเต็ม)', '⚠️'); return; }
             }
+            // 1.70: a PIN the user just chose here starts with no wrong tries
+            pinFailTotal = 0; pinFailCount = 0; pinBlockedUntil = 0; savePinTries();
             clearPinInputs();
             renderAll();
             triggerToast(has ? 'เปลี่ยน PIN แล้ว'
@@ -11452,10 +11662,6 @@
 
         const mainScroll = document.getElementById('main-scroll');
         if (mainScroll) mainScroll.scrollTop = 0;
-        // maker and version are in Settings → About, so the footer is not repeated there
-        const footer = document.getElementById('appFooter');
-        if (footer) footer.style.display = screenId === 'screen-settings' ? 'none' : '';
-
         if (screenId === 'screen-reports' || screenId === 'screen-list') {
           renderAnalyticsAndTable();
         }
@@ -11944,11 +12150,13 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '')
+        // 1.70: the single quote too, and 0 stays "0"
+        return String(str == null ? '' : str)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function renderAll() {
@@ -11975,8 +12183,8 @@
         // ask for this cycle's salary (or post bills) for data it cannot see. They run right after the PIN opens it.
         if (!vaultSealed) {
           processMonthlyPaycheckAutomation();
-          processMonthlyRecurringBills();
-          if (processInstallments() > 0) {
+          const billsPosted = processMonthlyRecurringBills();
+          if (processInstallments() + billsPosted > 0) {
             renderBudgetSection();
             renderAnalyticsAndTable();
             updateSettingsSummaries();
@@ -12040,10 +12248,17 @@
       // ---------- Buttons without inline onclick (1.59) ----------
       // The page's Content-Security-Policy blocks inline event attributes, so a button says what it does with
       // data-action="functionName" (and optional data-arg="text"). One listener runs window[functionName](arg).
+      // 1.70: only these functions can be started this way (never alert, eval or any other global)
+      var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker',
+        'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
+        'openEditModal', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
+        'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {
         const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
         if (!el) return;
-        const fn = window[el.getAttribute('data-action')];
+        const name = el.getAttribute('data-action');
+        if (!DATA_ACTIONS.has(name)) return;
+        const fn = window[name];
         if (typeof fn !== 'function') return;
         const arg = el.getAttribute('data-arg');
         if (arg === null) fn(); else fn(arg);
