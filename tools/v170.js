@@ -42,7 +42,7 @@ async function open(state, o) {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
   ok(v && Number(v.split('.')[1]) >= 70, 'APP_VERSION >= 1.70: ' + v);
-  ok(/var SECURITY_MIN_VERSION = '1\.(7\d|[89]\d)'/.test(html), 'SECURITY_MIN_VERSION >= 1.70 (phones update by themselves)');
+  ok(Number((html.match(/var SECURITY_MIN_VERSION = '1\.(\d+)'/) || [])[1]) >= 70, 'SECURITY_MIN_VERSION >= 1.70 (phones update by themselves; compared as a number, so 1.100+ passes)');
 
   // ---------- 1. maker and version only in Settings → About ----------
   let b = await open(base({}));

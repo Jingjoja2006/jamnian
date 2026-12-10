@@ -17,8 +17,10 @@ const sha64 = s => crypto.createHash('sha256').update(s, 'utf8').digest('base64'
   const html = read(FILE);
 
   // 1. versions
-  ok(/var APP_VERSION = '1\.(59|[6-9]\d)'/.test(html), 'APP_VERSION is 1.59 or newer');
-  ok(/var SECURITY_MIN_VERSION = '1\.(59|[6-9]\d)'/.test(html), 'SECURITY_MIN_VERSION is 1.59 or newer (1.62: raised so phones get the budget bar fix)');
+  // compared as numbers, so 1.100 and later still pass (a text pattern only allowed two digits)
+  const minor = name => { const m = html.match(new RegExp("var " + name + " = '1\\.(\\d+)'")); return m ? Number(m[1]) : -1; };
+  ok(minor('APP_VERSION') >= 59, 'APP_VERSION is 1.59 or newer');
+  ok(minor('SECURITY_MIN_VERSION') >= 59, 'SECURITY_MIN_VERSION is 1.59 or newer (1.62: raised so phones get the budget bar fix)');
 
   // 2. no scripts from other sites; the libraries and styles come from vendor\
   ok(!/<script[^>]*\bsrc=["']?(https?:)?\/\//i.test(html), 'no <script src> from another site in the built page');

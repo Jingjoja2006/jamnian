@@ -52,7 +52,7 @@ function usedClasses(files) {
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   ok(/var APP_VERSION = '1\.(\d+)'/.test(html) && Number(html.match(/var APP_VERSION = '1\.(\d+)'/)[1]) >= 62, 'APP_VERSION >= 1.62');
-  ok(/var SECURITY_MIN_VERSION = '1\.(6[2-9]|[7-9]\d)'/.test(html), 'SECURITY_MIN_VERSION >= 1.62 (phones on 1.61 update by themselves)');
+  ok(Number((html.match(/var SECURITY_MIN_VERSION = '1\.(\d+)'/) || [])[1]) >= 62, 'SECURITY_MIN_VERSION >= 1.62 (phones on 1.61 update by themselves; compared as a number, so 1.100+ passes)');
 
   // ---------- 1. every class used in src has a rule ----------
   const tw = fs.readFileSync(path.join(ROOT, 'vendor', 'tailwind.css'), 'utf8');
