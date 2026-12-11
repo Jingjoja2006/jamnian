@@ -94,9 +94,9 @@
 
       // 1.73: the mood badge opens / closes the 5 levels under the amount; the level now is outlined
       let todayMoodOpen = false;
-      // 1.74: the words the owner chose for the 5 faces
-      const MOOD_WORDS = [['ใช้ได้สบายๆ', 'All good'], ['พอมีพอกิน', 'Doing fine'], ['ครึ่งนึงแล้ว', 'Half gone'],
-        ['ใจเย็นๆ', 'Easy now'], ['เกินไปแล้ว!', 'Too much!']];
+      // 1.75: the owner's words for the 5 faces (money flow / "สภาพคล่อง")
+      const MOOD_WORDS = [['คล่องตัว', 'Comfortable'], ['เพียงพอ', 'Sufficient'], ['เริ่มตึงมือ', 'Getting tight'],
+        ['ตึงมือ', 'Tight'], ['ขาดดุล', 'Deficit']];
       function renderTodayMoodLegend(level, face) {
         const box = document.getElementById('todayMoodLegend');
         if (!box) return;

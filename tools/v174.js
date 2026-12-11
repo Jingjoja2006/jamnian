@@ -1,5 +1,5 @@
 // JamNian dev tool (not needed on the phone). Version 1.74:
-// - the mood legend: one row per level with the owner's words (ใช้ได้สบายๆ, พอมีพอกิน, ครึ่งนึงแล้ว, ใจเย็นๆ, เกินไปแล้ว!)
+// - the mood legend: one row per level with the owner's words (1.75: คล่องตัว, เพียงพอ, เริ่มตึงมือ, ตึงมือ, ขาดดุล)
 // - backup reminders only in จำเนียรบอก: no card or line on Home; the alert's button opens Settings → Backup
 // Usage: node v174.js
 const fs = require('fs');
@@ -32,14 +32,14 @@ async function open(state) {
   let { w, d } = b;
   d.getElementById('todayPctBadge').click(); await sleep(40);
   const rows = [...d.querySelectorAll('#todayMoodLegend .mood-cell')];
-  ok(rows.map(r => T(r.querySelector('.mood-word'))).join(',') === 'ใช้ได้สบายๆ,พอมีพอกิน,ครึ่งนึงแล้ว,ใจเย็นๆ,เกินไปแล้ว!', 'Thai words: ' + rows.map(r => T(r.querySelector('.mood-word'))).join(','));
+  ok(rows.map(r => T(r.querySelector('.mood-word'))).join(',') === 'คล่องตัว,เพียงพอ,เริ่มตึงมือ,ตึงมือ,ขาดดุล', 'Thai words: ' + rows.map(r => T(r.querySelector('.mood-word'))).join(','));
   ok(rows.map(r => T(r.firstElementChild)).join('') === '😊🙂😐😬😭', 'faces unchanged');
   ok(rows.map(r => T(r.querySelector('.mood-range'))).join(',') === '0–49%,50–69%,70–84%,85–99%,100%+', 'ranges: ' + rows.map(r => T(r.querySelector('.mood-range'))).join(','));
-  ok(rows[0].classList.contains('mood-now') && rows[0].getAttribute('aria-label') === 'ใช้ได้สบายๆ 0–49% (ตอนนี้)', 'level now outlined, read aloud with "(ตอนนี้)": ' + rows[0].getAttribute('aria-label'));
+  ok(rows[0].classList.contains('mood-now') && rows[0].getAttribute('aria-label') === 'คล่องตัว 0–49% (ตอนนี้)', 'level now outlined, read aloud with "(ตอนนี้)": ' + rows[0].getAttribute('aria-label'));
   b = await open(base({ lang: 'en' }));
   b.d.getElementById('todayPctBadge').click(); await sleep(40);
   const en = [...b.d.querySelectorAll('#todayMoodLegend .mood-word')].map(T).join(',');
-  ok(en === 'All good,Doing fine,Half gone,Easy now,Too much!' && !/[ก-๛]/.test(T(b.d.getElementById('todayMoodLegend'))), 'English words: ' + en);
+  ok(en === 'Comfortable,Sufficient,Getting tight,Tight,Deficit' && !/[ก-๛]/.test(T(b.d.getElementById('todayMoodLegend'))), 'English words: ' + en);
 
   // ---------- 2. backup: no reminder on Home; จำเนียรบอก opens Settings → Backup ----------
   b = await open(base({ everExported: true, lastVaultExportDate: '2026-11-01', unsavedChangesCount: 12 }));
