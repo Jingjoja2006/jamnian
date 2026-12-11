@@ -37,6 +37,8 @@ async function open(state, extra, beforeParse) {
   let line = d.getElementById('homeBackupStatus');
   const home = d.getElementById('screen-chat');
   ok(line && home.contains(line) && home.lastElementChild === line, 'line is the last thing on home');
+  // 1.74: the line is hidden on Home (backup reminders are in จำเนียรบอก); its text is still kept up to date
+  ok(line.style.display === 'none', 'line hidden on Home (1.74)');
   ok(T(line) === '💾 สำรองล่าสุด 5 ธ.ค. 26 • ✅ ข้อมูลล่าสุดแล้ว' && !line.classList.contains('is-behind'), 'up to date: ' + T(line));
   b = await open(base({ unsavedChangesCount: 3, lastBackupAt: new Date('2026-12-05T20:15:00').getTime() }));
   line = b.d.getElementById('homeBackupStatus');

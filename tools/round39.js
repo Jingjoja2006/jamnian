@@ -59,21 +59,10 @@ const modalOpen = d => d.getElementById('restoreChoiceModal').style.display === 
   ok(st(w).transactions.length === 2 && !st(w).transactions.some(t => t.id === 'c'), 'replace: data = the file');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
-  // ---------- 3. home backup card ----------
-  b = await open(base({}));
-  ok(b.d.getElementById('homeBackupCard').style.display === 'none', 'no entries: no backup card');
-  b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 1, everExported: false }));
-  ({ w, d } = b);
-  let card = d.getElementById('homeBackupCard');
-  ok(card.style.display === 'flex' && /ยังไม่เคยสำรองข้อมูล/.test(T(card)) && /rose/.test(card.className), 'never backed up: red card: ' + T(card));
+  // ---------- 3. 1.74: no backup card on Home (the reminders are in จำเนียรบอก, tested in v174.js) ----------
   b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 4, everExported: true, lastVaultExportDate: '2026-12-10' }));
-  card = b.d.getElementById('homeBackupCard');
-  ok(/สำรองล่าสุด 5 วันก่อน/.test(T(card)) && /มีรายการใหม่ 4 รายการ/.test(T(card)) && /amber/.test(card.className), '5 days: yellow card: ' + T(card));
-  b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 2, everExported: true, lastVaultExportDate: '2026-12-15' }));
-  card = b.d.getElementById('homeBackupCard');
-  ok(card.style.display === 'none', 'backed up today: no card (round 42)');
-  b = await open(base({ transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 0, everExported: true, lastVaultExportDate: '2026-12-14' }));
-  ok(b.d.getElementById('homeBackupCard').style.display === 'none', 'everything backed up: no card');
+  ({ w, d } = b);
+  ok(!d.getElementById('homeBackupCard') && !/สำรองล่าสุด 5 วันก่อน/.test(T(d.getElementById('screen-chat'))), 'no backup card on Home');
 
   // ---------- 4. Google Drive card and install help ----------
   ({ w, d } = b);
@@ -93,7 +82,7 @@ const modalOpen = d => d.getElementById('restoreChoiceModal').style.display === 
   // ---------- 6. English ----------
   b = await open(base({ lang: 'en', transactions: [tx('a', '2026-12-01', 'ข้าว', 50)], unsavedChangesCount: 4, everExported: true, lastVaultExportDate: '2026-12-10' }), { jamnian_lang_v1: 'en' });
   ({ w, d } = b);
-  ok(/Last backup 5 days ago/.test(T(d.getElementById('homeBackupCard'))) && /4 new entries/.test(T(d.getElementById('homeBackupCard'))) && /Back up/.test(T(d.getElementById('homeBackupBtn'))), 'English card: ' + T(d.getElementById('homeBackupCard')));
+  ok(!d.getElementById('homeBackupCard'), 'English: no backup card on Home either');
   await pick(b, backupFile);
   ok(/How do you want to restore\?/.test(T(d.getElementById('restoreChoiceModal'))) && /Combine with the data on this phone/.test(T(d.getElementById('restoreMergeBtn'))), 'English restore choice');
   ok(b.errors.length === 0, 'no errors (3): ' + JSON.stringify(b.errors));

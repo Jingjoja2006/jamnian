@@ -76,15 +76,9 @@ const shown = el => !!el && el.style.display !== 'none';
 
   // ---------- backup card ----------
   const bk = o => base(Object.assign({ transactions: tx(6), everExported: true, unsavedChangesCount: 6 }, o));
+  // 1.74: the home backup card is gone; backup reminders are in จำเนียรบอก (see v174.js)
   b = await open(bk({ lastVaultExportDate: '2026-12-05' }), '2026-12-15', 6, null); d = b.d;
-  ok(shown(d.getElementById('homeBackupCard')), '10 days without backup: card shown even at 06:00');
-  ok(/ไม่ได้สำรองข้อมูลมา 10 วันแล้ว/.test(T(d.getElementById('homeBackupTitle'))), 'title says the days: ' + T(d.getElementById('homeBackupTitle')));
-  b = await open(bk({ lastVaultExportDate: '2026-12-12' }), '2026-12-15', 6, null); d = b.d;
-  ok(!shown(d.getElementById('homeBackupCard')), '3 days: still waits for 08:00');
-  b = await open(bk({ lastVaultExportDate: '2026-12-12' }), '2026-12-15', 9, null); d = b.d;
-  ok(T(d.getElementById('homeBackupTitle')) === 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?', '3 days at 09:00: usual question: ' + T(d.getElementById('homeBackupTitle')));
-  b = await open(bk({ lastVaultExportDate: '2026-12-05', unsavedChangesCount: 0 }), '2026-12-15', 9, null); d = b.d;
-  ok(!shown(d.getElementById('homeBackupCard')), 'nothing new since the backup: no card');
+  ok(!d.getElementById('homeBackupCard') && !/สำรองข้อมูลแล้วหรือยัง|ไม่ได้สำรองข้อมูลมา/.test(T(d.getElementById('screen-chat'))), '10 days without backup: no reminder card on Home');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
   console.log((failN ? 'FAILED' : 'OK') + ' v151: ' + pass + ' passed, ' + failN + ' failed');

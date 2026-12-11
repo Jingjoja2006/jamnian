@@ -94,8 +94,9 @@
 
       // 1.73: the mood badge opens / closes the 5 levels under the amount; the level now is outlined
       let todayMoodOpen = false;
-      const MOOD_WORDS = [['ยังใช้ได้สบาย', 'Plenty left'], ['ใช้ไปเกินครึ่งแล้ว', 'Over half used'], ['เริ่มใกล้แล้ว', 'Getting close'],
-        ['เกือบหมดแล้ว', 'Almost used up'], ['เกินที่ใช้ได้วันนี้', "Over today's limit"]];
+      // 1.74: the words the owner chose for the 5 faces
+      const MOOD_WORDS = [['ใช้ได้สบายๆ', 'All good'], ['พอมีพอกิน', 'Doing fine'], ['ครึ่งนึงแล้ว', 'Half gone'],
+        ['ใจเย็นๆ', 'Easy now'], ['เกินไปแล้ว!', 'Too much!']];
       function renderTodayMoodLegend(level, face) {
         const box = document.getElementById('todayMoodLegend');
         if (!box) return;
@@ -105,9 +106,14 @@
         if (title) title.textContent = tr('ใช้ไปกี่ % ของที่ใช้ได้วันนี้', "% of today's limit used");
         box.querySelectorAll('.mood-cell').forEach(c => {
           const n = Number(c.getAttribute('data-mood'));
+          const words = MOOD_WORDS[n - 1] ? tr(MOOD_WORDS[n - 1][0], MOOD_WORDS[n - 1][1]) : '';
+          const wordEl = c.querySelector('.mood-word');
+          if (wordEl) wordEl.textContent = words;
+          const range = (c.querySelector('.mood-range') || {}).textContent || '';
           c.classList.toggle('mood-now', n === level);
-          c.setAttribute('aria-label', MOOD_WORDS[n - 1] ? tr(MOOD_WORDS[n - 1][0], MOOD_WORDS[n - 1][1]) + ' ' + c.textContent.trim().replace(/^\D+/, '') + '%' : '');
+          c.setAttribute('aria-label', words + ' ' + range + (n === level ? tr(' (ตอนนี้)', ' (now)') : ''));
         });
+        // the outline shows the level now, so no extra "now" line (kept empty for screen readers' sake)
         const now = document.getElementById('todayMoodNow');
         if (now) now.textContent = level > 0 ? tr('ตอนนี้: ' + face + ' ' + MOOD_WORDS[level - 1][0], 'Now: ' + face + ' ' + MOOD_WORDS[level - 1][1]) : '';
         if (open) scheduleFitAmounts();

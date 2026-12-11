@@ -442,11 +442,13 @@ button.today-badge { border: 0; cursor: pointer; }
 html.theme-dark .mood-legend { border-color: #3A3A3E; background: #1C1C1E; }
 .mood-legend-title { font-size: 0.75rem; font-weight: 700; color: #404040; margin-bottom: 0.375rem; white-space: nowrap; }
 html.theme-dark .mood-legend-title { color: #D4D4D4; }
-.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; }
-.mood-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0.3rem 0; border-radius: 0.625rem;
-  border: 2px solid transparent; font-weight: 700; line-height: 1.2; text-align: center; }
-.mood-cell > span:first-child { font-size: 1.05rem; }
-.mood-cell .fit-amt { font-size: 0.6875rem; max-width: 100%; }
+/* 1.74: a list, one level per row (face, words, range); the level now is outlined */
+.mood-list { display: flex; flex-direction: column; gap: 0.25rem; }
+.mood-cell { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.6rem; border-radius: 0.625rem;
+  border: 2px solid transparent; font-weight: 700; line-height: 1.3; }
+.mood-cell > span:first-child { font-size: 1.05rem; flex: 0 0 auto; }
+.mood-cell .mood-word { flex: 1 1 auto; min-width: 0; font-size: 0.875rem; }
+.mood-cell .mood-range { flex: 0 0 auto; font-size: 0.75rem; font-weight: 600; opacity: 0.85; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mood-cell.mood-now { border-color: currentColor; }
 .mood-legend-now { font-size: 0.75rem; font-weight: 700; color: #404040; margin-top: 0.375rem; }
 html.theme-dark .mood-legend-now { color: #D4D4D4; }
@@ -718,15 +720,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           </div>
         </div>
 
-        <!-- Backup status: one tap to back up; colour shows how long since the last backup -->
-        <div id="homeBackupCard" class="border rounded-2xl p-3 flex items-center gap-3" style="display: none;">
-          <span id="homeBackupIcon" class="text-xl shrink-0" aria-hidden="true">💾</span>
-          <div class="min-w-0 flex-1">
-            <p id="homeBackupTitle" class="text-sm font-bold leading-snug"></p>
-            <p id="homeBackupSub" class="text-xs leading-snug"></p>
-          </div>
-          <button type="button" id="homeBackupBtn" class="shrink-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">สำรอง</button>
-        </div>
+        <!-- 1.74: no backup card on Home any more: backup reminders are in จำเนียรบอก (tapping one opens Settings → Backup) -->
 
         <!-- TODAY SUMMARY: plain-language status -->
         <div id="todaySummaryCard" class="bg-white border border-neutral-200 rounded-2xl p-4 shadow-card space-y-2" aria-live="polite">
@@ -738,14 +732,15 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           <!-- 1.73: tapping the mood badge opens the 5 levels (the current one is outlined); tap again to close -->
           <div id="todayMoodLegend" class="mood-legend" style="display: none;">
             <p id="todayMoodTitle" class="mood-legend-title"></p>
-            <div class="mood-row">
-              <span class="mood-cell gauge-b1" data-mood="1"><span aria-hidden="true">😊</span><span class="fit-amt">0–49</span></span>
-              <span class="mood-cell gauge-b2" data-mood="2"><span aria-hidden="true">🙂</span><span class="fit-amt">50–69</span></span>
-              <span class="mood-cell gauge-b3" data-mood="3"><span aria-hidden="true">😐</span><span class="fit-amt">70–84</span></span>
-              <span class="mood-cell gauge-b4" data-mood="4"><span aria-hidden="true">😬</span><span class="fit-amt">85–99</span></span>
-              <span class="mood-cell gauge-b5" data-mood="5"><span aria-hidden="true">😭</span><span class="fit-amt">100+</span></span>
+            <!-- 1.74: one row per level: face, plain words, range -->
+            <div class="mood-list">
+              <span class="mood-cell gauge-b1" data-mood="1"><span aria-hidden="true">😊</span><span class="mood-word fit-amt"></span><span class="mood-range">0–49%</span></span>
+              <span class="mood-cell gauge-b2" data-mood="2"><span aria-hidden="true">🙂</span><span class="mood-word fit-amt"></span><span class="mood-range">50–69%</span></span>
+              <span class="mood-cell gauge-b3" data-mood="3"><span aria-hidden="true">😐</span><span class="mood-word fit-amt"></span><span class="mood-range">70–84%</span></span>
+              <span class="mood-cell gauge-b4" data-mood="4"><span aria-hidden="true">😬</span><span class="mood-word fit-amt"></span><span class="mood-range">85–99%</span></span>
+              <span class="mood-cell gauge-b5" data-mood="5"><span aria-hidden="true">😭</span><span class="mood-word fit-amt"></span><span class="mood-range">100%+</span></span>
             </div>
-            <p id="todayMoodNow" class="fit-amt mood-legend-now"></p>
+            <p id="todayMoodNow" class="fit-amt mood-legend-now" style="display: none;"></p>
           </div>
           <p id="todaySummarySub" class="text-base text-neutral-700 leading-snug"></p>
           <!-- 1.73: how today's amount is worked out, behind a tap (short, one line) -->
@@ -2258,7 +2253,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.73';
+    var APP_VERSION = '1.74';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -7455,7 +7450,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           'ลบกระเป๋าเงินนี้ใช่หรือไม่?': 'Delete this wallet?', 'ลบกระเป๋า': 'Delete wallet', 'ลบบัญชี': 'Delete wallet',
           'ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ': 'It has no entries. You can add it again any time',
           'บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก': 'Monthly bills from this wallet will be paid from',
-          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app',
+          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app', 'ไปหน้าสำรองข้อมูล': 'Open Backup',
           'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
           'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
         });
@@ -8539,7 +8534,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
       function renderHomeBackupStatus() {
         const el = document.getElementById('homeBackupStatus');
         if (!el) return;
-        if (!state.transactions.length) { el.style.display = 'none'; return; }
+        // 1.74: the line is no longer shown on Home (backup reminders are in จำเนียรบอก); the text is still kept up to date
+        el.style.display = 'none';
+        if (!state.transactions.length) return;
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const d = state.lastVaultExportDate;
         let text;
@@ -8559,7 +8556,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         el.textContent = text;
         el.classList.toggle('is-behind', !state.everExported || unsaved > 0);
         el.setAttribute('aria-label', text + tr(' (แตะเพื่อไปหน้าสำรองข้อมูล)', ' (tap to open Backup)'));
-        el.style.display = '';
       }
       (function wireBackupUi() {
         const hb = document.getElementById('homeBackupBtn');
@@ -9545,18 +9541,18 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           add('backup', 'warning', getBackupNotificationKey(isQuarterlyDue), '💾',
             isQuarterlyDue ? 'ไม่ได้สำรองข้อมูลมา 1 เดือนแล้ว' : `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
             'กดสำรอง แล้วเก็บไฟล์ไว้ใน iCloud หรือในเครื่อง',
-            { label: 'สำรองตอนนี้', kind: 'export' });
+            { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
         }
 
         if (!isQuarterlyDue && !hasAccumulatedChanges) {
           if (dueInfo.neverBackedUp) {
             add('backup', 'warning', 'backup_first', '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
               `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
-              { label: 'สำรองตอนนี้', kind: 'export' });
+              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           } else if (dueInfo.hasSoftChanges) {
             add('backup', 'info', `backup_soft_${state.lastVaultExportDate || ''}`, '💾', `มีรายการใหม่ ${unsaved} รายการ`,
               'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
-              { label: 'สำรองตอนนี้', kind: 'export' });
+              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           }
         }
 
@@ -10622,8 +10618,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
 
       // 1.73: the mood badge opens / closes the 5 levels under the amount; the level now is outlined
       let todayMoodOpen = false;
-      const MOOD_WORDS = [['ยังใช้ได้สบาย', 'Plenty left'], ['ใช้ไปเกินครึ่งแล้ว', 'Over half used'], ['เริ่มใกล้แล้ว', 'Getting close'],
-        ['เกือบหมดแล้ว', 'Almost used up'], ['เกินที่ใช้ได้วันนี้', "Over today's limit"]];
+      // 1.74: the words the owner chose for the 5 faces
+      const MOOD_WORDS = [['ใช้ได้สบายๆ', 'All good'], ['พอมีพอกิน', 'Doing fine'], ['ครึ่งนึงแล้ว', 'Half gone'],
+        ['ใจเย็นๆ', 'Easy now'], ['เกินไปแล้ว!', 'Too much!']];
       function renderTodayMoodLegend(level, face) {
         const box = document.getElementById('todayMoodLegend');
         if (!box) return;
@@ -10633,9 +10630,14 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         if (title) title.textContent = tr('ใช้ไปกี่ % ของที่ใช้ได้วันนี้', "% of today's limit used");
         box.querySelectorAll('.mood-cell').forEach(c => {
           const n = Number(c.getAttribute('data-mood'));
+          const words = MOOD_WORDS[n - 1] ? tr(MOOD_WORDS[n - 1][0], MOOD_WORDS[n - 1][1]) : '';
+          const wordEl = c.querySelector('.mood-word');
+          if (wordEl) wordEl.textContent = words;
+          const range = (c.querySelector('.mood-range') || {}).textContent || '';
           c.classList.toggle('mood-now', n === level);
-          c.setAttribute('aria-label', MOOD_WORDS[n - 1] ? tr(MOOD_WORDS[n - 1][0], MOOD_WORDS[n - 1][1]) + ' ' + c.textContent.trim().replace(/^\D+/, '') + '%' : '');
+          c.setAttribute('aria-label', words + ' ' + range + (n === level ? tr(' (ตอนนี้)', ' (now)') : ''));
         });
+        // the outline shows the level now, so no extra "now" line (kept empty for screen readers' sake)
         const now = document.getElementById('todayMoodNow');
         if (now) now.textContent = level > 0 ? tr('ตอนนี้: ' + face + ' ' + MOOD_WORDS[level - 1][0], 'Now: ' + face + ' ' + MOOD_WORDS[level - 1][1]) : '';
         if (open) scheduleFitAmounts();

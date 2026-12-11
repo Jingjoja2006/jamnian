@@ -669,7 +669,7 @@
           'ลบกระเป๋าเงินนี้ใช่หรือไม่?': 'Delete this wallet?', 'ลบกระเป๋า': 'Delete wallet', 'ลบบัญชี': 'Delete wallet',
           'ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ': 'It has no entries. You can add it again any time',
           'บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก': 'Monthly bills from this wallet will be paid from',
-          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app',
+          'ใช้ PIN ของไฟล์สำรองนี้เปิดแอป': 'Use this backup\'s PIN to open the app', 'ไปหน้าสำรองข้อมูล': 'Open Backup',
           'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
           'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
         });

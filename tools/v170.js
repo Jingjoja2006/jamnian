@@ -243,9 +243,10 @@ async function open(state, o) {
     badge.click(); await sleep(40);
     const cells = [...leg.querySelectorAll('.mood-cell')];
     ok(leg.style.display !== 'none' && dd.getElementById('todayPctBadge').getAttribute('aria-expanded') === 'true', 'tap: legend opens');
-    ok(cells.map(c => T(c)).join(' | ') === '😊0–49 | 🙂50–69 | 😐70–84 | 😬85–99 | 😭100+', '5 levels with their ranges: ' + cells.map(c => T(c)).join(' | '));
+    // 1.74: one row per level with the owner's words
+    ok(cells.map(c => T(c)).join(' | ') === '😊ใช้ได้สบายๆ0–49% | 🙂พอมีพอกิน50–69% | 😐ครึ่งนึงแล้ว70–84% | 😬ใจเย็นๆ85–99% | 😭เกินไปแล้ว!100%+', '5 levels with words and ranges: ' + cells.map(c => T(c)).join(' | '));
     ok(cells[0].classList.contains('mood-now') && cells.filter(c => c.classList.contains('mood-now')).length === 1, 'the current level (😊) is outlined');
-    ok(T(dd.getElementById('todayMoodNow')) === 'ตอนนี้: 😊 ยังใช้ได้สบาย' && T(dd.getElementById('todayMoodTitle')) === 'ใช้ไปกี่ % ของที่ใช้ได้วันนี้', 'title and "now" line: ' + T(dd.getElementById('todayMoodNow')));
+    ok(T(dd.getElementById('todayMoodTitle')) === 'ใช้ไปกี่ % ของที่ใช้ได้วันนี้' && dd.getElementById('todayMoodNow').style.display === 'none' && /\(ตอนนี้\)$/.test(cells[0].getAttribute('aria-label')), 'title; the outline marks "now" (no extra line): ' + cells[0].getAttribute('aria-label'));
     dd.getElementById('todayPctBadge').click(); await sleep(40);
     ok(leg.style.display === 'none', 'tap again: closed');
   }
@@ -258,7 +259,7 @@ async function open(state, o) {
   tc = await todayCase(800);
   ok(tc.text === '😭 151%' && /gauge-b5/.test(tc.cls), '800: over, real number, 😭 red: ' + tc.text);
   tc.b.d.getElementById('todayPctBadge').click(); await sleep(40);
-  ok(tc.b.d.querySelector('.mood-cell[data-mood="5"]').classList.contains('mood-now') && T(tc.b.d.getElementById('todayMoodNow')) === 'ตอนนี้: 😭 เกินที่ใช้ได้วันนี้', 'over: 😭 outlined: ' + T(tc.b.d.getElementById('todayMoodNow')));
+  ok(tc.b.d.querySelector('.mood-cell[data-mood="5"]').classList.contains('mood-now') && T(tc.b.d.getElementById('todayMoodNow')) === 'ตอนนี้: 😭 เกินไปแล้ว!', 'over: 😭 outlined: ' + T(tc.b.d.getElementById('todayMoodNow')));
   ok(tc.sub === '⚠️ เกินมา ฿270.59 • พรุ่งนี้ใช้ได้วันละ ฿512.50', 'over: ' + tc.sub);
   tc = await todayCase(120, { privacyMode: true });
   ok(tc.text === '😊 23%' && !/409/.test(tc.sub), 'amounts hidden: the badge still shows, amounts do not: ' + tc.text + ' | ' + tc.sub);

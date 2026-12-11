@@ -13,7 +13,7 @@ const MODULES = [path.join(TOOLS, '..', 'node_modules')].filter(p => fs.existsSy
 // 1.70: longest first (seconds measured on the 16-core PC), so no slow test starts last and runs alone at the end.
 // A new test file goes into this list too (and into ci_run.js); put a slow one near the front.
 // fuzz.js: its 3 random rounds (seeds 1, 2, 3) run as 3 tests side by side, the same 750 steps as before
-const UNIT = ['fuzz.js 1', 'fuzz.js 2', 'fuzz.js 3', 'personal.js', 'notify.js', 'v173.js', 'v165.js', 'v170.js', 'round39.js', 'bugfix.js', 'v157.js', 'privacy.js', 'v152.js',
+const UNIT = ['fuzz.js 1', 'fuzz.js 2', 'fuzz.js 3', 'personal.js', 'notify.js', 'v173.js', 'v174.js', 'v165.js', 'v170.js', 'round39.js', 'bugfix.js', 'v157.js', 'privacy.js', 'v152.js',
   'round34.js', 'v147.js', 'v151.js', 'v154.js', 'round42.js', 'round36.js', 'v142.js', 'goals.js', 'v168.js', 'v161.js', 'v164.js', 'ui.js',
   'v162.js', 'v145.js', 'round31.js', 'v149.js', 'v153.js', 'round40.js', 'round32.js', 'smoke.js', 'v144.js', 'v146.js', 'v158.js', 'v156.js',
   'wizard.js', 'v166.js', 'v160.js', 'v155.js', 'v148.js', 'receipt.js', 'v159.js', 'v143.js', 'v150.js'];

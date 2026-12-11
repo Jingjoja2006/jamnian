@@ -288,7 +288,9 @@
       function renderHomeBackupStatus() {
         const el = document.getElementById('homeBackupStatus');
         if (!el) return;
-        if (!state.transactions.length) { el.style.display = 'none'; return; }
+        // 1.74: the line is no longer shown on Home (backup reminders are in จำเนียรบอก); the text is still kept up to date
+        el.style.display = 'none';
+        if (!state.transactions.length) return;
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const d = state.lastVaultExportDate;
         let text;
@@ -308,7 +310,6 @@
         el.textContent = text;
         el.classList.toggle('is-behind', !state.everExported || unsaved > 0);
         el.setAttribute('aria-label', text + tr(' (แตะเพื่อไปหน้าสำรองข้อมูล)', ' (tap to open Backup)'));
-        el.style.display = '';
       }
       (function wireBackupUi() {
         const hb = document.getElementById('homeBackupBtn');

@@ -21,7 +21,7 @@ async function open(state, hour, extra, beforeParse) {
   await sleep(600);
   return b;
 }
-const shown = d => d.getElementById('homeBackupCard').style.display === 'flex';
+const shown = d => { const c = d.getElementById('homeBackupCard'); return !!c && c.style.display === 'flex'; };
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
@@ -34,32 +34,10 @@ const shown = d => d.getElementById('homeBackupCard').style.display === 'flex';
   // ---------- 2. History: no "back up in Settings" line ----------
   ok(!/สำรองหรือกู้คืนข้อมูลได้ที่/.test(T(d.getElementById('screen-list'))), 'History: backup hint removed');
 
-  // ---------- 3. backup card ----------
-  const card = d.getElementById('homeBackupCard');
-  ok(shown(d) && T(d.getElementById('homeBackupTitle')) === 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?' && !/💾/.test(T(d.getElementById('homeBackupTitle'))), 'one question as the title, no second 💾: ' + T(card));
-  ok((T(card).match(/💾/g) || []).length === 1, 'only one 💾 on the card');
-  ok(/สำรองล่าสุด 3 วันก่อน • มีรายการใหม่ 3 รายการ/.test(T(d.getElementById('homeBackupSub'))), 'small line: ' + T(d.getElementById('homeBackupSub')));
-  b = await open(base({}), '07:30');
-  ok(!shown(b.d), 'before 8:00: no card yet');
-  b = await open(base({}), '08:00');
-  ok(shown(b.d), 'from 8:00: card shown');
-  b = await open(base({ lastVaultExportDate: '2026-12-15', unsavedChangesCount: 5 }));
-  ok(!shown(b.d), 'already backed up today: no card (even with new entries)');
+  // ---------- 3. 1.74: the home backup card is gone (backup reminders are in จำเนียรบอก, tested in v174.js) ----------
+  ok(!shown(d) && !/สำรองข้อมูลแล้วหรือยัง/.test(T(d.getElementById('screen-chat'))), 'no backup card on Home');
   b = await open(base({ everExported: false, lastVaultExportDate: '' }));
-  ok(shown(b.d) && /rose/.test(b.d.getElementById('homeBackupCard').className) && /ยังไม่เคยสำรองข้อมูล/.test(T(b.d.getElementById('homeBackupSub'))), 'never backed up: red card');
-  // backing up hides it at once
-  b = await open(base({}), '10:00', {}, win => {
-    win.File = function (parts, name) { this.name = name; };
-    Object.defineProperty(win.navigator, 'canShare', { value: () => true, configurable: true });
-    Object.defineProperty(win.navigator, 'share', { value: () => Promise.resolve(), configurable: true });
-  });
-  ({ w, d } = b);
-  ok(shown(d), 'card shown before the backup');
-  d.getElementById('homeBackupBtn').click(); await sleep(150);
-  ok(!shown(d) && st(w).lastVaultExportDate === '2026-12-15', 'tap Back up: card gone right away (no reopening needed)');
-  // English
-  b = await open(base({ lang: 'en' }), '10:00', { jamnian_lang_v1: 'en' });
-  ok(/Have you backed up today\?/.test(T(b.d.getElementById('homeBackupTitle'))) && /Last backup 3 days ago • 3 new entries/.test(T(b.d.getElementById('homeBackupSub'))), 'English card: ' + T(b.d.getElementById('homeBackupCard')));
+  ok(!shown(b.d), 'never backed up: still no card on Home');
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
   // ---------- 4. edit window: tap outside = cancel ----------

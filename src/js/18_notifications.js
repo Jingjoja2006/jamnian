@@ -206,18 +206,18 @@
           add('backup', 'warning', getBackupNotificationKey(isQuarterlyDue), '💾',
             isQuarterlyDue ? 'ไม่ได้สำรองข้อมูลมา 1 เดือนแล้ว' : `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
             'กดสำรอง แล้วเก็บไฟล์ไว้ใน iCloud หรือในเครื่อง',
-            { label: 'สำรองตอนนี้', kind: 'export' });
+            { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
         }
 
         if (!isQuarterlyDue && !hasAccumulatedChanges) {
           if (dueInfo.neverBackedUp) {
             add('backup', 'warning', 'backup_first', '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
               `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
-              { label: 'สำรองตอนนี้', kind: 'export' });
+              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           } else if (dueInfo.hasSoftChanges) {
             add('backup', 'info', `backup_soft_${state.lastVaultExportDate || ''}`, '💾', `มีรายการใหม่ ${unsaved} รายการ`,
               'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
-              { label: 'สำรองตอนนี้', kind: 'export' });
+              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           }
         }
 
