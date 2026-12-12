@@ -12,11 +12,17 @@
         if (notificationCenterModal) notificationCenterModal.style.display = 'none';
       };
 
-      function getBackupNotificationKey(isQuarterly) {
-        const exportedOn = state.lastVaultExportDate || '';
-        if (isQuarterly) return `backup_due_quarterly_${exportedOn}`;
-        const bucket = Math.floor((Number(state.unsavedChangesCount) || 0) / 50);
-        return `backup_due_changes_${exportedOn}_${bucket}`;
+      // 1.77: the backup reminder is decided once a day, at the first open of the day: is anything not backed up
+      // (or never backed up, or a month since the last backup)? Entries added later that day do not change it.
+      function backupReminderToday() {
+        if (typeof vaultSealed !== 'undefined' && vaultSealed) return false; // data still locked behind the PIN
+        if (state.backupRemindDay !== todayStr) {
+          const info = getBackupDueInfo();
+          state.backupRemindDay = todayStr;
+          state.backupRemindDue = info.isQuarterlyDue || info.unsaved >= 1 || (!state.everExported && state.transactions.length > 0);
+          saveState();
+        }
+        return state.backupRemindDue === true;
       }
 
       // ---------- NOTIFICATION CENTER ("จำเนียรบอก") ----------
@@ -198,29 +204,27 @@
             { label: 'ดูรายการ', kind: 'untagged' });
         }
 
-        // 7. Backup
+        // 7. Backup. 1.77: decided once a day, at the first open of the day. Entries added later that day
+        // do not bring it up; backing up clears it until tomorrow. One key per day: read today, back tomorrow.
         const unsaved = Number(state.unsavedChangesCount) || 0;
         const dueInfo = getBackupDueInfo();
         const { isQuarterlyDue, hasAccumulatedChanges } = dueInfo;
-        if (isQuarterlyDue || hasAccumulatedChanges) {
-          add('backup', 'warning', getBackupNotificationKey(isQuarterlyDue), '💾',
+        const backupKey = `backup_${todayStr}`;
+        if (!backupReminderToday()) {
+          // nothing about backup today
+        } else if (isQuarterlyDue || hasAccumulatedChanges) {
+          add('backup', 'warning', backupKey, '💾',
             isQuarterlyDue ? 'ไม่ได้สำรองข้อมูลมา 1 เดือนแล้ว' : `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
             'กดสำรอง แล้วเก็บไฟล์ไว้ใน iCloud หรือในเครื่อง',
             { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
-        }
-
-        // 1.75: a daily reminder from the first open of the day (no 08:00 wait) whenever something is not backed up yet,
-        // so backing up becomes a habit. The key holds today's date: read today, it comes back tomorrow; gone once backed up.
-        if (!isQuarterlyDue && !hasAccumulatedChanges) {
-          if (!state.everExported && state.transactions.length > 0) {
-            add('backup', 'warning', `backup_first_${todayStr}`, '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
-              `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
-              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
-          } else if (state.everExported && unsaved >= 1) {
-            add('backup', 'warning', `backup_daily_${todayStr}`, '💾', `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
-              'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
-              { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
-          }
+        } else if (!state.everExported && state.transactions.length > 0) {
+          add('backup', 'warning', backupKey, '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
+            `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
+            { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
+        } else if (state.everExported && unsaved >= 1) {
+          add('backup', 'warning', backupKey, '💾', `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
+            'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
+            { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
         }
 
         // 8. New paycheck cycle: every payday (moved to the working day before a holiday) until the salary is entered

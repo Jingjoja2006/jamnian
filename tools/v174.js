@@ -2,6 +2,7 @@
 // - the mood legend: one row per level with the owner's words (1.75: คล่องตัว, เพียงพอ, เริ่มตึงมือ, ตึงมือ, ขาดดุล)
 // - backup reminders only in จำเนียรบอก: no card or line on Home; the alert's button opens Settings → Backup
 // - 1.75: the backup reminder comes every day from the first open (no 08:00 wait) while anything is not backed up
+// - 1.77: only once a day: decided at the first open of the day; entries added later that day bring nothing
 // Usage: node v174.js
 const fs = require('fs');
 const path = require('path');
@@ -70,7 +71,31 @@ async function open(state) {
   b = boot(FILE, { beforeParse: early('2026-12-15T06:30:00'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(base({ everExported: true, lastVaultExportDate: '2026-12-14', unsavedChangesCount: 1 })) } });
   await sleep(550); b.w.openNotificationCenterModal(); await sleep(40);
   ok(/มีรายการใหม่ 1 รายการ ยังไม่ได้สำรอง/.test(bkTitles(b)), '1 new entry, 06:30: reminder shown (no 08:00 wait): ' + bkTitles(b));
-  ok(/`backup_daily_\$\{todayStr\}`/.test(html) && /`backup_first_\$\{todayStr\}`/.test(html), 'keys hold today: a reminder read today comes back tomorrow');
+  ok(/`backup_\$\{todayStr\}`/.test(html), 'one key per day: a reminder read today comes back tomorrow');
+  const saved = bb => JSON.parse(bb.w.localStorage.getItem('jamnian_v5_clean') || 'null') || {};
+  ok(saved(b).backupRemindDay === '2026-12-15' && saved(b).backupRemindDue === true, 'decided at the first open and kept: ' + saved(b).backupRemindDay);
+  // 1.77: only once a day. Backed up with nothing new at the first open: new entries later that day bring nothing
+  const addEntry = async bb => {
+    const inp = bb.d.getElementById('chatInput');
+    inp.value = 'ข้าว 30'; inp.dispatchEvent(new bb.w.Event('input', { bubbles: true }));
+    bb.d.getElementById('chatEntryForm').dispatchEvent(new bb.w.Event('submit', { bubbles: true, cancelable: true }));
+    await sleep(300);
+  };
+  b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-14', unsavedChangesCount: 0 }));
+  await addEntry(b); await addEntry(b);
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(saved(b).unsavedChangesCount >= 2 && !/สำรอง/.test(bkTitles(b)), 'entries added after the first open: no reminder today: ' + saved(b).unsavedChangesCount + ' ' + bkTitles(b));
+  // the next day's first open: the 2 entries are not backed up, so the reminder comes
+  b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-14', unsavedChangesCount: 2, backupRemindDay: '2026-12-14', backupRemindDue: false }));
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(/มีรายการใหม่ 2 รายการ ยังไม่ได้สำรอง/.test(bkTitles(b)), 'next day, first open: reminder: ' + bkTitles(b));
+  // decided earlier today with nothing to say: reopening later the same day still brings nothing
+  b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-14', unsavedChangesCount: 5, backupRemindDay: '2026-12-15', backupRemindDue: false }));
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(!/สำรอง/.test(bkTitles(b)), 'reopened the same day: still no reminder: ' + bkTitles(b));
+  ok(!/alertMessages\.push\(`💾/.test(html), 'Home banner has no backup reminder');
+  // backing up clears it until tomorrow
+  ok(/state\.lastVaultExportDate = todayStr;\s*state\.backupRemindDay = todayStr; state\.backupRemindDue = false;/.test(html), 'backup clears the reminder for the rest of the day');
   b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-15', unsavedChangesCount: 0 }));
   b.w.openNotificationCenterModal(); await sleep(40);
   ok(!/สำรอง/.test(bkTitles(b)), 'backed up, nothing new: no reminder: ' + bkTitles(b));

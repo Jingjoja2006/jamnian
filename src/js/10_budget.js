@@ -214,12 +214,7 @@
           }
         }
 
-        const { isQuarterlyDue, hasAccumulatedChanges } = getBackupDueInfo();
-
-        if (isQuarterlyDue || hasAccumulatedChanges) {
-          alertMessages.push(`💾 ถึงเวลาสำรองข้อมูล (${isQuarterlyDue ? 'ไม่ได้สำรองมา 1 เดือน' : `มีรายการใหม่ ${unsaved} รายการ`})`);
-          showSnapshotBtn = true;
-        }
+        // 1.77: backup reminders live only in จำเนียรบอก (once a day), so this Home banner no longer shows them
 
         if (alertMessages.length > 0) {
           warningBanner.style.display = 'flex';

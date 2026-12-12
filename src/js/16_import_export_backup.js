@@ -99,6 +99,7 @@
         state.vaultInitialized = true;
         state.everExported = true;
         state.lastVaultExportDate = todayStr;
+        state.backupRemindDay = todayStr; state.backupRemindDue = false; // 1.77: backed up: no reminder until tomorrow
         state.lastBackupAt = Date.now();
         saveState();
         renderBudgetSection();
@@ -502,6 +503,7 @@
         // merge: entries made on this phone after the file may still need a backup
         state.unsavedChangesCount = mode === 'merge' ? localUnsaved : 0;
         state.vaultInitialized = true;
+        state.backupRemindDay = todayStr; state.backupRemindDue = false; // 1.77: just restored: no reminder until tomorrow
         syncFormControlsFromState();
         saveState();
         closeSetupWizard();

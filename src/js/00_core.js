@@ -1,6 +1,6 @@
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.76';
+    var APP_VERSION = '1.77';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -377,6 +377,8 @@
         installmentsCollapsed: false,
           pinHaptics: true,
           firstBackupTipShown: false,
+          backupRemindDay: '', // 1.77: the day the backup reminder was decided (first open of that day)
+          backupRemindDue: false,
           installHelpHidden: false,
           installHelpHiddenOn: '',
           goalName: '',
