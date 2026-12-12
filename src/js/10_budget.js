@@ -40,9 +40,7 @@
           unsaved,
           daysSinceExport,
           isQuarterlyDue: daysSinceExport >= 30 && state.transactions.length > 0,
-          hasAccumulatedChanges: unsaved >= 50,
-          hasSoftChanges: unsaved >= 20 && unsaved < 50,
-          neverBackedUp: !state.everExported && state.transactions.length >= 10
+          hasAccumulatedChanges: unsaved >= 50
         };
       }
 

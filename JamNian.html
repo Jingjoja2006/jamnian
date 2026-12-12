@@ -2253,7 +2253,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.75';
+    var APP_VERSION = '1.76';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -5738,9 +5738,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           unsaved,
           daysSinceExport,
           isQuarterlyDue: daysSinceExport >= 30 && state.transactions.length > 0,
-          hasAccumulatedChanges: unsaved >= 50,
-          hasSoftChanges: unsaved >= 20 && unsaved < 50,
-          neverBackedUp: !state.everExported && state.transactions.length >= 10
+          hasAccumulatedChanges: unsaved >= 50
         };
       }
 
@@ -9544,13 +9542,15 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
         }
 
+        // 1.75: a daily reminder from the first open of the day (no 08:00 wait) whenever something is not backed up yet,
+        // so backing up becomes a habit. The key holds today's date: read today, it comes back tomorrow; gone once backed up.
         if (!isQuarterlyDue && !hasAccumulatedChanges) {
-          if (dueInfo.neverBackedUp) {
-            add('backup', 'warning', 'backup_first', '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
+          if (!state.everExported && state.transactions.length > 0) {
+            add('backup', 'warning', `backup_first_${todayStr}`, '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
               `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
               { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
-          } else if (dueInfo.hasSoftChanges) {
-            add('backup', 'info', `backup_soft_${state.lastVaultExportDate || ''}`, '💾', `มีรายการใหม่ ${unsaved} รายการ`,
+          } else if (state.everExported && unsaved >= 1) {
+            add('backup', 'warning', `backup_daily_${todayStr}`, '💾', `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
               'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
               { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           }

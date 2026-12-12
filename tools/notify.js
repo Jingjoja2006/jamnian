@@ -11,7 +11,9 @@ function freeze(iso) {
   };
 }
 const tx = (date, amount, o = {}) => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8), date, note: 'ข้าว', amount, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
-const base = o => Object.assign({ schemaVersion: 6, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true, budget: { amount: 1000, salaryAmount: 0, startDay: 1, mode: 'cycleDay', weekendRollback: true } }, o);
+const base = o => Object.assign({ schemaVersion: 6, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, planTabHintShown: true,
+  // 1.76: backed up with nothing new, so the daily backup reminder stays out of the other checks
+  everExported: true, unsavedChangesCount: 0, budget: { amount: 1000, salaryAmount: 0, startDay: 1, mode: 'cycleDay', weekendRollback: true } }, o);
 async function open(today, state, extra) {
   const b = boot(FILE, Object.assign({ beforeParse: freeze(today), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) } }, extra || {}));
   await sleep(450);
@@ -180,12 +182,12 @@ const salary = date => tx(date, 30000, { type: 'income', note: '💰 เงิ�
   ok(b.d.getElementById('headerVaultBadge') === null && b.d.getElementById('headerVaultBadgeText') === null, 'header backup badge removed');
   ok(b.d.querySelector('header h1').textContent.includes('JamNian'), 'app name still in the header');
   const ten = Array.from({ length: 10 }, (_, i) => tx('2026-06-0' + (i % 9 + 1), 5 + i));
-  b = await open('2026-06-10', base({ transactions: [salary('2026-06-01'), ...ten] }));
+  b = await open('2026-06-10', base({ everExported: false, transactions: [salary('2026-06-01'), ...ten] }));
   await openModal(b);
   ok(titles(b).some(t => /ยังไม่เคยสำรองข้อมูลเลย/.test(t)), 'first-backup nudge at 10+ items: ' + titles(b));
   b = await open('2026-06-10', base({ transactions: [salary('2026-06-01')], everExported: true, lastVaultExportDate: '2026-06-05', unsavedChangesCount: 25 }));
   await openModal(b);
-  ok(titles(b).some(t => /มีรายการใหม่ 25 รายการ/.test(t)), 'soft nudge at 20+ unsaved: ' + titles(b));
+  ok(titles(b).some(t => /มีรายการใหม่ 25 รายการ/.test(t)), 'daily nudge with unsaved entries: ' + titles(b));
   b = await open('2026-06-10', base({ transactions: [salary('2026-06-01')], everExported: true, lastVaultExportDate: '2026-05-05', unsavedChangesCount: 2 }));
   await openModal(b);
   ok(titles(b).some(t => /ไม่ได้สำรองข้อมูลมา 1 เดือน/.test(t)), 'monthly reminder after 30+ days: ' + titles(b));

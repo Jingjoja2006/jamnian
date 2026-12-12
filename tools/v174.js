@@ -1,6 +1,7 @@
 // JamNian dev tool (not needed on the phone). Version 1.74:
 // - the mood legend: one row per level with the owner's words (1.75: คล่องตัว, เพียงพอ, เริ่มตึงมือ, ตึงมือ, ขาดดุล)
 // - backup reminders only in จำเนียรบอก: no card or line on Home; the alert's button opens Settings → Backup
+// - 1.75: the backup reminder comes every day from the first open (no 08:00 wait) while anything is not backed up
 // Usage: node v174.js
 const fs = require('fs');
 const path = require('path');
@@ -63,6 +64,19 @@ async function open(state) {
     transactions: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'].map(day => tx('n' + day, '2026-12-' + day, 50)) }));
   b.w.openNotificationCenterModal(); await sleep(40);
   ok([...b.d.querySelectorAll('#notificationListContainer [data-n-act]')].some(x => /ไปหน้าสำรองข้อมูล/.test(T(x))), 'never backed up: the alert also goes to Backup');
+  // 1.75: daily reminder from the first open of the day (any hour) when anything is not backed up
+  const bkTitles = bb => [...bb.d.querySelectorAll('#notificationListContainer')].map(T).join(' ');
+  const early = iso => w0 => { const Real = w0.Date; const F = new Real(iso).getTime(); w0.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; };
+  b = boot(FILE, { beforeParse: early('2026-12-15T06:30:00'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(base({ everExported: true, lastVaultExportDate: '2026-12-14', unsavedChangesCount: 1 })) } });
+  await sleep(550); b.w.openNotificationCenterModal(); await sleep(40);
+  ok(/มีรายการใหม่ 1 รายการ ยังไม่ได้สำรอง/.test(bkTitles(b)), '1 new entry, 06:30: reminder shown (no 08:00 wait): ' + bkTitles(b));
+  ok(/`backup_daily_\$\{todayStr\}`/.test(html) && /`backup_first_\$\{todayStr\}`/.test(html), 'keys hold today: a reminder read today comes back tomorrow');
+  b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-15', unsavedChangesCount: 0 }));
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(!/สำรอง/.test(bkTitles(b)), 'backed up, nothing new: no reminder: ' + bkTitles(b));
+  b = await open(base({ everExported: false, lastVaultExportDate: '', unsavedChangesCount: 1 }));
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(/ยังไม่เคยสำรองข้อมูลเลย/.test(bkTitles(b)), 'never backed up, 1 entry: reminder shown: ' + bkTitles(b));
   // English
   b = await open(base({ lang: 'en', everExported: true, lastVaultExportDate: '2026-11-01', unsavedChangesCount: 12 }));
   b.w.openNotificationCenterModal(); await sleep(60);

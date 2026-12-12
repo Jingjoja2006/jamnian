@@ -209,13 +209,15 @@
             { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
         }
 
+        // 1.75: a daily reminder from the first open of the day (no 08:00 wait) whenever something is not backed up yet,
+        // so backing up becomes a habit. The key holds today's date: read today, it comes back tomorrow; gone once backed up.
         if (!isQuarterlyDue && !hasAccumulatedChanges) {
-          if (dueInfo.neverBackedUp) {
-            add('backup', 'warning', 'backup_first', '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
+          if (!state.everExported && state.transactions.length > 0) {
+            add('backup', 'warning', `backup_first_${todayStr}`, '💾', 'ยังไม่เคยสำรองข้อมูลเลย',
               `มี ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว ถ้าเปลี่ยนเครื่องหรือแอปถูกลบ ข้อมูลจะหาย`,
               { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
-          } else if (dueInfo.hasSoftChanges) {
-            add('backup', 'info', `backup_soft_${state.lastVaultExportDate || ''}`, '💾', `มีรายการใหม่ ${unsaved} รายการ`,
+          } else if (state.everExported && unsaved >= 1) {
+            add('backup', 'warning', `backup_daily_${todayStr}`, '💾', `มีรายการใหม่ ${unsaved} รายการ ยังไม่ได้สำรอง`,
               'สำรองไว้บ่อย ๆ ปลอดภัยกว่า',
               { label: 'ไปหน้าสำรองข้อมูล', kind: 'settings', arg: 'backup' });
           }
