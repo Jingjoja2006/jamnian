@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-vLaZJkEeB6mtuUGTWDGeHJmJavSzYLv/DW5nTJdB1Xw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-fMa7MhYjBLuEoC679MeLp5Zmfw9TKLuYJYeQi6Ui904=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2254,7 +2254,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.77';
+    var APP_VERSION = '1.78';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -3531,12 +3531,17 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
       }
       syncFormControlsFromState();
 
+      // The line on the Excel card in Reports: only Excel / CSV results (1.78: backup and restore use the toast only).
+      // 1.78: it goes away by itself after 10 seconds instead of staying on the card.
+      let portabilityHideTimer = null;
       function showPortabilityNotice(message, isError) {
         if (!portabilityStatus) return;
         portabilityStatus.textContent = message;
         portabilityStatus.className = isError
           ? 'text-xs font-medium px-3 py-2 rounded-xl border bg-rose-50 border-rose-200 text-rose-700 block'
           : 'text-xs font-medium px-3 py-2 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-700 block';
+        clearTimeout(portabilityHideTimer);
+        portabilityHideTimer = setTimeout(() => { portabilityStatus.className = 'hidden'; portabilityStatus.textContent = ''; }, 10000);
       }
 
       // Bank of Thailand Holidays
@@ -8306,7 +8311,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         }
 
         if (cancelled) {
-          showPortabilityNotice('ยกเลิกแล้ว ยังไม่ได้สำรองข้อมูล', true);
           triggerToast('ยกเลิกแล้ว ยังไม่ได้สำรองข้อมูล', '⚠️');
           return false;
         }
@@ -8334,7 +8338,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         }
 
         if (!delivered) {
-          showPortabilityNotice('สำรองไม่สำเร็จในแอปนี้ ลองเปิดด้วย HTML Keep หรือเบราว์เซอร์', true);
           triggerToast('สำรองข้อมูลไม่สำเร็จ', '⚠️');
           return false;
         }
@@ -8354,7 +8357,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           wizardStatus.textContent = '✅ สำรองข้อมูลแล้ว';
           wizardStatus.className = 'text-xs text-emerald-700 font-bold text-center pt-0.5';
         }
-        showPortabilityNotice('สำรองข้อมูลเรียบร้อย', false);
         // 1.57: with a PIN the file is locked by it; remind to keep the file private
         triggerToast('สำรองข้อมูลแล้ว ✅' + (vaultKey ? tr(' • ไฟล์ล็อกด้วย PIN เก็บไว้กับตัว อย่าส่งให้คนอื่น', ' • locked with your PIN: keep it to yourself, do not send it to anyone') : ''), '💾', vaultKey ? { duration: 6000 } : undefined);
         return true;
@@ -8371,7 +8373,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         // 1.57: a real backup is far below this (about 1 MB for 5,000 entries); a huge file could freeze the phone
         if (file.size > 20 * 1024 * 1024) {
           jsonFileInput.value = '';
-          showPortabilityNotice('ไฟล์ใหญ่เกินไป ไม่ใช่ไฟล์สำรองของ JamNian', true);
           triggerToast(tr('ไฟล์ใหญ่เกินไป (เกิน 20 MB) ไม่ใช่ไฟล์สำรองของ JamNian', 'File too large (over 20 MB): not a JamNian backup'), '⚠️');
           return;
         }
@@ -8384,11 +8385,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             if (isEncryptedBackup(parsed)) askPinForBackup(parsed);
             else if (isBackupData(parsed)) startRestore(parsed, 'file');
             else {
-              showPortabilityNotice('รูปแบบไฟล์ฐานข้อมูล (.json) ไม่ถูกต้อง', true);
               triggerToast('รูปแบบไฟล์ .json ไม่ถูกต้อง', '⚠️');
             }
           } catch (err) {
-            showPortabilityNotice('ไม่สามารถอ่านไฟล์ JSON ที่เลือกได้', true);
             triggerToast('ไม่สามารถอ่านไฟล์ .json ได้', '⚠️');
           }
           jsonFileInput.value = '';
@@ -8754,7 +8753,6 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         renderAll();
         updateChatPreview(false);
         const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
-        showPortabilityNotice(msg, false);
         // 1.70: say clearly that the PIN now comes from the file
         triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲', pinRestored ? { duration: 8000 } : undefined);
       }

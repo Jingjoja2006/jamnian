@@ -62,7 +62,6 @@
         }
 
         if (cancelled) {
-          showPortabilityNotice('ยกเลิกแล้ว ยังไม่ได้สำรองข้อมูล', true);
           triggerToast('ยกเลิกแล้ว ยังไม่ได้สำรองข้อมูล', '⚠️');
           return false;
         }
@@ -90,7 +89,6 @@
         }
 
         if (!delivered) {
-          showPortabilityNotice('สำรองไม่สำเร็จในแอปนี้ ลองเปิดด้วย HTML Keep หรือเบราว์เซอร์', true);
           triggerToast('สำรองข้อมูลไม่สำเร็จ', '⚠️');
           return false;
         }
@@ -110,7 +108,6 @@
           wizardStatus.textContent = '✅ สำรองข้อมูลแล้ว';
           wizardStatus.className = 'text-xs text-emerald-700 font-bold text-center pt-0.5';
         }
-        showPortabilityNotice('สำรองข้อมูลเรียบร้อย', false);
         // 1.57: with a PIN the file is locked by it; remind to keep the file private
         triggerToast('สำรองข้อมูลแล้ว ✅' + (vaultKey ? tr(' • ไฟล์ล็อกด้วย PIN เก็บไว้กับตัว อย่าส่งให้คนอื่น', ' • locked with your PIN: keep it to yourself, do not send it to anyone') : ''), '💾', vaultKey ? { duration: 6000 } : undefined);
         return true;
@@ -127,7 +124,6 @@
         // 1.57: a real backup is far below this (about 1 MB for 5,000 entries); a huge file could freeze the phone
         if (file.size > 20 * 1024 * 1024) {
           jsonFileInput.value = '';
-          showPortabilityNotice('ไฟล์ใหญ่เกินไป ไม่ใช่ไฟล์สำรองของ JamNian', true);
           triggerToast(tr('ไฟล์ใหญ่เกินไป (เกิน 20 MB) ไม่ใช่ไฟล์สำรองของ JamNian', 'File too large (over 20 MB): not a JamNian backup'), '⚠️');
           return;
         }
@@ -140,11 +136,9 @@
             if (isEncryptedBackup(parsed)) askPinForBackup(parsed);
             else if (isBackupData(parsed)) startRestore(parsed, 'file');
             else {
-              showPortabilityNotice('รูปแบบไฟล์ฐานข้อมูล (.json) ไม่ถูกต้อง', true);
               triggerToast('รูปแบบไฟล์ .json ไม่ถูกต้อง', '⚠️');
             }
           } catch (err) {
-            showPortabilityNotice('ไม่สามารถอ่านไฟล์ JSON ที่เลือกได้', true);
             triggerToast('ไม่สามารถอ่านไฟล์ .json ได้', '⚠️');
           }
           jsonFileInput.value = '';
@@ -510,7 +504,6 @@
         renderAll();
         updateChatPreview(false);
         const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
-        showPortabilityNotice(msg, false);
         // 1.70: say clearly that the PIN now comes from the file
         triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲', pinRestored ? { duration: 8000 } : undefined);
       }

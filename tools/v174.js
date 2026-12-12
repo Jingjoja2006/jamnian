@@ -3,6 +3,7 @@
 // - backup reminders only in จำเนียรบอก: no card or line on Home; the alert's button opens Settings → Backup
 // - 1.75: the backup reminder comes every day from the first open (no 08:00 wait) while anything is not backed up
 // - 1.77: only once a day: decided at the first open of the day; entries added later that day bring nothing
+// - 1.78: backup / restore messages no longer stay on the Excel card in Reports (toast only)
 // Usage: node v174.js
 const fs = require('fs');
 const path = require('path');
@@ -102,6 +103,10 @@ async function open(state) {
   b = await open(base({ everExported: false, lastVaultExportDate: '', unsavedChangesCount: 1 }));
   b.w.openNotificationCenterModal(); await sleep(40);
   ok(/ยังไม่เคยสำรองข้อมูลเลย/.test(bkTitles(b)), 'never backed up, 1 entry: reminder shown: ' + bkTitles(b));
+  // 1.78: the Excel card's line in Reports shows only Excel / CSV results and hides itself after 10 s
+  ok(!/showPortabilityNotice\('(สำรอง|ยกเลิกแล้ว ยังไม่ได้สำรอง|ไฟล์ใหญ่เกินไป|รูปแบบไฟล์ฐานข้อมูล|ไม่สามารถอ่านไฟล์ JSON)/.test(html) && !/showPortabilityNotice\(msg/.test(html), 'backup / restore messages no longer go to the Excel card');
+  ok(/portabilityHideTimer = setTimeout\([^\n]+, 10000\)/.test(html), 'the Excel card line hides itself after 10 seconds');
+  ok(/showPortabilityNotice\(tr\(`ส่งออก Excel แล้ว/.test(html), 'Excel results still shown on the card (bugfix.js checks the cancel message)');
   // English
   b = await open(base({ lang: 'en', everExported: true, lastVaultExportDate: '2026-11-01', unsavedChangesCount: 12 }));
   b.w.openNotificationCenterModal(); await sleep(60);

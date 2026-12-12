@@ -98,12 +98,17 @@
       }
       syncFormControlsFromState();
 
+      // The line on the Excel card in Reports: only Excel / CSV results (1.78: backup and restore use the toast only).
+      // 1.78: it goes away by itself after 10 seconds instead of staying on the card.
+      let portabilityHideTimer = null;
       function showPortabilityNotice(message, isError) {
         if (!portabilityStatus) return;
         portabilityStatus.textContent = message;
         portabilityStatus.className = isError
           ? 'text-xs font-medium px-3 py-2 rounded-xl border bg-rose-50 border-rose-200 text-rose-700 block'
           : 'text-xs font-medium px-3 py-2 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-700 block';
+        clearTimeout(portabilityHideTimer);
+        portabilityHideTimer = setTimeout(() => { portabilityStatus.className = 'hidden'; portabilityStatus.textContent = ''; }, 10000);
       }
 
       // Bank of Thailand Holidays
