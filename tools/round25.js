@@ -45,7 +45,7 @@ const thaiLeft = (d, sel) => {
   ok(/Lifestyle budget ฿9,000.00 • cycle day 25/.test(T(d.getElementById('settingsSummary-budget'))), 'budget summary: ' + T(d.getElementById('settingsSummary-budget')));
   ok(/Day 25: this cycle 25-Nov-26 ➔ next 25-Dec-26/.test(T(d.getElementById('budgetCyclePreviewText'))), 'cycle preview with English dates: ' + T(d.getElementById('budgetCyclePreviewText')));
   ok(/^(คุณ)?นัท • No PIN$/.test(T(d.getElementById('settingsSummary-profile'))), 'profile summary: ' + T(d.getElementById('settingsSummary-profile')));
-  ok(/⚠️ Never backed up • 2 entries only on this phone/.test(T(d.getElementById('lastBackupInfoText'))), 'backup status: ' + T(d.getElementById('lastBackupInfoText')));
+  ok(T(d.getElementById('backupStatusTitle')) === '❌ Never backed up' && T(d.getElementById('lastBackupInfoText')) === '2 entries only on this phone', 'backup status: ' + T(d.getElementById('backupStatusBox')));
   ok(d.getElementById('eraRow').style.display === 'none' && !d.getElementById('langNote'), 'era choice hidden; no extra note under the language buttons (removed in round 34)');
   ok(d.getElementById('newAccountName').getAttribute('placeholder') === 'e.g. Savings account', 'placeholders translated');
   // user data untouched

@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-fMa7MhYjBLuEoC679MeLp5Zmfw9TKLuYJYeQi6Ui904=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-h1tX4kssfs0WoO0wG4TVeA1+h6gRu41R/NdHYHqbQFw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1785,11 +1785,16 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
           <div id="backupCard" class="bg-gold-tint/50 border border-gold-border p-3.5 rounded-2xl space-y-2.5">
-            <p id="lastBackupInfoText" class="text-sm font-bold text-obsidian leading-relaxed"></p>
+            <!-- 1.79: backup status box: red = not backed up yet, green = backed up (safe) -->
+            <div id="backupStatusBox" role="status" class="rounded-xl border px-3 py-2.5 space-y-0.5 bg-neutral-50 border-neutral-200 text-obsidian">
+              <p id="backupStatusTitle" class="text-base font-bold leading-snug"></p>
+              <p id="lastBackupInfoText" class="text-sm font-semibold leading-relaxed"></p>
+              <p id="backupStatusLock" class="text-xs font-semibold leading-relaxed" style="display: none;"></p>
+            </div>
             <button type="button" id="backupNowBtn" data-action="triggerExportVaultJson" class="w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-base font-bold py-3.5 rounded-xl transition active:scale-95 cursor-pointer">💾 สำรองข้อมูลตอนนี้</button>
             <button type="button" data-action="triggerImportVaultJson" class="w-full bg-white hover:bg-neutral-50 text-obsidian border border-gold-border text-sm font-bold py-3 rounded-xl transition active:scale-95 cursor-pointer">📲 กู้คืนข้อมูลจากไฟล์</button>
             <p class="text-xs text-neutral-600 leading-relaxed">กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud หรือในเครื่อง</p>
-            <p id="backupShareWarning" class="text-xs text-rose-700 font-semibold leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้</p>
+            <p id="backupShareWarning" class="text-xs text-rose-700 font-semibold leading-relaxed bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น</p>
           </div>
 
           <!-- Old-data maintenance: nothing is deleted until the user presses the button -->
@@ -2254,7 +2259,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.78';
+    var APP_VERSION = '1.79';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -5865,15 +5870,49 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
                 const shortExportDate = isDateStr(state.lastVaultExportDate)
           ? fmtDateShort(state.lastVaultExportDate)
           : '';
+        // 1.79: a coloured status box in Settings → ข้อมูลและการสำรอง: red = not backed up, green = backed up and safe
         const backupInfoEl = document.getElementById('lastBackupInfoText');
-        if (backupInfoEl) {
-          backupInfoEl.textContent = state.everExported && shortExportDate
-            ? (unsaved > 0
-              ? `⚠️ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • มีรายการใหม่ ${unsaved} รายการที่ยังไม่ได้สำรอง`
-              : `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • ข้อมูลล่าสุดแล้ว`)
-            : (state.transactions.length > 0
-              ? `⚠️ ยังไม่เคยสำรอง • ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว`
-              : 'ยังไม่มีรายการให้สำรอง');
+        const backupBox = document.getElementById('backupStatusBox');
+        const backupTitle = document.getElementById('backupStatusTitle');
+        const backupLock = document.getElementById('backupStatusLock');
+        if (backupInfoEl && backupBox && backupTitle) {
+          const n = state.transactions.length;
+          const backedUp = !!(state.everExported && shortExportDate);
+          let when = backedUp ? fmtDate(state.lastVaultExportDate) : '';
+          const at = Number(state.lastBackupAt) || 0;
+          if (backedUp && at && toDateStr(new Date(at)) === state.lastVaultExportDate) {
+            const t = new Date(at);
+            when += tr(' เวลา ', ' at ') + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+          }
+          let tone, title, detail, lock = '';
+          if (backedUp && unsaved === 0) {
+            tone = 'ok';
+            title = tr('✅ สำรองแล้ว ข้อมูลปลอดภัย', '✅ Backed up, your data is safe');
+            detail = tr('ล่าสุด ', 'Last backup ') + when;
+            lock = vaultKey ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
+              : tr('🔓 ไฟล์ไม่ได้ล็อก ตั้ง PIN ได้ที่ ข้อมูลส่วนตัวและความปลอดภัย', '🔓 The file is not locked. Set a PIN in Profile & security');
+          } else if (backedUp) {
+            tone = 'bad';
+            title = tr('❌ ยังไม่ได้สำรอง', '❌ Not backed up');
+            detail = tr(`มีรายการใหม่ ${unsaved} รายการที่ยังไม่ได้สำรอง • ล่าสุด ${when}`,
+              `${unsaved} new ${unsaved === 1 ? 'entry' : 'entries'} not backed up • last backup ${when}`);
+          } else if (n > 0) {
+            tone = 'bad';
+            title = tr('❌ ยังไม่เคยสำรอง', '❌ Never backed up');
+            detail = tr(`${n} รายการอยู่ในเครื่องนี้ที่เดียว`, `${n} ${n === 1 ? 'entry' : 'entries'} only on this phone`);
+          } else {
+            tone = 'none';
+            title = tr('ยังไม่มีรายการให้สำรอง', 'Nothing to back up yet');
+            detail = '';
+          }
+          backupBox.className = 'rounded-xl border px-3 py-2.5 space-y-0.5 ' + (tone === 'ok'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : tone === 'bad' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-neutral-50 border-neutral-200 text-obsidian');
+          backupBox.dataset.tone = tone;
+          backupTitle.textContent = title;
+          backupInfoEl.textContent = detail;
+          backupInfoEl.style.display = detail ? '' : 'none';
+          if (backupLock) { backupLock.textContent = lock; backupLock.style.display = lock ? '' : 'none'; }
         }
 
         const windowInfo = getBudgetDateWindow();
@@ -7347,7 +7386,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         });
         // ----- 1.57: security -----
         Object.assign(W, {
-          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้': '🔐 Keep your backup files to yourself. Even locked with a PIN, a 6-digit PIN can be guessed by an expert who gets the file.'
+          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น': '🔐 Keep your backup files to yourself. Do not send them to anyone.'
         });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {

@@ -73,12 +73,16 @@ const text = el => (el ? el.textContent : '').replace(/\s+/g, ' ');
   const bk = d.querySelector('details[data-section="backup"]');
   ok(/สำรองข้อมูลตอนนี้/.test(text(d.getElementById('backupNowBtn'))) && /กู้คืนข้อมูลจากไฟล์/.test(bk.textContent), '2: big backup button + restore');
   ok(!/\.json|Vault|HTML Keep/.test(bk.textContent), '2: no file jargon in the backup section');
-  ok(/⚠️ ยังไม่เคยสำรอง • 2 รายการอยู่ในเครื่องนี้ที่เดียว/.test(text(d.getElementById('lastBackupInfoText'))), '2: status in plain words: ' + text(d.getElementById('lastBackupInfoText')));
+  // 1.79: a red / green status box
+  ok(text(d.getElementById('backupStatusTitle')) === '❌ ยังไม่เคยสำรอง' && /2 รายการอยู่ในเครื่องนี้ที่เดียว/.test(text(d.getElementById('lastBackupInfoText'))) && /bg-rose-50/.test(d.getElementById('backupStatusBox').className), '2: status in plain words, red: ' + text(d.getElementById('backupStatusBox')));
   ok(!/\.json|JamNian_Vault/.test(d.getElementById('app-frame').textContent.replace(/<[^>]+>/g, '')), '2: no ".json" / file name shown anywhere in the app');
   b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-10', unsavedChangesCount: 0 }));
-  ok(/✅ สำรองล่าสุด 10 ธ.ค. 69 • ข้อมูลล่าสุดแล้ว/.test(text(b.d.getElementById('lastBackupInfoText'))), '2: backed up: ' + text(b.d.getElementById('lastBackupInfoText')));
+  ok(text(b.d.getElementById('backupStatusTitle')) === '✅ สำรองแล้ว ข้อมูลปลอดภัย' && /ล่าสุด 10 ธ.ค. 69/.test(text(b.d.getElementById('lastBackupInfoText'))) && /bg-emerald-50/.test(b.d.getElementById('backupStatusBox').className)
+    && /🔓 ไฟล์ไม่ได้ล็อก/.test(text(b.d.getElementById('backupStatusLock'))), '2: backed up, green, no PIN: ' + text(b.d.getElementById('backupStatusBox')));
   b = await open(base({ everExported: true, lastVaultExportDate: '2026-12-10', unsavedChangesCount: 4 }));
-  ok(/สำรองล่าสุด 10 ธ.ค. 69 • มีรายการใหม่ 4 รายการ/.test(text(b.d.getElementById('lastBackupInfoText'))), '2: new items: ' + text(b.d.getElementById('lastBackupInfoText')));
+  ok(text(b.d.getElementById('backupStatusTitle')) === '❌ ยังไม่ได้สำรอง' && /มีรายการใหม่ 4 รายการที่ยังไม่ได้สำรอง • ล่าสุด 10 ธ.ค. 69/.test(text(b.d.getElementById('lastBackupInfoText'))) && /bg-rose-50/.test(b.d.getElementById('backupStatusBox').className)
+    && b.d.getElementById('backupStatusLock').style.display === 'none', '2: new items, red: ' + text(b.d.getElementById('backupStatusBox')));
+  ok(!/คนเก่งคอมพิวเตอร์/.test(b.d.getElementById('backupShareWarning').textContent), '1.79: the "computer expert" sentence is gone');
   ok(b.errors.length === 0, 'no errors (2): ' + JSON.stringify(b.errors));
 
   console.log(`\n${pass} passed, ${failN} failed`);

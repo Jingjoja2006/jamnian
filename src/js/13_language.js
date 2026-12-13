@@ -563,7 +563,7 @@
         });
         // ----- 1.57: security -----
         Object.assign(W, {
-          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น แม้ไฟล์จะล็อกด้วย PIN แต่ถ้าหลุดไปถึงคนเก่งคอมพิวเตอร์ PIN 6 หลักก็ถูกเดาได้': '🔐 Keep your backup files to yourself. Even locked with a PIN, a 6-digit PIN can be guessed by an expert who gets the file.'
+          '🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น': '🔐 Keep your backup files to yourself. Do not send them to anyone.'
         });
         // ----- 1.44: Settings → About -----
         Object.assign(W, {

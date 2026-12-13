@@ -157,15 +157,49 @@
                 const shortExportDate = isDateStr(state.lastVaultExportDate)
           ? fmtDateShort(state.lastVaultExportDate)
           : '';
+        // 1.79: a coloured status box in Settings → ข้อมูลและการสำรอง: red = not backed up, green = backed up and safe
         const backupInfoEl = document.getElementById('lastBackupInfoText');
-        if (backupInfoEl) {
-          backupInfoEl.textContent = state.everExported && shortExportDate
-            ? (unsaved > 0
-              ? `⚠️ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • มีรายการใหม่ ${unsaved} รายการที่ยังไม่ได้สำรอง`
-              : `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} • ข้อมูลล่าสุดแล้ว`)
-            : (state.transactions.length > 0
-              ? `⚠️ ยังไม่เคยสำรอง • ${state.transactions.length} รายการอยู่ในเครื่องนี้ที่เดียว`
-              : 'ยังไม่มีรายการให้สำรอง');
+        const backupBox = document.getElementById('backupStatusBox');
+        const backupTitle = document.getElementById('backupStatusTitle');
+        const backupLock = document.getElementById('backupStatusLock');
+        if (backupInfoEl && backupBox && backupTitle) {
+          const n = state.transactions.length;
+          const backedUp = !!(state.everExported && shortExportDate);
+          let when = backedUp ? fmtDate(state.lastVaultExportDate) : '';
+          const at = Number(state.lastBackupAt) || 0;
+          if (backedUp && at && toDateStr(new Date(at)) === state.lastVaultExportDate) {
+            const t = new Date(at);
+            when += tr(' เวลา ', ' at ') + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+          }
+          let tone, title, detail, lock = '';
+          if (backedUp && unsaved === 0) {
+            tone = 'ok';
+            title = tr('✅ สำรองแล้ว ข้อมูลปลอดภัย', '✅ Backed up, your data is safe');
+            detail = tr('ล่าสุด ', 'Last backup ') + when;
+            lock = vaultKey ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
+              : tr('🔓 ไฟล์ไม่ได้ล็อก ตั้ง PIN ได้ที่ ข้อมูลส่วนตัวและความปลอดภัย', '🔓 The file is not locked. Set a PIN in Profile & security');
+          } else if (backedUp) {
+            tone = 'bad';
+            title = tr('❌ ยังไม่ได้สำรอง', '❌ Not backed up');
+            detail = tr(`มีรายการใหม่ ${unsaved} รายการที่ยังไม่ได้สำรอง • ล่าสุด ${when}`,
+              `${unsaved} new ${unsaved === 1 ? 'entry' : 'entries'} not backed up • last backup ${when}`);
+          } else if (n > 0) {
+            tone = 'bad';
+            title = tr('❌ ยังไม่เคยสำรอง', '❌ Never backed up');
+            detail = tr(`${n} รายการอยู่ในเครื่องนี้ที่เดียว`, `${n} ${n === 1 ? 'entry' : 'entries'} only on this phone`);
+          } else {
+            tone = 'none';
+            title = tr('ยังไม่มีรายการให้สำรอง', 'Nothing to back up yet');
+            detail = '';
+          }
+          backupBox.className = 'rounded-xl border px-3 py-2.5 space-y-0.5 ' + (tone === 'ok'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : tone === 'bad' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-neutral-50 border-neutral-200 text-obsidian');
+          backupBox.dataset.tone = tone;
+          backupTitle.textContent = title;
+          backupInfoEl.textContent = detail;
+          backupInfoEl.style.display = detail ? '' : 'none';
+          if (backupLock) { backupLock.textContent = lock; backupLock.style.display = lock ? '' : 'none'; }
         }
 
         const windowInfo = getBudgetDateWindow();
