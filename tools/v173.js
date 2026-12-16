@@ -56,6 +56,11 @@ async function open(o, lang) {
   ok(box.style.display !== 'none' && T(btn) === '🔄 ตรวจหาอัปเดต', 'About: "ตรวจหาอัปเดต" button: ' + T(btn));
   btn.click(); await sleep(2600);
   ok(w.__calls.updates === 1 && /✅ เป็นเวอร์ชันล่าสุดแล้ว/.test(T(d.getElementById('aboutUpdateText'))) && w.__calls.unregistered === 0, 'latest already: says so, nothing cleared: ' + T(d.getElementById('aboutUpdateText')));
+  // 1.84: changing the language redraws the message and the button in the new language (no tap needed)
+  d.querySelector('.lang-btn[data-lang="en"]').click(); await sleep(120);
+  ok(/✅ You have the latest version/.test(T(d.getElementById('aboutUpdateText'))) && T(btn) === '🔄 Check for updates', 'switch to English: message follows: ' + T(d.getElementById('aboutUpdateBox')));
+  d.querySelector('.lang-btn[data-lang="th"]').click(); await sleep(120);
+  ok(/✅ เป็นเวอร์ชันล่าสุดแล้ว/.test(T(d.getElementById('aboutUpdateText'))) && T(btn) === '🔄 ตรวจหาอัปเดต', 'back to Thai: message follows: ' + T(d.getElementById('aboutUpdateBox')));
 
   // 2. a new version comes in when checking: installed at once
   b = await open({ updateBrings: true });

@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-61VDQGo314z7nXDW5Yo4dhqCszVnlG2SoIqIXxuYW/Q=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-pfE8IePNZqfL0dyTCYt+zOxfeAdjS7Tgl5K+iILb9I8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2316,7 +2316,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.83';
+    var APP_VERSION = '1.84';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -12593,6 +12593,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         applyPrivacyButton();
         renderPinSettings();
         renderInstallHelp();
+        // 1.84: the update box follows a language change (only once its part has started)
+        if (typeof aboutUpdateState !== 'undefined' && aboutUpdateState && typeof renderAboutUpdate === 'function') renderAboutUpdate();
         syncDateLabels();
         renderNotifyPrefs();
         // 1.54: not while the data is still locked by the PIN: the app then only holds empty start-up data, so it would
@@ -12704,6 +12706,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // If no new version arrives although the website already has a newer one (a stuck copy), the button clears only
       // the app's own cached files and reloads from the website. The saved data (localStorage, IndexedDB) is never touched.
       var aboutUpdateState = { reg: null, busy: false, msg: '', waitingVersion: '' };
+      // 1.84: the message is kept as Thai + English and picked when drawn, so a language change redraws it in the new language
+      const aboutSay = (th, en) => ({ th, en });
+      function aboutMsg() { const m = aboutUpdateState.msg; return m ? tr(m.th, m.en) : ''; }
       function renderAboutUpdate() {
         const box = document.getElementById('aboutUpdateBox');
         const text = document.getElementById('aboutUpdateText');
@@ -12715,7 +12720,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const reg = aboutUpdateState.reg;
         const waiting = !!(reg && reg.waiting);
         if (aboutUpdateState.busy) {
-          text.textContent = aboutUpdateState.msg || tr('กำลังตรวจหาเวอร์ชันใหม่…', 'Checking for a new version…');
+          text.textContent = aboutMsg() || tr('กำลังตรวจหาเวอร์ชันใหม่…', 'Checking for a new version…');
           btn.textContent = tr('⏳ กรุณารอสักครู่', '⏳ Please wait');
           btn.disabled = true;
           return;
@@ -12726,7 +12731,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           text.textContent = v ? tr('⬆️ มีเวอร์ชันใหม่ ' + v + ' พร้อมติดตั้ง', '⬆️ Version ' + v + ' is ready to install') : tr('⬆️ มีเวอร์ชันใหม่พร้อมติดตั้ง', '⬆️ A new version is ready to install');
           btn.textContent = tr('⬆️ อัปเดตตอนนี้', '⬆️ Update now');
         } else {
-          text.textContent = aboutUpdateState.msg || tr('แอปตรวจหาเวอร์ชันใหม่ให้เองทุกครั้งที่เปิด กดตรวจเองได้ถ้ายังไม่ขึ้นข้อความอัปเดต', 'The app checks for a new version each time it opens. Check here if no update message appeared');
+          text.textContent = aboutMsg() || tr('แอปตรวจหาเวอร์ชันใหม่ให้เองทุกครั้งที่เปิด กดตรวจเองได้ถ้ายังไม่ขึ้นข้อความอัปเดต', 'The app checks for a new version each time it opens. Check here if no update message appeared');
           btn.textContent = tr('🔄 ตรวจหาอัปเดต', '🔄 Check for updates');
         }
       }
@@ -12751,8 +12756,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       async function checkForUpdateNow() {
         const st = aboutUpdateState;
         if (st.busy) return;
-        if (st.reg && st.reg.waiting) { st.busy = true; st.msg = tr('กำลังติดตั้ง…', 'Installing…'); renderAboutUpdate(); st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); return; }
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) { st.msg = tr('⚠️ ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง', '⚠️ No internet. Connect and try again'); renderAboutUpdate(); return; }
+        if (st.reg && st.reg.waiting) { st.busy = true; st.msg = aboutSay('กำลังติดตั้ง…', 'Installing…'); renderAboutUpdate(); st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); return; }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) { st.msg = aboutSay('⚠️ ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง', '⚠️ No internet. Connect and try again'); renderAboutUpdate(); return; }
         st.busy = true; st.msg = ''; renderAboutUpdate();
         try {
           if (st.reg) await st.reg.update().catch(() => {});
@@ -12762,19 +12767,19 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             await new Promise(r => setTimeout(r, 500));
           }
           if (st.reg && st.reg.waiting) {
-            st.msg = tr('กำลังติดตั้งเวอร์ชันใหม่…', 'Installing the new version…'); renderAboutUpdate();
+            st.msg = aboutSay('กำลังติดตั้งเวอร์ชันใหม่…', 'Installing the new version…'); renderAboutUpdate();
             st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); // the page reloads when it takes over
             return;
           }
           const live = await liveAppVersion();
-          if (!live) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); return; }
+          if (!live) { st.busy = false; st.msg = aboutSay('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); return; }
           if (versionIsLess(APP_VERSION, live)) {
-            st.msg = tr('กำลังโหลดเวอร์ชัน ' + live + ' ใหม่ทั้งหมด…', 'Loading version ' + live + ' fresh…'); renderAboutUpdate();
+            st.msg = aboutSay('กำลังโหลดเวอร์ชัน ' + live + ' ใหม่ทั้งหมด…', 'Loading version ' + live + ' fresh…'); renderAboutUpdate();
             await forceFreshApp();
             return;
           }
-          st.busy = false; st.msg = tr('✅ เป็นเวอร์ชันล่าสุดแล้ว (' + APP_VERSION + ')', '✅ You have the latest version (' + APP_VERSION + ')'); renderAboutUpdate();
-        } catch (e) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); }
+          st.busy = false; st.msg = aboutSay('✅ เป็นเวอร์ชันล่าสุดแล้ว (' + APP_VERSION + ')', '✅ You have the latest version (' + APP_VERSION + ')'); renderAboutUpdate();
+        } catch (e) { st.busy = false; st.msg = aboutSay('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); }
       }
       (function wireAboutUpdate() {
         const btn = document.getElementById('aboutUpdateBtn');

@@ -80,6 +80,9 @@
       // If no new version arrives although the website already has a newer one (a stuck copy), the button clears only
       // the app's own cached files and reloads from the website. The saved data (localStorage, IndexedDB) is never touched.
       var aboutUpdateState = { reg: null, busy: false, msg: '', waitingVersion: '' };
+      // 1.84: the message is kept as Thai + English and picked when drawn, so a language change redraws it in the new language
+      const aboutSay = (th, en) => ({ th, en });
+      function aboutMsg() { const m = aboutUpdateState.msg; return m ? tr(m.th, m.en) : ''; }
       function renderAboutUpdate() {
         const box = document.getElementById('aboutUpdateBox');
         const text = document.getElementById('aboutUpdateText');
@@ -91,7 +94,7 @@
         const reg = aboutUpdateState.reg;
         const waiting = !!(reg && reg.waiting);
         if (aboutUpdateState.busy) {
-          text.textContent = aboutUpdateState.msg || tr('กำลังตรวจหาเวอร์ชันใหม่…', 'Checking for a new version…');
+          text.textContent = aboutMsg() || tr('กำลังตรวจหาเวอร์ชันใหม่…', 'Checking for a new version…');
           btn.textContent = tr('⏳ กรุณารอสักครู่', '⏳ Please wait');
           btn.disabled = true;
           return;
@@ -102,7 +105,7 @@
           text.textContent = v ? tr('⬆️ มีเวอร์ชันใหม่ ' + v + ' พร้อมติดตั้ง', '⬆️ Version ' + v + ' is ready to install') : tr('⬆️ มีเวอร์ชันใหม่พร้อมติดตั้ง', '⬆️ A new version is ready to install');
           btn.textContent = tr('⬆️ อัปเดตตอนนี้', '⬆️ Update now');
         } else {
-          text.textContent = aboutUpdateState.msg || tr('แอปตรวจหาเวอร์ชันใหม่ให้เองทุกครั้งที่เปิด กดตรวจเองได้ถ้ายังไม่ขึ้นข้อความอัปเดต', 'The app checks for a new version each time it opens. Check here if no update message appeared');
+          text.textContent = aboutMsg() || tr('แอปตรวจหาเวอร์ชันใหม่ให้เองทุกครั้งที่เปิด กดตรวจเองได้ถ้ายังไม่ขึ้นข้อความอัปเดต', 'The app checks for a new version each time it opens. Check here if no update message appeared');
           btn.textContent = tr('🔄 ตรวจหาอัปเดต', '🔄 Check for updates');
         }
       }
@@ -127,8 +130,8 @@
       async function checkForUpdateNow() {
         const st = aboutUpdateState;
         if (st.busy) return;
-        if (st.reg && st.reg.waiting) { st.busy = true; st.msg = tr('กำลังติดตั้ง…', 'Installing…'); renderAboutUpdate(); st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); return; }
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) { st.msg = tr('⚠️ ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง', '⚠️ No internet. Connect and try again'); renderAboutUpdate(); return; }
+        if (st.reg && st.reg.waiting) { st.busy = true; st.msg = aboutSay('กำลังติดตั้ง…', 'Installing…'); renderAboutUpdate(); st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); return; }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) { st.msg = aboutSay('⚠️ ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองอีกครั้ง', '⚠️ No internet. Connect and try again'); renderAboutUpdate(); return; }
         st.busy = true; st.msg = ''; renderAboutUpdate();
         try {
           if (st.reg) await st.reg.update().catch(() => {});
@@ -138,19 +141,19 @@
             await new Promise(r => setTimeout(r, 500));
           }
           if (st.reg && st.reg.waiting) {
-            st.msg = tr('กำลังติดตั้งเวอร์ชันใหม่…', 'Installing the new version…'); renderAboutUpdate();
+            st.msg = aboutSay('กำลังติดตั้งเวอร์ชันใหม่…', 'Installing the new version…'); renderAboutUpdate();
             st.reg.waiting.postMessage({ type: 'SKIP_WAITING' }); // the page reloads when it takes over
             return;
           }
           const live = await liveAppVersion();
-          if (!live) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); return; }
+          if (!live) { st.busy = false; st.msg = aboutSay('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); return; }
           if (versionIsLess(APP_VERSION, live)) {
-            st.msg = tr('กำลังโหลดเวอร์ชัน ' + live + ' ใหม่ทั้งหมด…', 'Loading version ' + live + ' fresh…'); renderAboutUpdate();
+            st.msg = aboutSay('กำลังโหลดเวอร์ชัน ' + live + ' ใหม่ทั้งหมด…', 'Loading version ' + live + ' fresh…'); renderAboutUpdate();
             await forceFreshApp();
             return;
           }
-          st.busy = false; st.msg = tr('✅ เป็นเวอร์ชันล่าสุดแล้ว (' + APP_VERSION + ')', '✅ You have the latest version (' + APP_VERSION + ')'); renderAboutUpdate();
-        } catch (e) { st.busy = false; st.msg = tr('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); }
+          st.busy = false; st.msg = aboutSay('✅ เป็นเวอร์ชันล่าสุดแล้ว (' + APP_VERSION + ')', '✅ You have the latest version (' + APP_VERSION + ')'); renderAboutUpdate();
+        } catch (e) { st.busy = false; st.msg = aboutSay('⚠️ ตรวจไม่ได้ ลองใหม่อีกครั้ง', '⚠️ Could not check. Try again'); renderAboutUpdate(); }
       }
       (function wireAboutUpdate() {
         const btn = document.getElementById('aboutUpdateBtn');

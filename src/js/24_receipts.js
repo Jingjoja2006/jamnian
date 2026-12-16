@@ -385,6 +385,8 @@
         applyPrivacyButton();
         renderPinSettings();
         renderInstallHelp();
+        // 1.84: the update box follows a language change (only once its part has started)
+        if (typeof aboutUpdateState !== 'undefined' && aboutUpdateState && typeof renderAboutUpdate === 'function') renderAboutUpdate();
         syncDateLabels();
         renderNotifyPrefs();
         // 1.54: not while the data is still locked by the PIN: the app then only holds empty start-up data, so it would
