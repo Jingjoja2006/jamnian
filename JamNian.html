@@ -2315,7 +2315,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.82';
+    var APP_VERSION = '1.83';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -13150,6 +13150,59 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (e.target.closest('#manualTopBtn')) scr.scrollTop = 0;
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && scr.style.display === 'block') window.closeManual(); });
+      })();
+      // ---------- 1.83: the phone's Back button (Android, and the browser's back) ----------
+      // Back closes the pop-up on top (or the manual); with nothing open it goes to Home first; only on Home does
+      // Back leave the app. While a pop-up is open (or another tab is shown) one extra history step is kept;
+      // it is taken back when the pop-up is closed with its own button, so the history never grows.
+      const BACK_LAYERS = [
+        ['backupPinModal', () => closeBackupPinModal()],
+        ['restoreChoiceModal', () => { const c = document.getElementById('restoreCancelBtn'); if (c) c.click(); }],
+        ['actionConfirmModal', () => { const c = document.getElementById('actionConfirmCancelBtn'); if (c) c.click(); }],
+        ['tagPickModal', () => closeTagPicker()],
+        ['excelExportModal', () => closeExcelExport()],
+        ['receiptModal', () => closeReceiptModal()],
+        ['goalPickerModal', () => window.closeGoalPicker()],
+        ['notificationCenterModal', () => window.closeNotificationCenterModal()],
+        ['paycheckPromptModal', () => window.closePaycheckPromptModal()],
+        ['resetConfirmModal', () => window.closeFactoryResetModal()],
+        ['savingsPickerModal', () => window.closeSavingsPickerModal()],
+        ['manualScreen', () => window.closeManual()],
+        ['editModal', () => window.closeEditModal()]
+      ];
+      const layerOpen = id => { const el = document.getElementById(id); return !!el && !!el.style.display && el.style.display !== 'none'; };
+      const pinShown = () => { const p = document.getElementById('pinLockScreen'); return !!p && window.getComputedStyle(p).display !== 'none' && p.style.display !== 'none'; };
+      const onHome = () => { const h = document.getElementById('screen-chat'); return !h || h.classList.contains('active'); };
+      let backGuard = false;   // our extra history step is there
+      let backSkip = 0;        // pops we made ourselves (history.back) and must ignore
+      function backNeeded() { return !onHome() || BACK_LAYERS.some(([id]) => layerOpen(id)); }
+      function syncBackGuard() {
+        if (!window.history || typeof history.pushState !== 'function') return;
+        const need = backNeeded();
+        if (need && !backGuard) {
+          try { history.pushState({ jamnianBack: 1 }, ''); backGuard = true; } catch (e) {}
+        } else if (!need && backGuard && history.state && history.state.jamnianBack) {
+          backGuard = false; backSkip++;
+          try { history.back(); } catch (e) { backSkip--; }
+        }
+      }
+      let backSyncQueued = false;
+      function queueBackSync() { if (backSyncQueued) return; backSyncQueued = true; setTimeout(() => { backSyncQueued = false; syncBackGuard(); }, 0); }
+      window.addEventListener('popstate', () => {
+        if (backSkip > 0) { backSkip--; return; }
+        backGuard = false;
+        // the PIN screen stays: Back does not close anything behind it, and the app does not leave
+        if (pinShown()) { queueBackSync(); return; }
+        const top = BACK_LAYERS.find(([id]) => layerOpen(id));
+        if (top) { try { top[1](); } catch (e) { const el = document.getElementById(top[0]); if (el) el.style.display = 'none'; } }
+        else if (!onHome() && typeof window.switchScreen === 'function') window.switchScreen('screen-chat');
+        queueBackSync();
+      });
+      (function watchBackLayers() {
+        if (typeof MutationObserver !== 'function') return;
+        const mo = new MutationObserver(queueBackSync);
+        BACK_LAYERS.forEach(([id]) => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['style'] }); });
+        document.querySelectorAll('.screen').forEach(sec => mo.observe(sec, { attributes: true, attributeFilter: ['class'] }));
       })();
     })(); // end of the app's block (opened in js/00_core.js)
   </script>

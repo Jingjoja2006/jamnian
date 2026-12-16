@@ -234,4 +234,57 @@
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && scr.style.display === 'block') window.closeManual(); });
       })();
+      // ---------- 1.83: the phone's Back button (Android, and the browser's back) ----------
+      // Back closes the pop-up on top (or the manual); with nothing open it goes to Home first; only on Home does
+      // Back leave the app. While a pop-up is open (or another tab is shown) one extra history step is kept;
+      // it is taken back when the pop-up is closed with its own button, so the history never grows.
+      const BACK_LAYERS = [
+        ['backupPinModal', () => closeBackupPinModal()],
+        ['restoreChoiceModal', () => { const c = document.getElementById('restoreCancelBtn'); if (c) c.click(); }],
+        ['actionConfirmModal', () => { const c = document.getElementById('actionConfirmCancelBtn'); if (c) c.click(); }],
+        ['tagPickModal', () => closeTagPicker()],
+        ['excelExportModal', () => closeExcelExport()],
+        ['receiptModal', () => closeReceiptModal()],
+        ['goalPickerModal', () => window.closeGoalPicker()],
+        ['notificationCenterModal', () => window.closeNotificationCenterModal()],
+        ['paycheckPromptModal', () => window.closePaycheckPromptModal()],
+        ['resetConfirmModal', () => window.closeFactoryResetModal()],
+        ['savingsPickerModal', () => window.closeSavingsPickerModal()],
+        ['manualScreen', () => window.closeManual()],
+        ['editModal', () => window.closeEditModal()]
+      ];
+      const layerOpen = id => { const el = document.getElementById(id); return !!el && !!el.style.display && el.style.display !== 'none'; };
+      const pinShown = () => { const p = document.getElementById('pinLockScreen'); return !!p && window.getComputedStyle(p).display !== 'none' && p.style.display !== 'none'; };
+      const onHome = () => { const h = document.getElementById('screen-chat'); return !h || h.classList.contains('active'); };
+      let backGuard = false;   // our extra history step is there
+      let backSkip = 0;        // pops we made ourselves (history.back) and must ignore
+      function backNeeded() { return !onHome() || BACK_LAYERS.some(([id]) => layerOpen(id)); }
+      function syncBackGuard() {
+        if (!window.history || typeof history.pushState !== 'function') return;
+        const need = backNeeded();
+        if (need && !backGuard) {
+          try { history.pushState({ jamnianBack: 1 }, ''); backGuard = true; } catch (e) {}
+        } else if (!need && backGuard && history.state && history.state.jamnianBack) {
+          backGuard = false; backSkip++;
+          try { history.back(); } catch (e) { backSkip--; }
+        }
+      }
+      let backSyncQueued = false;
+      function queueBackSync() { if (backSyncQueued) return; backSyncQueued = true; setTimeout(() => { backSyncQueued = false; syncBackGuard(); }, 0); }
+      window.addEventListener('popstate', () => {
+        if (backSkip > 0) { backSkip--; return; }
+        backGuard = false;
+        // the PIN screen stays: Back does not close anything behind it, and the app does not leave
+        if (pinShown()) { queueBackSync(); return; }
+        const top = BACK_LAYERS.find(([id]) => layerOpen(id));
+        if (top) { try { top[1](); } catch (e) { const el = document.getElementById(top[0]); if (el) el.style.display = 'none'; } }
+        else if (!onHome() && typeof window.switchScreen === 'function') window.switchScreen('screen-chat');
+        queueBackSync();
+      });
+      (function watchBackLayers() {
+        if (typeof MutationObserver !== 'function') return;
+        const mo = new MutationObserver(queueBackSync);
+        BACK_LAYERS.forEach(([id]) => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['style'] }); });
+        document.querySelectorAll('.screen').forEach(sec => mo.observe(sec, { attributes: true, attributeFilter: ['class'] }));
+      })();
     })(); // end of the app's block (opened in js/00_core.js)

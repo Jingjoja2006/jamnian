@@ -272,6 +272,37 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
   ok(!/renderHomeBackupCard|BACKUP_REMIND_HOUR|oneTapSnapshotBtn|homeBackupStatus/.test(html), 'old home backup code removed');
   ok(b.errors.length === 0, 'no errors (1.82): ' + JSON.stringify(b.errors));
 
+  // ---------- 13. 1.83: the phone's Back button ----------
+  b = await open(base({ transactions: [tx('bk1', '2026-12-15', 10, { note: 'BACK' })] }));
+  const hw = b.w, hd = b.d;
+  const pop = async () => { hw.history.back(); await sleep(120); };
+  // the salary prompt can open by itself shortly after start: Back would (rightly) close it first, so close it here
+  await sleep(300); hw.closePaycheckPromptModal(); await sleep(60);
+  const startLen = hw.history.length;
+  hw.openManual(); await sleep(60);
+  ok(hw.history.state && hw.history.state.jamnianBack === 1, 'opening the manual adds one back step');
+  await pop();
+  ok(hd.getElementById('manualScreen').style.display === 'none', 'Back closes the manual');
+  ok(!(hw.history.state && hw.history.state.jamnianBack), 'and the extra step is used up');
+  // two layers: Back closes the top one first
+  hw.openEditModal('bk1'); await sleep(40);
+  hw.deleteActiveTransaction(); await sleep(60);
+  ok(hd.getElementById('actionConfirmModal').style.display === 'flex', 'confirm open over the edit window');
+  await pop();
+  ok(hd.getElementById('actionConfirmModal').style.display !== 'flex' && hd.getElementById('editModal').style.display === 'flex', 'Back closes the confirm, the edit window stays');
+  ok(st(hw).transactions.some(x => x.id === 'bk1'), 'nothing was deleted');
+  await pop();
+  ok(hd.getElementById('editModal').style.display === 'none', 'Back again closes the edit window');
+  // another tab: Back goes Home first
+  hw.switchScreen('screen-settings'); await sleep(60);
+  await pop();
+  ok(hd.getElementById('screen-chat').classList.contains('active'), 'Back on Settings goes to Home');
+  // closing with the pop-up's own button takes the extra step back (history does not grow)
+  hw.openNotificationCenterModal(); await sleep(60);
+  hw.closeNotificationCenterModal(); await sleep(150);
+  ok(!(hw.history.state && hw.history.state.jamnianBack) && hw.history.length <= startLen + 4, 'closed by its button: no extra step left (length ' + hw.history.length + ')');
+  ok(b.errors.length === 0, 'no errors (back): ' + JSON.stringify(b.errors));
+
   console.log((failN ? 'FAILED' : 'OK') + ' v180: ' + pass + ' passed, ' + failN + ' failed');
   process.exit(failN ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(2); });
