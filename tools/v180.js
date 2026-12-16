@@ -3,6 +3,7 @@
 // - the history row shows "🌄 08:15" (time) or "🌃" (period only) under the date; old entries show nothing
 // - the edit window can set a time, only a period, or nothing; moving an entry to another day turns its time into a period
 // - Reports: spending by time of day and by day of the week; Excel has a Time column; a restore drops invalid values
+// - a user manual inside the app (Settings → คู่มือการใช้งาน), Thai and English
 // Usage: node v180.js
 const fs = require('fs');
 const path = require('path');
@@ -207,6 +208,38 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
   await sleep(300);
   const rec = (st(b.w).transactions || []).filter(x => /tx_rec_/.test(x.id));
   ok(rec.length >= 1 && rec.every(x => !x.time && !x.period), 'a monthly bill posted by the app has no time: ' + JSON.stringify(rec.map(x => [x.id, x.time, x.period])));
+
+  // ---------- 11. user manual (Settings → คู่มือการใช้งาน) ----------
+  b = await open(base({}));
+  const sd = b.d;
+  const mBtn = sd.getElementById('openManualBtn');
+  const about = sd.querySelector('#screen-settings details[data-section="about"]');
+  ok(!!mBtn && !!about && mBtn.nextElementSibling === about, 'menu row sits right before เกี่ยวกับแอป');
+  ok(sd.querySelectorAll('#screen-settings details.settings-section').length === 9, 'still 9 settings sections (the manual is a plain row)');
+  ok(/'openManual'/.test(html) && /'closeManual'/.test(html), 'open / close are in the data-action allow-list');
+  ok(sd.getElementById('manualScreen').style.display === 'none', 'manual hidden at start');
+  mBtn.click(); await sleep(40);
+  const ms = sd.getElementById('manualScreen');
+  ok(ms.style.display === 'block', 'tap: manual opens');
+  const secTitles = [...sd.querySelectorAll('#manualBody .man-sec h3')].map(T);
+  ok(secTitles.length === 13 && /เริ่มต้นใช้งาน/.test(secTitles[0]) && /คำถามที่พบบ่อย/.test(secTitles[12]), 'Thai: 13 sections: ' + secTitles.join(' | '));
+  ok(sd.querySelectorAll('#manualBody [data-man-jump]').length === 13, 'contents list has 13 links');
+  ok(/คล่องตัว/.test(T(ms)) && /🌄/.test(T(ms)) && /จำเนียรบอก/.test(T(ms)) && /สำรองแล้ว ข้อมูลปลอดภัย/.test(T(ms)), 'manual covers moods, time of day, alerts and backup');
+  ok(new RegExp('เวอร์ชัน ' + (html.match(/var APP_VERSION = '([\d.]+)'/) || [])[1]).test(T(ms)), 'shows the version');
+  let jumped = '';
+  sd.getElementById('man-backup').scrollIntoView = () => { jumped = 'backup'; };
+  sd.querySelector('#manualBody [data-man-jump="backup"]').click(); await sleep(20);
+  ok(jumped === 'backup', 'contents link jumps to its section');
+  sd.getElementById('manualCloseBtn').click(); await sleep(20);
+  ok(ms.style.display === 'none', 'กลับ closes the manual');
+  ok(b.errors.length === 0, 'no errors (manual): ' + JSON.stringify(b.errors));
+  b = await open(base({ lang: 'en' }));
+  b.d.getElementById('openManualBtn').click(); await sleep(60);
+  const enMs = b.d.getElementById('manualScreen');
+  ok(T(b.d.getElementById('manualTitle')) === '📖 User manual' && T(b.d.getElementById('manualCloseBtn')) === '‹ Back' && /Getting started/.test(T(enMs)) && /Questions/.test(T(enMs)), 'English manual: ' + T(b.d.getElementById('manualTitle')));
+  const thaiLeft = (T(enMs).replace(/฿/g, '').match(/[ก-๛][^ ]*/g) || []);
+  ok(thaiLeft.length === 0, 'no Thai left in the English manual: ' + thaiLeft.slice(0, 5).join(' '));
+  ok(T(b.d.getElementById('openManualBtn')).includes('User manual'), 'menu row in English: ' + T(b.d.getElementById('openManualBtn')));
 
   console.log((failN ? 'FAILED' : 'OK') + ' v180: ' + pass + ' passed, ' + failN + ' failed');
   process.exit(failN ? 1 : 0);

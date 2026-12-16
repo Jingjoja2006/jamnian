@@ -366,3 +366,15 @@
     </div>
   </div>
 
+
+  <!-- 1.80: user manual, a full page inside the app (filled by js/26_manual.js in the app's language) -->
+  <div id="manualScreen" class="fixed inset-0 bg-canvas overflow-y-auto" style="display: none; z-index: 104;" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="max-w-md mx-auto min-h-full">
+      <div class="sticky top-0 bg-obsidian text-gold-satin flex items-center gap-2 px-3 py-2.5 shadow-card" style="z-index: 1;">
+        <button type="button" id="manualCloseBtn" data-action="closeManual" class="font-bold text-base px-2 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">‹ กลับ</button>
+        <h2 id="manualTitle" class="flex-1 min-w-0 text-base font-bold truncate">📖 คู่มือการใช้งาน</h2>
+        <button type="button" id="manualTopBtn" class="text-sm font-bold px-2 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition" aria-label="ขึ้นบนสุด">⬆</button>
+      </div>
+      <div id="manualBody" class="p-4 space-y-4 pb-10"></div>
+    </div>
+  </div>

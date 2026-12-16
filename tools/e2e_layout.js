@@ -199,6 +199,7 @@ const SETTINGS_165 = () => {
     const dialogs = [
       ['alerts', () => window.openNotificationCenterModal(), () => window.closeNotificationCenterModal()],
       ['edit', () => window.openEditModal('t2'), () => window.closeEditModal()],
+      ['manual', () => window.openManual(), () => window.closeManual()],
       ['paycheck', () => window.openPaycheckPromptModal(), () => window.closePaycheckPromptModal()],
       ['wizard', () => window.openSetupWizard(), () => window.closeSetupWizard()],
       ...['month', 'year', 'cycle', 'custom'].map(k => ['excel ' + k, `(() => { window.openExcelExport(); const b = document.querySelector('#xpModeBtns [data-xp-mode="${k}"]'); if (b) b.click(); })()`, () => { const m = document.getElementById('excelExportModal'); if (m) m.style.display = 'none'; }]),

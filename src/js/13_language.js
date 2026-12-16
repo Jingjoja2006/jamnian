@@ -676,6 +676,8 @@
         // ----- 1.80: time of day -----
         Object.assign(W, {
           'เวลา': 'Time', 'ไม่ระบุ': 'Not set', 'ช่วงไหนของวัน (ไม่บังคับ)': 'Time of day (optional)',
+          'คู่มือการใช้งาน': 'User manual', 'วิธีใช้ทุกเมนูอย่างละเอียด': 'How to use every part of the app', '‹ กลับ': '‹ Back',
+          '📖 คู่มือการใช้งาน': '📖 User manual', 'ขึ้นบนสุด': 'Back to top',
           '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
         });
         R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);

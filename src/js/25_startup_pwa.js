@@ -41,9 +41,9 @@
       // The page's Content-Security-Policy blocks inline event attributes, so a button says what it does with
       // data-action="functionName" (and optional data-arg="text"). One listener runs window[functionName](arg).
       // 1.70: only these functions can be started this way (never alert, eval or any other global)
-      var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker',
+      var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker', 'closeManual',
         'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
-        'openEditModal', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
+        'openEditModal', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
         'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {
         const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
@@ -290,4 +290,4 @@
         readIndexedDBMirror(finishBoot);
       });
       setTimeout(function () { finishBoot(null); }, 4000);
-    })();
+      // 1.80: the app's block goes on in js/26_manual.js and is closed there
