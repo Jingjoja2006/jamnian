@@ -8,7 +8,9 @@
 
       // 1.58: list = the entries of the chosen period (fallback when the Excel library could not load)
       function exportCsvFile(exportDate, list) {
-        const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)'];
+        const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)', 'เวลา (Time)'];
+        // 1.82: the exact time, or the period of the day the user picked (as in Excel)
+        const csvTime = t => { if (t.time) return t.time; const p = periodInfo(txPeriod(t)); return p ? p.th : ''; };
         const csvLines = [
           headers.join(','),
           ...(Array.isArray(list) ? list : state.transactions).map(t => [
@@ -19,7 +21,8 @@
             csvCell(t.tagName || ''),
             t.type === 'income' ? 'รายรับ' : (t.type === 'transfer' ? 'โอนเงิน' : 'รายจ่าย'),
             normalizeCurrencyCode(t.currency),
-            t.amount
+            t.amount,
+            csvCell(csvTime(t))
           ].join(','))
         ];
         const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -99,9 +102,10 @@
         state.lastVaultExportDate = todayStr;
         state.backupRemindDay = todayStr; state.backupRemindDue = false; // 1.77: backed up: no reminder until tomorrow
         state.lastBackupAt = Date.now();
+        state.lastBackupLocked = !!vaultKey; // 1.82: was this file locked with a PIN? (the status box says so)
         saveState();
         renderBudgetSection();
-        renderHomeBackupCard(); // backed up: the reminder card goes away right now
+        if (typeof updateNotificationCenterBadge === 'function') updateNotificationCenterBadge(); // the reminder goes away at once
 
         const wizardStatus = document.getElementById('wizardVaultStatusText');
         if (wizardStatus) {
@@ -243,75 +247,7 @@
         if (cancel) cancel.addEventListener('click', closeBackupPinModal);
       })();
 
-      // ----- home: backup status card (one tap) -----
-      var BACKUP_REMIND_HOUR = 8; // the morning reminder appears from 08:00
-      setInterval(() => { if (typeof renderHomeBackupCard === 'function') renderHomeBackupCard(); }, 60000); // appears at 8:00 without reopening the app
-      function daysSinceBackup() {
-        const d = state.lastVaultExportDate;
-        if (!state.everExported || !isDateStr(d)) return null;
-        return Math.max(0, Math.round((parseLocalDate(todayStr) - parseLocalDate(d)) / 86400000));
-      }
-      function renderHomeBackupCard() {
-        if (typeof renderHomeBackupStatus === 'function') renderHomeBackupStatus();
-        const card = document.getElementById('homeBackupCard');
-        if (!card) return;
-        if (!state.transactions.length) { card.style.display = 'none'; return; }
-        const title = document.getElementById('homeBackupTitle');
-        const sub = document.getElementById('homeBackupSub');
-        const icon = document.getElementById('homeBackupIcon');
-        const btn = document.getElementById('homeBackupBtn');
-        const unsaved = Number(state.unsavedChangesCount) || 0;
-        const days = daysSinceBackup();
-        // shown once a day from 8:00 in the morning, only when there is something new; gone once backed up today
-        // 1.51: more than 7 days without a backup: shown at any hour, with the number of days as the title
-        const overdue = days !== null && days > 7 && unsaved > 0;
-        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR && !overdue;
-        if (days === 0 || (unsaved === 0 && days !== null) || beforeEight) { card.style.display = 'none'; return; }
-        const tone = days === null || days > 7 ? 'bad' : 'warn';
-        const t = overdue ? tr('⚠️ ไม่ได้สำรองข้อมูลมา ' + days + ' วันแล้ว', '⚠️ No backup for ' + days + ' days') : 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
-        const s = (days === null ? 'ยังไม่เคยสำรองข้อมูล' : (days === 1 ? 'สำรองล่าสุด เมื่อวาน' : 'สำรองล่าสุด ' + days + ' วันก่อน')) + (unsaved > 0 ? ' • มีรายการใหม่ ' + unsaved + ' รายการ' : '');
-        const b = 'สำรอง';
-        const cls = { warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
-        card.className = 'border rounded-2xl p-3 flex items-center gap-3 ' + cls;
-        if (icon) icon.textContent = '💾';
-        if (title) title.textContent = t;
-        if (sub) sub.textContent = s;
-        if (btn) btn.textContent = b;
-        card.style.display = 'flex';
-      }
-      // the small "last backup" line at the bottom of home
-      function renderHomeBackupStatus() {
-        const el = document.getElementById('homeBackupStatus');
-        if (!el) return;
-        // 1.74: the line is no longer shown on Home (backup reminders are in จำเนียรบอก); the text is still kept up to date
-        el.style.display = 'none';
-        if (!state.transactions.length) return;
-        const unsaved = Number(state.unsavedChangesCount) || 0;
-        const d = state.lastVaultExportDate;
-        let text;
-        if (!state.everExported || !isDateStr(d)) {
-          text = tr('💾 ยังไม่เคยสำรองข้อมูล • แตะเพื่อสำรอง', '💾 Never backed up • tap to back up');
-        } else {
-          let when = fmtDate(d);
-          const at = Number(state.lastBackupAt) || 0;
-          if (at && toDateStr(new Date(at)) === d) {
-            const t = new Date(at);
-            when += tr(' เวลา ', ' at ') + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-          }
-          text = tr('💾 สำรองล่าสุด ', '💾 Last backup ') + when + ' • ' + (unsaved > 0
-            ? tr('มีรายการใหม่ ' + unsaved + ' รายการที่ยังไม่ได้สำรอง', unsaved + (unsaved === 1 ? ' new entry' : ' new entries') + ' not backed up')
-            : tr('✅ ข้อมูลล่าสุดแล้ว', '✅ up to date'));
-        }
-        el.textContent = text;
-        el.classList.toggle('is-behind', !state.everExported || unsaved > 0);
-        el.setAttribute('aria-label', text + tr(' (แตะเพื่อไปหน้าสำรองข้อมูล)', ' (tap to open Backup)'));
-      }
-      (function wireBackupUi() {
-        const hb = document.getElementById('homeBackupBtn');
-        if (hb) hb.addEventListener('click', () => window.triggerExportVaultJson());
-        const st = document.getElementById('homeBackupStatus');
-        if (st) st.addEventListener('click', () => { if (typeof window.openSettingsSection === 'function') window.openSettingsSection('backup'); });
-      })();
+      // 1.82: the old home backup card and line (gone since 1.74) were removed; the backup status is in Settings → ข้อมูลและการสำรอง
 
       // ----- first backup: after 5 entries, show how (once) -----
       function maybeFirstBackupTip(tries) {

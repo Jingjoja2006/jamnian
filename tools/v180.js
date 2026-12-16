@@ -4,6 +4,7 @@
 // - the edit window can set a time, only a period, or nothing; moving an entry to another day turns its time into a period
 // - Reports: spending by time of day and by day of the week; Excel has a Time column; a restore drops invalid values
 // - a user manual inside the app (Settings → คู่มือการใช้งาน), Thai and English
+// - 1.82: quick button keeps the picked period, English labels, CSV time column, manual closes on lock, old home backup code gone
 // Usage: node v180.js
 const fs = require('fs');
 const path = require('path');
@@ -240,6 +241,36 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
   const thaiLeft = (T(enMs).replace(/฿/g, '').match(/[ก-๛][^ ]*/g) || []);
   ok(thaiLeft.length === 0, 'no Thai left in the English manual: ' + thaiLeft.slice(0, 5).join(' '));
   ok(T(b.d.getElementById('openManualBtn')).includes('User manual'), 'menu row in English: ' + T(b.d.getElementById('openManualBtn')));
+
+  // ---------- 12. 1.82 fixes ----------
+  // a quick button for today does not take the period picked for the typed back-dated entry
+  b = await open(base({ favorites: [{ id: 'f1', title: 'กาแฟ', amount: 65 }], showFavorites: true }));
+  await enter(b, 'เมื่อวาน ข้าว 50');
+  chips(b)[0].click(); await sleep(20);
+  const fav = b.d.querySelector('.favorite-action-btn');
+  ok(!!fav, 'quick button there');
+  if (fav) { fav.click(); await sleep(80); }
+  const favTx = st(b.w).transactions.find(x => x.note === 'กาแฟ') || {};
+  ok(favTx.time === '14:35' && !favTx.period, 'quick button today: gets the time: ' + JSON.stringify([favTx.time, favTx.period]));
+  ok(chips(b).length === 3 && chips(b)[0].getAttribute('aria-pressed') === 'true', 'the picked period is still chosen');
+  await submit(b);
+  const yTx = st(b.w).transactions.find(x => x.note === 'ข้าว') || {};
+  ok(yTx.date === '2026-12-14' && yTx.period === 'm', 'the typed back-dated entry still gets its period: ' + JSON.stringify([yTx.date, yTx.period]));
+  // English: bill alert button and category names in the screen-reader labels
+  b = await open(base({ lang: 'en', notifyPrefs: { paycheck: false }, recurring: [{ id: 'rc9', title: 'Internet', amount: 599, dayOfMonth: 16, accountId: 'main', lastProcessedMonth: '2026-11' }] }));
+  b.w.openNotificationCenterModal(); await sleep(40);
+  const nTxt = T(b.d.getElementById('notificationListContainer'));
+  ok(/See monthly bills/.test(nTxt) && !/ดูบิลรายเดือน/.test(nTxt), 'English bill button: ' + nTxt.slice(0, 160));
+  b.w.closeNotificationCenterModal();
+  const labels = [...b.d.querySelectorAll('#tagListContainer [aria-label]')].map(x => x.getAttribute('aria-label'));
+  ok(labels.length > 5 && labels.every(l => !/[ก-๛]/.test(l)), 'English category labels have no Thai: ' + labels.filter(l => /[ก-๛]/.test(l)).slice(0, 3).join(' | '));
+  // the CSV fallback has a time column
+  ok(/'เวลา \(Time\)'\]/.test(html) && /csvCell\(csvTime\(t\)\)/.test(html), 'CSV has a Time column');
+  // the manual closes when the app locks
+  ok(/pinPurpose === 'unlock' && typeof window\.closeManual === 'function'\) window\.closeManual\(\)/.test(html), 'a real lock closes the manual');
+  ok(/#manualScreen \{ overscroll-behavior: contain; \}/.test(html), 'manual scroll does not move the page behind');
+  ok(!/renderHomeBackupCard|BACKUP_REMIND_HOUR|oneTapSnapshotBtn|homeBackupStatus/.test(html), 'old home backup code removed');
+  ok(b.errors.length === 0, 'no errors (1.82): ' + JSON.stringify(b.errors));
 
   console.log((failN ? 'FAILED' : 'OK') + ' v180: ' + pass + ' passed, ' + failN + ' failed');
   process.exit(failN ? 1 : 0);

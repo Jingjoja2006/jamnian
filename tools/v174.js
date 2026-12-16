@@ -47,10 +47,10 @@ async function open(state) {
   // ---------- 2. backup: no reminder on Home; จำเนียรบอก opens Settings → Backup ----------
   b = await open(base({ everExported: true, lastVaultExportDate: '2026-11-01', unsavedChangesCount: 12 }));
   ({ w, d } = b);
-  // visible Home text only: the hidden #homeBackupStatus keeps its text for Settings, and hidden parts are not seen
+  // visible Home text only (hidden parts are not seen)
   const home = d.getElementById('screen-chat').cloneNode(true);
-  home.querySelectorAll('#homeBackupStatus, [style*="display: none"], [style*="display:none"], [hidden]').forEach(x => x.remove());
-  ok(!d.getElementById('homeBackupCard') && d.getElementById('homeBackupStatus').style.display === 'none', 'Home: no backup card, the last-backup line hidden');
+  home.querySelectorAll('[style*="display: none"], [style*="display:none"], [hidden]').forEach(x => x.remove());
+  ok(!d.getElementById('homeBackupCard') && !d.getElementById('homeBackupStatus'), 'Home: no backup card or last-backup line (1.82: removed)');
   ok(!/สำรองข้อมูลแล้วหรือยัง|สำรองล่าสุด|ยังไม่เคยสำรอง/.test(T(home)), 'Home text has no backup reminder: ' + (T(home).match(/.{0,20}สำรอง.{0,20}/) || [''])[0]);
   w.openNotificationCenterModal(); await sleep(40);
   const items = [...d.querySelectorAll('#notificationListContainer [data-n-act]')];

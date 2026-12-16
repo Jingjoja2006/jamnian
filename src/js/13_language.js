@@ -277,8 +277,6 @@
           [/^ความคืบหน้าการผ่อน (.+)$/, m => 'Installment progress: ' + m[1]],
           [/^⚠️ ระวังค่าใช้จ่ายเกินงบ! คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้แล้ว (\S+)$/, m => '⚠️ Over budget by ' + m[1]],
           [/^⚠️ ระวังค่าใช้จ่ายใกล้เกินงบ! ยอดใช้จ่ายสะสมสูงถึง (\d+)% ของวงเงินแล้ว \((.+)\)$/, m => '⚠️ Almost over budget: ' + m[1] + '% used (' + m[2] + ')'],
-          [/^💾 ถึงเวลาสำรองข้อมูล \(ไม่ได้สำรองมา 1 เดือน\)$/, () => '💾 Time to back up (none for a month)'],
-          [/^💾 ถึงเวลาสำรองข้อมูล \(มีรายการใหม่ ([\d,]+) รายการ\)$/, m => '💾 Time to back up (' + plural(m[1], 'new entry', 'new entries') + ')'],
           [/^รอบวันที่ (\d+): (\S+ \S+ \S+|\S+) ➔ (\S+ \S+ \S+|\S+)(.*)$/, m => 'Cycle day ' + m[1] + ': ' + m[2] + ' ➔ ' + m[3] + (m[4].trim() ? ' (moved for a holiday)' : '')],
           [/^ช่วงงบ: (.+) ถึง (.+)$/, m => 'Budget period: ' + m[1] + ' to ' + m[2]],
           [/^ช่วงงบกำหนดเอง: เริ่มต้น (.+) ถึง (.+)$/, m => 'Custom period: ' + m[1] + ' to ' + m[2]],
@@ -676,6 +674,7 @@
         // ----- 1.80: time of day -----
         Object.assign(W, {
           'เวลา': 'Time', 'ไม่ระบุ': 'Not set', 'ช่วงไหนของวัน (ไม่บังคับ)': 'Time of day (optional)',
+          'ดูบิลรายเดือน': 'See monthly bills', // 1.82: the bill alert's button
           'คู่มือการใช้งาน': 'User manual', 'วิธีใช้ทุกเมนูอย่างละเอียด': 'How to use every part of the app', '‹ กลับ': '‹ Back',
           '📖 คู่มือการใช้งาน': '📖 User manual', 'ขึ้นบนสุด': 'Back to top',
           '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'

@@ -308,6 +308,7 @@
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         state.backupRemindDay = isDateStr(parsed.backupRemindDay) ? parsed.backupRemindDay : '';
         state.backupRemindDue = parsed.backupRemindDue === true;
+        if (typeof parsed.lastBackupLocked === 'boolean') state.lastBackupLocked = parsed.lastBackupLocked; else delete state.lastBackupLocked;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
         state.installHelpHiddenOn = isDateStr(parsed.installHelpHiddenOn) ? parsed.installHelpHiddenOn : '';
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it

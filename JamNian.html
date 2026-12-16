@@ -217,10 +217,6 @@
     #privacyToggleBtn { color: #A6802F; }
     #privacyToggleBtn.bg-obsidian { color: #D4AF37; }
     html.theme-dark #privacyToggleBtn { color: #D4AF37; }
-    /* last backup line at the bottom of home */
-    #homeBackupStatus { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; padding: 0.5rem 0.75rem; min-height: 40px;
-      font-size: 0.8rem; line-height: 1.3; color: #525252; background: transparent; border: 0; cursor: pointer; text-align: center; }
-    #homeBackupStatus.is-behind { color: #B45309; font-weight: 600; }
     /* Settings → About: the QR stays black on white in every theme so phones can scan it */
     .about-qr, html.theme-dark .about-qr { background: #FFFFFF !important; border: 1px solid #E8DCC0; border-radius: 16px; padding: 12px; width: 196px; height: 196px; margin: 0 auto; }
     .about-qr svg { display: block; width: 100%; height: 100%; }
@@ -240,8 +236,6 @@
     .cf-pct { flex-shrink: 0; font-weight: 700; color: #525252; font-variant-numeric: tabular-nums; }
     html.theme-dark .cf-pct { color: #D4D4D4; }
     .cf-tile::after { content: '›'; position: absolute; right: 0.55rem; bottom: 0.6rem; font-size: 1.15rem; line-height: 1; color: #A3A3A3; pointer-events: none; }
-    html.theme-dark #homeBackupStatus { color: #A3A3A3; }
-    html.theme-dark #homeBackupStatus.is-behind { color: #F59E0B; }
     /* On/off switch with a small word inside: grey "ปิด/OFF" when off, gold "เปิด/ON" when on (round 42) */
     .jn-switch { position: relative; display: inline-block; flex-shrink: 0; width: 3.7rem; height: 1.9rem; border-radius: 9999px; background: #D4D4D4; transition: background-color 0.2s ease; }
     .jn-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: calc(1.9rem - 6px); height: calc(1.9rem - 6px); border-radius: 9999px; background: #FFFFFF;
@@ -458,6 +452,8 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
 
 /* 1.80: user manual page */
 .man-sec { scroll-margin-top: 72px; }
+/* 1.82: scrolling past the end of the manual does not move the page behind it */
+#manualScreen { overscroll-behavior: contain; }
 .man-num { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px;
   background: #D4AF37; color: #121212; font-size: 0.8rem; font-weight: 700; flex: 0 0 auto; }
 .man-key { display: inline-block; background: #F3ECDC; color: #121212; border: 1px solid #E4D3A8; border-radius: 0.5rem;
@@ -880,9 +876,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               ⚠️ แจ้งเตือนสำคัญ
             </span>
             <p id="smartWarningText" class="text-sm text-amber-900 leading-relaxed mt-1 font-medium"></p>
-            <button type="button" id="oneTapSnapshotBtn" data-action="triggerExportVaultJson" class="mt-2.5 w-full bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-3 rounded-xl transition active:scale-95 cursor-pointer" style="display: none;">
-              💾 สำรองข้อมูลตอนนี้
-            </button>
           </div>
         </div>
 
@@ -1002,9 +995,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           </div>
           </div>
         </div>
-
-        <!-- last backup, always at the bottom of home; tap = go to Backup in Settings -->
-        <button type="button" id="homeBackupStatus" style="display: none;"></button>
 
       </section>
 
@@ -2325,7 +2315,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.81';
+    var APP_VERSION = '1.82';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -3211,6 +3201,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
         state.backupRemindDay = isDateStr(parsed.backupRemindDay) ? parsed.backupRemindDay : '';
         state.backupRemindDue = parsed.backupRemindDue === true;
+        if (typeof parsed.lastBackupLocked === 'boolean') state.lastBackupLocked = parsed.lastBackupLocked; else delete state.lastBackupLocked;
         if (typeof parsed.installHelpHidden === 'boolean') state.installHelpHidden = parsed.installHelpHidden;
         state.installHelpHiddenOn = isDateStr(parsed.installHelpHiddenOn) ? parsed.installHelpHiddenOn : '';
         delete state.faceId; // Face ID was removed (round 40): old backups may still carry it
@@ -4371,7 +4362,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               newTx.goalId = favGoal.id;
             }
 
-            stampNewTx(newTx, takeEntryPeriod());
+            // 1.82: a quick button for today keeps the period picked for the typed back-dated entry
+            stampNewTx(newTx, txDate === todayStr ? '' : takeEntryPeriod());
             state.transactions.unshift(newTx);
             markDataModified();
             renderAll();
@@ -5556,6 +5548,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       chatEntryForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        // 1.82: just after midnight "today" may still be yesterday (checked once a minute): check it now, so the date and time agree
+        if (typeof refreshForNewDay === 'function') refreshForNewDay();
         const rawChatText = chatInput.value;
         const lines = extractChatLines(rawChatText);
         if (lines.length === 0) {
@@ -6035,7 +6029,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             tone = 'ok';
             title = tr('✅ สำรองแล้ว ข้อมูลปลอดภัย', '✅ Backed up, your data is safe');
             detail = tr('ล่าสุด ', 'Last backup ') + when;
-            lock = vaultKey ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
+            // 1.82: about the last backup file itself (made with or without a PIN), not about the PIN now
+            const fileLocked = typeof state.lastBackupLocked === 'boolean' ? state.lastBackupLocked : !!vaultKey;
+            lock = fileLocked ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
               : tr('🔓 ไฟล์ไม่ได้ล็อก ตั้ง PIN ได้ที่ ข้อมูลส่วนตัวและความปลอดภัย', '🔓 The file is not locked. Set a PIN in Profile & security');
           } else if (backedUp) {
             tone = 'bad';
@@ -6093,11 +6089,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
-        const oneTapSnapshotBtn = document.getElementById('oneTapSnapshotBtn');
-        
+
         let alertMessages = [];
-        let showSnapshotBtn = false;
-        
+
         if (budgetAmt > 0) {
           const pct = (spentTHB / budgetAmt) * 100;
           if (pct >= 100) {
@@ -6112,12 +6106,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (alertMessages.length > 0) {
           warningBanner.style.display = 'flex';
           warningText.innerHTML = alertMessages.join('<br class="my-1">');
-          if (oneTapSnapshotBtn) {
-            oneTapSnapshotBtn.style.display = showSnapshotBtn ? 'block' : 'none';
-          }
         } else {
           warningBanner.style.display = 'none';
-          if (oneTapSnapshotBtn) oneTapSnapshotBtn.style.display = 'none';
         }
 
         if (budgetAmt <= 0) {
@@ -6335,10 +6325,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               </button>
               ${hasSwitch ? `<label class="flex flex-nowrap items-center gap-1.5 shrink-0 cursor-pointer select-none">
                 <span class="tag-live-word text-xs font-bold text-neutral-700 whitespace-nowrap">${tr('ไลฟ์สไตล์', 'Lifestyle')}</span>
-                <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นไลฟ์สไตล์', 'Count "' + tag.name + '" as lifestyle'))}">
+                <input type="checkbox" class="sr-only peer" data-toggle-living="${id}" ${countsInLiving ? 'checked' : ''} aria-label="${escapeHtml(tr('นับ "' + tag.name + '" เป็นไลฟ์สไตล์', 'Count "' + catNameOut(tag.name) + '" as lifestyle'))}">
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>` : ''}
-              ${!isDefaultOther ? `<button type="button" class="shrink-0 w-10 h-10 rounded-xl text-neutral-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer" data-remove-tag="${id}" aria-label="${escapeHtml(tr('ลบหมวดหมู่ ' + tag.name, 'Delete category ' + tag.name))}">🗑️</button>` : '<span class="w-10 shrink-0" aria-hidden="true"></span>'}
+              ${!isDefaultOther ? `<button type="button" class="shrink-0 w-10 h-10 rounded-xl text-neutral-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer" data-remove-tag="${id}" aria-label="${escapeHtml(tr('ลบหมวดหมู่ ' + tag.name, 'Delete category ' + catNameOut(tag.name)))}">🗑️</button>` : '<span class="w-10 shrink-0" aria-hidden="true"></span>'}
             </div>
           `;
         }).join('');
@@ -7246,8 +7236,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           [/^ความคืบหน้าการผ่อน (.+)$/, m => 'Installment progress: ' + m[1]],
           [/^⚠️ ระวังค่าใช้จ่ายเกินงบ! คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้แล้ว (\S+)$/, m => '⚠️ Over budget by ' + m[1]],
           [/^⚠️ ระวังค่าใช้จ่ายใกล้เกินงบ! ยอดใช้จ่ายสะสมสูงถึง (\d+)% ของวงเงินแล้ว \((.+)\)$/, m => '⚠️ Almost over budget: ' + m[1] + '% used (' + m[2] + ')'],
-          [/^💾 ถึงเวลาสำรองข้อมูล \(ไม่ได้สำรองมา 1 เดือน\)$/, () => '💾 Time to back up (none for a month)'],
-          [/^💾 ถึงเวลาสำรองข้อมูล \(มีรายการใหม่ ([\d,]+) รายการ\)$/, m => '💾 Time to back up (' + plural(m[1], 'new entry', 'new entries') + ')'],
           [/^รอบวันที่ (\d+): (\S+ \S+ \S+|\S+) ➔ (\S+ \S+ \S+|\S+)(.*)$/, m => 'Cycle day ' + m[1] + ': ' + m[2] + ' ➔ ' + m[3] + (m[4].trim() ? ' (moved for a holiday)' : '')],
           [/^ช่วงงบ: (.+) ถึง (.+)$/, m => 'Budget period: ' + m[1] + ' to ' + m[2]],
           [/^ช่วงงบกำหนดเอง: เริ่มต้น (.+) ถึง (.+)$/, m => 'Custom period: ' + m[1] + ' to ' + m[2]],
@@ -7645,6 +7633,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         // ----- 1.80: time of day -----
         Object.assign(W, {
           'เวลา': 'Time', 'ไม่ระบุ': 'Not set', 'ช่วงไหนของวัน (ไม่บังคับ)': 'Time of day (optional)',
+          'ดูบิลรายเดือน': 'See monthly bills', // 1.82: the bill alert's button
           'คู่มือการใช้งาน': 'User manual', 'วิธีใช้ทุกเมนูอย่างละเอียด': 'How to use every part of the app', '‹ กลับ': '‹ Back',
           '📖 คู่มือการใช้งาน': '📖 User manual', 'ขึ้นบนสุด': 'Back to top',
           '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
@@ -8535,7 +8524,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       // 1.58: list = the entries of the chosen period (fallback when the Excel library could not load)
       function exportCsvFile(exportDate, list) {
-        const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)'];
+        const headers = ['วันที่ (Date)', 'บัญชีต้นทาง (Account)', 'ไปยังบัญชีปลายทาง (To Account)', 'รายการ (Description)', 'หมวดหมู่ (Tag)', 'ประเภท (Type)', 'สกุลเงิน (Currency)', 'จำนวนเงิน (Amount)', 'เวลา (Time)'];
+        // 1.82: the exact time, or the period of the day the user picked (as in Excel)
+        const csvTime = t => { if (t.time) return t.time; const p = periodInfo(txPeriod(t)); return p ? p.th : ''; };
         const csvLines = [
           headers.join(','),
           ...(Array.isArray(list) ? list : state.transactions).map(t => [
@@ -8546,7 +8537,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             csvCell(t.tagName || ''),
             t.type === 'income' ? 'รายรับ' : (t.type === 'transfer' ? 'โอนเงิน' : 'รายจ่าย'),
             normalizeCurrencyCode(t.currency),
-            t.amount
+            t.amount,
+            csvCell(csvTime(t))
           ].join(','))
         ];
         const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -8626,9 +8618,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         state.lastVaultExportDate = todayStr;
         state.backupRemindDay = todayStr; state.backupRemindDue = false; // 1.77: backed up: no reminder until tomorrow
         state.lastBackupAt = Date.now();
+        state.lastBackupLocked = !!vaultKey; // 1.82: was this file locked with a PIN? (the status box says so)
         saveState();
         renderBudgetSection();
-        renderHomeBackupCard(); // backed up: the reminder card goes away right now
+        if (typeof updateNotificationCenterBadge === 'function') updateNotificationCenterBadge(); // the reminder goes away at once
 
         const wizardStatus = document.getElementById('wizardVaultStatusText');
         if (wizardStatus) {
@@ -8770,75 +8763,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (cancel) cancel.addEventListener('click', closeBackupPinModal);
       })();
 
-      // ----- home: backup status card (one tap) -----
-      var BACKUP_REMIND_HOUR = 8; // the morning reminder appears from 08:00
-      setInterval(() => { if (typeof renderHomeBackupCard === 'function') renderHomeBackupCard(); }, 60000); // appears at 8:00 without reopening the app
-      function daysSinceBackup() {
-        const d = state.lastVaultExportDate;
-        if (!state.everExported || !isDateStr(d)) return null;
-        return Math.max(0, Math.round((parseLocalDate(todayStr) - parseLocalDate(d)) / 86400000));
-      }
-      function renderHomeBackupCard() {
-        if (typeof renderHomeBackupStatus === 'function') renderHomeBackupStatus();
-        const card = document.getElementById('homeBackupCard');
-        if (!card) return;
-        if (!state.transactions.length) { card.style.display = 'none'; return; }
-        const title = document.getElementById('homeBackupTitle');
-        const sub = document.getElementById('homeBackupSub');
-        const icon = document.getElementById('homeBackupIcon');
-        const btn = document.getElementById('homeBackupBtn');
-        const unsaved = Number(state.unsavedChangesCount) || 0;
-        const days = daysSinceBackup();
-        // shown once a day from 8:00 in the morning, only when there is something new; gone once backed up today
-        // 1.51: more than 7 days without a backup: shown at any hour, with the number of days as the title
-        const overdue = days !== null && days > 7 && unsaved > 0;
-        const beforeEight = new Date().getHours() < BACKUP_REMIND_HOUR && !overdue;
-        if (days === 0 || (unsaved === 0 && days !== null) || beforeEight) { card.style.display = 'none'; return; }
-        const tone = days === null || days > 7 ? 'bad' : 'warn';
-        const t = overdue ? tr('⚠️ ไม่ได้สำรองข้อมูลมา ' + days + ' วันแล้ว', '⚠️ No backup for ' + days + ' days') : 'วันนี้คุณสำรองข้อมูลแล้วหรือยัง?';
-        const s = (days === null ? 'ยังไม่เคยสำรองข้อมูล' : (days === 1 ? 'สำรองล่าสุด เมื่อวาน' : 'สำรองล่าสุด ' + days + ' วันก่อน')) + (unsaved > 0 ? ' • มีรายการใหม่ ' + unsaved + ' รายการ' : '');
-        const b = 'สำรอง';
-        const cls = { warn: 'bg-amber-50 border-amber-300 text-amber-900', bad: 'bg-rose-50 border-rose-300 text-rose-900' }[tone];
-        card.className = 'border rounded-2xl p-3 flex items-center gap-3 ' + cls;
-        if (icon) icon.textContent = '💾';
-        if (title) title.textContent = t;
-        if (sub) sub.textContent = s;
-        if (btn) btn.textContent = b;
-        card.style.display = 'flex';
-      }
-      // the small "last backup" line at the bottom of home
-      function renderHomeBackupStatus() {
-        const el = document.getElementById('homeBackupStatus');
-        if (!el) return;
-        // 1.74: the line is no longer shown on Home (backup reminders are in จำเนียรบอก); the text is still kept up to date
-        el.style.display = 'none';
-        if (!state.transactions.length) return;
-        const unsaved = Number(state.unsavedChangesCount) || 0;
-        const d = state.lastVaultExportDate;
-        let text;
-        if (!state.everExported || !isDateStr(d)) {
-          text = tr('💾 ยังไม่เคยสำรองข้อมูล • แตะเพื่อสำรอง', '💾 Never backed up • tap to back up');
-        } else {
-          let when = fmtDate(d);
-          const at = Number(state.lastBackupAt) || 0;
-          if (at && toDateStr(new Date(at)) === d) {
-            const t = new Date(at);
-            when += tr(' เวลา ', ' at ') + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-          }
-          text = tr('💾 สำรองล่าสุด ', '💾 Last backup ') + when + ' • ' + (unsaved > 0
-            ? tr('มีรายการใหม่ ' + unsaved + ' รายการที่ยังไม่ได้สำรอง', unsaved + (unsaved === 1 ? ' new entry' : ' new entries') + ' not backed up')
-            : tr('✅ ข้อมูลล่าสุดแล้ว', '✅ up to date'));
-        }
-        el.textContent = text;
-        el.classList.toggle('is-behind', !state.everExported || unsaved > 0);
-        el.setAttribute('aria-label', text + tr(' (แตะเพื่อไปหน้าสำรองข้อมูล)', ' (tap to open Backup)'));
-      }
-      (function wireBackupUi() {
-        const hb = document.getElementById('homeBackupBtn');
-        if (hb) hb.addEventListener('click', () => window.triggerExportVaultJson());
-        const st = document.getElementById('homeBackupStatus');
-        if (st) st.addEventListener('click', () => { if (typeof window.openSettingsSection === 'function') window.openSettingsSection('backup'); });
-      })();
+      // 1.82: the old home backup card and line (gone since 1.74) were removed; the backup status is in Settings → ข้อมูลและการสำรอง
 
       // ----- first backup: after 5 entries, show how (once) -----
       function maybeFirstBackupTip(tries) {
@@ -11414,6 +11339,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (!readPinRecord() && !vaultSealed) return;
         // a real lock always wins over an open "show amounts" request
         pinPurpose = purpose === 'reveal' && !(appLocked && pinPurpose === 'unlock') ? 'reveal' : 'unlock';
+        // 1.82: a real lock closes the manual, so the app opens on its own screens again after the PIN
+        if (pinPurpose === 'unlock' && typeof window.closeManual === 'function') window.closeManual();
         appLocked = true;
         pinEntry = '';
         const cancel = document.getElementById('pinCancelBtn');
@@ -12664,7 +12591,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         renderCurrencyUI();
         applyPrivacyButton();
         renderPinSettings();
-        renderHomeBackupCard();
         renderInstallHelp();
         syncDateLabels();
         renderNotifyPrefs();
@@ -12722,6 +12648,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           historyYearInput.innerHTML = yearOpts;
         }
         renderAll();
+        if (typeof renderPeriodChips === 'function') renderPeriodChips(); // 1.82: yesterday may now be today (or the other way)
         maybeAutoSyncHolidays(); // 1.65: first moment of a new day
       }
       document.addEventListener('visibilitychange', () => {
@@ -13191,16 +13118,24 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (top) top.setAttribute('aria-label', en ? 'Back to top' : 'ขึ้นบนสุด');
       }
 
+      let manualOpener = null;
       window.openManual = function() {
         const scr = document.getElementById('manualScreen');
         if (!scr) return;
+        manualOpener = document.activeElement;
         renderManual();
         scr.style.display = 'block';
         scr.scrollTop = 0;
+        // 1.82: focus moves into the manual (screen readers, keyboards) and comes back to the button on close
+        const back = document.getElementById('manualCloseBtn');
+        if (back && typeof back.focus === 'function') back.focus();
       };
       window.closeManual = function() {
         const scr = document.getElementById('manualScreen');
-        if (scr) scr.style.display = 'none';
+        if (!scr || scr.style.display === 'none') return;
+        scr.style.display = 'none';
+        if (manualOpener && document.contains(manualOpener) && typeof manualOpener.focus === 'function') manualOpener.focus();
+        manualOpener = null;
       };
       (function wireManual() {
         const scr = document.getElementById('manualScreen');

@@ -94,7 +94,8 @@
               newTx.goalId = favGoal.id;
             }
 
-            stampNewTx(newTx, takeEntryPeriod());
+            // 1.82: a quick button for today keeps the period picked for the typed back-dated entry
+            stampNewTx(newTx, txDate === todayStr ? '' : takeEntryPeriod());
             state.transactions.unshift(newTx);
             markDataModified();
             renderAll();

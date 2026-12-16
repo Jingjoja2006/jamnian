@@ -384,7 +384,6 @@
         renderCurrencyUI();
         applyPrivacyButton();
         renderPinSettings();
-        renderHomeBackupCard();
         renderInstallHelp();
         syncDateLabels();
         renderNotifyPrefs();

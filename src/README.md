@@ -21,5 +21,6 @@ Tailwind classes are found by scanning `src\` for whole class names, so never bu
 | `css/app.css` | all styles, including the dark theme |
 | `html/` | the screens: PIN lock, header and setup wizard, Home, History, Plan, Reports, Settings, tab bar, pop-ups |
 | `../vendor/` | (1.59) the libraries (lucide, chart.js, xlsx-js-style: `node tools/vendor_fetch.js`, hashes in `VENDOR.md`) and `tailwind.css` (`node tools/build_css.js`, theme in `tools/tailwind.config.js`). The page loads no script from another site except the receipt reader (Tesseract, on demand, hash-checked) |
-| `js/00_core.js` | `APP_VERSION`, start of the app scope, default data |
-| `js/01_storage.js` ... `js/25_startup_pwa.js` | one file per area (storage, currencies, chat parser, budget, language, charts, backup, notifications, PIN, receipts, startup) |
+| `js/00_core.js` | `APP_VERSION`, start of the app scope (one function that `js/26_manual.js` closes), default data, time-of-day helpers |
+| `js/00b_vault.js` ... `js/25_startup_pwa.js` | one file per area (PIN vault, storage, currencies, chat parser, tag picker, budget, language, charts, backup, Excel export, notifications, PIN, receipts, startup); the `b` files (`00b`, `09b`, `16b`) sit right after their number |
+| `js/26_manual.js` | (1.81) the user manual shown in the app (Settings → คู่มือการใช้งาน), Thai and English; it is the last part and closes the app scope |

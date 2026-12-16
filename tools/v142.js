@@ -33,25 +33,21 @@ async function open(state, extra, beforeParse) {
   ok(!/👁|🙈/.test(html.replace(/\/👁\|🙈\//g, '')), 'no 👁/🙈 left anywhere in the app');
   btn.click(); await sleep(60);
 
-  // ---------- 2. last backup line at the bottom of home ----------
-  let line = d.getElementById('homeBackupStatus');
-  const home = d.getElementById('screen-chat');
-  ok(line && home.contains(line) && home.lastElementChild === line, 'line is the last thing on home');
-  // 1.74: the line is hidden on Home (backup reminders are in จำเนียรบอก); its text is still kept up to date
-  ok(line.style.display === 'none', 'line hidden on Home (1.74)');
-  ok(T(line) === '💾 สำรองล่าสุด 5 ธ.ค. 26 • ✅ ข้อมูลล่าสุดแล้ว' && !line.classList.contains('is-behind'), 'up to date: ' + T(line));
+  // ---------- 2. last backup: 1.82: the old line on Home is gone; the status box in Settings → ข้อมูลและการสำรอง shows it ----------
+  const box = dd => T(dd.getElementById('backupStatusBox'));
+  ok(!d.getElementById('homeBackupStatus') && !d.getElementById('homeBackupCard') && !d.getElementById('oneTapSnapshotBtn'), 'no backup line, card or button on Home');
+  ok(/✅ สำรองแล้ว ข้อมูลปลอดภัย/.test(box(d)) && /ล่าสุด 5 ธ.ค. 26/.test(box(d)), 'up to date: ' + box(d));
   b = await open(base({ unsavedChangesCount: 3, lastBackupAt: new Date('2026-12-05T20:15:00').getTime() }));
-  line = b.d.getElementById('homeBackupStatus');
-  ok(T(line) === '💾 สำรองล่าสุด 5 ธ.ค. 26 เวลา 20:15 • มีรายการใหม่ 3 รายการที่ยังไม่ได้สำรอง' && line.classList.contains('is-behind'), 'new entries: orange, with time: ' + T(line));
+  ok(/❌ ยังไม่ได้สำรอง/.test(box(b.d)) && /มีรายการใหม่ 3 รายการที่ยังไม่ได้สำรอง • ล่าสุด 5 ธ.ค. 26 เวลา 20:15/.test(box(b.d)), 'new entries, with time: ' + box(b.d));
   b = await open(base({ everExported: false, lastVaultExportDate: '' }));
-  ok(/ยังไม่เคยสำรองข้อมูล/.test(T(b.d.getElementById('homeBackupStatus'))), 'never backed up');
-  b = await open(base({ transactions: [] }));
-  ok(b.d.getElementById('homeBackupStatus').style.display === 'none', 'no entries yet: no line');
-  // tapping opens Backup
-  b = await open(base({}));
-  ({ w, d } = b);
-  d.getElementById('homeBackupStatus').click(); await sleep(80);
-  ok(d.getElementById('screen-settings').classList.contains('active') && d.querySelector('details[data-section="backup"]').open, 'tap: opens Settings → Backup');
+  ok(/❌ ยังไม่เคยสำรอง/.test(box(b.d)), 'never backed up');
+  b = await open(base({ transactions: [], everExported: false, lastVaultExportDate: '' }));
+  ok(/ยังไม่มีรายการให้สำรอง/.test(box(b.d)), 'new phone, no entries yet: ' + box(b.d));
+  // 1.82: the 🔒 line is about the last file: backed up without a PIN, then a PIN set later -> still "not locked"
+  b = await open(base({ lastBackupLocked: false }));
+  ok(/🔓/.test(box(b.d)) && !/🔒/.test(box(b.d)), 'file made without a PIN: 🔓 line: ' + box(b.d));
+  b = await open(base({ lastBackupLocked: true }));
+  ok(/🔒 ไฟล์ล็อกด้วย PIN/.test(box(b.d)), 'file made with a PIN: 🔒 line');
   // after a backup: time shown, up to date
   b = await open(base({ unsavedChangesCount: 2 }), {}, win => {
     win.File = function (parts, name) { this.name = name; };
@@ -60,10 +56,10 @@ async function open(state, extra, beforeParse) {
   });
   ({ w, d } = b);
   await w.triggerExportVaultJson(false); await sleep(60);
-  ok(T(d.getElementById('homeBackupStatus')) === '💾 สำรองล่าสุด 15 ธ.ค. 26 เวลา 10:00 • ✅ ข้อมูลล่าสุดแล้ว' && st(w).lastBackupAt > 0, 'after backing up: updated at once: ' + T(d.getElementById('homeBackupStatus')));
+  ok(/✅ สำรองแล้ว ข้อมูลปลอดภัย/.test(box(d)) && /ล่าสุด 15 ธ.ค. 26 เวลา 10:00/.test(box(d)) && st(w).lastBackupAt > 0 && st(w).lastBackupLocked === false, 'after backing up: updated at once, file not locked noted: ' + box(d));
   // English
   b = await open(base({ lang: 'en', dateEra: 'en', unsavedChangesCount: 1 }), { jamnian_lang_v1: 'en' });
-  ok(T(b.d.getElementById('homeBackupStatus')) === '💾 Last backup 05-Dec-26 • 1 new entry not backed up', 'English: ' + T(b.d.getElementById('homeBackupStatus')));
+  ok(/❌ Not backed up/.test(box(b.d)) && /1 new entry not backed up • last backup 05-Dec-26/.test(box(b.d)), 'English: ' + box(b.d));
   ok(b.errors.length === 0, 'no errors (1): ' + JSON.stringify(b.errors));
 
   // ---------- 3. version 1.xx ----------

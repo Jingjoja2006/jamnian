@@ -201,16 +201,24 @@
         if (top) top.setAttribute('aria-label', en ? 'Back to top' : 'ขึ้นบนสุด');
       }
 
+      let manualOpener = null;
       window.openManual = function() {
         const scr = document.getElementById('manualScreen');
         if (!scr) return;
+        manualOpener = document.activeElement;
         renderManual();
         scr.style.display = 'block';
         scr.scrollTop = 0;
+        // 1.82: focus moves into the manual (screen readers, keyboards) and comes back to the button on close
+        const back = document.getElementById('manualCloseBtn');
+        if (back && typeof back.focus === 'function') back.focus();
       };
       window.closeManual = function() {
         const scr = document.getElementById('manualScreen');
-        if (scr) scr.style.display = 'none';
+        if (!scr || scr.style.display === 'none') return;
+        scr.style.display = 'none';
+        if (manualOpener && document.contains(manualOpener) && typeof manualOpener.focus === 'function') manualOpener.focus();
+        manualOpener = null;
       };
       (function wireManual() {
         const scr = document.getElementById('manualScreen');

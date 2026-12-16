@@ -190,6 +190,8 @@
         if (!readPinRecord() && !vaultSealed) return;
         // a real lock always wins over an open "show amounts" request
         pinPurpose = purpose === 'reveal' && !(appLocked && pinPurpose === 'unlock') ? 'reveal' : 'unlock';
+        // 1.82: a real lock closes the manual, so the app opens on its own screens again after the PIN
+        if (pinPurpose === 'unlock' && typeof window.closeManual === 'function') window.closeManual();
         appLocked = true;
         pinEntry = '';
         const cancel = document.getElementById('pinCancelBtn');

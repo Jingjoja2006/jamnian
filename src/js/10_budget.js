@@ -176,7 +176,9 @@
             tone = 'ok';
             title = tr('✅ สำรองแล้ว ข้อมูลปลอดภัย', '✅ Backed up, your data is safe');
             detail = tr('ล่าสุด ', 'Last backup ') + when;
-            lock = vaultKey ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
+            // 1.82: about the last backup file itself (made with or without a PIN), not about the PIN now
+            const fileLocked = typeof state.lastBackupLocked === 'boolean' ? state.lastBackupLocked : !!vaultKey;
+            lock = fileLocked ? tr('🔒 ไฟล์ล็อกด้วย PIN', '🔒 The file is locked with your PIN')
               : tr('🔓 ไฟล์ไม่ได้ล็อก ตั้ง PIN ได้ที่ ข้อมูลส่วนตัวและความปลอดภัย', '🔓 The file is not locked. Set a PIN in Profile & security');
           } else if (backedUp) {
             tone = 'bad';
@@ -234,11 +236,9 @@
 
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
-        const oneTapSnapshotBtn = document.getElementById('oneTapSnapshotBtn');
-        
+
         let alertMessages = [];
-        let showSnapshotBtn = false;
-        
+
         if (budgetAmt > 0) {
           const pct = (spentTHB / budgetAmt) * 100;
           if (pct >= 100) {
@@ -253,12 +253,8 @@
         if (alertMessages.length > 0) {
           warningBanner.style.display = 'flex';
           warningText.innerHTML = alertMessages.join('<br class="my-1">');
-          if (oneTapSnapshotBtn) {
-            oneTapSnapshotBtn.style.display = showSnapshotBtn ? 'block' : 'none';
-          }
         } else {
           warningBanner.style.display = 'none';
-          if (oneTapSnapshotBtn) oneTapSnapshotBtn.style.display = 'none';
         }
 
         if (budgetAmt <= 0) {

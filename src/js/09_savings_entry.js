@@ -206,6 +206,8 @@
 
       chatEntryForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        // 1.82: just after midnight "today" may still be yesterday (checked once a minute): check it now, so the date and time agree
+        if (typeof refreshForNewDay === 'function') refreshForNewDay();
         const rawChatText = chatInput.value;
         const lines = extractChatLines(rawChatText);
         if (lines.length === 0) {

@@ -25,6 +25,7 @@
           historyYearInput.innerHTML = yearOpts;
         }
         renderAll();
+        if (typeof renderPeriodChips === 'function') renderPeriodChips(); // 1.82: yesterday may now be today (or the other way)
         maybeAutoSyncHolidays(); // 1.65: first moment of a new day
       }
       document.addEventListener('visibilitychange', () => {
