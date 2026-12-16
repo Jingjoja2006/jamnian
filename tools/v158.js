@@ -92,8 +92,8 @@ const findRow = (ws, col, re) => { for (let r = 1; r < 200; r++) { const c = ws[
   const rTot = findRow(E, 'A', /^รวม/);
   ok(rTot === 7 && cell(E, 'G7').f === 'SUMIF($J$2:$J$6,"THB",G2:G6)' && val(E, 'G7') === 465, 'total row: SUMIF baht only, expense without savings: ' + (cell(E, 'G7') || {}).f + ' = ' + val(E, 'G7'));
   ok(cell(E, 'H7').f === 'SUMIF($J$2:$J$6,"THB",H2:H6)' && val(E, 'H7') === 1000, 'savings total in its own column: ' + val(E, 'H7'));
-  ok(E['!autofilter'] && E['!autofilter'].ref === 'A1:K6' && Array.isArray(E['!cols']) && E['!cols'].length === 11, 'filter and column widths');
-  ok(E['!ref'] === 'A1:K7', 'sheet range: ' + E['!ref']);
+  ok(E['!autofilter'] && E['!autofilter'].ref === 'A1:L6' && Array.isArray(E['!cols']) && E['!cols'].length === 12, 'filter and column widths (1.80: a Time column L)');
+  ok(E['!ref'] === 'A1:L7', 'sheet range: ' + E['!ref']);
   ok(/ส่งออก Excel แล้ว 5 รายการ/.test(T(d.getElementById('toastMessage'))), 'done message: ' + T(d.getElementById('toastMessage')));
 
   // ---------- yearly: month table ----------

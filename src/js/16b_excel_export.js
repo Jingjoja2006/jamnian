@@ -273,7 +273,7 @@
         // ---------- sheet 2: รายการ ----------
         const we = xpNewSheet();
         const heads = [tr('วันที่', 'Date'), tr('ประเภท', 'Type'), tr('หมวดหมู่', 'Category'), tr('รายการ', 'Description'), tr('กระเป๋าเงิน', 'Wallet'),
-          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
+          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal'), tr('เวลา', 'Time')];
         heads.forEach((h, c) => xpSet(we, 0, c, h, xpStyle.head));
         // 1.68: savings has its own column (as in the summary), so the expense total never includes savings
         const xpCol = t => t.type === 'income' ? 'income' : (isSavingsTx(t) ? 'savings' : (t.type === 'transfer' ? 'transfer' : 'expense'));
@@ -292,18 +292,21 @@
           xpSet(we, r2, 8, k === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
           xpSet(we, r2, 9, normalizeCurrencyCode(t.currency), xpStyle.row);
           xpSet(we, r2, 10, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
+          // 1.80: the exact time, or the period the user picked (an old entry: empty)
+          const per = periodInfo(txPeriod(t));
+          xpSet(we, r2, 11, t.time ? t.time : (per ? tr(per.th, per.en) : ''), xpStyle.row);
         });
         const last = list.length + 1; // last data row (1-based)
         const totalRow = list.length + 1; // 0-based index of the total row
         const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
         const thbSum = kind => Math.round(thb.filter(t => xpCol(t) === kind).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
         xpSet(we, totalRow, 0, tr('รวม (บาท)', 'Total (THB)'), xpStyle.total);
-        for (let c = 1; c <= 10; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
+        for (let c = 1; c <= 11; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
         [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'savings'], ['I', 8, 'transfer']].forEach(([col, c, kind]) => {
           xpSet(we, totalRow, c, { f: `SUMIF($J$2:$J$${last},"THB",${col}2:${col}${last})`, v: thbSum(kind) }, xpStyle.total, XP_MONEY);
         });
-        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18]);
-        entries['!autofilter'] = { ref: 'A1:K' + last };
+        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18, 14]);
+        entries['!autofilter'] = { ref: 'A1:L' + last };
         return { summary, entries, totals: S };
       }
 

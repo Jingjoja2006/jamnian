@@ -247,6 +247,7 @@
             date, note, amount, tagId: tag.id, tagName: tag.name, tagColor: tag.color, type: 'expense',
             accountId: acc.id, accountName: acc.name, currency: normalizeCurrencyCode(acc.currency)
           };
+          stampNewTx(tx, ''); // 1.80: today's receipt gets the time it is saved; an older one gets none
           state.transactions.unshift(tx);
           state.transactions.sort((a, b) => b.date.localeCompare(a.date));
           markDataModified();

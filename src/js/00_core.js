@@ -1,6 +1,6 @@
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.79';
+    var APP_VERSION = '1.80';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -321,6 +321,31 @@
       const SCHEMA_VERSION = 9;
 
       let todayStr = getLocalTodayStr();
+
+      // 1.80: time of day. An entry logged live (dated today) keeps the time it was saved (tx.time 'HH:MM').
+      // A back-dated entry keeps only a period of the day that the user picked (tx.period): m / n / e.
+      const TIME_PERIODS = [
+        { id: 'm', icon: '🌄', th: 'เช้า', en: 'Morning' },
+        { id: 'n', icon: '☀️', th: 'เที่ยง', en: 'Noon' },
+        { id: 'e', icon: '🌃', th: 'เย็น–ค่ำ', en: 'Evening–Night' }
+      ];
+      const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+      // morning 05:00-10:59, noon 11:00-15:59, evening-night 16:00-04:59
+      function periodOfTime(hhmm) {
+        const h = parseInt(String(hhmm).slice(0, 2), 10);
+        return h >= 5 && h < 11 ? 'm' : (h >= 11 && h < 16 ? 'n' : 'e');
+      }
+      function nowTimeStr() {
+        const n = new Date();
+        return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+      }
+      function periodInfo(id) { return TIME_PERIODS.find(p => p.id === id) || null; }
+      function txPeriod(t) { return t && t.time ? periodOfTime(t.time) : (t && t.period ? t.period : ''); }
+      function stampNewTx(tx, period) {
+        if (tx.date === todayStr) tx.time = nowTimeStr();
+        else if (period) tx.period = period;
+        return tx;
+      }
 
       function createFreshDefaultState() {
         return {

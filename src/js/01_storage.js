@@ -87,6 +87,9 @@
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
+          // 1.80: time of day (only valid values; a time wins over a period)
+          if (typeof t.time === 'string' && TIME_RE.test(t.time)) clean.time = t.time;
+          else if (t.period === 'm' || t.period === 'n' || t.period === 'e') clean.period = t.period;
           out.push(clean);
         });
         return { list: out, rejected };

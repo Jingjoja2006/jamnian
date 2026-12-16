@@ -158,7 +158,47 @@
         return rawText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       }
 
+      // 1.80: a back-dated entry (the word เมื่อวาน / เมื่อวานซืน, or another date in the date field) can carry a period
+      // of the day: เช้า / เที่ยง / เย็น–ค่ำ. It is optional and has no default. An entry logged today gets the time it is saved.
+      var entryPeriod = '';
+      function takeEntryPeriod() { const p = entryPeriod; entryPeriod = ''; return p; }
+      // (looked up by id: this can run while the app is still starting, before the page's element names exist)
+      function entryIsBackdated() {
+        const dIn = document.getElementById('entryDateInput');
+        const cIn = document.getElementById('chatInput');
+        if (dIn && isDateStr(dIn.value) && dIn.value !== todayStr) return true;
+        return !!cIn && extractChatLines(cIn.value).some(l => { const p = parseChatMessage(l); return !!(p && p.dateShift); });
+      }
+      function renderPeriodChips() {
+        const box = document.getElementById('periodChips');
+        if (!box) return;
+        if (!entryIsBackdated()) { entryPeriod = ''; box.style.display = 'none'; box.innerHTML = ''; return; }
+        box.style.display = 'block';
+        box.innerHTML = `<p class="text-xs text-neutral-600 mb-1.5">${escapeHtml(tr('ช่วงไหนของวัน (ไม่บังคับ)', 'Time of day (optional)'))}</p>` +
+          '<div class="flex flex-wrap gap-2" role="group">' + TIME_PERIODS.map(p => {
+            const on = entryPeriod === p.id;
+            return `<button type="button" data-period="${p.id}" aria-pressed="${on}" class="period-chip text-sm font-medium border px-3 py-1.5 min-h-[44px] rounded-full transition cursor-pointer ${on ? 'bg-gold-tint border-gold-border text-gold-deep font-bold' : 'bg-canvas border-neutral-200 text-obsidian'}">${p.icon} ${escapeHtml(tr(p.th, p.en))}</button>`;
+          }).join('') + '</div>';
+      }
+      (function wirePeriodChips() {
+        const box = document.getElementById('periodChips');
+        if (box) box.addEventListener('click', e => {
+          const b = e.target.closest('[data-period]');
+          if (!b) return;
+          const id = b.getAttribute('data-period');
+          entryPeriod = entryPeriod === id ? '' : id;
+          renderPeriodChips();
+        });
+        const dIn = document.getElementById('entryDateInput');
+        if (dIn) ['input', 'change'].forEach(ev => dIn.addEventListener(ev, renderPeriodChips));
+      })();
+
       function updateChatPreview(showValidationError) {
+        updateChatPreviewCore(showValidationError);
+        renderPeriodChips();
+      }
+
+      function updateChatPreviewCore(showValidationError) {
         const val = chatInput.value;
         const overrideId = overrideTagSelect.value;
         const lines = extractChatLines(val);

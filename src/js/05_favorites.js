@@ -94,9 +94,11 @@
               newTx.goalId = favGoal.id;
             }
 
+            stampNewTx(newTx, takeEntryPeriod());
             state.transactions.unshift(newTx);
             markDataModified();
             renderAll();
+            if (typeof renderPeriodChips === 'function') renderPeriodChips();
             triggerToast(`บันทึกด่วน "${title}" เรียบร้อยแล้ว${favGoal ? savingsToastTarget(favGoal.id, chosenCurrency) : ''}`, '⚡');
           });
         });

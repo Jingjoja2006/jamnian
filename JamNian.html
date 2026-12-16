@@ -452,6 +452,9 @@ html.theme-dark .mood-legend-title { color: #D4D4D4; }
 .mood-cell.mood-now { border-color: currentColor; }
 .mood-legend-now { font-size: 0.75rem; font-weight: 700; color: #404040; margin-top: 0.375rem; }
 html.theme-dark .mood-legend-now { color: #D4D4D4; }
+
+/* 1.80: เช้า / เที่ยง / เย็น–ค่ำ buttons (entry box and edit window): each stays on one line */
+.period-chip { white-space: nowrap; }
 /* 1.73: one-line rows with a small ⓘ that opens a short explanation (budget card dates, today card formula) */
 .info-row { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
 .info-row .fit-amt { min-width: 0; }
@@ -796,6 +799,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
               <span id="previewText" class="text-neutral-600">พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65</span>
               <span id="previewTagBadge"></span>
             </div>
+
+            <!-- 1.80: period of the day for a back-dated entry (shown only then; filled by renderPeriodChips) -->
+            <div id="periodChips" class="mt-2" style="display: none;"></div>
 
             <!-- Hint chips under chat box -->
             <div id="chatHintsContainer" class="chat-hints mt-3 flex flex-wrap gap-2" style="display: none;">
@@ -1359,6 +1365,23 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             <h4 id="categoryChartTitle" class="text-sm font-bold text-obsidian mb-3">สัดส่วนรายจ่ายตามหมวดหมู่</h4>
             <div class="relative h-[210px] w-full">
               <canvas id="categoryChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- 1.80: spending by time of day (entries that have a time or a period) -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="timeChartTitle" class="text-sm font-bold text-obsidian mb-1">รายจ่ายตามช่วงเวลาของวัน</h4>
+            <p id="timeChartNote" class="text-xs text-neutral-600 mb-3"></p>
+            <div class="relative h-[170px] w-full">
+              <canvas id="timeChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- 1.80: spending by day of the week -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="weekdayChartTitle" class="text-sm font-bold text-obsidian mb-3">รายจ่ายตามวันในสัปดาห์</h4>
+            <div class="relative h-[170px] w-full">
+              <canvas id="weekdayChartCanvas"></canvas>
             </div>
           </div>
         </div>
@@ -1945,6 +1968,16 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           </div>
         </div>
 
+        <!-- 1.80: time of day: an exact time, or only the period the user remembers -->
+        <div id="editTxTimeGroup">
+          <label class="block text-sm font-bold text-obsidian mb-1" for="editTxTime">เวลา</label>
+          <div class="flex items-center gap-2">
+            <input type="time" id="editTxTime" class="input flex-1 min-w-0">
+            <button type="button" id="editTxTimeClear" class="text-sm font-bold border border-neutral-200 bg-white text-obsidian px-3 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">ไม่ระบุ</button>
+          </div>
+          <div id="editTxPeriodChips" class="flex flex-wrap gap-2 mt-2"></div>
+        </div>
+
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-sm font-bold text-obsidian mb-1" for="editTxAccount">กระเป๋าเงิน</label>
@@ -2258,7 +2291,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.79';
+    var APP_VERSION = '1.80';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -2580,6 +2613,31 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
 
       let todayStr = getLocalTodayStr();
 
+      // 1.80: time of day. An entry logged live (dated today) keeps the time it was saved (tx.time 'HH:MM').
+      // A back-dated entry keeps only a period of the day that the user picked (tx.period): m / n / e.
+      const TIME_PERIODS = [
+        { id: 'm', icon: '🌄', th: 'เช้า', en: 'Morning' },
+        { id: 'n', icon: '☀️', th: 'เที่ยง', en: 'Noon' },
+        { id: 'e', icon: '🌃', th: 'เย็น–ค่ำ', en: 'Evening–Night' }
+      ];
+      const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+      // morning 05:00-10:59, noon 11:00-15:59, evening-night 16:00-04:59
+      function periodOfTime(hhmm) {
+        const h = parseInt(String(hhmm).slice(0, 2), 10);
+        return h >= 5 && h < 11 ? 'm' : (h >= 11 && h < 16 ? 'n' : 'e');
+      }
+      function nowTimeStr() {
+        const n = new Date();
+        return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+      }
+      function periodInfo(id) { return TIME_PERIODS.find(p => p.id === id) || null; }
+      function txPeriod(t) { return t && t.time ? periodOfTime(t.time) : (t && t.period ? t.period : ''); }
+      function stampNewTx(tx, period) {
+        if (tx.date === todayStr) tx.time = nowTimeStr();
+        else if (period) tx.period = period;
+        return tx;
+      }
+
       function createFreshDefaultState() {
         return {
           transactions: [],
@@ -2898,6 +2956,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
+          // 1.80: time of day (only valid values; a time wins over a period)
+          if (typeof t.time === 'string' && TIME_RE.test(t.time)) clean.time = t.time;
+          else if (t.period === 'm' || t.period === 'n' || t.period === 'e') clean.period = t.period;
           out.push(clean);
         });
         return { list: out, rejected };
@@ -3521,6 +3582,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
       const editTxTagGroup = document.getElementById('editTxTagGroup');
       const editTxGoalGroup = document.getElementById('editTxGoalGroup');
       const editTxGoal = document.getElementById('editTxGoal');
+      const editTxTime = document.getElementById('editTxTime');
+      const editTxTimeClear = document.getElementById('editTxTimeClear');
+      const editTxPeriodChips = document.getElementById('editTxPeriodChips');
 
       function syncFormControlsFromState() {
         if (entryDateInput) entryDateInput.value = todayStr;
@@ -3960,7 +4024,47 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         return rawText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       }
 
+      // 1.80: a back-dated entry (the word เมื่อวาน / เมื่อวานซืน, or another date in the date field) can carry a period
+      // of the day: เช้า / เที่ยง / เย็น–ค่ำ. It is optional and has no default. An entry logged today gets the time it is saved.
+      var entryPeriod = '';
+      function takeEntryPeriod() { const p = entryPeriod; entryPeriod = ''; return p; }
+      // (looked up by id: this can run while the app is still starting, before the page's element names exist)
+      function entryIsBackdated() {
+        const dIn = document.getElementById('entryDateInput');
+        const cIn = document.getElementById('chatInput');
+        if (dIn && isDateStr(dIn.value) && dIn.value !== todayStr) return true;
+        return !!cIn && extractChatLines(cIn.value).some(l => { const p = parseChatMessage(l); return !!(p && p.dateShift); });
+      }
+      function renderPeriodChips() {
+        const box = document.getElementById('periodChips');
+        if (!box) return;
+        if (!entryIsBackdated()) { entryPeriod = ''; box.style.display = 'none'; box.innerHTML = ''; return; }
+        box.style.display = 'block';
+        box.innerHTML = `<p class="text-xs text-neutral-600 mb-1.5">${escapeHtml(tr('ช่วงไหนของวัน (ไม่บังคับ)', 'Time of day (optional)'))}</p>` +
+          '<div class="flex flex-wrap gap-2" role="group">' + TIME_PERIODS.map(p => {
+            const on = entryPeriod === p.id;
+            return `<button type="button" data-period="${p.id}" aria-pressed="${on}" class="period-chip text-sm font-medium border px-3 py-1.5 min-h-[44px] rounded-full transition cursor-pointer ${on ? 'bg-gold-tint border-gold-border text-gold-deep font-bold' : 'bg-canvas border-neutral-200 text-obsidian'}">${p.icon} ${escapeHtml(tr(p.th, p.en))}</button>`;
+          }).join('') + '</div>';
+      }
+      (function wirePeriodChips() {
+        const box = document.getElementById('periodChips');
+        if (box) box.addEventListener('click', e => {
+          const b = e.target.closest('[data-period]');
+          if (!b) return;
+          const id = b.getAttribute('data-period');
+          entryPeriod = entryPeriod === id ? '' : id;
+          renderPeriodChips();
+        });
+        const dIn = document.getElementById('entryDateInput');
+        if (dIn) ['input', 'change'].forEach(ev => dIn.addEventListener(ev, renderPeriodChips));
+      })();
+
       function updateChatPreview(showValidationError) {
+        updateChatPreviewCore(showValidationError);
+        renderPeriodChips();
+      }
+
+      function updateChatPreviewCore(showValidationError) {
         const val = chatInput.value;
         const overrideId = overrideTagSelect.value;
         const lines = extractChatLines(val);
@@ -4233,9 +4337,11 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
               newTx.goalId = favGoal.id;
             }
 
+            stampNewTx(newTx, takeEntryPeriod());
             state.transactions.unshift(newTx);
             markDataModified();
             renderAll();
+            if (typeof renderPeriodChips === 'function') renderPeriodChips();
             triggerToast(`บันทึกด่วน "${title}" เรียบร้อยแล้ว${favGoal ? savingsToastTarget(favGoal.id, chosenCurrency) : ''}`, '⚡');
           });
         });
@@ -5250,6 +5356,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           currency: chosenCurrency
         };
         if (goalId) newTx.goalId = goalId;
+        stampNewTx(newTx, takeEntryPeriod());
 
         state.transactions.unshift(newTx);
         markDataModified();
@@ -5275,6 +5382,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           currency: chosenCurrency
         };
         if (goalId) newTx.goalId = goalId;
+        stampNewTx(newTx, takeEntryPeriod());
 
         state.transactions.unshift(newTx);
         markDataModified();
@@ -5435,6 +5543,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           if (blockedLine) { warnDisabledCurrency(blockedLine.detectedCurrency); return; }
           let batchSuccessCount = 0;
           const newBatchTxs = [];
+          const batchPeriod = entryPeriod; // 1.80: one period for the back-dated lines
 
           lines.forEach((lineStr, lineIdx) => {
             const parsed = parseChatMessage(lineStr);
@@ -5470,6 +5579,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             };
 
             if (lineGoalId) newTx.goalId = lineGoalId;
+            stampNewTx(newTx, batchPeriod);
             newBatchTxs.push(newTx);
             batchSuccessCount++;
           });
@@ -5480,6 +5590,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           }
 
           state.transactions.unshift(...newBatchTxs);
+          entryPeriod = '';
           chatInput.value = '';
           chatInput.style.height = 'auto';
           overrideTagSelect.value = 'auto';
@@ -5535,6 +5646,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             currency: fromCurrency
           };
 
+          stampNewTx(newTx, takeEntryPeriod());
           state.transactions.unshift(newTx);
           markDataModified();
           chatInput.value = '';
@@ -5590,6 +5702,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         }
         previewPickedTag = '';
 
+        stampNewTx(newTx, takeEntryPeriod());
         state.transactions.unshift(newTx);
         chatInput.value = '';
         overrideTagSelect.value = 'auto';
@@ -7495,6 +7608,12 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
           'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
         });
+        // ----- 1.80: time of day -----
+        Object.assign(W, {
+          'เวลา': 'Time', 'ไม่ระบุ': 'Not set', 'ช่วงไหนของวัน (ไม่บังคับ)': 'Time of day (optional)',
+          '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
+        });
+        R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);
         i18nCache = { W, R };
         return i18nCache;
       }
@@ -7957,6 +8076,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         editTxCurrency.value = normalizeCurrencyCode(tx.currency);
         editTxDate.value = tx.date;
         editTxType.value = tx.type;
+        editTxTime.value = tx.time || '';
+        editPeriodPick = tx.time ? '' : (tx.period || '');
+        renderEditPeriodChips();
 
         editTxAccount.innerHTML = state.accounts.map(acc => `
           <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.name)}</option>
@@ -8016,6 +8138,43 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         updateEditGoalVisibility();
       });
 
+      // 1.80: time of day in the edit window. A typed time wins; a tapped period keeps only the period; "ไม่ระบุ" clears both.
+      var editPeriodPick = '';
+      function editTimeValue() { return TIME_RE.test(editTxTime.value) ? editTxTime.value : ''; }
+      function renderEditPeriodChips() {
+        const cur = editTimeValue() ? periodOfTime(editTimeValue()) : editPeriodPick;
+        editTxPeriodChips.innerHTML = TIME_PERIODS.map(p => {
+          const on = cur === p.id;
+          return `<button type="button" data-period="${p.id}" aria-pressed="${on}" class="period-chip text-sm font-medium border px-3 py-1.5 min-h-[44px] rounded-full transition cursor-pointer ${on ? 'bg-gold-tint border-gold-border text-gold-deep font-bold' : 'bg-canvas border-neutral-200 text-obsidian'}">${p.icon} ${escapeHtml(tr(p.th, p.en))}</button>`;
+        }).join('');
+      }
+      editTxPeriodChips.addEventListener('click', e => {
+        const b = e.target.closest('[data-period]');
+        if (!b) return;
+        editTxTime.value = '';
+        editPeriodPick = b.getAttribute('data-period');
+        renderEditPeriodChips();
+      });
+      editTxTime.addEventListener('input', () => { editPeriodPick = ''; renderEditPeriodChips(); });
+      editTxTime.addEventListener('change', () => { editPeriodPick = ''; renderEditPeriodChips(); });
+      editTxTimeClear.addEventListener('click', () => { editTxTime.value = ''; editPeriodPick = ''; renderEditPeriodChips(); });
+      // moving an entry to another day drops its exact time (it was the time of the old day) and keeps its period
+      editTxDate.addEventListener('change', () => {
+        const tx = activeEditTx;
+        if (!tx || !tx.time) return;
+        if (editTxDate.value && editTxDate.value !== tx.date && editTxTime.value === tx.time) {
+          editPeriodPick = periodOfTime(tx.time);
+          editTxTime.value = '';
+          renderEditPeriodChips();
+        }
+      });
+      // text for the history row and the change list: "🌄 08:15", "🌄" (period only) or ''
+      function timeBadge(t) {
+        const p = periodInfo(txPeriod(t));
+        if (!p) return '';
+        return t.time ? p.icon + ' ' + t.time : p.icon;
+      }
+
       function renderTable(filtered) {
         if (filtered.length === 0) {
           transactionTableWrapper.style.display = 'none';
@@ -8056,7 +8215,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
 
           return `
             <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" data-action="openEditModal" data-arg="${escapeHtml(tx.id)}" role="button" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
-              <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}</td>
+              <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}${timeBadge(tx) ? `<div class="mt-0.5 leading-tight" data-time-badge>${escapeHtml(timeBadge(tx))}</div>` : ''}</td>
               <td class="px-2 py-3 align-top min-w-0">
                 <div class="text-sm text-obsidian font-semibold break-words leading-snug">${escapeHtml(tx.note)}</div>
                 <div class="text-xs text-neutral-600 mt-0.5 break-words leading-snug">${escapeHtml(subLabel)}</div>
@@ -8142,6 +8301,49 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
 
       let trendChart = null;
       let categoryChart = null;
+      let timeChart = null;
+      let weekdayChart = null;
+
+      // 1.80: two small bar charts: spending by time of day (only entries that have a time or a period) and by day of the week
+      function renderTimeCharts(currFiltered, targetCurrency, chartFontFamily) {
+        const timeCanvas = document.getElementById('timeChartCanvas');
+        const weekCanvas = document.getElementById('weekdayChartCanvas');
+        if (!timeCanvas || !weekCanvas) return;
+        const spend = currFiltered.filter(isSpendTx);
+        const timeSums = { m: 0, n: 0, e: 0 };
+        let withTime = 0;
+        spend.forEach(t => { const p = txPeriod(t); if (p && timeSums[p] !== undefined) { timeSums[p] = round2(timeSums[p] + t.amount); withTime++; } });
+        const weekSums = [0, 0, 0, 0, 0, 0, 0];
+        spend.forEach(t => { const d = new Date(t.date + 'T12:00:00').getDay(); weekSums[d] = round2(weekSums[d] + t.amount); });
+        const cur = ` (${targetCurrency})`;
+        document.getElementById('timeChartTitle').textContent = tr('รายจ่ายตามช่วงเวลาของวัน', 'Spending by time of day') + cur;
+        document.getElementById('weekdayChartTitle').textContent = tr('รายจ่ายตามวันในสัปดาห์', 'Spending by day of the week') + cur;
+        document.getElementById('timeChartNote').textContent = spend.length === 0
+          ? tr('ยังไม่มีรายจ่ายในช่วงนี้', 'No spending in this period yet')
+          : (withTime === 0
+            ? tr('ยังไม่มีรายการที่ระบุเวลา รายการที่ลงสดจะมีเวลาให้เอง รายการย้อนหลังเลือกช่วงได้', 'No entries with a time yet. Entries logged live get the time; for back-dated ones you can pick a time of day')
+            : tr(`คำนวณจาก ${withTime} จาก ${spend.length} รายการ ที่มีเวลาหรือช่วง`, `Based on ${withTime} of ${spend.length} entries that have a time or period`));
+        const barColor = isDark() ? '#E5E5E5' : '#D4AF37';
+        const mk = (canvas, old, labels, data, size) => {
+          if (old) old.destroy();
+          return new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: { labels, datasets: [{ label: tr('รายจ่าย', 'Spending') + cur, data, backgroundColor: barColor, borderRadius: 6 }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: { enabled: !isPrivacyOn() } },
+              scales: {
+                y: { beginAtZero: true, ticks: { display: !isPrivacyOn(), font: { family: chartFontFamily, size: 10 } } },
+                x: { ticks: { font: { family: chartFontFamily, size } } }
+              }
+            }
+          });
+        };
+        timeChart = mk(timeCanvas, timeChart, TIME_PERIODS.map(p => p.icon + ' ' + tr(p.th, p.en)), [timeSums.m, timeSums.n, timeSums.e], 11);
+        const dayNames = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+        weekdayChart = mk(weekCanvas, weekdayChart, dayNames, weekSums, 11);
+      }
 
       function renderCharts(filtered, sDateStr, eDateStr, targetCurrency) {
         const currFiltered = filtered.filter(t => normalizeCurrencyCode(t.currency) === targetCurrency);
@@ -8283,6 +8485,8 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             }
           }
         });
+
+        renderTimeCharts(currFiltered, targetCurrency, chartFontFamily);
       }
 
       // --- 📦 ROBUST EXCEL & JSON IMPORT/EXPORT ---
@@ -9070,7 +9274,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         // ---------- sheet 2: รายการ ----------
         const we = xpNewSheet();
         const heads = [tr('วันที่', 'Date'), tr('ประเภท', 'Type'), tr('หมวดหมู่', 'Category'), tr('รายการ', 'Description'), tr('กระเป๋าเงิน', 'Wallet'),
-          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal')];
+          tr('รายรับ', 'Income'), tr('รายจ่าย', 'Expense'), tr('เงินออม', 'Savings'), tr('โอนเงิน', 'Transfer'), tr('สกุลเงิน', 'Currency'), tr('เป้าหมายออม', 'Savings goal'), tr('เวลา', 'Time')];
         heads.forEach((h, c) => xpSet(we, 0, c, h, xpStyle.head));
         // 1.68: savings has its own column (as in the summary), so the expense total never includes savings
         const xpCol = t => t.type === 'income' ? 'income' : (isSavingsTx(t) ? 'savings' : (t.type === 'transfer' ? 'transfer' : 'expense'));
@@ -9089,18 +9293,21 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           xpSet(we, r2, 8, k === 'transfer' ? a : '', xpStyle.row, XP_MONEY);
           xpSet(we, r2, 9, normalizeCurrencyCode(t.currency), xpStyle.row);
           xpSet(we, r2, 10, t.goalId ? goalNameById(t.goalId) : '', xpStyle.row);
+          // 1.80: the exact time, or the period the user picked (an old entry: empty)
+          const per = periodInfo(txPeriod(t));
+          xpSet(we, r2, 11, t.time ? t.time : (per ? tr(per.th, per.en) : ''), xpStyle.row);
         });
         const last = list.length + 1; // last data row (1-based)
         const totalRow = list.length + 1; // 0-based index of the total row
         const thb = list.filter(t => normalizeCurrencyCode(t.currency) === 'THB');
         const thbSum = kind => Math.round(thb.filter(t => xpCol(t) === kind).reduce((x, t) => x + (Number(t.amount) || 0), 0) * 100) / 100;
         xpSet(we, totalRow, 0, tr('รวม (บาท)', 'Total (THB)'), xpStyle.total);
-        for (let c = 1; c <= 10; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
+        for (let c = 1; c <= 11; c++) if (c < 5 || c > 8) xpSet(we, totalRow, c, '', xpStyle.total);
         [['F', 5, 'income'], ['G', 6, 'expense'], ['H', 7, 'savings'], ['I', 8, 'transfer']].forEach(([col, c, kind]) => {
           xpSet(we, totalRow, c, { f: `SUMIF($J$2:$J$${last},"THB",${col}2:${col}${last})`, v: thbSum(kind) }, xpStyle.total, XP_MONEY);
         });
-        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18]);
-        entries['!autofilter'] = { ref: 'A1:K' + last };
+        const entries = xpFinish(we, [12, 10, 22, 32, 18, 13, 13, 13, 13, 9, 18, 14]);
+        entries['!autofilter'] = { ref: 'A1:L' + last };
         return { summary, entries, totals: S };
       }
 
@@ -9289,6 +9496,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           delete tx.toAccountName;
         }
         if (v.goalId) tx.goalId = v.goalId; else delete tx.goalId;
+        // 1.80: time of day (an exact time wins; otherwise only the chosen period; otherwise none)
+        delete tx.time; delete tx.period;
+        if (v.time) tx.time = v.time; else if (v.period) tx.period = v.period;
 
         markDataModified();
         closeEditModal();
@@ -9335,7 +9545,9 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
         }
         const typeName = { income: 'รายรับ', expense: 'รายจ่าย', transfer: 'โอนเงิน' };
         const goalId = (editTxGoal && editGoalApplicable()) ? editTxGoal.value : '';
-        const values = { note, amount, date, type, currency, acc, toAcc, tag, goalId };
+        const timeVal = editTimeValue();
+        const periodVal = timeVal ? '' : editPeriodPick;
+        const values = { note, amount, date, type, currency, acc, toAcc, tag, goalId, time: timeVal, period: periodVal };
 
         // Describe only what actually changes
         const changes = [];
@@ -9352,6 +9564,12 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           changes.push(`หมวดหมู่: ${tx.tagName} → ${tag.name}`);
         }
         if (goalId !== (tx.goalId || '')) changes.push(`เป้าหมาย: ${goalNameById(tx.goalId)} → ${goalNameById(goalId)}`);
+        // 1.80: time of day: an exact time or only a period
+        const whenKey = (time, period) => time ? 't' + time : (period ? 'p' + period : '');
+        if (whenKey(timeVal, periodVal) !== whenKey(tx.time || '', tx.time ? '' : (tx.period || ''))) {
+          const whenText = (time, period) => time ? (periodInfo(periodOfTime(time)).icon + ' ' + time) : (period ? periodInfo(period).icon + ' ' + periodInfo(period).th : '-');
+          changes.push(`เวลา: ${whenText(tx.time || '', tx.time ? '' : (tx.period || ''))} → ${whenText(timeVal, periodVal)}`);
+        }
 
         if (changes.length === 0) {
           closeEditModal();
@@ -10350,7 +10568,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
           // "More options" is hidden in simple mode: hidden choices go back to normal (today, auto category)
           if (state.simpleMode) {
             const dIn = document.getElementById('entryDateInput');
-            if (dIn) dIn.value = todayStr;
+            if (dIn) { dIn.value = todayStr; if (typeof renderPeriodChips === 'function') renderPeriodChips(); }
             const tagSel = document.getElementById('overrideTagSelect');
             if (tagSel && tagSel.value !== 'auto') { tagSel.value = 'auto'; tagSel.dispatchEvent(new Event('change', { bubbles: true })); }
           }
@@ -12273,6 +12491,7 @@ html.theme-dark .mood-legend-now { color: #D4D4D4; }
             date, note, amount, tagId: tag.id, tagName: tag.name, tagColor: tag.color, type: 'expense',
             accountId: acc.id, accountName: acc.name, currency: normalizeCurrencyCode(acc.currency)
           };
+          stampNewTx(tx, ''); // 1.80: today's receipt gets the time it is saved; an older one gets none
           state.transactions.unshift(tx);
           state.transactions.sort((a, b) => b.date.localeCompare(a.date));
           markDataModified();

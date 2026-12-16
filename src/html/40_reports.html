@@ -68,6 +68,23 @@
               <canvas id="categoryChartCanvas"></canvas>
             </div>
           </div>
+
+          <!-- 1.80: spending by time of day (entries that have a time or a period) -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="timeChartTitle" class="text-sm font-bold text-obsidian mb-1">รายจ่ายตามช่วงเวลาของวัน</h4>
+            <p id="timeChartNote" class="text-xs text-neutral-600 mb-3"></p>
+            <div class="relative h-[170px] w-full">
+              <canvas id="timeChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- 1.80: spending by day of the week -->
+          <div class="border border-neutral-200 p-4 rounded-2xl bg-neutral-50/60">
+            <h4 id="weekdayChartTitle" class="text-sm font-bold text-obsidian mb-3">รายจ่ายตามวันในสัปดาห์</h4>
+            <div class="relative h-[170px] w-full">
+              <canvas id="weekdayChartCanvas"></canvas>
+            </div>
+          </div>
         </div>
       </section>
 

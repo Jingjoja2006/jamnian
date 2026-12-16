@@ -25,6 +25,9 @@
         editTxCurrency.value = normalizeCurrencyCode(tx.currency);
         editTxDate.value = tx.date;
         editTxType.value = tx.type;
+        editTxTime.value = tx.time || '';
+        editPeriodPick = tx.time ? '' : (tx.period || '');
+        renderEditPeriodChips();
 
         editTxAccount.innerHTML = state.accounts.map(acc => `
           <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.name)}</option>
@@ -84,6 +87,43 @@
         updateEditGoalVisibility();
       });
 
+      // 1.80: time of day in the edit window. A typed time wins; a tapped period keeps only the period; "ไม่ระบุ" clears both.
+      var editPeriodPick = '';
+      function editTimeValue() { return TIME_RE.test(editTxTime.value) ? editTxTime.value : ''; }
+      function renderEditPeriodChips() {
+        const cur = editTimeValue() ? periodOfTime(editTimeValue()) : editPeriodPick;
+        editTxPeriodChips.innerHTML = TIME_PERIODS.map(p => {
+          const on = cur === p.id;
+          return `<button type="button" data-period="${p.id}" aria-pressed="${on}" class="period-chip text-sm font-medium border px-3 py-1.5 min-h-[44px] rounded-full transition cursor-pointer ${on ? 'bg-gold-tint border-gold-border text-gold-deep font-bold' : 'bg-canvas border-neutral-200 text-obsidian'}">${p.icon} ${escapeHtml(tr(p.th, p.en))}</button>`;
+        }).join('');
+      }
+      editTxPeriodChips.addEventListener('click', e => {
+        const b = e.target.closest('[data-period]');
+        if (!b) return;
+        editTxTime.value = '';
+        editPeriodPick = b.getAttribute('data-period');
+        renderEditPeriodChips();
+      });
+      editTxTime.addEventListener('input', () => { editPeriodPick = ''; renderEditPeriodChips(); });
+      editTxTime.addEventListener('change', () => { editPeriodPick = ''; renderEditPeriodChips(); });
+      editTxTimeClear.addEventListener('click', () => { editTxTime.value = ''; editPeriodPick = ''; renderEditPeriodChips(); });
+      // moving an entry to another day drops its exact time (it was the time of the old day) and keeps its period
+      editTxDate.addEventListener('change', () => {
+        const tx = activeEditTx;
+        if (!tx || !tx.time) return;
+        if (editTxDate.value && editTxDate.value !== tx.date && editTxTime.value === tx.time) {
+          editPeriodPick = periodOfTime(tx.time);
+          editTxTime.value = '';
+          renderEditPeriodChips();
+        }
+      });
+      // text for the history row and the change list: "🌄 08:15", "🌄" (period only) or ''
+      function timeBadge(t) {
+        const p = periodInfo(txPeriod(t));
+        if (!p) return '';
+        return t.time ? p.icon + ' ' + t.time : p.icon;
+      }
+
       function renderTable(filtered) {
         if (filtered.length === 0) {
           transactionTableWrapper.style.display = 'none';
@@ -124,7 +164,7 @@
 
           return `
             <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" data-action="openEditModal" data-arg="${escapeHtml(tx.id)}" role="button" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
-              <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}</td>
+              <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}${timeBadge(tx) ? `<div class="mt-0.5 leading-tight" data-time-badge>${escapeHtml(timeBadge(tx))}</div>` : ''}</td>
               <td class="px-2 py-3 align-top min-w-0">
                 <div class="text-sm text-obsidian font-semibold break-words leading-snug">${escapeHtml(tx.note)}</div>
                 <div class="text-xs text-neutral-600 mt-0.5 break-words leading-snug">${escapeHtml(subLabel)}</div>
@@ -210,6 +250,49 @@
 
       let trendChart = null;
       let categoryChart = null;
+      let timeChart = null;
+      let weekdayChart = null;
+
+      // 1.80: two small bar charts: spending by time of day (only entries that have a time or a period) and by day of the week
+      function renderTimeCharts(currFiltered, targetCurrency, chartFontFamily) {
+        const timeCanvas = document.getElementById('timeChartCanvas');
+        const weekCanvas = document.getElementById('weekdayChartCanvas');
+        if (!timeCanvas || !weekCanvas) return;
+        const spend = currFiltered.filter(isSpendTx);
+        const timeSums = { m: 0, n: 0, e: 0 };
+        let withTime = 0;
+        spend.forEach(t => { const p = txPeriod(t); if (p && timeSums[p] !== undefined) { timeSums[p] = round2(timeSums[p] + t.amount); withTime++; } });
+        const weekSums = [0, 0, 0, 0, 0, 0, 0];
+        spend.forEach(t => { const d = new Date(t.date + 'T12:00:00').getDay(); weekSums[d] = round2(weekSums[d] + t.amount); });
+        const cur = ` (${targetCurrency})`;
+        document.getElementById('timeChartTitle').textContent = tr('รายจ่ายตามช่วงเวลาของวัน', 'Spending by time of day') + cur;
+        document.getElementById('weekdayChartTitle').textContent = tr('รายจ่ายตามวันในสัปดาห์', 'Spending by day of the week') + cur;
+        document.getElementById('timeChartNote').textContent = spend.length === 0
+          ? tr('ยังไม่มีรายจ่ายในช่วงนี้', 'No spending in this period yet')
+          : (withTime === 0
+            ? tr('ยังไม่มีรายการที่ระบุเวลา รายการที่ลงสดจะมีเวลาให้เอง รายการย้อนหลังเลือกช่วงได้', 'No entries with a time yet. Entries logged live get the time; for back-dated ones you can pick a time of day')
+            : tr(`คำนวณจาก ${withTime} จาก ${spend.length} รายการ ที่มีเวลาหรือช่วง`, `Based on ${withTime} of ${spend.length} entries that have a time or period`));
+        const barColor = isDark() ? '#E5E5E5' : '#D4AF37';
+        const mk = (canvas, old, labels, data, size) => {
+          if (old) old.destroy();
+          return new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: { labels, datasets: [{ label: tr('รายจ่าย', 'Spending') + cur, data, backgroundColor: barColor, borderRadius: 6 }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: { enabled: !isPrivacyOn() } },
+              scales: {
+                y: { beginAtZero: true, ticks: { display: !isPrivacyOn(), font: { family: chartFontFamily, size: 10 } } },
+                x: { ticks: { font: { family: chartFontFamily, size } } }
+              }
+            }
+          });
+        };
+        timeChart = mk(timeCanvas, timeChart, TIME_PERIODS.map(p => p.icon + ' ' + tr(p.th, p.en)), [timeSums.m, timeSums.n, timeSums.e], 11);
+        const dayNames = isEn() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+        weekdayChart = mk(weekCanvas, weekdayChart, dayNames, weekSums, 11);
+      }
 
       function renderCharts(filtered, sDateStr, eDateStr, targetCurrency) {
         const currFiltered = filtered.filter(t => normalizeCurrencyCode(t.currency) === targetCurrency);
@@ -351,5 +434,7 @@
             }
           }
         });
+
+        renderTimeCharts(currFiltered, targetCurrency, chartFontFamily);
       }
 

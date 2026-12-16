@@ -84,6 +84,9 @@
       const editTxTagGroup = document.getElementById('editTxTagGroup');
       const editTxGoalGroup = document.getElementById('editTxGoalGroup');
       const editTxGoal = document.getElementById('editTxGoal');
+      const editTxTime = document.getElementById('editTxTime');
+      const editTxTimeClear = document.getElementById('editTxTimeClear');
+      const editTxPeriodChips = document.getElementById('editTxPeriodChips');
 
       function syncFormControlsFromState() {
         if (entryDateInput) entryDateInput.value = todayStr;

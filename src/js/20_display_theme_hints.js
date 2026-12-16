@@ -34,7 +34,7 @@
           // "More options" is hidden in simple mode: hidden choices go back to normal (today, auto category)
           if (state.simpleMode) {
             const dIn = document.getElementById('entryDateInput');
-            if (dIn) dIn.value = todayStr;
+            if (dIn) { dIn.value = todayStr; if (typeof renderPeriodChips === 'function') renderPeriodChips(); }
             const tagSel = document.getElementById('overrideTagSelect');
             if (tagSel && tagSel.value !== 'auto') { tagSel.value = 'auto'; tagSel.dispatchEvent(new Event('change', { bubbles: true })); }
           }

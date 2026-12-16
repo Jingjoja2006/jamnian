@@ -146,6 +146,9 @@
           delete tx.toAccountName;
         }
         if (v.goalId) tx.goalId = v.goalId; else delete tx.goalId;
+        // 1.80: time of day (an exact time wins; otherwise only the chosen period; otherwise none)
+        delete tx.time; delete tx.period;
+        if (v.time) tx.time = v.time; else if (v.period) tx.period = v.period;
 
         markDataModified();
         closeEditModal();
@@ -192,7 +195,9 @@
         }
         const typeName = { income: 'รายรับ', expense: 'รายจ่าย', transfer: 'โอนเงิน' };
         const goalId = (editTxGoal && editGoalApplicable()) ? editTxGoal.value : '';
-        const values = { note, amount, date, type, currency, acc, toAcc, tag, goalId };
+        const timeVal = editTimeValue();
+        const periodVal = timeVal ? '' : editPeriodPick;
+        const values = { note, amount, date, type, currency, acc, toAcc, tag, goalId, time: timeVal, period: periodVal };
 
         // Describe only what actually changes
         const changes = [];
@@ -209,6 +214,12 @@
           changes.push(`หมวดหมู่: ${tx.tagName} → ${tag.name}`);
         }
         if (goalId !== (tx.goalId || '')) changes.push(`เป้าหมาย: ${goalNameById(tx.goalId)} → ${goalNameById(goalId)}`);
+        // 1.80: time of day: an exact time or only a period
+        const whenKey = (time, period) => time ? 't' + time : (period ? 'p' + period : '');
+        if (whenKey(timeVal, periodVal) !== whenKey(tx.time || '', tx.time ? '' : (tx.period || ''))) {
+          const whenText = (time, period) => time ? (periodInfo(periodOfTime(time)).icon + ' ' + time) : (period ? periodInfo(period).icon + ' ' + periodInfo(period).th : '-');
+          changes.push(`เวลา: ${whenText(tx.time || '', tx.time ? '' : (tx.period || ''))} → ${whenText(timeVal, periodVal)}`);
+        }
 
         if (changes.length === 0) {
           closeEditModal();

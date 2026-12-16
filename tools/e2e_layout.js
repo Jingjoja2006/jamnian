@@ -17,7 +17,9 @@ const today = new Date();
 const ds = n => { const x = new Date(today.getTime() - n * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const tx = (id, n, note, amount, o = {}) => Object.assign({ id, date: ds(n), note, amount, type: 'expense', tagId: 'food', tagName: 'อาหารและเครื่องดื่ม', tagColor: '#C59B47', accountId: 'main', accountName: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, o);
 const txs = [];
-for (let i = 0; i < 40; i++) txs.push(tx('t' + i, i % 25, ['ข้าวมันไก่', 'กาแฟ', 'ค่าอาหารกลางวันร้านอร่อยมากกับเพื่อนร่วมงานทั้งแผนก', 'BTS', 'ชานมไข่มุก'][i % 5], [45, 65, 1234567.89, 3162.62, 89][i % 5]));
+// 1.80: some entries have a time ("🌃 23:59"), some only a period ("☀️"), the rest none (like old entries)
+for (let i = 0; i < 40; i++) txs.push(tx('t' + i, i % 25, ['ข้าวมันไก่', 'กาแฟ', 'ค่าอาหารกลางวันร้านอร่อยมากกับเพื่อนร่วมงานทั้งแผนก', 'BTS', 'ชานมไข่มุก'][i % 5], [45, 65, 1234567.89, 3162.62, 89][i % 5],
+  i % 4 === 0 || i === 2 ? { time: ['08:15', '12:34', '23:59'][i % 3] } : (i % 4 === 1 ? { period: ['m', 'n', 'e'][i % 3] } : {})));
 txs.push(tx('inc', 3, 'เงินเดือน', 1250000, { type: 'income', tagId: 'salary', tagName: 'เงินเดือนและรายรับ' }));
 txs.push(tx('usd', 2, 'Hotel Tokyo', 98765.43, { currency: 'USD' }));
 txs.push(tx('sav', 4, 'ออม', 25000, { tagId: 'savings', tagName: '🐷 เงินออมและเงินเก็บ', goalId: 'g1' }));
@@ -74,6 +76,11 @@ const AUDIT = () => {
       const tops = new Set([...rg.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top)));
       const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
       if (tops.size > 1) out.push('amount-wraps ' + name(el) + ' h ' + Math.round(r.height) + ' lh ' + Math.round(lh));
+    }
+    // 4b. 1.80: the time badge under a date stays on one line
+    if (el.hasAttribute('data-time-badge')) {
+      const blh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+      if (r.height > blh * 1.6) out.push('time-badge-wraps ' + name(el) + ' h ' + Math.round(r.height) + ' lh ' + Math.round(blh));
     }
     // 5. clipped text (cut off without "…")
     if ((cs.overflowX === 'hidden' || cs.overflow === 'hidden') && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && el.children.length === 0 && own.length > 0)
@@ -168,6 +175,13 @@ const SETTINGS_165 = () => {
       await page.waitForTimeout(250);
       await look(scr);
     }
+    // 1.80: the period buttons under the entry box (shown for a back-dated entry)
+    await page.evaluate(() => window.switchScreen('screen-chat'));
+    await page.waitForTimeout(250);
+    await page.evaluate(() => { const i = document.getElementById('chatInput'); i.value = 'เมื่อวาน กาแฟ 65'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.waitForTimeout(250);
+    await look('home period buttons');
+    await page.evaluate(() => { const i = document.getElementById('chatInput'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
     // 1.65: categories on one line, the maker name on one line, the holiday list inside its box (320 px, extra-large text)
     if (cb.width === 320 && cb.scale === 'xlarge') {
       await page.evaluate(s => window.switchScreen(s), 'screen-settings');

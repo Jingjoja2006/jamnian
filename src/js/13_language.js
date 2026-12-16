@@ -673,6 +673,12 @@
           'ลองใส่ PIN ใหม่ได้แล้ว': 'You can try the PIN again',
           'ยังไม่ลงเงินเดือนรอบนี้': 'No salary entered this cycle yet'
         });
+        // ----- 1.80: time of day -----
+        Object.assign(W, {
+          'เวลา': 'Time', 'ไม่ระบุ': 'Not set', 'ช่วงไหนของวัน (ไม่บังคับ)': 'Time of day (optional)',
+          '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
+        });
+        R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);
         i18nCache = { W, R };
         return i18nCache;
       }

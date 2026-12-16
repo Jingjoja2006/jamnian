@@ -40,6 +40,7 @@
           currency: chosenCurrency
         };
         if (goalId) newTx.goalId = goalId;
+        stampNewTx(newTx, takeEntryPeriod());
 
         state.transactions.unshift(newTx);
         markDataModified();
@@ -65,6 +66,7 @@
           currency: chosenCurrency
         };
         if (goalId) newTx.goalId = goalId;
+        stampNewTx(newTx, takeEntryPeriod());
 
         state.transactions.unshift(newTx);
         markDataModified();
@@ -225,6 +227,7 @@
           if (blockedLine) { warnDisabledCurrency(blockedLine.detectedCurrency); return; }
           let batchSuccessCount = 0;
           const newBatchTxs = [];
+          const batchPeriod = entryPeriod; // 1.80: one period for the back-dated lines
 
           lines.forEach((lineStr, lineIdx) => {
             const parsed = parseChatMessage(lineStr);
@@ -260,6 +263,7 @@
             };
 
             if (lineGoalId) newTx.goalId = lineGoalId;
+            stampNewTx(newTx, batchPeriod);
             newBatchTxs.push(newTx);
             batchSuccessCount++;
           });
@@ -270,6 +274,7 @@
           }
 
           state.transactions.unshift(...newBatchTxs);
+          entryPeriod = '';
           chatInput.value = '';
           chatInput.style.height = 'auto';
           overrideTagSelect.value = 'auto';
@@ -325,6 +330,7 @@
             currency: fromCurrency
           };
 
+          stampNewTx(newTx, takeEntryPeriod());
           state.transactions.unshift(newTx);
           markDataModified();
           chatInput.value = '';
@@ -380,6 +386,7 @@
         }
         previewPickedTag = '';
 
+        stampNewTx(newTx, takeEntryPeriod());
         state.transactions.unshift(newTx);
         chatInput.value = '';
         overrideTagSelect.value = 'auto';
