@@ -375,15 +375,15 @@ const addEntry = async (b, text) => {
     installments: [{ id: 'i1', title: 'รถ', total: instAmt * 10, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] })); bb.w.switchScreen('screen-plan'); await sleep(40); return bb; };
   // fixed costs = bills (9,000) + installment, of a 30,000 salary; the debt part on its own line
   b = await plan(3000); ({ w, d } = b); // 12,000 = 40%
-  ok(/ภาระประจำ = 40%/.test(T(d.getElementById('planRatioText'))) && /อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))) && /ค่าผ่อน \(หนี้\) 10%/.test(T(d.getElementById('planBillsRatio'))), 'plan: bills + installments 40% = good, debt 10% shown: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
+  ok(/ภาระประจำ = 40%/.test(T(d.getElementById('planRatioText'))) && /🟢 ดี/.test(T(d.getElementById('planRatioLevel'))) && /ค่าผ่อน \(หนี้\) 10%/.test(T(d.getElementById('planBillsRatio'))), 'plan: bills + installments 40% = good, debt 10% shown: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
   ok(/ออมรอบนี้|^$/.test(T(d.getElementById('planSavingsRatio'))) && /เป้าหมายออม/.test(T(d.getElementById('planGoalsLine'))), 'plan: savings and goals lines are still there');
   // bank guide: up to 42% fine • 43-49% getting too high • 50%+ danger
   b = await plan(3600); ({ w, d } = b); // 12,600 = 42%
-  ok(/อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))), 'plan: 42% = still good: ' + T(d.getElementById('planRatioLevel')));
+  ok(T(d.getElementById('planRatioLevel')) === '🟢 ดี', 'plan: 42% = still good: ' + T(d.getElementById('planRatioLevel')));
   b = await plan(4500); ({ w, d } = b); // 13,500 = 45%
-  ok(/เริ่มเกินตัว/.test(T(d.getElementById('planRatioLevel'))) && /bg-yellow-400/.test(d.getElementById('planRatioFill').className), 'plan: 45% = yellow, getting too high: ' + T(d.getElementById('planRatioLevel')));
+  ok(T(d.getElementById('planRatioLevel')) === '🟡 เริ่มเกินตัว' && /whitespace-nowrap/.test(d.getElementById('planRatioLevel').className) && /bg-yellow-400/.test(d.getElementById('planRatioFill').className), 'plan: 45% = yellow, getting too high: ' + T(d.getElementById('planRatioLevel')));
   b = await plan(6000); ({ w, d } = b); // 15,000 = 50%
-  ok(/ขั้นอันตราย/.test(T(d.getElementById('planRatioLevel'))) && /bg-rose-500/.test(d.getElementById('planRatioFill').className), 'plan: 50% = danger: ' + T(d.getElementById('planRatioLevel')));
+  ok(T(d.getElementById('planRatioLevel')) === '🔴 อันตราย' && /bg-rose-500/.test(d.getElementById('planRatioFill').className), 'plan: 50% = danger: ' + T(d.getElementById('planRatioLevel')));
   b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
     installments: [{ id: 'i1', title: 'car', total: 90000, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] }));
   b.w.switchScreen('screen-plan'); await sleep(60);

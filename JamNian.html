@@ -1229,10 +1229,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             </div>
             <p class="flex flex-wrap items-center justify-between gap-x-2 text-sm">
               <span id="planRatioText" class="text-neutral-200"></span>
-              <span id="planRatioLevel" class="font-bold"></span>
+              <span id="planRatioLevel" class="font-bold whitespace-nowrap"></span>
             </p>
             <p id="planBillsRatio" class="text-sm text-neutral-200"></p>
-            <p class="text-xs text-neutral-400">เกณฑ์: ไม่เกิน 42% ดี • 43–49% เริ่มเกินตัว • 50% ขึ้นไปอันตราย</p>
+            <p class="text-xs text-neutral-400">เกณฑ์: ≤42% ดี • 43–49% เริ่มเกินตัว • ≥50% อันตราย</p>
             <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
           </div>
           <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
@@ -6389,9 +6389,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // debt payments: up to 42% fine • 43-49% getting beyond your means • 50% or more danger
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p <= 42) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 49) return { cls: 'text-yellow-300', bar: 'bg-yellow-400', th: '🟡 เริ่มเกินตัว ควรลดหนี้', en: '🟡 Getting too high: cut debt' };
-        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ขั้นอันตราย รีบลดหนี้', en: '🔴 Danger: cut debt now' };
+        // short words so the level stays on the same line as "ภาระประจำ = 46% ของเงินเดือน" (the advice is in the manual)
+        if (p <= 42) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 ดี', en: '🟢 Healthy' };
+        if (p <= 49) return { cls: 'text-yellow-300', bar: 'bg-yellow-400', th: '🟡 เริ่มเกินตัว', en: '🟡 Too high' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 อันตราย', en: '🔴 Danger' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
@@ -7325,7 +7326,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
             : tr(`ภาระประจำ = ${pctText(p)} `, `Fixed costs = ${pctText(p)} `) + of;
           lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
-          lv.className = 'font-bold ' + (level ? level.cls : '');
+          lv.className = 'font-bold whitespace-nowrap ' + (level ? level.cls : '');
           const debtEl = document.getElementById('planBillsRatio');
           if (debtEl) debtEl.textContent = pd === null || instTotal <= 0 ? '' : tr(`💳 ในนี้เป็นค่าผ่อน (หนี้) ${pctText(pd)} `, `💳 Of this, installments (debt) are ${pctText(pd)} `) + of;
           const sp = pctOfIncome(m.savings, m.income);
@@ -7632,7 +7633,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
-          'เกณฑ์: ไม่เกิน 42% ดี • 43–49% เริ่มเกินตัว • 50% ขึ้นไปอันตราย': 'Levels: up to 42% healthy • 43–49% getting too high • 50% or more danger',
+          'เกณฑ์: ≤42% ดี • 43–49% เริ่มเกินตัว • ≥50% อันตราย': 'Levels: ≤42% healthy • 43–49% too high • ≥50% danger',
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',

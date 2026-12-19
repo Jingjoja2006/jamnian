@@ -195,7 +195,7 @@
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
-          'เกณฑ์: ไม่เกิน 42% ดี • 43–49% เริ่มเกินตัว • 50% ขึ้นไปอันตราย': 'Levels: up to 42% healthy • 43–49% getting too high • 50% or more danger',
+          'เกณฑ์: ≤42% ดี • 43–49% เริ่มเกินตัว • ≥50% อันตราย': 'Levels: ≤42% healthy • 43–49% too high • ≥50% danger',
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',

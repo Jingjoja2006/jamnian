@@ -45,7 +45,7 @@
             ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
             : tr(`ภาระประจำ = ${pctText(p)} `, `Fixed costs = ${pctText(p)} `) + of;
           lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
-          lv.className = 'font-bold ' + (level ? level.cls : '');
+          lv.className = 'font-bold whitespace-nowrap ' + (level ? level.cls : '');
           const debtEl = document.getElementById('planBillsRatio');
           if (debtEl) debtEl.textContent = pd === null || instTotal <= 0 ? '' : tr(`💳 ในนี้เป็นค่าผ่อน (หนี้) ${pctText(pd)} `, `💳 Of this, installments (debt) are ${pctText(pd)} `) + of;
           const sp = pctOfIncome(m.savings, m.income);

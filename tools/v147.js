@@ -160,7 +160,7 @@ async function open(state, extra) {
   ok(P('cashflowBillsPct') === '28%' && P('cashflowSavingsPct') === '11%' && P('cashflowLivingPct') === '0%', 'box shares: ' + [P('cashflowBillsPct'), P('cashflowSavingsPct'), P('cashflowLivingPct')].join(' / '));
   ok(P('cashflowUsedText') === 'หักไปแล้ว 39% ของรายรับ • เหลือ 61%' && pb.d.getElementById('cashflowUsedFill').style.width === '39%', 'used bar: ' + P('cashflowUsedText'));
   // fixed costs (bill 599 + installment 3,000 = 3,599 of 35,500 = 10%); the debt part (8%) on its own line
-  ok(/^ภาระประจำ = 10% ของรายรับรอบนี้$/.test(P('planRatioText')) && /อยู่ในเกณฑ์ดี/.test(P('planRatioLevel')) && P('planBillsRatio') === '💳 ในนี้เป็นค่าผ่อน (หนี้) 8% ของรายรับรอบนี้', 'plan: fixed costs 3,599 of 35,500: ' + P('planRatioText') + ' ' + P('planRatioLevel') + ' | ' + P('planBillsRatio'));
+  ok(/^ภาระประจำ = 10% ของรายรับรอบนี้$/.test(P('planRatioText')) && P('planRatioLevel') === '🟢 ดี' && P('planBillsRatio') === '💳 ในนี้เป็นค่าผ่อน (หนี้) 8% ของรายรับรอบนี้', 'plan: fixed costs 3,599 of 35,500: ' + P('planRatioText') + ' ' + P('planRatioLevel') + ' | ' + P('planBillsRatio'));
   ok(P('planSavingsRatio') === '🐷 ออมรอบนี้ ฿4,000.00 = 11% ของรายรับ', 'plan savings: ' + P('planSavingsRatio'));
   pb.w.switchScreen('screen-reports'); await sleep(60);
   pb.d.querySelector('[data-stats-range="cycle"]').click(); await sleep(60);
