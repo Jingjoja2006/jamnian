@@ -1232,7 +1232,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span id="planRatioLevel" class="font-bold"></span>
             </p>
             <p id="planBillsRatio" class="text-sm text-neutral-200"></p>
-            <p class="text-xs text-neutral-400">เกณฑ์หนี้: ไม่เกิน 40% ของรายได้ถือว่าดี (แนวทางทั่วไป ไม่ใช่เกณฑ์ของธนาคาร)</p>
+            <p class="text-xs text-neutral-400">เกณฑ์เป็นแนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร</p>
             <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
           </div>
           <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
@@ -6385,13 +6385,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // 2.0: debt (installment payments only, not bills) as a share of the salary. Common personal-finance guide
-      // (debt payments / income, "DSR"): under 40% fine, 40-50% getting high, over 50% high. A guide, not a bank rule.
+      // fixed costs (bills + installments) as a share of the salary: a gentle guide of the app, not a bank rule
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 40) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 50) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 เริ่มสูง', en: '🟠 Getting high' };
-        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 หนี้สูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p < 50) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 70) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
@@ -7311,9 +7310,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (ratioBox) {
           const m = cycleMoneyTHB(getBudgetDateWindow());
           const base = salary > 0 ? salary : m.income;
-          // 2.0: the rating is for debt only (installments); bills are shown as a share without a rating
-          const p = pctOfIncome(instTotal, base);
-          const pb = pctOfIncome(billsTotal, base);
+          // the rating is for all fixed costs (bills + installments), as before; the debt part is shown on its own line
+          const p = pctOfIncome(commit, base);
+          const pd = pctOfIncome(instTotal, base);
           ratioBox.style.display = 'block';
           const fill = document.getElementById('planRatioFill'), text = document.getElementById('planRatioText'), lv = document.getElementById('planRatioLevel');
           const level = burdenLevel(p);
@@ -7322,12 +7321,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           fill.className = 'h-full rounded-full transition-all duration-500 ' + (level ? level.bar : 'bg-gold');
           const of = salary > 0 ? tr('ของเงินเดือน', 'of salary') : tr('ของรายรับรอบนี้', "of this cycle's income");
           text.textContent = p === null
-            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าค่าผ่อนกี่ % ของเงินเดือน', "Enter this cycle's salary to see installments as a % of it")
-            : tr(`💳 ค่าผ่อน (หนี้) = ${pctText(p)} `, `💳 Installments (debt) = ${pctText(p)} `) + of;
+            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
+            : tr(`ภาระประจำ = ${pctText(p)} `, `Fixed costs = ${pctText(p)} `) + of;
           lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
           lv.className = 'font-bold ' + (level ? level.cls : '');
-          const billsEl = document.getElementById('planBillsRatio');
-          if (billsEl) billsEl.textContent = pb === null ? '' : tr(`📅 บิลรายเดือน = ${pctText(pb)} `, `📅 Monthly bills = ${pctText(pb)} `) + of;
+          const debtEl = document.getElementById('planBillsRatio');
+          if (debtEl) debtEl.textContent = pd === null || instTotal <= 0 ? '' : tr(`💳 ในนี้เป็นค่าผ่อน (หนี้) ${pctText(pd)} `, `💳 Of this, installments (debt) are ${pctText(pd)} `) + of;
           const sp = pctOfIncome(m.savings, m.income);
           document.getElementById('planSavingsRatio').textContent = sp === null ? ''
             : tr(`🐷 ออมรอบนี้ ${thb(m.savings)} = ${pctText(sp)} ของรายรับ`, `🐷 Saved this cycle ${thb(m.savings)} = ${pctText(sp)} of income`);
@@ -7632,7 +7631,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
-          'เกณฑ์หนี้: ไม่เกิน 40% ของรายได้ถือว่าดี (แนวทางทั่วไป ไม่ใช่เกณฑ์ของธนาคาร)': 'Debt guide: up to 40% of income is healthy (a common guide, not a bank rule)',
+          'เกณฑ์เป็นแนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร': "The levels are the app's rough guide, not a bank rule",
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',
@@ -13893,13 +13892,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
-            `📈 การ์ด <b>แผนการเงินรายเดือน</b> บอกว่าค่าผ่อน (หนี้) กี่ % ของเงินเดือน: ไม่เกิน 40% 🟢 ดี • 40–50% 🟠 เริ่มสูง • เกิน 50% 🔴 หนี้สูง เป็นแนวทางทั่วไปในการวางแผนการเงิน ไม่ใช่เกณฑ์ของธนาคาร • บิลรายเดือนแสดงเป็น % แยกไว้โดยไม่ให้คะแนน`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน: ต่ำกว่า 50% 🟢 ดี • 50–70% 🟠 ค่อนข้างสูง • เกิน 70% 🔴 ภาระสูง (แนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร) • บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
-            `📈 The <b>Monthly money plan</b> card shows installments (debt) as a % of your salary: up to 40% 🟢 healthy • 40–50% 🟠 getting high • over 50% 🔴 high. It is a common money-planning guide, not a bank rule • Monthly bills are shown as a % on their own, without a rating`,
+            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary: under 50% 🟢 healthy • 50–70% 🟠 rather high • over 70% 🔴 high (the app's rough guide, not a bank rule) • It also shows the installment (debt) part, this cycle's savings and your savings goals`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [

@@ -195,7 +195,7 @@
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
-          'เกณฑ์หนี้: ไม่เกิน 40% ของรายได้ถือว่าดี (แนวทางทั่วไป ไม่ใช่เกณฑ์ของธนาคาร)': 'Debt guide: up to 40% of income is healthy (a common guide, not a bank rule)',
+          'เกณฑ์เป็นแนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร': "The levels are the app's rough guide, not a bank rule",
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',

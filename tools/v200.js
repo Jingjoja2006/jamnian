@@ -373,12 +373,14 @@ const addEntry = async (b, text) => {
   const plan = async instAmt => { const bb = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
     recurring: [{ id: 'r1', title: 'ค่าเช่า', amount: 9000, dayOfMonth: 5, accountId: 'main', lastProcessedMonth: '2026-12' }],
     installments: [{ id: 'i1', title: 'รถ', total: instAmt * 10, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] })); bb.w.switchScreen('screen-plan'); await sleep(40); return bb; };
-  b = await plan(9000); ({ w, d } = b); // 30% debt (bills 30% not rated)
-  ok(/ค่าผ่อน \(หนี้\) = 30%/.test(T(d.getElementById('planRatioText'))) && /อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))) && /บิลรายเดือน = 30%/.test(T(d.getElementById('planBillsRatio'))), 'plan: debt 30% = good, bills shown apart: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
-  b = await plan(13500); ({ w, d } = b); // 45%
-  ok(/เริ่มสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: debt 45% = getting high: ' + T(d.getElementById('planRatioLevel')));
-  b = await plan(16500); ({ w, d } = b); // 55%
-  ok(/หนี้สูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: debt 55% = high: ' + T(d.getElementById('planRatioLevel')));
+  // fixed costs = bills (9,000) + installment, of a 30,000 salary; the debt part on its own line
+  b = await plan(3000); ({ w, d } = b); // 12,000 = 40%
+  ok(/ภาระประจำ = 40%/.test(T(d.getElementById('planRatioText'))) && /อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))) && /ค่าผ่อน \(หนี้\) 10%/.test(T(d.getElementById('planBillsRatio'))), 'plan: bills + installments 40% = good, debt 10% shown: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
+  ok(/ออมรอบนี้|^$/.test(T(d.getElementById('planSavingsRatio'))) && /เป้าหมายออม/.test(T(d.getElementById('planGoalsLine'))), 'plan: savings and goals lines are still there');
+  b = await plan(9000); ({ w, d } = b); // 60%
+  ok(/ค่อนข้างสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: 60% = rather high: ' + T(d.getElementById('planRatioLevel')));
+  b = await plan(16500); ({ w, d } = b); // 85%
+  ok(/ภาระสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: 85% = high: ' + T(d.getElementById('planRatioLevel')));
   b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
     installments: [{ id: 'i1', title: 'car', total: 90000, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] }));
   b.w.switchScreen('screen-plan'); await sleep(60);

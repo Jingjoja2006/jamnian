@@ -112,13 +112,13 @@
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
-            `📈 การ์ด <b>แผนการเงินรายเดือน</b> บอกว่าค่าผ่อน (หนี้) กี่ % ของเงินเดือน: ไม่เกิน 40% 🟢 ดี • 40–50% 🟠 เริ่มสูง • เกิน 50% 🔴 หนี้สูง เป็นแนวทางทั่วไปในการวางแผนการเงิน ไม่ใช่เกณฑ์ของธนาคาร • บิลรายเดือนแสดงเป็น % แยกไว้โดยไม่ให้คะแนน`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน: ต่ำกว่า 50% 🟢 ดี • 50–70% 🟠 ค่อนข้างสูง • เกิน 70% 🔴 ภาระสูง (แนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร) • บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
-            `📈 The <b>Monthly money plan</b> card shows installments (debt) as a % of your salary: up to 40% 🟢 healthy • 40–50% 🟠 getting high • over 50% 🔴 high. It is a common money-planning guide, not a bank rule • Monthly bills are shown as a % on their own, without a rating`,
+            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary: under 50% 🟢 healthy • 50–70% 🟠 rather high • over 70% 🔴 high (the app's rough guide, not a bank rule) • It also shows the installment (debt) part, this cycle's savings and your savings goals`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [

@@ -61,13 +61,12 @@
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // 2.0: debt (installment payments only, not bills) as a share of the salary. Common personal-finance guide
-      // (debt payments / income, "DSR"): under 40% fine, 40-50% getting high, over 50% high. A guide, not a bank rule.
+      // fixed costs (bills + installments) as a share of the salary: a gentle guide of the app, not a bank rule
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 40) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 50) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 เริ่มสูง', en: '🟠 Getting high' };
-        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 หนี้สูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p < 50) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 70) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
