@@ -228,8 +228,18 @@
           c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(bx, by, bw, 26);
           c.fillStyle = '#E2B93B'; c.fillRect(bx, by, Math.max(10, bw * Math.min(1, lvl / XP_MAX_LEVEL)), 26);
           text('Lv ' + lvl + ' / ' + XP_MAX_LEVEL, by + (tall ? 80 : 66), 40, '600', '#CFCFCF', 940);
+          // the app's address in plain words at the bottom (a picture cannot hold a tappable link: people type it)
+          text(xpShortUrl(), y(tall ? 0.94 : 0.955), tall ? 42 : 36, '600', '#E2B93B', 960);
           return true;
         } catch (e) { return false; }
+      }
+      function xpShortUrl() { return String(APP_SHARE_URL).replace(/^https?:\/\//, '').replace(/\/$/, ''); }
+      // the link is copied for the user to paste into the post (Facebook and others drop text that an app sends with a picture)
+      async function xpCopyLink() {
+        let ok = false;
+        try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(APP_SHARE_URL); ok = true; } } catch (e) {}
+        if (ok) triggerToast(tr('คัดลอกลิงก์แล้ว แชร์รูปแล้ววางลิงก์ในโพสต์ได้เลย', 'Link copied. Share the picture, then paste the link in your post'), '🔗', { duration: 4500 });
+        else triggerToast(tr('คัดลอกไม่ได้ พิมพ์ลิงก์นี้ในโพสต์: ', 'Could not copy. Type this link in your post: ') + xpShortUrl(), '🔗', { duration: 7000 });
       }
       function xpCanvasBlob(canvas) {
         return new Promise(resolve => {
@@ -291,10 +301,11 @@
           + `<div class="xp-ratio" role="group" aria-label="${E(tr('ขนาดรูป', 'Picture size'))}"><button type="button" class="xp-ratio-btn is-on" data-ratio="9:16">${E(tr('แนวตั้ง 9:16', 'Tall 9:16'))}</button><button type="button" class="xp-ratio-btn" data-ratio="1:1">${E(tr('จัตุรัส 1:1', 'Square 1:1'))}</button></div>`
           + `<canvas id="xpShareCanvas" class="xp-share-canvas" role="img" aria-label="${E(tr('ตัวอย่างการ์ดแชร์', 'Share card preview'))}"></canvas>`
           + `<p id="xpShareNoDraw" class="xp-note" style="display:none">${E(tr('เครื่องนี้สร้างรูปไม่ได้ จึงแชร์ไม่ได้', 'This device cannot make the picture, so it cannot be shared'))}</p>`
-          + `<p class="xp-note">${E(tr('แชร์เป็นรูปภาพอย่างเดียว ไม่มีข้อความหรือลิงก์ รูปสร้างบนเครื่องนี้ มีเพียงเลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว', 'Only the picture is shared: no text and no link. It is made on this device and only shows the level, stage name and app name: no money or personal data'))}</p>`
+          + `<p class="xp-note">${E(tr('รูปสร้างบนเครื่องนี้ มีเลเวล ชื่อขั้น ชื่อแอป และที่อยู่เว็บของแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว • อยากให้เพื่อนกดลิงก์ได้: แตะ "คัดลอกลิงก์แอป" แล้ววางในโพสต์', 'The picture is made on this device. It shows the level, stage name, app name and the app\'s web address: no money or personal data • Want a tappable link? Tap "Copy app link" and paste it in your post'))}</p>`
           + (canFiles
             ? `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์รูป / บันทึกรูป', 'Share / save picture'))}</button>`
-            : `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">🖼️ ${E(tr('บันทึกรูป', 'Save picture'))}</button>`);
+            : `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">🖼️ ${E(tr('บันทึกรูป', 'Save picture'))}</button>`)
+          + `<button type="button" id="xpCopyLinkBtn" class="xp-btn xp-btn-soft">🔗 ${E(tr('คัดลอกลิงก์แอป', 'Copy app link'))}</button>`;
         const redraw = () => {
           const cv = xpEl('xpShareCanvas');
           xpShareOpt.drawn = xpDrawCard(cv, xpShareOpt);
@@ -314,6 +325,7 @@
         }));
         xpEl('shareCardClose').addEventListener('click', closeShareCard);
         xpEl('xpShareBtn').addEventListener('click', xpShareNow);
+        xpEl('xpCopyLinkBtn').addEventListener('click', xpCopyLink);
         m.style.display = 'flex';
         (xpShareOpt.drawn ? xpEl('xpShareBtn') : xpEl('shareCardClose')).focus();
       }

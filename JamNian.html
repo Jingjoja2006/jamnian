@@ -12692,8 +12692,18 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(bx, by, bw, 26);
           c.fillStyle = '#E2B93B'; c.fillRect(bx, by, Math.max(10, bw * Math.min(1, lvl / XP_MAX_LEVEL)), 26);
           text('Lv ' + lvl + ' / ' + XP_MAX_LEVEL, by + (tall ? 80 : 66), 40, '600', '#CFCFCF', 940);
+          // the app's address in plain words at the bottom (a picture cannot hold a tappable link: people type it)
+          text(xpShortUrl(), y(tall ? 0.94 : 0.955), tall ? 42 : 36, '600', '#E2B93B', 960);
           return true;
         } catch (e) { return false; }
+      }
+      function xpShortUrl() { return String(APP_SHARE_URL).replace(/^https?:\/\//, '').replace(/\/$/, ''); }
+      // the link is copied for the user to paste into the post (Facebook and others drop text that an app sends with a picture)
+      async function xpCopyLink() {
+        let ok = false;
+        try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(APP_SHARE_URL); ok = true; } } catch (e) {}
+        if (ok) triggerToast(tr('คัดลอกลิงก์แล้ว แชร์รูปแล้ววางลิงก์ในโพสต์ได้เลย', 'Link copied. Share the picture, then paste the link in your post'), '🔗', { duration: 4500 });
+        else triggerToast(tr('คัดลอกไม่ได้ พิมพ์ลิงก์นี้ในโพสต์: ', 'Could not copy. Type this link in your post: ') + xpShortUrl(), '🔗', { duration: 7000 });
       }
       function xpCanvasBlob(canvas) {
         return new Promise(resolve => {
@@ -12755,10 +12765,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           + `<div class="xp-ratio" role="group" aria-label="${E(tr('ขนาดรูป', 'Picture size'))}"><button type="button" class="xp-ratio-btn is-on" data-ratio="9:16">${E(tr('แนวตั้ง 9:16', 'Tall 9:16'))}</button><button type="button" class="xp-ratio-btn" data-ratio="1:1">${E(tr('จัตุรัส 1:1', 'Square 1:1'))}</button></div>`
           + `<canvas id="xpShareCanvas" class="xp-share-canvas" role="img" aria-label="${E(tr('ตัวอย่างการ์ดแชร์', 'Share card preview'))}"></canvas>`
           + `<p id="xpShareNoDraw" class="xp-note" style="display:none">${E(tr('เครื่องนี้สร้างรูปไม่ได้ จึงแชร์ไม่ได้', 'This device cannot make the picture, so it cannot be shared'))}</p>`
-          + `<p class="xp-note">${E(tr('แชร์เป็นรูปภาพอย่างเดียว ไม่มีข้อความหรือลิงก์ รูปสร้างบนเครื่องนี้ มีเพียงเลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว', 'Only the picture is shared: no text and no link. It is made on this device and only shows the level, stage name and app name: no money or personal data'))}</p>`
+          + `<p class="xp-note">${E(tr('รูปสร้างบนเครื่องนี้ มีเลเวล ชื่อขั้น ชื่อแอป และที่อยู่เว็บของแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว • อยากให้เพื่อนกดลิงก์ได้: แตะ "คัดลอกลิงก์แอป" แล้ววางในโพสต์', 'The picture is made on this device. It shows the level, stage name, app name and the app\'s web address: no money or personal data • Want a tappable link? Tap "Copy app link" and paste it in your post'))}</p>`
           + (canFiles
             ? `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์รูป / บันทึกรูป', 'Share / save picture'))}</button>`
-            : `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">🖼️ ${E(tr('บันทึกรูป', 'Save picture'))}</button>`);
+            : `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">🖼️ ${E(tr('บันทึกรูป', 'Save picture'))}</button>`)
+          + `<button type="button" id="xpCopyLinkBtn" class="xp-btn xp-btn-soft">🔗 ${E(tr('คัดลอกลิงก์แอป', 'Copy app link'))}</button>`;
         const redraw = () => {
           const cv = xpEl('xpShareCanvas');
           xpShareOpt.drawn = xpDrawCard(cv, xpShareOpt);
@@ -12778,6 +12789,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         }));
         xpEl('shareCardClose').addEventListener('click', closeShareCard);
         xpEl('xpShareBtn').addEventListener('click', xpShareNow);
+        xpEl('xpCopyLinkBtn').addEventListener('click', xpCopyLink);
         m.style.display = 'flex';
         (xpShareOpt.drawn ? xpEl('xpShareBtn') : xpEl('shareCardClose')).focus();
       }
@@ -13841,7 +13853,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🔒 <b>กันการปั่น</b>: รางวัลแต่ละอย่างได้ตามที่กำหนดเท่านั้น แก้ไขรายการหรือกดบันทึกซ้ำไม่ได้ EXP เพิ่ม และ EXP จากการจดได้ไม่เกินวันละ 20 การลบแล้วจดใหม่จึงไม่ช่วยให้ได้มากขึ้น • รายการที่แอปบันทึกเอง (บิล งวดผ่อน) ไม่ให้ EXP • รายการผ่อนที่เพิ่มใหม่ต้องผ่านไปอย่างน้อย 28 วันก่อนจึงได้ EXP ตอนผ่อนครบ • เลื่อนวันที่ของเครื่องไปข้างหน้าเพื่อเก็บ EXP จะไม่ได้ผล เพราะ EXP ที่ลงวันที่ในอนาคตจะถูกตัดออกเมื่อเปิดแอปใหม่`,
             `⬆️ <b>EXP และเลเวลไม่ลดลง</b> ไม่มีการหัก และไม่กระทบเงินหรือการทำงานของแอป ผู้ใช้เดิมเริ่มที่ Lv 1`,
             `🎉 ขึ้นเลเวลจะมีหน้าจอฉลองและปุ่ม <b>แชร์</b> (หรือแตะแถบเลเวล → <b>แชร์เลเวลของฉัน</b>): แอปสร้าง<b>รูปภาพ</b>บนเครื่อง เลือกแนวตั้ง 9:16 หรือจัตุรัส 1:1 แล้วแตะ <b>แชร์รูป / บันทึกรูป</b> เพื่อส่งเข้าแอปโซเชียล หรือเลือก "บันทึกภาพ" เก็บไว้ • เครื่องที่แชร์รูปไม่ได้ (เช่นคอมพิวเตอร์) ปุ่มจะเป็น <b>บันทึกรูป</b> แทน`,
-            `🖼️ แชร์เป็น<b>รูปภาพอย่างเดียว</b> ไม่มีข้อความหรือลิงก์ รูปมีแค่ไอคอน เลเวล ชื่อขั้น และคำว่า JamNian ไม่มียอดเงินหรือข้อมูลส่วนตัว อยากเขียนอะไรเพิ่ม พิมพ์เองในแอปที่แชร์ได้เลย • แอปไม่ส่งอะไรออกไปจนกว่าคุณจะแตะแชร์ และไม่รู้ว่าโพสต์สำเร็จหรือไม่`,
+            `🖼️ รูปมีไอคอน เลเวล ชื่อขั้น คำว่า JamNian และที่อยู่เว็บของแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว • แอปไม่ส่งอะไรออกไปจนกว่าคุณจะแตะแชร์ และไม่รู้ว่าโพสต์สำเร็จหรือไม่`,
+            `🔗 <b>อยากให้เพื่อนกดลิงก์ได้</b>: แตะ <b>คัดลอกลิงก์แอป</b> → แชร์รูป → วางลิงก์ในช่องข้อความของโพสต์ (Facebook และแอปอื่นมักตัดข้อความที่แอปส่งไปพร้อมรูป จึงต้องวางเอง) • ถ้าคุณกดลิงก์บนเครื่องที่ติดตั้งแอปไว้ เครื่องอาจเปิดแอปแทนเว็บ ส่วนเพื่อนที่ยังไม่มีแอปจะเห็นหน้าเว็บพร้อมวิธีติดตั้ง`,
             `🌱 แต่ละช่วง 10 เลเวลมีไอคอนของตัวเอง เช่น 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • <b>เส้นทางเลเวล</b> ในหน้ารายละเอียดบอกว่าถึงแต่ละเลเวลวันไหน`,
             `⚙️ ปิดแถบเลเวลหรือหน้าจอฉลองได้ที่ ตั้งค่า → การแสดงผล (EXP ยังสะสมต่อ) • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
           en: { t: 'Levels and EXP', i: [
@@ -13851,7 +13864,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🔒 <b>No farming</b>: each reward comes only as described. Editing an entry or tapping Save twice gives no extra EXP, and entries give at most 20 EXP a day, so deleting and re-adding does not get you more • Entries the app makes itself (bills, installment payments) give none • A newly added installment must run at least 28 days before its end gives EXP • Moving the phone's date ahead does not work: EXP dated in the future is removed when the app opens again`,
             `⬆️ <b>EXP and level never go down</b>. Nothing is taken away, and it does not change your money or how the app works. Existing users start at Lv 1`,
             `🎉 A level-up shows a celebration with a <b>Share</b> button (or tap the level bar → <b>Share my level</b>): the app draws a <b>picture</b> on your phone. Choose tall 9:16 or square 1:1, then tap <b>Share / save picture</b> to send it to a social app, or pick "Save Image" to keep it • On a device that cannot share pictures (e.g. a computer) the button is <b>Save picture</b> instead`,
-            `🖼️ Only the <b>picture</b> is shared: no text and no link. It shows just the icon, level, stage name and the word JamNian: no money or personal data. Want to add words? Type them in the app you share to • Nothing is sent until you tap Share, and the app cannot tell whether a post was made`,
+            `🖼️ The picture shows the icon, level, stage name, the word JamNian and the app's web address: no money or personal data • Nothing is sent until you tap Share, and the app cannot tell whether a post was made`,
+            `🔗 <b>Want friends to tap a link?</b> Tap <b>Copy app link</b> → share the picture → paste the link in the post's text (Facebook and other apps often drop text an app sends with a picture, so you paste it yourself) • If you tap the link on a phone that has the app installed, it may open the app instead of the website. Friends without the app see the website with the install steps`,
             `🌱 Each stage of 10 levels has its own icon, e.g. 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • The <b>Level path</b> in the details shows the day you reached each level`,
             `⚙️ Hide the level bar or the celebration in Settings → Display (EXP keeps counting) • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',
