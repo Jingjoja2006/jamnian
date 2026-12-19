@@ -1231,6 +1231,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span id="planRatioText" class="text-neutral-200"></span>
               <span id="planRatioLevel" class="font-bold"></span>
             </p>
+            <p id="planBillsRatio" class="text-sm text-neutral-200"></p>
+            <p class="text-xs text-neutral-400">เกณฑ์หนี้: ไม่เกิน 40% ของรายได้ถือว่าดี (แนวทางทั่วไป ไม่ใช่เกณฑ์ของธนาคาร)</p>
             <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
           </div>
           <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
@@ -6383,12 +6385,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // fixed costs (bills + installments) as a share of the salary: a gentle guide, not a rule
+      // 2.0: debt (installment payments only, not bills) as a share of the salary. Common personal-finance guide
+      // (debt payments / income, "DSR"): under 40% fine, 40-50% getting high, over 50% high. A guide, not a bank rule.
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 50) return { cls: 'text-emerald-300', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 70) return { cls: 'text-amber-300', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
-        return { cls: 'text-rose-300', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p < 40) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 50) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 เริ่มสูง', en: '🟠 Getting high' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 หนี้สูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
@@ -6454,6 +6457,19 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function gaugeClass(usedPct) {
         const p = Number(usedPct) || 0;
         return p >= 100 ? 'gauge-g5' : (p >= 85 ? 'gauge-g4' : (p >= 70 ? 'gauge-g3' : (p >= 50 ? 'gauge-g2' : 'gauge-g1')));
+      }
+      // 2.0: the lifestyle budget card: 3 steps for both the % text and the bar (clearer than a slow colour slide):
+      // under 80% green • 80-89% orange • 90% or more red. Light tones: the card is dark in both themes.
+      function budgetTone(usedPct) {
+        const p = Number(usedPct) || 0;
+        if (p >= 90) return { bar: 'gauge-g5', text: 'text-rose-300' };
+        if (p >= 80) return { bar: 'gauge-g4', text: 'text-orange-300' };
+        return { bar: 'gauge-g1', text: 'text-emerald-300' };
+      }
+      function setBudgetPctTone(usedPct) {
+        if (!budgetPercentText) return;
+        budgetPercentText.classList.remove('text-gold-satin', 'text-emerald-300', 'text-orange-300', 'text-rose-300');
+        budgetPercentText.classList.add(budgetTone(usedPct).text);
       }
       // 1.62: the home budget bar: plain colours (never Tailwind gradient variables). 1.63: the width never slides
       // (a slide that starts while the PIN lock hides the page is not painted on iPhone).
@@ -6559,25 +6575,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
 
-        let alertMessages = [];
-
-        if (budgetAmt > 0) {
-          const pct = (spentTHB / budgetAmt) * 100;
-          if (pct >= 100) {
-            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายเกินงบ! คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้แล้ว ${formatValueByCurrency(spentTHB - budgetAmt, 'THB')}`);
-          } else if (pct >= 80) {
-            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายใกล้เกินงบ! ยอดใช้จ่ายสะสมสูงถึง ${Math.round(pct)}% ของวงเงินแล้ว (${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')})`);
-          }
-        }
-
-        // 1.77: backup reminders live only in จำเนียรบอก (once a day), so this Home banner no longer shows them
-
-        if (alertMessages.length > 0) {
-          warningBanner.style.display = 'flex';
-          warningText.innerHTML = alertMessages.join('<br class="my-1">');
-        } else {
-          warningBanner.style.display = 'none';
-        }
+        // 2.0: the "budget at 80% / over" warning lives only in จำเนียรบอก (every day while it lasts, with a "ปรับงบ" button),
+        // so this Home banner stays hidden (1.77: the backup reminders moved there already)
+        if (warningBanner) warningBanner.style.display = 'none';
+        if (warningText) warningText.textContent = '';
 
         if (budgetAmt <= 0) {
           setBudgetBar(0, 'gauge-g1');
@@ -6587,6 +6588,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               ? 'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)'
               : 'ลงเงินเดือนรอบนี้ หรือตั้งงบไลฟ์สไตล์ในหน้าตั้งค่าเพื่อเริ่มติดตาม');
           budgetPercentText.textContent = '0%';
+          setBudgetPctTone(0);
           const allowanceEl = document.getElementById('budgetDailyAllowanceText');
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
           const daysLeftNoBudget = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
@@ -6596,10 +6598,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const pct = Math.min((spentTHB / budgetAmt) * 100, 100);
           const rawPct = Math.round((spentTHB / budgetAmt) * 100);
           budgetPercentText.textContent = rawPct + '%';
+          const usedPct = (spentTHB / budgetAmt) * 100;
+          setBudgetPctTone(usedPct);
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
-          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
+          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : budgetTone(usedPct).bar);
           if (diff >= 0) {
             // 1.70: "ทั้งรอบ" so it is not mixed up with "ใช้ได้อีก" (today only) on the today card
             budgetRemainingText.textContent = `ทั้งรอบใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
@@ -6613,7 +6617,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
           if (allowanceEl) {
             const remainingDays = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
-            const tone = diff < 0 ? 'text-rose-400' : (rawPct > 80 ? 'text-amber-300' : 'text-gold-satin');
+            const tone = diff < 0 ? 'text-rose-400' : (rawPct >= 90 ? 'text-rose-300' : (rawPct >= 80 ? 'text-orange-300' : 'text-gold-satin'));
             if (allowanceBox) allowanceBox.className = 'mt-1 pt-2 border-t border-white/10 flex items-center justify-between text-xs font-semibold ' + tone;
             allowanceEl.className = 'text-sm font-bold tabular-nums ' + (diff < 0 ? 'text-rose-400' : 'text-white');
             if (allowanceLabelEl) allowanceLabelEl.textContent = diff < 0 ? '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:' : '🗓️ เหลือเวลาในรอบนี้:';
@@ -7307,18 +7311,23 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (ratioBox) {
           const m = cycleMoneyTHB(getBudgetDateWindow());
           const base = salary > 0 ? salary : m.income;
-          const p = pctOfIncome(commit, base);
+          // 2.0: the rating is for debt only (installments); bills are shown as a share without a rating
+          const p = pctOfIncome(instTotal, base);
+          const pb = pctOfIncome(billsTotal, base);
           ratioBox.style.display = 'block';
           const fill = document.getElementById('planRatioFill'), text = document.getElementById('planRatioText'), lv = document.getElementById('planRatioLevel');
           const level = burdenLevel(p);
           fill.parentElement.style.display = p === null ? 'none' : '';
           fill.style.width = (p === null || isPrivacyOn() ? 0 : Math.min(100, p)) + '%';
-          fill.className = 'h-full rounded-full transition-all duration-500 ' + (p === null ? 'bg-gold' : (p < 50 ? 'bg-emerald-400' : (p <= 70 ? 'bg-amber-400' : 'bg-rose-500')));
+          fill.className = 'h-full rounded-full transition-all duration-500 ' + (level ? level.bar : 'bg-gold');
+          const of = salary > 0 ? tr('ของเงินเดือน', 'of salary') : tr('ของรายรับรอบนี้', "of this cycle's income");
           text.textContent = p === null
-            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
-            : (salary > 0 ? tr(`ภาระประจำ = ${pctText(p)} ของเงินเดือน`, `Fixed costs = ${pctText(p)} of salary`) : tr(`ภาระประจำ = ${pctText(p)} ของรายรับรอบนี้`, `Fixed costs = ${pctText(p)} of this cycle's income`));
+            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าค่าผ่อนกี่ % ของเงินเดือน', "Enter this cycle's salary to see installments as a % of it")
+            : tr(`💳 ค่าผ่อน (หนี้) = ${pctText(p)} `, `💳 Installments (debt) = ${pctText(p)} `) + of;
           lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
           lv.className = 'font-bold ' + (level ? level.cls : '');
+          const billsEl = document.getElementById('planBillsRatio');
+          if (billsEl) billsEl.textContent = pb === null ? '' : tr(`📅 บิลรายเดือน = ${pctText(pb)} `, `📅 Monthly bills = ${pctText(pb)} `) + of;
           const sp = pctOfIncome(m.savings, m.income);
           document.getElementById('planSavingsRatio').textContent = sp === null ? ''
             : tr(`🐷 ออมรอบนี้ ${thb(m.savings)} = ${pctText(sp)} ของรายรับ`, `🐷 Saved this cycle ${thb(m.savings)} = ${pctText(sp)} of income`);
@@ -7623,6 +7632,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
+          'เกณฑ์หนี้: ไม่เกิน 40% ของรายได้ถือว่าดี (แนวทางทั่วไป ไม่ใช่เกณฑ์ของธนาคาร)': 'Debt guide: up to 40% of income is healthy (a common guide, not a bank rule)',
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',
@@ -7651,7 +7661,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'บิลรายเดือนใกล้ถึงกำหนด': 'Monthly bills coming up', 'สรุปเมื่อจบรอบงบ': 'Summary at the end of a cycle', 'ความคืบหน้าเป้าหมายออมเงิน': 'Savings goal progress',
           'รายการที่ยังไม่มีหมวดหมู่': 'Entries without a category', 'เตือนสำรองข้อมูล': 'Backup reminders', 'ถึงรอบเงินเดือนออก': 'Payday',
           'วันหยุดธนาคารและการเลื่อนรอบงบ': 'Bank holidays and moved cycles', 'รายการผ่อน (ก่อนวันตัด งวดสุดท้าย ผ่อนจบ)': 'Installments (due soon, last one, paid off)',
-          'รับทราบ (อ่านแล้ว)': 'Mark as read', 'รับทราบ': 'Got it', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
+          'รับทราบ (อ่านแล้ว)': 'Mark as read', 'รับทราบ': 'Got it', 'ปิด': 'Close', 'ดูรายการ': 'See entries', 'ปรับงบ': 'Change budget', 'ดูสรุปวันนี้': 'See today', 'ลงเงินเดือน': 'Enter salary', 'สำรองตอนนี้': 'Back up now',
           'ดูเป้าหมายออม': 'See goals', 'ดูรายงานรอบนั้น': 'See that cycle', 'ไปหน้าบันทึก': 'Go to Home', 'ดูวันหยุด': 'See holidays', 'ไปหน้าซิงก์': 'Go to sync', 'ดูการตั้งค่า': 'See settings',
           'ดูบิล': 'See bills', 'ดูรายการผ่อน': 'See installments', 'ไปดู': 'Show me', 'ไปตั้งค่า': 'Open Settings', 'เลิกทำ': 'Undo',
           'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!': 'Lifestyle budget exceeded!', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)': 'Lifestyle budget almost used (80%+)', 'ใช้เกินงบวันนี้แล้ว': "Over today's budget",
@@ -7757,8 +7767,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           [/^และอีก (\d+) ข้อความ \(จะแสดงหลังกดรับทราบ\)$/, m => 'and ' + m[1] + ' more (shown after you mark these as read)'],
           [/^(.+) ถึงรอบเงินเดือนออกใหม่แล้ว!$/, m => 'Payday is here, ' + noKhun(m[1]) + '!'],
           [/^(วันนี้เงินเดือนออก )?รอบวันที่ (.+) อย่าลืมบันทึกเงินเดือนรอบนี้ เพื่อให้สรุปยอดถูกต้อง$/, m => (m[1] ? 'Payday today. ' : '') + 'Cycle from ' + m[2] + ': remember to enter your salary so the totals are right'],
-          [/^ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ \((\S+)\) เกินงบที่ตั้งไว้ (\S+) แล้ว$/, m => 'Lifestyle spending this cycle (' + m[1] + ') is ' + m[2] + ' over budget'],
-          [/^ใช้จ่ายไลฟ์สไตล์ไปแล้ว (\d+)% \((.+)\) เหลือใช้ได้อีก (\S+)$/, m => m[1] + '% of the lifestyle budget used (' + m[2] + '), ' + m[3] + ' left'],
+          [/^ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ \((\S+)\) เกินงบที่ตั้งไว้ (\S+) แล้ว(?: ระวังการใช้เงินจนจบรอบ)?$/, m => 'Lifestyle spending this cycle (' + m[1] + ') is ' + m[2] + ' over budget. Spend carefully until the cycle ends'],
+          [/^ใช้จ่ายไลฟ์สไตล์ไปแล้ว (\d+)% \((.+)\) เหลือใช้ได้อีก (\S+)(?: ระวังการใช้เงิน)?$/, m => m[1] + '% of the lifestyle budget used (' + m[2] + '), ' + m[3] + ' left. Spend carefully'],
+          // 2.0: the debt (installments) share in the monthly plan
+          [/^💳 ค่าผ่อน \(หนี้\) = (\S+) ของเงินเดือน$/, m => '💳 Installments (debt) = ' + m[1] + ' of salary'],
+          [/^💳 ค่าผ่อน \(หนี้\) = (\S+) ของรายรับรอบนี้$/, m => "💳 Installments (debt) = " + m[1] + " of this cycle's income"],
+          [/^📅 บิลรายเดือน = (\S+) ของเงินเดือน$/, m => '📅 Monthly bills = ' + m[1] + ' of salary'],
+          [/^📅 บิลรายเดือน = (\S+) ของรายรับรอบนี้$/, m => "📅 Monthly bills = " + m[1] + " of this cycle's income"],
           [/^ผ่านไป (\d+)% ของรอบ แต่ใช้งบไปแล้ว (\d+)% \(([^)]+)\)(?: ถ้าใช้ในอัตรานี้ต่อไป คาดว่าจะใช้ถึง (\S+) ก่อนสิ้นรอบ)?$/, m => m[1] + '% of the cycle has passed but ' + m[2] + '% of the budget is used (' + m[3] + ')' + (m[4] ? '. At this pace you will spend about ' + m[4] : '')],
           [/^ใช้ไป (\S+) จากงบวันนี้ (\S+)$/, m => 'Spent ' + m[1] + " of today's " + m[2]],
           [/^พรุ่งนี้จะเหลือวันละ (\S+) \(ลดจากวันนี้ (\S+)\)$/, m => 'tomorrow ' + m[1] + ' a day (down from ' + m[2] + ')'],
@@ -10120,16 +10135,19 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const cycleDayMode = state.budget.mode !== 'customRange';
 
         // 1. Budget alerts
+        // 2.0: every day while the spending stays at 80%+ (the key holds today's date: "รับทราบ" hides it until tomorrow).
+        // The button opens the budget setting, so the user can raise the budget, or just tap "รับทราบ".
+        const budgetAct = { label: 'ปรับงบ', kind: 'settings', arg: 'budget' };
         if (budgetAmt > 0) {
           const pct = Math.round((spent / budgetAmt) * 100);
           if (pct >= 100) {
-            add('budget', 'urgent', `danger_overbudget_${win.start}`, '🚨', 'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!',
-              `ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว`,
-              { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
+            add('budget', 'urgent', `danger_overbudget_${win.start}_${todayStr}`, '🚨', 'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!',
+              `ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว ระวังการใช้เงินจนจบรอบ`,
+              budgetAct);
           } else if (pct >= 80) {
-            add('budget', 'warning', `warning_nearbudget_${win.start}`, '⚠️', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)',
-              `ใช้จ่ายไลฟ์สไตล์ไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)}`,
-              { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
+            add('budget', 'warning', `warning_nearbudget_${win.start}_${todayStr}`, '⚠️', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)',
+              `ใช้จ่ายไลฟ์สไตล์ไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)} ระวังการใช้เงิน`,
+              budgetAct);
           } else if (totalDays >= 7 && pct >= 40 && timePct <= 85 && (pct - timePct) >= 25) {
             // 2. Spending faster than the calendar
             const projected = (spent / elapsedDays) * totalDays;
@@ -13875,11 +13893,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> บอกว่าค่าผ่อน (หนี้) กี่ % ของเงินเดือน: ไม่เกิน 40% 🟢 ดี • 40–50% 🟠 เริ่มสูง • เกิน 50% 🔴 หนี้สูง เป็นแนวทางทั่วไปในการวางแผนการเงิน ไม่ใช่เกณฑ์ของธนาคาร • บิลรายเดือนแสดงเป็น % แยกไว้โดยไม่ให้คะแนน`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
+            `📈 The <b>Monthly money plan</b> card shows installments (debt) as a % of your salary: up to 40% 🟢 healthy • 40–50% 🟠 getting high • over 50% 🔴 high. It is a common money-planning guide, not a bank rule • Monthly bills are shown as a % on their own, without a rating`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [
@@ -13902,13 +13922,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `เรื่องที่แจ้ง: งบใกล้หมดหรือเกิน • งบวันนี้ • ใช้เร็วกว่าเวลาในรอบ • บิลและค่าผ่อนใกล้ถึงกำหนด • สรุปเมื่อจบรอบ • เป้าหมายออม • รายการที่ยังไม่มีหมวด • สำรองข้อมูล • เงินเดือนออก • วันหยุดธนาคาร`,
             `แสดงครั้งละ 3 เรื่องที่สำคัญที่สุด แตะปุ่มในข้อความเพื่อไปยังหน้าที่เกี่ยวข้อง`,
             `เลือกได้ว่าเรื่องไหนจะให้เตือน ในหน้าจำเนียรบอก`,
-            `💾 เตือนสำรองข้อมูล <b>วันละครั้ง</b> ตอนเปิดแอปครั้งแรกของวัน เมื่อมีรายการที่ยังไม่ได้สำรอง`] },
+            `💾 เตือนสำรองข้อมูล <b>วันละครั้ง</b> ตอนเปิดแอปครั้งแรกของวัน เมื่อมีรายการที่ยังไม่ได้สำรอง`,
+            `⚠️ ใช้งบไลฟ์สไตล์ถึง <b>80%</b> หรือเกินงบ จำเนียรบอกจะเตือน<b>ทุกวัน</b>จนจบรอบ แตะ <b>ปรับงบ</b> เพื่อเพิ่มงบ หรือแตะ <b>รับทราบ</b> แล้วพรุ่งนี้จะเตือนอีกครั้ง`] },
           en: { t: 'Alerts', i: [
             `Tap the <b>JamNian logo</b> at the top left. The red number is how many new messages there are`,
             `Topics: budget almost used up or over • today's budget • spending faster than the cycle • bills and installments due soon • cycle summary • savings goals • entries without a category • backup • payday • bank holidays`,
             `The 3 most important are shown. Tap the button in a message to go to the right page`,
             `Choose which topics you want in the alerts window`,
-            `💾 The backup reminder comes <b>once a day</b>, the first time you open the app that day, when some entries are not backed up`] } },
+            `💾 The backup reminder comes <b>once a day</b>, the first time you open the app that day, when some entries are not backed up`,
+            `⚠️ When you have used <b>80%</b> of the lifestyle budget or gone over it, the alerts remind you <b>every day</b> until the cycle ends. Tap <b>Change budget</b> to raise it, or <b>Got it</b> and you are reminded again tomorrow`] } },
         { id: 'backup', icon: '💾',
           th: { t: 'สำรองและกู้ข้อมูล', i: [
             `ข้อมูลอยู่ในเครื่องนี้เท่านั้น <b>ถ้าลบแอปหรือเปลี่ยนมือถือ ข้อมูลจะหาย</b> จึงควรสำรองเมื่อจำเนียรบอกเตือน`,

@@ -299,7 +299,8 @@ const addEntry = async (b, text) => {
   ctxLog.length = 0;
   net = 0; // only what the share screen itself does is counted (not the app's start-up)
   const netUrls = [];
-  w.fetch = u => { net++; netUrls.push(String(u)); return Promise.reject(new Error('no network')); };
+  // (the app's own daily bank-holiday sync may start at any moment: it is not the share screen, so it is not counted)
+  w.fetch = u => { if (!/bot-holidays/.test(String(u))) { net++; netUrls.push(String(u)); } return Promise.reject(new Error('no network')); };
   w.openShareCard({ level: 12 }); await sleep(60);
   const sm = d.getElementById('shareCardModal');
   ok(sm.style.display === 'flex' && d.getElementById('xpShareCanvas').width === 1080 && d.getElementById('xpShareCanvas').height === 1920, 'preview opens with a 1080x1920 card');
@@ -343,6 +344,46 @@ const addEntry = async (b, text) => {
   b.w.openShareCard({ level: 3 }); await sleep(40);
   ok(b.d.getElementById('shareCardModal').style.display === 'flex' && b.d.getElementById('xpShareNoDraw').style.display !== 'none' && b.d.getElementById('xpShareCanvas').style.display === 'none' && b.d.getElementById('xpShareBtn').style.display === 'none', 'cannot draw: the picture and the button are hidden, a note is shown');
   ok(!/[A-Za-z]/.test(T(b.d.getElementById('xpShareNoDraw')).replace(/JamNian/g, '')), 'Thai note in Thai mode');
+
+  // ---------- 10. budget warning in จำเนียรบอก (daily), % colours, debt rating ----------
+  const spend = (n, amt) => ({ id: 'sp' + n, date: '2026-12-10', note: 'ข้าว', amount: amt, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' });
+  const pctCase = async amt => { const bb = await open(base({ transactions: [spend(1, amt)] })); return bb; };
+  b = await pctCase(8550); // 95%
+  ({ w, d } = b);
+  ok(d.getElementById('smartWarningBanner').style.display === 'none', 'Home: no warning card at 95% (it is in จำเนียรบอก)');
+  ok(d.getElementById('budgetPercentText').classList.contains('text-rose-300') && /gauge-g5/.test(d.getElementById('budgetBarFill').className), '95%: red text and red bar');
+  w.openNotificationCenterModal(); await sleep(40);
+  const nc = T(d.getElementById('notificationListContainer'));
+  ok(/ใกล้แตะวงเงิน/.test(nc) && /ปรับงบ/.test(nc), 'จำเนียรบอก: 80%+ warning with "ปรับงบ": ' + nc.slice(0, 120));
+  const keys0 = (st(w).readNotificationKeys || []).length;
+  w.acknowledgeAllNotifications(); await sleep(40);
+  ok((st(w).readNotificationKeys || []).some(k => k === 'warning_nearbudget_2026-12-01_2026-12-15'), 'the key holds today: read today only');
+  const s1 = st(w);
+  b = await open(s1, '2026-12-16'); // the next day
+  b.w.openNotificationCenterModal(); await sleep(40);
+  ok(/ใกล้แตะวงเงิน/.test(T(b.d.getElementById('notificationListContainer'))), 'next day: the warning comes again');
+  const btn = [...b.d.querySelectorAll('#notificationListContainer [data-n-act]')].find(x => /ปรับงบ/.test(T(x)));
+  if (btn) btn.click(); await sleep(80);
+  ok(btn && b.d.getElementById('screen-settings').classList.contains('active') && b.d.querySelector('details[data-section="budget"]').open, '"ปรับงบ" opens Settings → budget');
+  b = await pctCase(7290); ({ w, d } = b); // 81%
+  ok(d.getElementById('budgetPercentText').classList.contains('text-orange-300') && /gauge-g4/.test(d.getElementById('budgetBarFill').className), '81%: orange text and bar');
+  b = await pctCase(3000); ({ w, d } = b); // 33%
+  ok(d.getElementById('budgetPercentText').classList.contains('text-emerald-300') && /gauge-g1/.test(d.getElementById('budgetBarFill').className) && !d.getElementById('budgetPercentText').classList.contains('text-gold-satin'), '33%: green text and bar');
+  // debt rating (installments only) on the plan card
+  const plan = async instAmt => { const bb = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
+    recurring: [{ id: 'r1', title: 'ค่าเช่า', amount: 9000, dayOfMonth: 5, accountId: 'main', lastProcessedMonth: '2026-12' }],
+    installments: [{ id: 'i1', title: 'รถ', total: instAmt * 10, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] })); bb.w.switchScreen('screen-plan'); await sleep(40); return bb; };
+  b = await plan(9000); ({ w, d } = b); // 30% debt (bills 30% not rated)
+  ok(/ค่าผ่อน \(หนี้\) = 30%/.test(T(d.getElementById('planRatioText'))) && /อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))) && /บิลรายเดือน = 30%/.test(T(d.getElementById('planBillsRatio'))), 'plan: debt 30% = good, bills shown apart: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
+  b = await plan(13500); ({ w, d } = b); // 45%
+  ok(/เริ่มสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: debt 45% = getting high: ' + T(d.getElementById('planRatioLevel')));
+  b = await plan(16500); ({ w, d } = b); // 55%
+  ok(/หนี้สูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: debt 55% = high: ' + T(d.getElementById('planRatioLevel')));
+  b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
+    installments: [{ id: 'i1', title: 'car', total: 90000, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] }));
+  b.w.switchScreen('screen-plan'); await sleep(60);
+  const planEn = T(b.d.getElementById('planSummaryCard'));
+  ok(!TH.test(planEn.replace(/car|฿/g, '')), 'plan card in English has no Thai: ' + (planEn.match(/.{0,20}[ก-๛]+.{0,20}/) || [''])[0]);
 
   console.log(`v200: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

@@ -84,16 +84,19 @@
         const cycleDayMode = state.budget.mode !== 'customRange';
 
         // 1. Budget alerts
+        // 2.0: every day while the spending stays at 80%+ (the key holds today's date: "รับทราบ" hides it until tomorrow).
+        // The button opens the budget setting, so the user can raise the budget, or just tap "รับทราบ".
+        const budgetAct = { label: 'ปรับงบ', kind: 'settings', arg: 'budget' };
         if (budgetAmt > 0) {
           const pct = Math.round((spent / budgetAmt) * 100);
           if (pct >= 100) {
-            add('budget', 'urgent', `danger_overbudget_${win.start}`, '🚨', 'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!',
-              `ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว`,
-              { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
+            add('budget', 'urgent', `danger_overbudget_${win.start}_${todayStr}`, '🚨', 'งบไลฟ์สไตล์ใช้เกินวงเงินแล้ว!',
+              `ยอดใช้จ่ายไลฟ์สไตล์ในรอบนี้ (${thb(spent)}) เกินงบที่ตั้งไว้ ${thb(spent - budgetAmt)} แล้ว ระวังการใช้เงินจนจบรอบ`,
+              budgetAct);
           } else if (pct >= 80) {
-            add('budget', 'warning', `warning_nearbudget_${win.start}`, '⚠️', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)',
-              `ใช้จ่ายไลฟ์สไตล์ไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)}`,
-              { label: 'ดูรายการ', kind: 'screen', arg: 'screen-list' });
+            add('budget', 'warning', `warning_nearbudget_${win.start}_${todayStr}`, '⚠️', 'งบไลฟ์สไตล์ใกล้แตะวงเงิน (80%+)',
+              `ใช้จ่ายไลฟ์สไตล์ไปแล้ว ${pct}% (${thb(spent)} / ${thb(budgetAmt)}) เหลือใช้ได้อีก ${thb(budgetAmt - spent)} ระวังการใช้เงิน`,
+              budgetAct);
           } else if (totalDays >= 7 && pct >= 40 && timePct <= 85 && (pct - timePct) >= 25) {
             // 2. Spending faster than the calendar
             const projected = (spent / elapsedDays) * totalDays;

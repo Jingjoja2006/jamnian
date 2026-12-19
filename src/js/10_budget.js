@@ -61,12 +61,13 @@
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // fixed costs (bills + installments) as a share of the salary: a gentle guide, not a rule
+      // 2.0: debt (installment payments only, not bills) as a share of the salary. Common personal-finance guide
+      // (debt payments / income, "DSR"): under 40% fine, 40-50% getting high, over 50% high. A guide, not a bank rule.
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 50) return { cls: 'text-emerald-300', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 70) return { cls: 'text-amber-300', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
-        return { cls: 'text-rose-300', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p < 40) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 50) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 เริ่มสูง', en: '🟠 Getting high' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 หนี้สูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
@@ -132,6 +133,19 @@
       function gaugeClass(usedPct) {
         const p = Number(usedPct) || 0;
         return p >= 100 ? 'gauge-g5' : (p >= 85 ? 'gauge-g4' : (p >= 70 ? 'gauge-g3' : (p >= 50 ? 'gauge-g2' : 'gauge-g1')));
+      }
+      // 2.0: the lifestyle budget card: 3 steps for both the % text and the bar (clearer than a slow colour slide):
+      // under 80% green • 80-89% orange • 90% or more red. Light tones: the card is dark in both themes.
+      function budgetTone(usedPct) {
+        const p = Number(usedPct) || 0;
+        if (p >= 90) return { bar: 'gauge-g5', text: 'text-rose-300' };
+        if (p >= 80) return { bar: 'gauge-g4', text: 'text-orange-300' };
+        return { bar: 'gauge-g1', text: 'text-emerald-300' };
+      }
+      function setBudgetPctTone(usedPct) {
+        if (!budgetPercentText) return;
+        budgetPercentText.classList.remove('text-gold-satin', 'text-emerald-300', 'text-orange-300', 'text-rose-300');
+        budgetPercentText.classList.add(budgetTone(usedPct).text);
       }
       // 1.62: the home budget bar: plain colours (never Tailwind gradient variables). 1.63: the width never slides
       // (a slide that starts while the PIN lock hides the page is not painted on iPhone).
@@ -237,25 +251,10 @@
         const warningBanner = document.getElementById('smartWarningBanner');
         const warningText = document.getElementById('smartWarningText');
 
-        let alertMessages = [];
-
-        if (budgetAmt > 0) {
-          const pct = (spentTHB / budgetAmt) * 100;
-          if (pct >= 100) {
-            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายเกินงบ! คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้แล้ว ${formatValueByCurrency(spentTHB - budgetAmt, 'THB')}`);
-          } else if (pct >= 80) {
-            alertMessages.push(`⚠️ ระวังค่าใช้จ่ายใกล้เกินงบ! ยอดใช้จ่ายสะสมสูงถึง ${Math.round(pct)}% ของวงเงินแล้ว (${formatValueByCurrency(spentTHB, 'THB')} / ${formatValueByCurrency(budgetAmt, 'THB')})`);
-          }
-        }
-
-        // 1.77: backup reminders live only in จำเนียรบอก (once a day), so this Home banner no longer shows them
-
-        if (alertMessages.length > 0) {
-          warningBanner.style.display = 'flex';
-          warningText.innerHTML = alertMessages.join('<br class="my-1">');
-        } else {
-          warningBanner.style.display = 'none';
-        }
+        // 2.0: the "budget at 80% / over" warning lives only in จำเนียรบอก (every day while it lasts, with a "ปรับงบ" button),
+        // so this Home banner stays hidden (1.77: the backup reminders moved there already)
+        if (warningBanner) warningBanner.style.display = 'none';
+        if (warningText) warningText.textContent = '';
 
         if (budgetAmt <= 0) {
           setBudgetBar(0, 'gauge-g1');
@@ -265,6 +264,7 @@
               ? 'เงินเดือนรอบนี้หมดแล้ว (หักบิลและเงินออมแล้ว)'
               : 'ลงเงินเดือนรอบนี้ หรือตั้งงบไลฟ์สไตล์ในหน้าตั้งค่าเพื่อเริ่มติดตาม');
           budgetPercentText.textContent = '0%';
+          setBudgetPctTone(0);
           const allowanceEl = document.getElementById('budgetDailyAllowanceText');
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
           const daysLeftNoBudget = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
@@ -274,10 +274,12 @@
           const pct = Math.min((spentTHB / budgetAmt) * 100, 100);
           const rawPct = Math.round((spentTHB / budgetAmt) * 100);
           budgetPercentText.textContent = rawPct + '%';
+          const usedPct = (spentTHB / budgetAmt) * 100;
+          setBudgetPctTone(usedPct);
 
           const foreignSuffix = foreignCount > 0 ? ` (ไม่รวมสกุลเงินอื่น ${foreignCount} รายการ)` : '';
           const diff = budgetAmt - spentTHB;
-          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : gaugeClass((spentTHB / budgetAmt) * 100));
+          setBudgetBar(pct, diff < 0 ? 'gauge-g5' : budgetTone(usedPct).bar);
           if (diff >= 0) {
             // 1.70: "ทั้งรอบ" so it is not mixed up with "ใช้ได้อีก" (today only) on the today card
             budgetRemainingText.textContent = `ทั้งรอบใช้ได้อีก ${formatValueByCurrency(diff, 'THB')}${foreignSuffix}`;
@@ -291,7 +293,7 @@
           const allowanceLabelEl = document.getElementById('budgetDailyAllowanceLabel');
           if (allowanceEl) {
             const remainingDays = Math.max(1, daysBetweenStr(todayStr, windowInfo.end) + 1);
-            const tone = diff < 0 ? 'text-rose-400' : (rawPct > 80 ? 'text-amber-300' : 'text-gold-satin');
+            const tone = diff < 0 ? 'text-rose-400' : (rawPct >= 90 ? 'text-rose-300' : (rawPct >= 80 ? 'text-orange-300' : 'text-gold-satin'));
             if (allowanceBox) allowanceBox.className = 'mt-1 pt-2 border-t border-white/10 flex items-center justify-between text-xs font-semibold ' + tone;
             allowanceEl.className = 'text-sm font-bold tabular-nums ' + (diff < 0 ? 'text-rose-400' : 'text-white');
             if (allowanceLabelEl) allowanceLabelEl.textContent = diff < 0 ? '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:' : '🗓️ เหลือเวลาในรอบนี้:';

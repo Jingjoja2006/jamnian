@@ -228,7 +228,9 @@ const vis = (w) => w.document.dispatchEvent(new w.Event('visibilitychange'));
     b = open(base({ budget: { amount: 14000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [tx(amount)] }), { iso: '2026-06-30' });
     await sleep(350);
     const f = b.d.getElementById('budgetBarFill'), t = b.d.getElementById('todayBarFill');
-    ok(f.classList.contains(cls), `${pct}% used: home bar is ${cls}: "${f.className}"`);
+    // 2.0: the lifestyle card bar uses 3 steps (under 80% green, 80-89% orange, 90%+ red); the today bar keeps 5
+    const homeCls = pct >= 90 ? 'gauge-g5' : (pct >= 80 ? 'gauge-g4' : 'gauge-g1');
+    ok(f.classList.contains(homeCls), `${pct}% used: home bar is ${homeCls}: "${f.className}"`);
     ok(t.classList.contains(cls) && b.d.getElementById('todayBarTrack').style.display === 'block', `${pct}% used: today bar is ${cls}: "${t.className}"`);
     ok(!/transition/.test(f.className) && !/transition/.test(t.className), 'no transition classes on the bars');
     ok(T(b.d.getElementById('budgetPercentText')) === pct + '%', 'percent text kept: ' + T(b.d.getElementById('budgetPercentText')));

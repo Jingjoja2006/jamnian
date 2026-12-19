@@ -31,18 +31,23 @@
         if (ratioBox) {
           const m = cycleMoneyTHB(getBudgetDateWindow());
           const base = salary > 0 ? salary : m.income;
-          const p = pctOfIncome(commit, base);
+          // 2.0: the rating is for debt only (installments); bills are shown as a share without a rating
+          const p = pctOfIncome(instTotal, base);
+          const pb = pctOfIncome(billsTotal, base);
           ratioBox.style.display = 'block';
           const fill = document.getElementById('planRatioFill'), text = document.getElementById('planRatioText'), lv = document.getElementById('planRatioLevel');
           const level = burdenLevel(p);
           fill.parentElement.style.display = p === null ? 'none' : '';
           fill.style.width = (p === null || isPrivacyOn() ? 0 : Math.min(100, p)) + '%';
-          fill.className = 'h-full rounded-full transition-all duration-500 ' + (p === null ? 'bg-gold' : (p < 50 ? 'bg-emerald-400' : (p <= 70 ? 'bg-amber-400' : 'bg-rose-500')));
+          fill.className = 'h-full rounded-full transition-all duration-500 ' + (level ? level.bar : 'bg-gold');
+          const of = salary > 0 ? tr('ของเงินเดือน', 'of salary') : tr('ของรายรับรอบนี้', "of this cycle's income");
           text.textContent = p === null
-            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าภาระประจำกี่ % ของเงินเดือน', "Enter this cycle's salary to see fixed costs as a % of it")
-            : (salary > 0 ? tr(`ภาระประจำ = ${pctText(p)} ของเงินเดือน`, `Fixed costs = ${pctText(p)} of salary`) : tr(`ภาระประจำ = ${pctText(p)} ของรายรับรอบนี้`, `Fixed costs = ${pctText(p)} of this cycle's income`));
+            ? tr('ลงเงินเดือนรอบนี้ เพื่อดูว่าค่าผ่อนกี่ % ของเงินเดือน', "Enter this cycle's salary to see installments as a % of it")
+            : tr(`💳 ค่าผ่อน (หนี้) = ${pctText(p)} `, `💳 Installments (debt) = ${pctText(p)} `) + of;
           lv.textContent = level && !isPrivacyOn() ? tr(level.th, level.en) : '';
           lv.className = 'font-bold ' + (level ? level.cls : '');
+          const billsEl = document.getElementById('planBillsRatio');
+          if (billsEl) billsEl.textContent = pb === null ? '' : tr(`📅 บิลรายเดือน = ${pctText(pb)} `, `📅 Monthly bills = ${pctText(pb)} `) + of;
           const sp = pctOfIncome(m.savings, m.income);
           document.getElementById('planSavingsRatio').textContent = sp === null ? ''
             : tr(`🐷 ออมรอบนี้ ${thb(m.savings)} = ${pctText(sp)} ของรายรับ`, `🐷 Saved this cycle ${thb(m.savings)} = ${pctText(sp)} of income`);

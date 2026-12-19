@@ -112,11 +112,13 @@
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> บอกว่าค่าผ่อน (หนี้) กี่ % ของเงินเดือน: ไม่เกิน 40% 🟢 ดี • 40–50% 🟠 เริ่มสูง • เกิน 50% 🔴 หนี้สูง เป็นแนวทางทั่วไปในการวางแผนการเงิน ไม่ใช่เกณฑ์ของธนาคาร • บิลรายเดือนแสดงเป็น % แยกไว้โดยไม่ให้คะแนน`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
+            `📈 The <b>Monthly money plan</b> card shows installments (debt) as a % of your salary: up to 40% 🟢 healthy • 40–50% 🟠 getting high • over 50% 🔴 high. It is a common money-planning guide, not a bank rule • Monthly bills are shown as a % on their own, without a rating`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [
@@ -139,13 +141,15 @@
             `เรื่องที่แจ้ง: งบใกล้หมดหรือเกิน • งบวันนี้ • ใช้เร็วกว่าเวลาในรอบ • บิลและค่าผ่อนใกล้ถึงกำหนด • สรุปเมื่อจบรอบ • เป้าหมายออม • รายการที่ยังไม่มีหมวด • สำรองข้อมูล • เงินเดือนออก • วันหยุดธนาคาร`,
             `แสดงครั้งละ 3 เรื่องที่สำคัญที่สุด แตะปุ่มในข้อความเพื่อไปยังหน้าที่เกี่ยวข้อง`,
             `เลือกได้ว่าเรื่องไหนจะให้เตือน ในหน้าจำเนียรบอก`,
-            `💾 เตือนสำรองข้อมูล <b>วันละครั้ง</b> ตอนเปิดแอปครั้งแรกของวัน เมื่อมีรายการที่ยังไม่ได้สำรอง`] },
+            `💾 เตือนสำรองข้อมูล <b>วันละครั้ง</b> ตอนเปิดแอปครั้งแรกของวัน เมื่อมีรายการที่ยังไม่ได้สำรอง`,
+            `⚠️ ใช้งบไลฟ์สไตล์ถึง <b>80%</b> หรือเกินงบ จำเนียรบอกจะเตือน<b>ทุกวัน</b>จนจบรอบ แตะ <b>ปรับงบ</b> เพื่อเพิ่มงบ หรือแตะ <b>รับทราบ</b> แล้วพรุ่งนี้จะเตือนอีกครั้ง`] },
           en: { t: 'Alerts', i: [
             `Tap the <b>JamNian logo</b> at the top left. The red number is how many new messages there are`,
             `Topics: budget almost used up or over • today's budget • spending faster than the cycle • bills and installments due soon • cycle summary • savings goals • entries without a category • backup • payday • bank holidays`,
             `The 3 most important are shown. Tap the button in a message to go to the right page`,
             `Choose which topics you want in the alerts window`,
-            `💾 The backup reminder comes <b>once a day</b>, the first time you open the app that day, when some entries are not backed up`] } },
+            `💾 The backup reminder comes <b>once a day</b>, the first time you open the app that day, when some entries are not backed up`,
+            `⚠️ When you have used <b>80%</b> of the lifestyle budget or gone over it, the alerts remind you <b>every day</b> until the cycle ends. Tap <b>Change budget</b> to raise it, or <b>Got it</b> and you are reminded again tomorrow`] } },
         { id: 'backup', icon: '💾',
           th: { t: 'สำรองและกู้ข้อมูล', i: [
             `ข้อมูลอยู่ในเครื่องนี้เท่านั้น <b>ถ้าลบแอปหรือเปลี่ยนมือถือ ข้อมูลจะหาย</b> จึงควรสำรองเมื่อจำเนียรบอกเตือน`,
