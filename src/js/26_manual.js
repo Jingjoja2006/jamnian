@@ -89,6 +89,7 @@
             `🔒 <b>กันการปั่น</b>: รางวัลแต่ละอย่างได้ครั้งเดียวตามที่กำหนด ลบแล้วจดใหม่ แก้ไข หรือกดซ้ำ ไม่ได้ EXP เพิ่ม รายการที่แอปบันทึกเอง (บิล งวดผ่อน) ไม่ให้ EXP`,
             `⬆️ <b>EXP และเลเวลไม่ลดลง</b> ไม่มีการหัก และไม่กระทบเงินหรือการทำงานของแอป ผู้ใช้เดิมเริ่มที่ Lv 1`,
             `🎉 ขึ้นเลเวลจะมีหน้าจอฉลองและปุ่ม <b>แชร์</b>: แอปสร้างการ์ดภาพบนเครื่อง ดูตัวอย่างและแก้ข้อความได้ก่อน การ์ดมีแค่เลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว แอปไม่ส่งอะไรออกไปจนกว่าคุณจะกดแชร์ และไม่รู้ว่าโพสต์สำเร็จหรือไม่`,
+            `🌱 แต่ละช่วง 10 เลเวลมีไอคอนของตัวเอง เช่น 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • <b>เส้นทางเลเวล</b> ในหน้ารายละเอียดบอกว่าถึงแต่ละเลเวลวันไหน`,
             `⚙️ ปิดแถบเลเวลหรือหน้าจอฉลองได้ที่ ตั้งค่า → การแสดงผล (EXP ยังสะสมต่อ) • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
           en: { t: 'Levels and EXP', i: [
             `Using the app earns <b>EXP</b>, which builds your <b>level</b> (1–200). The level bar is under your name on Home: tap it to see the EXP left, quests and badges`,
@@ -97,6 +98,7 @@
             `🔒 <b>No farming</b>: each reward can be earned only once as described. Deleting and re-adding, editing, or tapping twice gives no extra EXP. Entries the app makes itself (bills, installment payments) give none`,
             `⬆️ <b>EXP and level never go down</b>. Nothing is taken away, and it does not change your money or how the app works. Existing users start at Lv 1`,
             `🎉 A level-up shows a celebration with a <b>Share</b> button: the app draws a picture card on your phone, and you can preview it and edit the text first. The card only has the level, stage name and app name: no money or personal data. Nothing is sent until you tap Share, and the app cannot tell whether a post was made`,
+            `🌱 Each stage of 10 levels has its own icon, e.g. 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • The <b>Level path</b> in the details shows the day you reached each level`,
             `⚙️ Hide the level bar or the celebration in Settings → Display (EXP keeps counting) • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',
           th: { t: 'รายงานและกราฟ', i: [

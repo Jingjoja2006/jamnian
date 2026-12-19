@@ -29,7 +29,8 @@ const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'th', dateEra: 'be'
   currencies: ['THB', 'USD', 'JPY'], botHolidaysLastAttempt: 9e15, planTabHintShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: {},
   // celebrateOn off: opening screens earns a little EXP and must not pop up a level-up over the checks (the pop-up has its own case below)
   celebrateOn: false,
-  xp: { ledger: [], base: 5650, seen: 99, badges: { first_entry: ds(0), backup_first: ds(0), level_10: ds(0) }, stats: { entries: 12, days: 9, backups: 2 }, lb: 0 },
+  xp: { ledger: [], base: 5650, seen: 99, badges: { first_entry: ds(0), backup_first: ds(0), level_10: ds(0) }, stats: { entries: 12, days: 9, backups: 2 }, lb: 0,
+    path: { 11: ds(-60), 21: ds(-40), 31: ds(-25), 41: ds(-9), 42: ds(-7), 43: ds(-5), 44: ds(-3), 45: ds(-1) } },
   budget: { amount: 9000, startDay: 25, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: ds(-10), name: 'วันหยุดบริษัทประจำปีแบบยาวมาก' }] },
   goals: [{ id: 'g1', name: 'เที่ยวญี่ปุ่นกับครอบครัวช่วงปีใหม่', target: 1500000, keywords: ['japan'], start: '' }, { id: 'g2', name: 'มือถือ', target: 30000, keywords: [], start: '' }],
   installments: [{ id: 'i1', title: 'โทรทัศน์จอใหญ่ 85 นิ้วสำหรับห้องนั่งเล่น', total: 123456.78, months: 24, dayOfMonth: 20, paidCount: 3, startDate: ds(100), lastProcessedMonth: '', accountId: 'main' }],

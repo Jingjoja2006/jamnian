@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-oLs9zuFebuzXno7Sa29PYLTWZS8A/d0CXC8jj8UbOQ0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-hq+sDKUZOM91JGBZJGAwGEm9EqOmdR4nqKM35x4rzvw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3065,29 +3065,31 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
 
       // 20 stages of 10 levels; the names are only here (one place)
+      // icons: a growth path (plants → stars → medals → gems, crown); emoji from 2016 or older, so old phones show them too
+      // English: simple words (A1-A2), close to the Thai
       const XP_STAGES = [
         { th: 'ผู้เริ่มต้น', en: 'Beginner', icon: '🌱' },
-        { th: 'นักบันทึกมือใหม่', en: 'Rookie Recorder', icon: '✏️' },
-        { th: 'นักสำรวจรายจ่าย', en: 'Spending Explorer', icon: '🔍' },
-        { th: 'ผู้จัดระเบียบการเงิน', en: 'Money Organizer', icon: '🗂️' },
-        { th: 'นักวางแผนงบประมาณ', en: 'Budget Planner', icon: '🧮' },
-        { th: 'ผู้คุมงบอย่างชาญฉลาด', en: 'Smart Budgeter', icon: '🧠' },
-        { th: 'ผู้สร้างวินัย', en: 'Discipline Builder', icon: '💪' },
-        { th: 'นักออมผู้มุ่งมั่น', en: 'Dedicated Saver', icon: '🐷' },
-        { th: 'ผู้พิชิตเป้าหมาย', en: 'Goal Conqueror', icon: '🎯' },
-        { th: 'ผู้สร้างเงินสำรอง', en: 'Reserve Builder', icon: '🏦' },
-        { th: 'นักวิเคราะห์การเงิน', en: 'Financial Analyst', icon: '📊' },
-        { th: 'นักกลยุทธ์งบประมาณ', en: 'Budget Strategist', icon: '♟️' },
-        { th: 'ผู้จัดสมดุลการเงิน', en: 'Balance Keeper', icon: '⚖️' },
-        { th: 'นักวางแผนชั้นยอด', en: 'Elite Planner', icon: '🧭' },
-        { th: 'ผู้เชี่ยวชาญด้านการเงิน', en: 'Finance Expert', icon: '🎓' },
-        { th: 'ปรมาจารย์แห่งวินัย', en: 'Master of Discipline', icon: '🥋' },
-        { th: 'ผู้พิทักษ์อนาคต', en: 'Future Guardian', icon: '🛡️' },
-        { th: 'ผู้บัญชาการงบประมาณ', en: 'Budget Commander', icon: '🎖️' },
-        { th: 'ยอดนักวางแผน', en: 'Master Planner', icon: '🌟' },
-        { th: 'ตำนานการเงิน', en: 'Financial Legend', icon: '👑' }
+        { th: 'นักบันทึกมือใหม่', en: 'New Note Taker', icon: '🌿' },
+        { th: 'นักสำรวจรายจ่าย', en: 'Spending Watcher', icon: '🍀' },
+        { th: 'ผู้จัดระเบียบการเงิน', en: 'Money Sorter', icon: '🌳' },
+        { th: 'นักวางแผนงบประมาณ', en: 'Budget Planner', icon: '🍎' },
+        { th: 'ผู้คุมงบอย่างชาญฉลาด', en: 'Smart Budget Keeper', icon: '⭐' },
+        { th: 'ผู้สร้างวินัย', en: 'Good Habit Maker', icon: '🌟' },
+        { th: 'นักออมผู้มุ่งมั่น', en: 'Strong Saver', icon: '💫' },
+        { th: 'ผู้พิชิตเป้าหมาย', en: 'Goal Winner', icon: '🥉' },
+        { th: 'ผู้สร้างเงินสำรอง', en: 'Safe Money Builder', icon: '🥈' },
+        { th: 'นักวิเคราะห์การเงิน', en: 'Money Checker', icon: '🥇' },
+        { th: 'นักกลยุทธ์งบประมาณ', en: 'Budget Thinker', icon: '🏅' },
+        { th: 'ผู้จัดสมดุลการเงิน', en: 'Balance Keeper', icon: '🎖️' },
+        { th: 'นักวางแผนชั้นยอด', en: 'Top Planner', icon: '🏵️' },
+        { th: 'ผู้เชี่ยวชาญด้านการเงิน', en: 'Money Expert', icon: '💎' },
+        { th: 'ปรมาจารย์แห่งวินัย', en: 'Habit Master', icon: '🛡️' },
+        { th: 'ผู้พิทักษ์อนาคต', en: 'Future Keeper', icon: '🚀' },
+        { th: 'ผู้บัญชาการงบประมาณ', en: 'Budget Leader', icon: '🌈' },
+        { th: 'ยอดนักวางแผน', en: 'Great Planner', icon: '☀️' },
+        { th: 'ตำนานการเงิน', en: 'Money Legend', icon: '👑' }
       ];
-      const XP_TOP = { th: 'ตำนานการเงินสูงสุด', en: 'Ultimate Financial Legend', icon: '🏆' };
+      const XP_TOP = { th: 'ตำนานการเงินสูงสุด', en: 'Greatest Money Legend', icon: '🏆' };
       function xpStageNo(level) { return Math.min(20, Math.max(1, Math.ceil(level / 10))); }
       function xpTitleOf(level) { return level >= XP_MAX_LEVEL ? XP_TOP : XP_STAGES[xpStageNo(level) - 1]; }
       function xpTitleText(level) { const s = xpTitleOf(level); return typeof tr === 'function' ? tr(s.th, s.en) : s.th; }
@@ -3128,9 +3130,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         { id: 'first_entry', icon: '✏️', th: 'จดรายการแรก', en: 'First entry', test: s => s.entries >= 1 },
         { id: 'entries_100', icon: '📒', th: 'จดครบ 100 รายการ', en: '100 entries', test: s => s.entries >= 100 },
         { id: 'entries_500', icon: '📚', th: 'จดครบ 500 รายการ', en: '500 entries', test: s => s.entries >= 500 },
-        { id: 'days_7', icon: '📅', th: 'ใช้งาน 7 วัน', en: '7 active days', test: s => s.days >= 7 },
-        { id: 'days_30', icon: '🗓️', th: 'ใช้งาน 30 วัน', en: '30 active days', test: s => s.days >= 30 },
-        { id: 'days_100', icon: '🌟', th: 'ใช้งาน 100 วัน', en: '100 active days', test: s => s.days >= 100 },
         { id: 'backup_first', icon: '💾', th: 'สำรองข้อมูลครั้งแรก', en: 'First backup', test: s => s.backups >= 1 },
         { id: 'backup_7', icon: '🛟', th: 'สำรองข้อมูล 7 วัน', en: '7 backup days', test: s => s.backups >= 7 },
         { id: 'backup_30', icon: '🔐', th: 'สำรองข้อมูล 30 วัน', en: '30 backup days', test: s => s.backups >= 30 },
@@ -12552,6 +12551,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         instRev: ['ตรวจแผนผ่อน', 'Plan review'], instDone: ['ผ่อนครบ', 'Installment paid off'], chest: ['หีบภารกิจสัปดาห์', 'Weekly quest chest']
       };
       var xpCelebTimer = null, xpCelebTries = 0;
+      var xpPathAll = false; // level path: short list or every level
 
       // ----- header level row -----
       function renderXp() {
@@ -12705,6 +12705,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             return own ? `<button type="button" class="xp-badge" data-badge="${b.id}" aria-label="${E(nm)}"><span class="xp-badge-icon" aria-hidden="true">${b.icon}</span><span class="xp-badge-name">${E(nm)}</span></button>`
               : `<div class="xp-badge is-locked"><span class="xp-badge-icon" aria-hidden="true">🔒</span><span class="xp-badge-name">${E(nm)}</span></div>`; }).join('')
           + `</div><p class="xp-note" style="margin-top:.4rem">${E(tr('แตะเหรียญที่ได้แล้วเพื่อแชร์', 'Tap an earned badge to share it'))}</p></div>`);
+        // level path: the day each level was reached (saved when it happens). Short list: the last 5 levels and
+        // the start of each stage; "show all" lists every level.
+        const reached = Object.keys(x.path || {}).map(Number).filter(L => L >= 2 && L <= info.level && x.path[L]).sort((a, b) => b - a);
+        const shown = xpPathAll ? reached : reached.filter((L, i) => i < 5 || (L - 1) % 10 === 0 || L === XP_MAX_LEVEL);
+        h.push(`<div><div class="xp-h">${E(tr('เส้นทางเลเวล', 'Level path'))}</div>`
+          + (reached.length ? shown.map(L => `<div class="xp-hist"><span>${xpTitleOf(L).icon} Lv ${L}${(L - 1) % 10 === 0 || L === XP_MAX_LEVEL ? ' · ' + E(xpTitleText(L)) : ''}</span><span>${E(fmtDateShort(x.path[L]))}</span></div>`).join('')
+            + (reached.length > shown.length || xpPathAll ? `<button type="button" id="xpPathToggle" class="xp-btn xp-btn-soft" style="margin-top:.5rem;min-height:44px">${E(xpPathAll ? tr('แสดงแบบย่อ', 'Show less') : tr(`ดูทั้งหมด (${reached.length})`, `Show all (${reached.length})`))}</button>` : '')
+            : `<p class="xp-note">${E(tr('ยังไม่มี: เมื่อเลเวลขึ้น วันที่จะแสดงที่นี่', 'Nothing yet: the day you reach each level shows here'))}</p>`)
+          + `</div>`);
         const hist = x.ledger.filter(e => e.a > 0).slice(-30).reverse();
         h.push(`<div><div class="xp-h">${E(tr('EXP ล่าสุด', 'Recent EXP'))}</div>`
           + (hist.length ? hist.map(e => { const lb = XP_TYPE_LABEL[e.ty] || [e.ty, e.ty]; return `<div class="xp-hist"><span>${E(fmtDateShort(e.d))} · ${E(tr(lb[0], lb[1]))}</span><span class="xp-plus">+${e.a}</span></div>`; }).join('')
@@ -12713,6 +12722,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ดูวิธีรับ EXP ได้ในคู่มือการใช้งาน', 'EXP and level never go down and do not change your money or how the app works. See the manual for how to earn EXP'))}</p>`);
         h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
         body.innerHTML = h.join('');
+        const pt = xpEl('xpPathToggle');
+        if (pt) pt.addEventListener('click', () => { xpPathAll = !xpPathAll; renderLevelSheet(); const n = xpEl('xpPathToggle'); if (n) n.focus(); });
         const sb = xpEl('levelSheetShare');
         if (sb) sb.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'level', level: info.level }); });
         body.querySelectorAll('[data-badge]').forEach(b => b.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'badge', level: info.level, badge: b.getAttribute('data-badge') }); }));
@@ -12720,6 +12731,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function openLevelSheet() {
         const m = xpEl('levelSheet');
         if (!m) return;
+        xpPathAll = false;
         renderLevelSheet();
         m.style.display = 'flex';
         const body = xpEl('levelSheetBody'); if (body && body.parentElement) body.parentElement.scrollTop = 0;
@@ -13947,6 +13959,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🔒 <b>กันการปั่น</b>: รางวัลแต่ละอย่างได้ครั้งเดียวตามที่กำหนด ลบแล้วจดใหม่ แก้ไข หรือกดซ้ำ ไม่ได้ EXP เพิ่ม รายการที่แอปบันทึกเอง (บิล งวดผ่อน) ไม่ให้ EXP`,
             `⬆️ <b>EXP และเลเวลไม่ลดลง</b> ไม่มีการหัก และไม่กระทบเงินหรือการทำงานของแอป ผู้ใช้เดิมเริ่มที่ Lv 1`,
             `🎉 ขึ้นเลเวลจะมีหน้าจอฉลองและปุ่ม <b>แชร์</b>: แอปสร้างการ์ดภาพบนเครื่อง ดูตัวอย่างและแก้ข้อความได้ก่อน การ์ดมีแค่เลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว แอปไม่ส่งอะไรออกไปจนกว่าคุณจะกดแชร์ และไม่รู้ว่าโพสต์สำเร็จหรือไม่`,
+            `🌱 แต่ละช่วง 10 เลเวลมีไอคอนของตัวเอง เช่น 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • <b>เส้นทางเลเวล</b> ในหน้ารายละเอียดบอกว่าถึงแต่ละเลเวลวันไหน`,
             `⚙️ ปิดแถบเลเวลหรือหน้าจอฉลองได้ที่ ตั้งค่า → การแสดงผล (EXP ยังสะสมต่อ) • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
           en: { t: 'Levels and EXP', i: [
             `Using the app earns <b>EXP</b>, which builds your <b>level</b> (1–200). The level bar is under your name on Home: tap it to see the EXP left, quests and badges`,
@@ -13955,6 +13968,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🔒 <b>No farming</b>: each reward can be earned only once as described. Deleting and re-adding, editing, or tapping twice gives no extra EXP. Entries the app makes itself (bills, installment payments) give none`,
             `⬆️ <b>EXP and level never go down</b>. Nothing is taken away, and it does not change your money or how the app works. Existing users start at Lv 1`,
             `🎉 A level-up shows a celebration with a <b>Share</b> button: the app draws a picture card on your phone, and you can preview it and edit the text first. The card only has the level, stage name and app name: no money or personal data. Nothing is sent until you tap Share, and the app cannot tell whether a post was made`,
+            `🌱 Each stage of 10 levels has its own icon, e.g. 🌱 → 🌿 → 🌳 → ⭐ → 🥇 → 💎 → 👑 • The <b>Level path</b> in the details shows the day you reached each level`,
             `⚙️ Hide the level bar or the celebration in Settings → Display (EXP keeps counting) • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',
           th: { t: 'รายงานและกราฟ', i: [

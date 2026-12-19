@@ -56,6 +56,13 @@ const addEntry = async (b, text) => {
   ok(X.infoOf(10).level === 1 && X.infoOf(10).inLevel === 10 && X.infoOf(10).remaining === 33, 'info: 10 EXP = Lv 1, 33 missing');
   ok(X.titleOf(1).th === 'ผู้เริ่มต้น' && X.titleOf(10).th === 'ผู้เริ่มต้น' && X.titleOf(11).th === 'นักบันทึกมือใหม่' && X.titleOf(199).th === 'ตำนานการเงิน' && X.titleOf(200).th === 'ตำนานการเงินสูงสุด', 'stage names: 20 stages of 10, special name at 200');
   ok(X.badges.length >= 15 && X.rules.entry === 2 && X.rules.backup === 3, 'rules table: entry 2, backup 3');
+  // stage icons (growth path) and simple English names
+  const icons = [1, 11, 21, 31, 41, 51, 81, 191, 200].map(L => X.titleOf(L).icon).join('');
+  ok(icons === '🌱🌿🍀🌳🍎⭐🥉👑🏆', 'stage icons: ' + icons);
+  ok(X.titleOf(11).en === 'New Note Taker' && X.titleOf(61).en === 'Good Habit Maker' && X.titleOf(191).en === 'Money Legend' && X.titleOf(200).en === 'Greatest Money Legend', 'English stage names (simple words)');
+  const allIcons = []; for (let L = 1; L <= 191; L += 10) allIcons.push(X.titleOf(L).icon);
+  ok(new Set(allIcons).size === 20, 'every stage has its own icon');
+  ok(!X.badges.some(b => /^days_/.test(b.id)), 'no "active days" badges (the level is the motivation, no day counting)');
 
   // ---------- 2. entries: EXP once, double tap, daily bonus ----------
   b = await open(base({}));
@@ -185,6 +192,25 @@ const addEntry = async (b, text) => {
   ok(xx.ledger.filter(e => e.ty === 'chest').length === 1, 'the chest is given once');
   d.getElementById('levelSheetClose').click(); await sleep(30);
   ok(sheet.style.display === 'none', 'close button hides the sheet');
+  ok(/Level path/.test(T(sheet)) && /Nothing yet/.test(T(sheet)), 'level path: empty note before the first level-up');
+
+  // ---------- 7b. level path ----------
+  const path = {}; for (let L = 2; L <= 20; L++) path[L] = '2026-11-' + String(L + 5).padStart(2, '0');
+  b = await open(base({ xp: { ledger: [], base: w.JamXp.at[20] + 5, seen: 20, badges: {}, stats: {}, lb: 0, path } }));
+  ({ w, d } = b);
+  w.openLevelSheet(); await sleep(40);
+  // the level part of each level-path row (its first span; the date is in the second)
+  const pathRows = () => [...d.querySelectorAll('#levelSheetBody .xp-hist')].filter(r => /Lv \d+/.test(T(r)) && !/\+\d/.test(T(r))).map(r => T(r.firstElementChild));
+  let pr = pathRows();
+  ok(pr.length === 6 && /Lv 20/.test(pr[0]) && /Lv 11 · นักบันทึกมือใหม่/.test(pr[5]) && /🌿/.test(pr[5]), 'short path: last 5 levels + the stage start Lv 11 with its icon and name: ' + pr.join(' | '));
+  ok(/ดูทั้งหมด \(19\)/.test(T(d.getElementById('levelSheetBody'))), '"show all" button with the count');
+  d.getElementById('xpPathToggle').click(); await sleep(30);
+  pr = pathRows();
+  ok(pr.length === 19 && /Lv 2$/.test(pr[18]), 'show all: every level from 20 down to 2: ' + pr.slice(-2).join(' | '));
+  d.getElementById('xpPathToggle').click(); await sleep(30);
+  ok(pathRows().length === 6, 'show less again');
+  const bad2 = w.JamXp.sanitize({ ledger: [], base: 0, path: { 5: '2026-01-01', x: 'y', 2: 'bad' } });
+  ok(Object.keys(bad2.path).length === 0, 'path: levels above the real level or bad dates are dropped');
 
   // ---------- 8. bad data / merge ----------
   const bad = w.JamXp.sanitize({ ledger: [{ k: 'a', ty: 'entry', a: 99999, d: '2026-12-15', t: 1 }, { k: 'a', ty: 'entry', a: 5, d: '2026-12-15', t: 2 }, { k: 'b', ty: 'hack', a: 5, d: '2026-12-15', t: 1 }, null, 'x', { k: 'c', ty: 'entry', a: 5, d: 'nope', t: 1 }],

@@ -35,29 +35,31 @@
       }
 
       // 20 stages of 10 levels; the names are only here (one place)
+      // icons: a growth path (plants → stars → medals → gems, crown); emoji from 2016 or older, so old phones show them too
+      // English: simple words (A1-A2), close to the Thai
       const XP_STAGES = [
         { th: 'ผู้เริ่มต้น', en: 'Beginner', icon: '🌱' },
-        { th: 'นักบันทึกมือใหม่', en: 'Rookie Recorder', icon: '✏️' },
-        { th: 'นักสำรวจรายจ่าย', en: 'Spending Explorer', icon: '🔍' },
-        { th: 'ผู้จัดระเบียบการเงิน', en: 'Money Organizer', icon: '🗂️' },
-        { th: 'นักวางแผนงบประมาณ', en: 'Budget Planner', icon: '🧮' },
-        { th: 'ผู้คุมงบอย่างชาญฉลาด', en: 'Smart Budgeter', icon: '🧠' },
-        { th: 'ผู้สร้างวินัย', en: 'Discipline Builder', icon: '💪' },
-        { th: 'นักออมผู้มุ่งมั่น', en: 'Dedicated Saver', icon: '🐷' },
-        { th: 'ผู้พิชิตเป้าหมาย', en: 'Goal Conqueror', icon: '🎯' },
-        { th: 'ผู้สร้างเงินสำรอง', en: 'Reserve Builder', icon: '🏦' },
-        { th: 'นักวิเคราะห์การเงิน', en: 'Financial Analyst', icon: '📊' },
-        { th: 'นักกลยุทธ์งบประมาณ', en: 'Budget Strategist', icon: '♟️' },
-        { th: 'ผู้จัดสมดุลการเงิน', en: 'Balance Keeper', icon: '⚖️' },
-        { th: 'นักวางแผนชั้นยอด', en: 'Elite Planner', icon: '🧭' },
-        { th: 'ผู้เชี่ยวชาญด้านการเงิน', en: 'Finance Expert', icon: '🎓' },
-        { th: 'ปรมาจารย์แห่งวินัย', en: 'Master of Discipline', icon: '🥋' },
-        { th: 'ผู้พิทักษ์อนาคต', en: 'Future Guardian', icon: '🛡️' },
-        { th: 'ผู้บัญชาการงบประมาณ', en: 'Budget Commander', icon: '🎖️' },
-        { th: 'ยอดนักวางแผน', en: 'Master Planner', icon: '🌟' },
-        { th: 'ตำนานการเงิน', en: 'Financial Legend', icon: '👑' }
+        { th: 'นักบันทึกมือใหม่', en: 'New Note Taker', icon: '🌿' },
+        { th: 'นักสำรวจรายจ่าย', en: 'Spending Watcher', icon: '🍀' },
+        { th: 'ผู้จัดระเบียบการเงิน', en: 'Money Sorter', icon: '🌳' },
+        { th: 'นักวางแผนงบประมาณ', en: 'Budget Planner', icon: '🍎' },
+        { th: 'ผู้คุมงบอย่างชาญฉลาด', en: 'Smart Budget Keeper', icon: '⭐' },
+        { th: 'ผู้สร้างวินัย', en: 'Good Habit Maker', icon: '🌟' },
+        { th: 'นักออมผู้มุ่งมั่น', en: 'Strong Saver', icon: '💫' },
+        { th: 'ผู้พิชิตเป้าหมาย', en: 'Goal Winner', icon: '🥉' },
+        { th: 'ผู้สร้างเงินสำรอง', en: 'Safe Money Builder', icon: '🥈' },
+        { th: 'นักวิเคราะห์การเงิน', en: 'Money Checker', icon: '🥇' },
+        { th: 'นักกลยุทธ์งบประมาณ', en: 'Budget Thinker', icon: '🏅' },
+        { th: 'ผู้จัดสมดุลการเงิน', en: 'Balance Keeper', icon: '🎖️' },
+        { th: 'นักวางแผนชั้นยอด', en: 'Top Planner', icon: '🏵️' },
+        { th: 'ผู้เชี่ยวชาญด้านการเงิน', en: 'Money Expert', icon: '💎' },
+        { th: 'ปรมาจารย์แห่งวินัย', en: 'Habit Master', icon: '🛡️' },
+        { th: 'ผู้พิทักษ์อนาคต', en: 'Future Keeper', icon: '🚀' },
+        { th: 'ผู้บัญชาการงบประมาณ', en: 'Budget Leader', icon: '🌈' },
+        { th: 'ยอดนักวางแผน', en: 'Great Planner', icon: '☀️' },
+        { th: 'ตำนานการเงิน', en: 'Money Legend', icon: '👑' }
       ];
-      const XP_TOP = { th: 'ตำนานการเงินสูงสุด', en: 'Ultimate Financial Legend', icon: '🏆' };
+      const XP_TOP = { th: 'ตำนานการเงินสูงสุด', en: 'Greatest Money Legend', icon: '🏆' };
       function xpStageNo(level) { return Math.min(20, Math.max(1, Math.ceil(level / 10))); }
       function xpTitleOf(level) { return level >= XP_MAX_LEVEL ? XP_TOP : XP_STAGES[xpStageNo(level) - 1]; }
       function xpTitleText(level) { const s = xpTitleOf(level); return typeof tr === 'function' ? tr(s.th, s.en) : s.th; }
@@ -98,9 +100,6 @@
         { id: 'first_entry', icon: '✏️', th: 'จดรายการแรก', en: 'First entry', test: s => s.entries >= 1 },
         { id: 'entries_100', icon: '📒', th: 'จดครบ 100 รายการ', en: '100 entries', test: s => s.entries >= 100 },
         { id: 'entries_500', icon: '📚', th: 'จดครบ 500 รายการ', en: '500 entries', test: s => s.entries >= 500 },
-        { id: 'days_7', icon: '📅', th: 'ใช้งาน 7 วัน', en: '7 active days', test: s => s.days >= 7 },
-        { id: 'days_30', icon: '🗓️', th: 'ใช้งาน 30 วัน', en: '30 active days', test: s => s.days >= 30 },
-        { id: 'days_100', icon: '🌟', th: 'ใช้งาน 100 วัน', en: '100 active days', test: s => s.days >= 100 },
         { id: 'backup_first', icon: '💾', th: 'สำรองข้อมูลครั้งแรก', en: 'First backup', test: s => s.backups >= 1 },
         { id: 'backup_7', icon: '🛟', th: 'สำรองข้อมูล 7 วัน', en: '7 backup days', test: s => s.backups >= 7 },
         { id: 'backup_30', icon: '🔐', th: 'สำรองข้อมูล 30 วัน', en: '30 backup days', test: s => s.backups >= 30 },

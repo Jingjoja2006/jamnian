@@ -9,6 +9,7 @@
         instRev: ['ตรวจแผนผ่อน', 'Plan review'], instDone: ['ผ่อนครบ', 'Installment paid off'], chest: ['หีบภารกิจสัปดาห์', 'Weekly quest chest']
       };
       var xpCelebTimer = null, xpCelebTries = 0;
+      var xpPathAll = false; // level path: short list or every level
 
       // ----- header level row -----
       function renderXp() {
@@ -162,6 +163,15 @@
             return own ? `<button type="button" class="xp-badge" data-badge="${b.id}" aria-label="${E(nm)}"><span class="xp-badge-icon" aria-hidden="true">${b.icon}</span><span class="xp-badge-name">${E(nm)}</span></button>`
               : `<div class="xp-badge is-locked"><span class="xp-badge-icon" aria-hidden="true">🔒</span><span class="xp-badge-name">${E(nm)}</span></div>`; }).join('')
           + `</div><p class="xp-note" style="margin-top:.4rem">${E(tr('แตะเหรียญที่ได้แล้วเพื่อแชร์', 'Tap an earned badge to share it'))}</p></div>`);
+        // level path: the day each level was reached (saved when it happens). Short list: the last 5 levels and
+        // the start of each stage; "show all" lists every level.
+        const reached = Object.keys(x.path || {}).map(Number).filter(L => L >= 2 && L <= info.level && x.path[L]).sort((a, b) => b - a);
+        const shown = xpPathAll ? reached : reached.filter((L, i) => i < 5 || (L - 1) % 10 === 0 || L === XP_MAX_LEVEL);
+        h.push(`<div><div class="xp-h">${E(tr('เส้นทางเลเวล', 'Level path'))}</div>`
+          + (reached.length ? shown.map(L => `<div class="xp-hist"><span>${xpTitleOf(L).icon} Lv ${L}${(L - 1) % 10 === 0 || L === XP_MAX_LEVEL ? ' · ' + E(xpTitleText(L)) : ''}</span><span>${E(fmtDateShort(x.path[L]))}</span></div>`).join('')
+            + (reached.length > shown.length || xpPathAll ? `<button type="button" id="xpPathToggle" class="xp-btn xp-btn-soft" style="margin-top:.5rem;min-height:44px">${E(xpPathAll ? tr('แสดงแบบย่อ', 'Show less') : tr(`ดูทั้งหมด (${reached.length})`, `Show all (${reached.length})`))}</button>` : '')
+            : `<p class="xp-note">${E(tr('ยังไม่มี: เมื่อเลเวลขึ้น วันที่จะแสดงที่นี่', 'Nothing yet: the day you reach each level shows here'))}</p>`)
+          + `</div>`);
         const hist = x.ledger.filter(e => e.a > 0).slice(-30).reverse();
         h.push(`<div><div class="xp-h">${E(tr('EXP ล่าสุด', 'Recent EXP'))}</div>`
           + (hist.length ? hist.map(e => { const lb = XP_TYPE_LABEL[e.ty] || [e.ty, e.ty]; return `<div class="xp-hist"><span>${E(fmtDateShort(e.d))} · ${E(tr(lb[0], lb[1]))}</span><span class="xp-plus">+${e.a}</span></div>`; }).join('')
@@ -170,6 +180,8 @@
         h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ดูวิธีรับ EXP ได้ในคู่มือการใช้งาน', 'EXP and level never go down and do not change your money or how the app works. See the manual for how to earn EXP'))}</p>`);
         h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
         body.innerHTML = h.join('');
+        const pt = xpEl('xpPathToggle');
+        if (pt) pt.addEventListener('click', () => { xpPathAll = !xpPathAll; renderLevelSheet(); const n = xpEl('xpPathToggle'); if (n) n.focus(); });
         const sb = xpEl('levelSheetShare');
         if (sb) sb.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'level', level: info.level }); });
         body.querySelectorAll('[data-badge]').forEach(b => b.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'badge', level: info.level, badge: b.getAttribute('data-badge') }); }));
@@ -177,6 +189,7 @@
       function openLevelSheet() {
         const m = xpEl('levelSheet');
         if (!m) return;
+        xpPathAll = false;
         renderLevelSheet();
         m.style.display = 'flex';
         const body = xpEl('levelSheetBody'); if (body && body.parentElement) body.parentElement.scrollTop = 0;
