@@ -29,11 +29,9 @@
         xpEl('xpRowIcon').textContent = ti.icon;
         xpEl('xpRowLv').textContent = 'Lv ' + info.level;
         xpEl('xpRowTitle').textContent = title;
-        xpEl('xpRowNum').textContent = info.atMax ? 'MAX' : info.inLevel + '/' + info.need;
+        // 2.0: no EXP numbers here (they are in the details): only the bar behind the text shows how far it is
         xpEl('xpRowFill').style.width = info.pct + '%';
-        row.setAttribute('aria-label', info.atMax
-          ? tr(`เลเวล ${info.level} ${title} สูงสุดแล้ว แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, top level. Tap for details`)
-          : tr(`เลเวล ${info.level} ${title} EXP ${info.inLevel} จาก ${info.need} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, EXP ${info.inLevel} of ${info.need}. Tap for details`));
+        row.setAttribute('aria-label', tr(`เลเวล ${info.level} ${title} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}. Tap for details`));
         xpMaybeCelebrate();
       }
 

@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-GLoutQsWqtsFmds7gr1z2mPVGeHeCWhKB8uBtGbf0io=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-bQ7iU3+7n7Syk42P+C+ThwrBI5cLAD9Ux18VVLYBiZk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -633,7 +633,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           <span id="xpRowFill" class="xp-row-fill" aria-hidden="true"></span>
           <span id="xpRowIcon" class="xp-row-icon" aria-hidden="true">🌱</span>
           <span class="xp-row-main"><span id="xpRowLv" class="xp-row-lv">Lv 1</span><span id="xpRowTitle" class="xp-row-title truncate"></span></span>
-          <span id="xpRowNum" class="xp-row-num">0/0</span>
+          <span class="xp-row-num" aria-hidden="true">›</span>
         </button>
       </div>
     </header>
@@ -12494,11 +12494,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         xpEl('xpRowIcon').textContent = ti.icon;
         xpEl('xpRowLv').textContent = 'Lv ' + info.level;
         xpEl('xpRowTitle').textContent = title;
-        xpEl('xpRowNum').textContent = info.atMax ? 'MAX' : info.inLevel + '/' + info.need;
+        // 2.0: no EXP numbers here (they are in the details): only the bar behind the text shows how far it is
         xpEl('xpRowFill').style.width = info.pct + '%';
-        row.setAttribute('aria-label', info.atMax
-          ? tr(`เลเวล ${info.level} ${title} สูงสุดแล้ว แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, top level. Tap for details`)
-          : tr(`เลเวล ${info.level} ${title} EXP ${info.inLevel} จาก ${info.need} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, EXP ${info.inLevel} of ${info.need}. Tap for details`));
+        row.setAttribute('aria-label', tr(`เลเวล ${info.level} ${title} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}. Tap for details`));
         xpMaybeCelebrate();
       }
 

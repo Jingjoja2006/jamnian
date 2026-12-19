@@ -76,7 +76,8 @@ const addEntry = async (b, text) => {
   await addEntry(b, 'ข้าว 31');
   ok(w.JamXp.total() === 7, 'another entry: +2 only (daily bonus once), got ' + w.JamXp.total());
   const row = d.getElementById('xpHeaderRow');
-  ok(row.style.display !== 'none' && T(d.getElementById('xpRowLv')) === 'Lv 1' && T(d.getElementById('xpRowNum')) === '7/43', 'header: Lv 1 and 7/43: ' + T(row));
+  ok(row.style.display !== 'none' && T(d.getElementById('xpRowLv')) === 'Lv 1' && !/\d+\s*\/\s*\d+|EXP|MAX/.test(T(row)), 'header: Lv 1, no EXP numbers (they are in the details): ' + T(row));
+  ok(!/\d+ จาก \d+|\d+ of \d+/.test(row.getAttribute('aria-label') || ''), 'header read aloud without EXP numbers: ' + row.getAttribute('aria-label'));
   ok(d.getElementById('xpRowFill').style.width === '16%', 'bar 16%: ' + d.getElementById('xpRowFill').style.width);
   ok(st(w).xp.ledger.length === 3 && !('badges' in st(w).xp) && !('stats' in st(w).xp), 'saved: 3 EXP lines only (no badges, no counters)');
   // deleting an entry takes nothing back (reload with the entries removed)
@@ -158,7 +159,7 @@ const addEntry = async (b, text) => {
   // ---------- 4. top level ----------
   b = await open(base({ xp: { ledger: [], base: 97500, seen: 200, badges: {}, stats: {}, lb: 0 } }));
   ({ w, d } = b);
-  ok(T(d.getElementById('xpRowLv')) === 'Lv 200' && T(d.getElementById('xpRowNum')) === 'MAX' && /ตำนานการเงินสูงสุด/.test(T(d.getElementById('xpRowTitle'))), 'Lv 200 shows MAX + the top title: ' + T(d.getElementById('xpRowLv')) + ' ' + T(d.getElementById('xpRowTitle')));
+  ok(T(d.getElementById('xpRowLv')) === 'Lv 200' && d.getElementById('xpRowFill').style.width === '100%' && /ตำนานการเงินสูงสุด/.test(T(d.getElementById('xpRowTitle'))), 'Lv 200: full bar + the top title: ' + T(d.getElementById('xpRowLv')) + ' ' + T(d.getElementById('xpRowTitle')));
   ok(w.JamXp.award('review', 'wr:x') === 0 && w.JamXp.levelOf(w.JamXp.total()) === 200, 'nothing is added at the top; still Lv 200');
   ok(w.JamXp.total() <= w.JamXp.maxTotal, 'total never passes the top');
 
