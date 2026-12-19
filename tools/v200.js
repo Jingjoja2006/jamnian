@@ -377,10 +377,13 @@ const addEntry = async (b, text) => {
   b = await plan(3000); ({ w, d } = b); // 12,000 = 40%
   ok(/ภาระประจำ = 40%/.test(T(d.getElementById('planRatioText'))) && /อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))) && /ค่าผ่อน \(หนี้\) 10%/.test(T(d.getElementById('planBillsRatio'))), 'plan: bills + installments 40% = good, debt 10% shown: ' + T(d.getElementById('planRatioText')) + ' | ' + T(d.getElementById('planBillsRatio')));
   ok(/ออมรอบนี้|^$/.test(T(d.getElementById('planSavingsRatio'))) && /เป้าหมายออม/.test(T(d.getElementById('planGoalsLine'))), 'plan: savings and goals lines are still there');
-  b = await plan(9000); ({ w, d } = b); // 60%
-  ok(/ค่อนข้างสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: 60% = rather high: ' + T(d.getElementById('planRatioLevel')));
-  b = await plan(16500); ({ w, d } = b); // 85%
-  ok(/ภาระสูง/.test(T(d.getElementById('planRatioLevel'))), 'plan: 85% = high: ' + T(d.getElementById('planRatioLevel')));
+  // bank guide: up to 42% fine • 43-49% getting too high • 50%+ danger
+  b = await plan(3600); ({ w, d } = b); // 12,600 = 42%
+  ok(/อยู่ในเกณฑ์ดี/.test(T(d.getElementById('planRatioLevel'))), 'plan: 42% = still good: ' + T(d.getElementById('planRatioLevel')));
+  b = await plan(4500); ({ w, d } = b); // 13,500 = 45%
+  ok(/เริ่มเกินตัว/.test(T(d.getElementById('planRatioLevel'))) && /bg-yellow-400/.test(d.getElementById('planRatioFill').className), 'plan: 45% = yellow, getting too high: ' + T(d.getElementById('planRatioLevel')));
+  b = await plan(6000); ({ w, d } = b); // 15,000 = 50%
+  ok(/ขั้นอันตราย/.test(T(d.getElementById('planRatioLevel'))) && /bg-rose-500/.test(d.getElementById('planRatioFill').className), 'plan: 50% = danger: ' + T(d.getElementById('planRatioLevel')));
   b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false, salaryAmount: 30000 },
     installments: [{ id: 'i1', title: 'car', total: 90000, months: 10, dayOfMonth: 20, paidCount: 1, startDate: '2026-11-20', lastProcessedMonth: '2026-11', accountId: 'main' }] }));
   b.w.switchScreen('screen-plan'); await sleep(60);

@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-qf4eogvDHXxe6MaZuWHV8x/Bpv83jeKGWagKOG+H5rI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-SGQ69V7lVCaD8xUd6LW5+JVds7aLfYOBA+5+oxEK3Ak=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1233,7 +1233,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span id="planRatioLevel" class="font-bold"></span>
             </p>
             <p id="planBillsRatio" class="text-sm text-neutral-200"></p>
-            <p class="text-xs text-neutral-400">เกณฑ์เป็นแนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร</p>
+            <p class="text-xs text-neutral-400">เกณฑ์: ไม่เกิน 42% ดี • 43–49% เริ่มเกินตัว • 50% ขึ้นไปอันตราย</p>
             <p id="planSavingsRatio" class="text-sm text-neutral-200"></p>
           </div>
           <p id="planGoalsLine" class="text-sm text-neutral-200 pt-2 border-t border-white/10"></p>
@@ -6386,12 +6386,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // fixed costs (bills + installments) as a share of the salary: a gentle guide of the app, not a bank rule
+      // fixed costs (bills + installments) as a share of the salary. Levels from a Thai bank's guide on monthly
+      // debt payments: up to 42% fine • 43-49% getting beyond your means • 50% or more danger
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 50) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 70) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
-        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p <= 42) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 49) return { cls: 'text-yellow-300', bar: 'bg-yellow-400', th: '🟡 เริ่มเกินตัว ควรลดหนี้', en: '🟡 Getting too high: cut debt' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ขั้นอันตราย รีบลดหนี้', en: '🔴 Danger: cut debt now' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:
@@ -7632,7 +7633,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'กรองตามสกุลเงิน': 'Filter by currency', 'กรองตามประเภทรายการ': 'Filter by type',
           // plan
           '🎯 แผนการเงินรายเดือน': '🎯 Monthly money plan', 'ภาระประจำต่อเดือน (บิล + ผ่อน)': 'Fixed costs per month (bills + installments)',
-          'เกณฑ์เป็นแนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร': "The levels are the app's rough guide, not a bank rule",
+          'เกณฑ์: ไม่เกิน 42% ดี • 43–49% เริ่มเกินตัว • 50% ขึ้นไปอันตราย': 'Levels: up to 42% healthy • 43–49% getting too high • 50% or more danger',
           '🎯 ยังไม่ได้ตั้งเป้าหมายออม เพิ่มได้ด้านล่าง': '🎯 No savings goal yet. Add one below', 'แตะหัวข้อเพื่อเปิดดูหรือแก้ไข (เปิดได้ทีละหมวด)': 'Tap a heading to open it',
           'เป้าหมายออมเงิน': 'Savings goals', 'ยังไม่ได้ตั้งเป้าหมาย': 'No goals yet',
           '💡 ตั้งได้หลายเป้าหมาย เวลาออมให้พิมพ์ชื่อเป้าหมายตามด้วยจำนวนเงินที่หน้าบันทึก เช่น': '💡 You can have several goals. To save, type the goal name and an amount on Home, e.g.',
@@ -13893,13 +13894,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
-            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน: ต่ำกว่า 50% 🟢 ดี • 50–70% 🟠 ค่อนข้างสูง • เกิน 70% 🔴 ภาระสูง (แนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร) • บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน (เกณฑ์ตามคำแนะนำของธนาคาร):<br>🟢 ไม่เกิน 42% ยังดี จ่ายได้ตามปกติ แต่ถ้าลดหนี้ได้ก็ควรลด<br>🟡 43–49% เริ่มก่อหนี้เกินตัว ควรลดหนี้ที่ไม่จำเป็นให้เร็วที่สุด<br>🔴 50% ขึ้นไป ขั้นอันตราย รายได้ครึ่งหนึ่งต้องไปจ่ายหนี้ ควรหยุดก่อหนี้ใหม่และรีบปลดหนี้เก่า<br> บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
-            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary: under 50% 🟢 healthy • 50–70% 🟠 rather high • over 70% 🔴 high (the app's rough guide, not a bank rule) • It also shows the installment (debt) part, this cycle's savings and your savings goals`,
+            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary (levels from a bank's guide):<br>🟢 Up to 42%: fine, you can pay as usual, but cut debt if you can<br>🟡 43–49%: getting beyond your means, cut debt you do not need soon<br>🔴 50% or more: danger, half your income goes to debt; stop new debt and pay off old debt fast<br> It also shows the installment (debt) part, this cycle's savings and your savings goals`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [

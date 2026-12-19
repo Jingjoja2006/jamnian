@@ -61,12 +61,13 @@
         if (p === null || p === undefined) return '';
         return (typeof isPrivacyOn === 'function' && isPrivacyOn()) ? '••%' : p + '%';
       }
-      // fixed costs (bills + installments) as a share of the salary: a gentle guide of the app, not a bank rule
+      // fixed costs (bills + installments) as a share of the salary. Levels from a Thai bank's guide on monthly
+      // debt payments: up to 42% fine • 43-49% getting beyond your means • 50% or more danger
       function burdenLevel(p) {
         if (p === null) return null;
-        if (p < 50) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
-        if (p <= 70) return { cls: 'text-amber-300', bar: 'bg-amber-400', th: '🟠 ค่อนข้างสูง', en: '🟠 Rather high' };
-        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ภาระสูง ระวังเงินไม่พอ', en: '🔴 High: money may run short' };
+        if (p <= 42) return { cls: 'text-emerald-300', bar: 'bg-emerald-400', th: '🟢 อยู่ในเกณฑ์ดี', en: '🟢 Healthy' };
+        if (p <= 49) return { cls: 'text-yellow-300', bar: 'bg-yellow-400', th: '🟡 เริ่มเกินตัว ควรลดหนี้', en: '🟡 Getting too high: cut debt' };
+        return { cls: 'text-rose-300', bar: 'bg-rose-500', th: '🔴 ขั้นอันตราย รีบลดหนี้', en: '🔴 Danger: cut debt now' };
       }
 
       // 1.45: the lifestyle budget limit can be switched off on the home card. Off = the whole salary can be spent:

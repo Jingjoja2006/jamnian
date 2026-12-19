@@ -112,13 +112,13 @@
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
-            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน: ต่ำกว่า 50% 🟢 ดี • 50–70% 🟠 ค่อนข้างสูง • เกิน 70% 🔴 ภาระสูง (แนวทางคร่าวๆ ของแอป ไม่ใช่เกณฑ์ของธนาคาร) • บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
+            `📈 การ์ด <b>แผนการเงินรายเดือน</b> รวมบิลรายเดือนและค่าผ่อนเป็น <b>ภาระประจำ</b> แล้วบอกว่ากี่ % ของเงินเดือน (เกณฑ์ตามคำแนะนำของธนาคาร):<br>🟢 ไม่เกิน 42% ยังดี จ่ายได้ตามปกติ แต่ถ้าลดหนี้ได้ก็ควรลด<br>🟡 43–49% เริ่มก่อหนี้เกินตัว ควรลดหนี้ที่ไม่จำเป็นให้เร็วที่สุด<br>🔴 50% ขึ้นไป ขั้นอันตราย รายได้ครึ่งหนึ่งต้องไปจ่ายหนี้ ควรหยุดก่อหนี้ใหม่และรีบปลดหนี้เก่า<br> บอกส่วนที่เป็นค่าผ่อน (หนี้) เงินออมรอบนี้ และความคืบหน้าเป้าหมายออมด้วย`,
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
-            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary: under 50% 🟢 healthy • 50–70% 🟠 rather high • over 70% 🔴 high (the app's rough guide, not a bank rule) • It also shows the installment (debt) part, this cycle's savings and your savings goals`,
+            `📈 The <b>Monthly money plan</b> card adds monthly bills and installments as <b>fixed costs</b> and shows them as a % of your salary (levels from a bank's guide):<br>🟢 Up to 42%: fine, you can pay as usual, but cut debt if you can<br>🟡 43–49%: getting beyond your means, cut debt you do not need soon<br>🔴 50% or more: danger, half your income goes to debt; stop new debt and pay off old debt fast<br> It also shows the installment (debt) part, this cycle's savings and your savings goals`,
             `Every item has <b>✏️ Edit</b> and <b>🗑️ Delete</b> (delete asks first)`] } },
         { id: 'budget', icon: '💰',
           th: { t: 'งบและวันตัดรอบ', i: [
