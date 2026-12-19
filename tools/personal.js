@@ -78,7 +78,7 @@ const VALID_ID = '1234567890121';
   ok(/แอปจะเรียกว่า "คุณนัท"/.test(d.getElementById('profileNamePreview').textContent), 'preview shows how the app will call you');
   d.getElementById('profileNameSaveBtn').click(); await sleep(40);
   ok(st(w).profile.name === 'นัท', 'name saved (in app data / backup)');
-  ok(d.getElementById('headerGreeting').textContent === 'คุณนัท', '2.0: header shows คุณ + name, no greeting word: ' + d.getElementById('headerGreeting').textContent);
+  ok(d.getElementById('headerGreeting').textContent === 'นัท', '2.0: header shows the name only (no "คุณ", no greeting word): ' + d.getElementById('headerGreeting').textContent);
   // set PIN: recovery fields are required the first time
   const setPin = async pin => {
     d.getElementById('pinNewInput').value = pin; d.getElementById('pinConfirmInput').value = pin;
@@ -149,7 +149,7 @@ const VALID_ID = '1234567890121';
   ok(!!d.getElementById('wizardNameInput') && d.getElementById('wizardNameInput').value === '', 'welcome screen has an empty name field');
   d.getElementById('wizardNameInput').value = 'คุณแอน';
   d.getElementById('wizardNextBtn').click(); await sleep(60);
-  ok(st(w).profile.name === 'คุณแอน' && d.getElementById('headerGreeting').textContent === 'คุณแอน', 'name from the welcome screen, "คุณ" not doubled');
+  ok(st(w).profile.name === 'คุณแอน' && d.getElementById('headerGreeting').textContent === 'แอน', 'name from the welcome screen; the header drops a typed "คุณ": ' + d.getElementById('headerGreeting').textContent);
   b.w.closeSetupWizard();
   b = await open(Object.assign(st(w), { lastGreetDate: '' }), '2026-06-12', { hour: 14 });
   await sleep(1400);

@@ -1,8 +1,8 @@
-// JamNian dev tool (not needed on the phone). Version 2.0: level / EXP / badges / weekly quests / share card.
+// JamNian dev tool (not needed on the phone). Version 2.0: level / EXP / level path / share card (no quests, no badges).
 // - formula and level table, 200 levels with no 201, EXP is added once per key (no double counting), daily caps
 // - header level row (Thai / English), level sheet, level-up pop-up (one per jump), switches
 // - share card: drawn on the device, no network, no money / personal data, fallbacks, cancel is silent
-// - restore merge, bad data in a file, quests + chest
+// - restore merge, bad data in a file; quests and badges are gone (screens, rules, stored data)
 // Usage: node v200.js
 const fs = require('fs');
 const path = require('path');
@@ -55,14 +55,15 @@ const addEntry = async (b, text) => {
   ok(X.infoOf(X.maxTotal).atMax && X.infoOf(X.maxTotal).remaining === 0, 'at the top: nothing remaining');
   ok(X.infoOf(10).level === 1 && X.infoOf(10).inLevel === 10 && X.infoOf(10).remaining === 33, 'info: 10 EXP = Lv 1, 33 missing');
   ok(X.titleOf(1).th === 'ผู้เริ่มต้น' && X.titleOf(10).th === 'ผู้เริ่มต้น' && X.titleOf(11).th === 'นักบันทึกมือใหม่' && X.titleOf(199).th === 'ตำนานการเงิน' && X.titleOf(200).th === 'ตำนานการเงินสูงสุด', 'stage names: 20 stages of 10, special name at 200');
-  ok(X.badges.length >= 15 && X.rules.entry === 2 && X.rules.backup === 3, 'rules table: entry 2, backup 3');
+  ok(X.rules.entry === 2 && X.rules.backup === 3, 'rules table: entry 2, backup 3');
+  ok(!X.badges && !X.quests && !('chest' in X.rules) && !('quest' in X.rules), 'no badges, no weekly quests, no chest reward');
   // stage icons (growth path) and simple English names
   const icons = [1, 11, 21, 31, 41, 51, 81, 191, 200].map(L => X.titleOf(L).icon).join('');
   ok(icons === '🌱🌿🍀🌳🍎⭐🥉👑🏆', 'stage icons: ' + icons);
   ok(X.titleOf(11).en === 'New Note Taker' && X.titleOf(61).en === 'Good Habit Maker' && X.titleOf(191).en === 'Money Legend' && X.titleOf(200).en === 'Greatest Money Legend', 'English stage names (simple words)');
   const allIcons = []; for (let L = 1; L <= 191; L += 10) allIcons.push(X.titleOf(L).icon);
   ok(new Set(allIcons).size === 20, 'every stage has its own icon');
-  ok(!X.badges.some(b => /^days_/.test(b.id)), 'no "active days" badges (the level is the motivation, no day counting)');
+
 
   // ---------- 2. entries: EXP once, double tap, daily bonus ----------
   b = await open(base({}));
@@ -77,7 +78,7 @@ const addEntry = async (b, text) => {
   const row = d.getElementById('xpHeaderRow');
   ok(row.style.display !== 'none' && T(d.getElementById('xpRowLv')) === 'Lv 1' && T(d.getElementById('xpRowNum')) === '7/43', 'header: Lv 1 and 7/43: ' + T(row));
   ok(d.getElementById('xpRowFill').style.width === '16%', 'bar 16%: ' + d.getElementById('xpRowFill').style.width);
-  ok(st(w).xp.stats.entries === 2 && st(w).xp.badges.first_entry, 'counter and the first-entry badge are saved');
+  ok(st(w).xp.ledger.length === 3 && !('badges' in st(w).xp) && !('stats' in st(w).xp), 'saved: 3 EXP lines only (no badges, no counters)');
   // deleting an entry takes nothing back (reload with the entries removed)
   const saved = st(w); saved.transactions = [];
   b = await open(saved);
@@ -107,6 +108,37 @@ const addEntry = async (b, text) => {
   w.JamXp.onInstDone({ id: 'i8', title: 'real' }, 3);
   ok(w.JamXp.total() === t0 + 30, 'pay-off after real payments: +30');
 
+  // a new installment (2.0+) must run 28 days before its end gives EXP (a 1-month one cannot farm +30)
+  b = await open(base({}));
+  ({ w, d } = b);
+  w.JamXp.onInstAdded({ id: 'n1', title: 'ใหม่' });
+  w.JamXp.onInstDone({ id: 'n1', title: 'ใหม่' });
+  ok(w.JamXp.total() === 10 && w.JamXp.state().ledger.some(e => e.k === 'inm:n1' && e.a === 0), 'new installment: +10, its day is noted; finished the same month: no +30 (' + w.JamXp.total() + ')');
+  b = await open(base({ xp: { ledger: [{ k: 'inm:n2', ty: 'instNew', a: 0, d: '2026-11-01', t: 1 }], base: 0, seen: 1, lb: 0 } }));
+  ({ w, d } = b);
+  w.JamXp.onInstDone({ id: 'n2', title: 'เก่า' }, 1);
+  ok(w.JamXp.total() === 30, 'installment added 44 days ago: +30 when it ends (' + w.JamXp.total() + ')');
+  w.JamXp.onInstDone({ id: 'n3', title: 'อีกอัน' });
+  ok(w.JamXp.total() === 30, 'installment ends: at most 30 EXP a week');
+  // moving the phone's date ahead: EXP dated after tomorrow is dropped when the data is loaded
+  b = await open(base({ xp: { ledger: [{ k: 'd:2026-12-16', ty: 'daily', a: 3, d: '2026-12-16', t: 1 }, { k: 'd:2026-12-20', ty: 'daily', a: 3, d: '2026-12-20', t: 2 }, { k: 'd:2027-03-01', ty: 'daily', a: 3, d: '2027-03-01', t: 3 }], base: 0, seen: 1, lb: 0, path: { 2: '2026-12-25' } } }));
+  ({ w, d } = b);
+  ok(w.JamXp.total() === 3 && w.JamXp.state().ledger.length === 1 && !w.JamXp.state().path[2], 'future-dated EXP (clock moved ahead) is dropped; tomorrow is still kept: ' + JSON.stringify(w.JamXp.state().ledger.map(e => e.d)));
+  // fixed-dates budget: there is no "previous cycle", so no EXP for the same window
+  b = await open(base({ budget: { amount: 9000, limitOn: true, mode: 'customRange', startDate: '2026-12-01', endDate: '2026-12-31', weekendRollback: false },
+    transactions: [{ id: 'c1', date: '2026-12-03', note: 'ข้าว', amount: 50, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' }] }));
+  ({ w, d } = b);
+  w.JamXp.prevCycle();
+  ok(w.JamXp.total() === 0, 'custom date range: "last cycle" gives nothing (' + w.JamXp.total() + ')');
+  // "รอบที่แล้ว": EXP only from the user's tap, never when the app redraws the range (e.g. at midnight)
+  b = await open(base({ transactions: [{ id: 'p1', date: '2026-11-20', note: 'ข้าว', amount: 50, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' }] }));
+  ({ w, d } = b);
+  const fnSrc = (html.match(/function applyStatsRange\([\s\S]*?\n      \}/) || [''])[0];
+  ok(fnSrc && !/xpOnPrevCycleReport/.test(fnSrc), 'redrawing the range (applyStatsRange) gives no EXP');
+  const t2 = w.JamXp.total();
+  d.querySelector('[data-stats-range="prevcycle"]').click(); await sleep(40);
+  ok(w.JamXp.total() === t2 + 15, 'tapping "รอบที่แล้ว" gives +15 (' + (w.JamXp.total() - t2) + ')');
+
   // ---------- 3b. no gift for old progress; level path; restore "replace" keeps EXP ----------
   b = await open(base({ goals: [{ id: 'g1', name: 'ทริป', target: 1000, keywords: [], start: '' }],
     transactions: [{ id: 's1', date: '2026-12-01', note: 'ออม', amount: 800, type: 'transfer', tagId: 'savings', tagName: '🐷', accountId: 'main', accountName: 'Cash', toAccountId: 'main', toAccountName: 'Cash', currency: 'THB', goalId: 'g1' }],
@@ -127,7 +159,7 @@ const addEntry = async (b, text) => {
   b = await open(base({ xp: { ledger: [], base: 97500, seen: 200, badges: {}, stats: {}, lb: 0 } }));
   ({ w, d } = b);
   ok(T(d.getElementById('xpRowLv')) === 'Lv 200' && T(d.getElementById('xpRowNum')) === 'MAX' && /ตำนานการเงินสูงสุด/.test(T(d.getElementById('xpRowTitle'))), 'Lv 200 shows MAX + the top title: ' + T(d.getElementById('xpRowLv')) + ' ' + T(d.getElementById('xpRowTitle')));
-  ok(w.JamXp.award('chest', 'qc:x') === 0 && w.JamXp.levelOf(w.JamXp.total()) === 200, 'nothing is added at the top; still Lv 200');
+  ok(w.JamXp.award('review', 'wr:x') === 0 && w.JamXp.levelOf(w.JamXp.total()) === 200, 'nothing is added at the top; still Lv 200');
   ok(w.JamXp.total() <= w.JamXp.maxTotal, 'total never passes the top');
 
   // ---------- 5. level-up pop-up ----------
@@ -142,6 +174,18 @@ const addEntry = async (b, text) => {
   // an open pop-up is not covered by the page being read as locked
   d.querySelector('#levelUpBody .xp-btn-soft').click(); await sleep(40);
   ok(lu.style.display === 'none', 'Close hides the pop-up');
+  // while the user keeps tapping, the pop-up waits (it never takes a tap meant for a button); it comes when they stop
+  b = await open(base({ xp: { ledger: [], base: 100, seen: 1, lb: 0 } }));
+  let shownWhileTapping = false;
+  for (let i = 0; i < 12; i++) {
+    b.d.body.dispatchEvent(new b.w.Event('pointerdown', { bubbles: true }));
+    if (b.d.getElementById('paycheckPromptModal').style.display === 'flex') b.w.closePaycheckPromptModal();
+    if (b.d.getElementById('levelUpModal').style.display === 'flex') shownWhileTapping = true;
+    await sleep(300);
+  }
+  ok(!shownWhileTapping, 'no pop-up while the user is tapping');
+  for (let i = 0; i < 60 && b.d.getElementById('levelUpModal').style.display !== 'flex'; i++) { if (b.d.getElementById('paycheckPromptModal').style.display === 'flex') b.w.closePaycheckPromptModal(); await sleep(100); }
+  ok(b.d.getElementById('levelUpModal').style.display === 'flex', 'the pop-up comes once the taps stop');
   b = await open(base({ xp: { ledger: [], base: 100, seen: 3, badges: {}, stats: {}, lb: 0 } }));
   await sleep(3500);
   ok(b.d.getElementById('levelUpModal').style.display !== 'flex', 'no pop-up for a level that was already seen');
@@ -162,14 +206,14 @@ const addEntry = async (b, text) => {
   // ---------- 6. header text (no greeting word), Thai / English ----------
   b = await open(base({ profile: { name: 'นัท' } }));
   ({ w, d } = b);
-  ok(T(d.getElementById('headerGreeting')) === 'คุณนัท' && !/สวัสดี|อรุณ/.test(T(d.querySelector('header'))), 'header: name only, no greeting: ' + T(d.getElementById('headerGreeting')));
+  ok(T(d.getElementById('headerGreeting')) === 'นัท' && !/สวัสดี|อรุณ|คุณ/.test(T(d.querySelector('header'))), 'header: name only, no "คุณ", no greeting: ' + T(d.getElementById('headerGreeting')));
   ok(/ผู้เริ่มต้น/.test(T(d.getElementById('xpRowTitle'))), 'level title in Thai');
   b = await open(base({ lang: 'en', profile: { name: 'นัท' } }));
   ({ w, d } = b);
   ok(!/Good (morning|evening|afternoon)|Hello|Hi,/.test(T(d.querySelector('header'))), 'English header: no greeting word: ' + T(d.getElementById('headerGreeting')));
   ok(!TH.test(T(d.getElementById('xpHeaderRow'))) && /Beginner/.test(T(d.getElementById('xpRowTitle'))), 'English: level row has no Thai: ' + T(d.getElementById('xpHeaderRow')));
 
-  // ---------- 7. level sheet, quests, badges ----------
+  // ---------- 7. level sheet (old badges / counters in the stored data are dropped) ----------
   b = await open(base({ lang: 'en' }), '2026-12-17');
   ({ w, d } = b);
   ['2026-12-14', '2026-12-15', '2026-12-16'].forEach(() => {});
@@ -181,15 +225,17 @@ const addEntry = async (b, text) => {
   b.d.getElementById('xpHeaderRow').click(); await sleep(60);
   const sheet = d.getElementById('levelSheet');
   ok(sheet.style.display === 'flex', 'tap on the row opens the level sheet');
-  ok(d.querySelectorAll('#levelSheetBody .xp-quest').length === 3 && d.querySelectorAll('#levelSheetBody .xp-badge').length === w.JamXp.badges.length, '3 quests and every badge are listed');
+  ok(!d.querySelector('#levelSheetBody .xp-quest, #levelSheetBody .xp-badge, #levelSheetBody [data-badge]') && !/quest|badge/i.test(T(sheet)), 'the sheet has no quests and no badges');
+  ok(!/Recent EXP|EXP ล่าสุด/.test(T(sheet)) && d.querySelectorAll('#levelSheetBody .xp-plus').length === 1, 'no "recent EXP" list (only today\'s total)');
+  ok([...d.querySelectorAll('#levelSheetBody > *')].length === 5, 'sheet parts: level, today, level path, note, share button');
   ok(!TH.test(T(sheet)), 'English sheet has no Thai: ' + (T(sheet).match(/.{0,20}[ก-๛]+.{0,20}/) || [''])[0]);
   ok(/to Lv 2/.test(T(sheet)) && /Today/.test(T(sheet)), 'sheet shows the EXP left to Lv 2');
-  // finish the week's quests: today's entry (4th day), the 3rd backup was already there, then open a list
+  // a week with entries on 4 days, 3 backups and a review gives only the normal EXP (no extra chest any more)
   await addEntry(b, 'rice 30');
-  w.switchScreen('screen-list'); await until(() => st(w).xp.ledger.some(e => e.ty === 'chest'));
+  const t1 = w.JamXp.total();
+  w.switchScreen('screen-list'); await until(() => w.JamXp.total() > t1);
   const xx = st(w).xp;
-  ok(xx.ledger.some(e => e.ty === 'chest') && xx.stats.chests === 1 && xx.badges.quest_week, 'all 3 quests done: the chest (+10) and the badge: ' + JSON.stringify(xx.ledger.map(e => e.ty + ':' + e.a)));
-  ok(xx.ledger.filter(e => e.ty === 'chest').length === 1, 'the chest is given once');
+  ok(w.JamXp.total() === t1 + 8 && !xx.ledger.some(e => e.ty === 'chest' || e.ty === 'quest'), 'weekly review: +8 only, no chest: ' + JSON.stringify(xx.ledger.map(e => e.ty + ':' + e.a)));
   d.getElementById('levelSheetClose').click(); await sleep(30);
   ok(sheet.style.display === 'none', 'close button hides the sheet');
   ok(/Level path/.test(T(sheet)) && /Nothing yet/.test(T(sheet)), 'level path: empty note before the first level-up');
@@ -214,67 +260,84 @@ const addEntry = async (b, text) => {
 
   // ---------- 8. bad data / merge ----------
   const bad = w.JamXp.sanitize({ ledger: [{ k: 'a', ty: 'entry', a: 99999, d: '2026-12-15', t: 1 }, { k: 'a', ty: 'entry', a: 5, d: '2026-12-15', t: 2 }, { k: 'b', ty: 'hack', a: 5, d: '2026-12-15', t: 1 }, null, 'x', { k: 'c', ty: 'entry', a: 5, d: 'nope', t: 1 }],
-    base: -5, stats: { entries: 'x' }, badges: { evil: '2026-01-01', first_entry: '2026-01-01' }, seen: 9999 });
-  ok(bad.ledger.length === 1 && bad.ledger[0].a <= 60 && bad.base === 0 && bad.stats.entries === 0 && !bad.badges.evil && bad.badges.first_entry && bad.seen === w.JamXp.levelOf(60), 'sanitize: limits, no duplicates, no unknown types, no fake badges: ' + JSON.stringify(bad).slice(0, 160));
+    base: -5, stats: { entries: 'x' }, badges: { evil: '2026-01-01' }, seen: 9999,
+    xtra: 'x' });
+  ok(bad.ledger.length === 1 && bad.ledger[0].a <= 60 && bad.base === 0 && !('badges' in bad) && !('stats' in bad) && !('xtra' in bad) && bad.seen === w.JamXp.levelOf(60), 'sanitize: limits, no duplicates, no unknown types, old badge / counter fields dropped: ' + JSON.stringify(bad).slice(0, 160));
+  const oldQ = w.JamXp.sanitize({ ledger: [{ k: 'qc:2026-12-14', ty: 'chest', a: 10, d: '2026-12-15', t: 1 }, { k: 'q:2026-12-14:1', ty: 'quest', a: 0, d: '2026-12-15', t: 2 }, { k: 'e:1', ty: 'entry', a: 2, d: '2026-12-15', t: 3 }] });
+  ok(oldQ.ledger.length === 1 && oldQ.ledger[0].ty === 'entry', 'old quest / chest lines in a file are dropped');
   ok(w.JamXp.sanitize(null).ledger.length === 0 && w.JamXp.sanitize('x').base === 0 && w.JamXp.sanitize([]).seen === 1, 'sanitize: not an object gives a clean start');
   const A = { ledger: [{ k: 'k1', ty: 'entry', a: 2, d: '2026-12-01', t: 1 }, { k: 'k2', ty: 'backup', a: 3, d: '2026-12-02', t: 2 }], base: 10, stats: { entries: 5 }, badges: { first_entry: '2026-12-01' }, seen: 2, lb: 0 };
   const B = { ledger: [{ k: 'k2', ty: 'backup', a: 3, d: '2026-12-02', t: 2 }, { k: 'k3', ty: 'entry', a: 2, d: '2026-12-03', t: 3 }], base: 4, stats: { entries: 9 }, badges: { first_entry: '2026-12-03', backup_first: '2026-12-02' }, seen: 1, lb: 0 };
   const M = w.JamXp.merge(A, B);
-  ok(M.ledger.length === 3 && M.ledger.reduce((s, e) => s + e.a, 0) === 7 && M.base === 10 && M.stats.entries === 9 && M.badges.first_entry === '2026-12-01' && M.badges.backup_first, 'merge: same key counted once, best counters, earliest badge date');
+  ok(M.ledger.length === 3 && M.ledger.reduce((s, e) => s + e.a, 0) === 7 && M.base === 10 && !('badges' in M), 'merge: same key counted once, bigger base kept');
 
   // ---------- 9. share card ----------
-  let net = 0, shared = null, copied = null;
+  // only a PICTURE is shared: no text, no link, no web address (a link opened the app instead of the level)
+  let net = 0, shared = null, copied = null, downloads = [];
   const ctxLog = [];
-  const pre = ww => {
+  const preDraw = ww => {
     ww.fetch = () => { net++; return Promise.reject(new Error('no network')); };
     ww.XMLHttpRequest = function () { net++; };
     ww.HTMLCanvasElement.prototype.getContext = function () {
-      const c = this; const fn = () => {};
+      const fn = () => {};
       return { fillRect: fn, fillText: (s) => ctxLog.push(String(s)), beginPath: fn, arc: fn, fill: fn, createLinearGradient: () => ({ addColorStop: fn }), measureText: s => ({ width: String(s).length * 10 }), set fillStyle(v) {}, set font(v) {}, set textAlign(v) {}, set textBaseline(v) {} };
     };
     ww.HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new ww.Blob(['png'], { type: 'image/png' })); };
     Object.defineProperty(ww.navigator, 'clipboard', { value: { writeText: async t => { copied = t; } }, configurable: true });
+    ww.URL.createObjectURL = () => 'blob:test'; ww.URL.revokeObjectURL = () => {};
+    ww.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
   };
-  b = await open(base({ transactions: [{ id: 'z', date: '2026-12-15', note: 'เงินเดือน secret', amount: 98765, type: 'income', tagId: 'salary', tagName: 'x', accountId: 'main', accountName: 'Cash', currency: 'THB' }], profile: { name: 'สมชาย ใจดี' }, xp: { ledger: [], base: 500, seen: 99, badges: {}, stats: {}, lb: 0 } }), '2026-12-15', pre);
+  const phone = ww => { // a phone that can put a picture in its share sheet
+    preDraw(ww);
+    ww.navigator.canShare = o => !!(o && o.files && o.files.length);
+    ww.navigator.share = async data => { shared = data; };
+  };
+  b = await open(base({ transactions: [{ id: 'z', date: '2026-12-15', note: 'เงินเดือน secret', amount: 98765, type: 'income', tagId: 'salary', tagName: 'x', accountId: 'main', accountName: 'Cash', currency: 'THB' }], profile: { name: 'สมชาย ใจดี' }, lastGreetDate: '2026-12-15', xp: { ledger: [], base: 500, seen: 99, lb: 0 } }), '2026-12-15', phone);
   ({ w, d } = b);
+  await sleep(300);
   ctxLog.length = 0;
-  w.openShareCard({ kind: 'level', level: 12 }); await sleep(60);
+  net = 0; // only what the share screen itself does is counted (not the app's start-up)
+  const netUrls = [];
+  w.fetch = u => { net++; netUrls.push(String(u)); return Promise.reject(new Error('no network')); };
+  w.openShareCard({ level: 12 }); await sleep(60);
   const sm = d.getElementById('shareCardModal');
-  ok(sm.style.display === 'flex' && d.getElementById('xpShareCanvas') && d.getElementById('xpShareCanvas').width === 1080 && d.getElementById('xpShareCanvas').height === 1920, 'preview opens with a 1080x1920 card');
+  ok(sm.style.display === 'flex' && d.getElementById('xpShareCanvas').width === 1080 && d.getElementById('xpShareCanvas').height === 1920, 'preview opens with a 1080x1920 card');
+  ok(!d.getElementById('xpShareText') && !d.getElementById('xpCopyBtn') && !d.querySelector('#shareCardBody textarea'), 'no caption box and no copy-text button');
+  ok(/แชร์รูป \/ บันทึกรูป/.test(T(d.getElementById('xpShareBtn'))) && d.querySelectorAll('#shareCardBody .xp-btn').length === 1, 'one button: "แชร์รูป / บันทึกรูป"');
+  ok(/ไม่มีข้อความหรือลิงก์/.test(T(sm)), 'the screen says only the picture is shared (no text, no link)');
   d.querySelector('[data-ratio="1:1"]').click(); await sleep(30);
   ok(d.getElementById('xpShareCanvas').height === 1080, '1:1 size works');
   const drawn = ctxLog.join(' | ');
-  const cap = d.getElementById('xpShareText').value;
-  ok(/Level 12/.test(drawn) && /jingjoja2006\.github\.io/.test(cap), 'card shows the level; caption has the app address: ' + drawn.slice(0, 80));
-  ok(!/98765|98,765|secret|สมชาย|เงินเดือน|฿/.test(drawn + cap), 'card and caption hold no money or personal data');
-  d.getElementById('xpShareText').value = cap + ' ถูกแก้ไขแล้ว';
-  w.navigator.canShare = o => !!(o && o.files && o.files.length);
-  w.navigator.share = async data => { shared = data; };
+  ok(/Level 12/.test(drawn) && /JamNian/.test(drawn) && /Lv 12 \/ 200/.test(drawn), 'picture shows the level, "Lv 12 / 200" and the app name: ' + drawn.slice(0, 90));
+  ok(!/http|github|\.io|www\.|jamnian\//i.test(drawn), 'no web address on the picture');
+  ok(!/98765|98,765|secret|สมชาย|เงินเดือน|฿/.test(drawn), 'picture holds no money or personal data');
   d.getElementById('xpShareBtn').click(); await until(() => shared);
-  ok(shared && shared.files && shared.files.length === 1 && /ถูกแก้ไขแล้ว/.test(shared.text) && /\.png$/.test(shared.files[0].name) && !/สมชาย/.test(shared.files[0].name), 'share: picture + the edited caption; file name has no personal data');
-  shared = null;
-  w.navigator.canShare = () => false;
-  d.getElementById('xpShareBtn').click(); await until(() => shared);
-  ok(shared && !shared.files && /Level|เลเวล/.test(shared.text), 'no file sharing: the text is shared');
+  ok(shared && shared.files && shared.files.length === 1 && /^jamnian-level-12\.png$/.test(shared.files[0].name), 'share: the picture file (no personal data in its name)');
+  ok(shared && !('text' in shared) && !('url' in shared) && !('title' in shared), 'share: no text, no link, no title: ' + JSON.stringify(Object.keys(shared || {})));
   shared = null;
   w.navigator.share = async () => { const e = new Error('cancel'); e.name = 'AbortError'; throw e; };
   const toast0 = T(d.getElementById('toastNotification'));
-  copied = null;
   d.getElementById('xpShareBtn').click(); await sleep(400);
-  // (the toast itself may show the once-a-day greeting meanwhile; only a copy / share message would be wrong)
   const toast1 = T(d.getElementById('toastNotification'));
-  ok(copied === null && (toast1 === toast0 || !/คัดลอก|copied|copy|แชร์|share/i.test(toast1)), 'cancelling the share sheet does nothing (no copy, no message): ' + toast1);
-  w.navigator.share = undefined;
-  d.getElementById('xpShareBtn').click(); await until(() => copied);
-  ok(/ถูกแก้ไขแล้ว/.test(copied || ''), 'no share sheet at all: the text is copied');
-  ok(net === 0, 'the share screen never touches the network (' + net + ')');
+  ok(downloads.length === 0 && copied === null && (toast1 === toast0 || !/แชร์|share|บันทึก|save/i.test(toast1)), 'closing the share sheet does nothing (no download, no message): ' + toast1);
+  w.navigator.share = async () => { const e = new Error('late'); e.name = 'NotAllowedError'; throw e; };
+  d.getElementById('xpShareBtn').click(); await until(() => /แตะแชร์อีกครั้ง/.test(T(d.getElementById('toastNotification'))));
+  ok(/แตะแชร์อีกครั้ง/.test(T(d.getElementById('toastNotification'))) && downloads.length === 0, 'share sheet refused: asks to tap again');
+  ok(net === 0, 'the share screen never touches the network (' + net + ' ' + netUrls.join(' ') + ')');
   w.closeShareCard(); await sleep(20);
   ok(sm.style.display === 'none', 'share preview closes');
-  // a device that cannot draw
+  // a computer / phone without picture sharing: the button saves the picture
+  b = await open(base({ xp: { ledger: [], base: 500, seen: 99, lb: 0 } }), '2026-12-15', preDraw);
+  b.w.openShareCard({ level: 7 }); await sleep(60);
+  ok(/บันทึกรูป/.test(T(b.d.getElementById('xpShareBtn'))) && !/แชร์รูป/.test(T(b.d.getElementById('xpShareBtn'))), 'no picture sharing: the button is "บันทึกรูป"');
+  b.d.getElementById('xpShareBtn').click(); await until(() => downloads.length);
+  ok(downloads[0] === 'jamnian-level-7.png', 'it downloads the picture: ' + downloads.join(','));
+  ok(copied === null, 'no text is copied anywhere');
+  // a device that cannot draw: nothing to share
   b = await open(base({}), '2026-12-15');
-  b.w.openShareCard({ kind: 'badge', level: 3, badge: 'first_entry' }); await sleep(40);
-  ok(b.d.getElementById('shareCardModal').style.display === 'flex' && b.d.getElementById('xpShareNoDraw').style.display !== 'none' && b.d.getElementById('xpShareCanvas').style.display === 'none', 'cannot draw: the picture is hidden, a note is shown, text sharing stays');
-  ok(/first|แรก/i.test(b.d.getElementById('xpShareText').value) || /เหรียญ/.test(b.d.getElementById('xpShareText').value), 'badge caption names the badge');
+  b.w.openShareCard({ level: 3 }); await sleep(40);
+  ok(b.d.getElementById('shareCardModal').style.display === 'flex' && b.d.getElementById('xpShareNoDraw').style.display !== 'none' && b.d.getElementById('xpShareCanvas').style.display === 'none' && b.d.getElementById('xpShareBtn').style.display === 'none', 'cannot draw: the picture and the button are hidden, a note is shown');
+  ok(!/[A-Za-z]/.test(T(b.d.getElementById('xpShareNoDraw')).replace(/JamNian/g, '')), 'Thai note in Thai mode');
 
   console.log(`v200: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

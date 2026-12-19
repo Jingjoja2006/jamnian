@@ -401,7 +401,7 @@
           simpleMode: (function () { try { return localStorage.getItem('jamnian_simple_v1') !== '0'; } catch (e) { return true; } })(), // new installs start simple
           cashflowCollapsed: false,
         installmentsCollapsed: false,
-          xp: { ledger: [], base: 0, seen: 1, badges: {}, stats: { entries: 0, days: 0, backups: 0, reviews: 0, budgets: 0, goals: 0, goalsDone: 0, insts: 0, instDone: 0, chests: 0 }, lb: 0 },
+          xp: { ledger: [], base: 0, seen: 1, lb: 0, path: {}, init: 0 },
           levelsOn: true,
           celebrateOn: true,
           pinHaptics: true,

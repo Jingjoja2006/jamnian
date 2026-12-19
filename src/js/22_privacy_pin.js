@@ -702,7 +702,8 @@
       function renderGreeting() {
         const el = document.getElementById('headerGreeting');
         // 2.0: no greeting word any more (the level row is under it): just the name, or the tagline when there is no name
-        if (el) el.textContent = displayName() ? (isEn() ? profileName().replace(/^คุณ\s*/, '') || profileName() : displayName()) : 'บันทึกรายรับ-รายจ่ายอัจฉริยะ';
+        // 2.0: the name only, without "คุณ" (also when the user typed it in front of the name)
+        if (el) el.textContent = profileName() ? (profileName().replace(/^คุณ\s*/, '') || profileName()) : 'บันทึกรายรับ-รายจ่ายอัจฉริยะ';
         // today's date after the greeting, e.g. "• อ. 16 ธ.ค. 69" / "• Tue 16-Dec-26" (follows the พ.ศ./ค.ศ. setting)
         const dateEl = document.getElementById('headerDate');
         if (dateEl) {

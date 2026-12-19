@@ -25,7 +25,6 @@
         if (statsStartDate) statsStartDate.value = r.start;
         if (statsEndDate) statsEndDate.value = r.end;
         statsRangeKind = kind;
-        if (kind === 'prevcycle' && typeof xpOnPrevCycleReport === 'function') xpOnPrevCycleReport(); // 2.0
         if (render !== false) renderAnalyticsAndTable();
       }
       function currentStatsRangeKind() {
@@ -48,7 +47,13 @@
         return k;
       }
       document.querySelectorAll('[data-stats-range]').forEach(btn => {
-        btn.addEventListener('click', () => { statsRangePicked = true; applyStatsRange(btn.getAttribute('data-stats-range')); });
+        btn.addEventListener('click', () => {
+          statsRangePicked = true;
+          const kind = btn.getAttribute('data-stats-range');
+          applyStatsRange(kind);
+          // 2.0: EXP only when the user taps "รอบที่แล้ว" (not when the app redraws the range, e.g. at midnight)
+          if (kind === 'prevcycle' && typeof xpOnPrevCycleReport === 'function') xpOnPrevCycleReport();
+        });
       });
       if (statsStartDate) statsStartDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
       if (statsEndDate) statsEndDate.addEventListener('change', () => { statsRangePicked = true; statsRangeKind = ''; renderAnalyticsAndTable(); });
