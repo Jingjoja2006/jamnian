@@ -26,7 +26,8 @@ const chips = d => [...d.querySelectorAll('#chatHintsContainer .hint-chip')].map
   const bell = d.getElementById('notificationBellBtn');
   const header = d.querySelector('header');
   ok(bell && bell.querySelector('img') && header.firstElementChild.firstElementChild.contains(bell), 'the logo at the top left is the จำเนียรบอก button');
-  ok(header.querySelectorAll('button').length === 2 && !!d.getElementById('privacyToggleBtn'), 'header has the logo button and 👁 only: ' + header.querySelectorAll('button').length);
+  // 2.0: the level row (#xpHeaderRow) is the only other button in the header
+  ok([...header.querySelectorAll('button')].filter(x => x.id !== 'xpHeaderRow').length === 2 && !!d.getElementById('privacyToggleBtn'), 'header has the logo button and 👁 only (plus the 2.0 level row): ' + header.querySelectorAll('button').length);
   ok(bell.contains(d.getElementById('notificationBadgeCount')) && d.getElementById('notificationBadgeCount').style.display !== 'none', 'unread badge sits on the logo: ' + T(d.getElementById('notificationBadgeCount')));
   ok(d.querySelector('#pinLockLogo') && /^data:image/.test(d.getElementById('pinLockLogo').getAttribute('src') || ''), 'PIN screen still gets the logo');
   bell.click(); await sleep(40);

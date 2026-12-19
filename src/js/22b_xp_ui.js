@@ -123,7 +123,8 @@
           }
         }
         m.style.display = 'flex';
-        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        // a short buzz only after the user has touched the page (Chrome refuses it before, with a console warning)
+        try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(30); } catch (e) {}
         b1.focus();
       }
       function closeLevelUp() {
@@ -162,7 +163,7 @@
             + (reached.length > shown.length || xpPathAll ? `<button type="button" id="xpPathToggle" class="xp-btn xp-btn-soft" style="margin-top:.5rem;min-height:44px">${E(xpPathAll ? tr('แสดงแบบย่อ', 'Show less') : tr(`ดูทั้งหมด (${reached.length})`, `Show all (${reached.length})`))}</button>` : '')
             : `<p class="xp-note">${E(tr('ยังไม่มี: เมื่อเลเวลขึ้น วันที่จะแสดงที่นี่', 'Nothing yet: the day you reach each level shows here'))}</p>`)
           + `</div>`);
-        h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ดูวิธีรับ EXP ได้ในคู่มือการใช้งาน', 'EXP and level never go down and do not change your money or how the app works. See the manual for how to earn EXP'))}</p>`);
+        h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ใช้แอปทุกวันจะได้ EXP มากที่สุด', 'EXP and level never go down and do not change your money or how the app works. Using the app every day earns the most EXP'))}</p>`);
         h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
         body.innerHTML = h.join('');
         const pt = xpEl('xpPathToggle');
