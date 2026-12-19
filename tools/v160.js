@@ -37,7 +37,7 @@ const col = (ws, letter) => { const out = []; for (let r = 2; r < 60; r++) { con
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 60, 'APP_VERSION >= 1.60: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 60), 'APP_VERSION >= 1.60: ' + v);
 
   // ---------- English ----------
   let { b, c } = await exportMonth('en');

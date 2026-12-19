@@ -44,7 +44,7 @@ const base = { schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', accounts
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 53, 'APP_VERSION >= 1.53: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 53), 'APP_VERSION >= 1.53: ' + v);
   const map = new Map();
 
   // 1. set a PIN: the PIN record and the encrypted data also go to the (fake) IndexedDB

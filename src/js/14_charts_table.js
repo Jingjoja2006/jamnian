@@ -25,6 +25,7 @@
         if (statsStartDate) statsStartDate.value = r.start;
         if (statsEndDate) statsEndDate.value = r.end;
         statsRangeKind = kind;
+        if (kind === 'prevcycle' && typeof xpOnPrevCycleReport === 'function') xpOnPrevCycleReport(); // 2.0
         if (render !== false) renderAnalyticsAndTable();
       }
       function currentStatsRangeKind() {

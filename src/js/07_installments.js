@@ -88,6 +88,7 @@
             posted++;
             if (inst.paidCount >= inst.months) {
               inst.finishedDate = due;
+              if (typeof xpOnInstDone === 'function') xpOnInstDone(inst); // 2.0
               finished.push(inst.title);
             }
           }
@@ -312,6 +313,7 @@
           };
           if (installmentDueIn(inst, todayStr.slice(0, 7)) < todayStr) inst.startDate = monthKeyAdd(todayStr.slice(0, 7), 1) + '-01';
           state.installments.push(inst);
+          if (typeof xpOnInstAdded === 'function') xpOnInstAdded(inst); // 2.0
           resetInstallmentForm();
           markDataModified();
           processInstallments();
@@ -353,9 +355,11 @@
               lines: [inst.title, `จ่ายส่วนที่เหลือ ${formatMoneyRaw(info.left, info.cur)} วันนี้ (งวด ${inst.paidCount + 1}–${inst.months})`, 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที'],
               confirmLabel: 'โปะปิดยอด',
               onConfirm: () => {
+                const paidBefore = Number(inst.paidCount) || 0;
                 postInstallmentTx(inst, todayStr, info.left, `[ผ่อน] ${inst.title} โปะปิดยอด (งวด ${inst.paidCount + 1}–${inst.months})`);
                 inst.paidCount = inst.months;
                 inst.finishedDate = todayStr;
+                if (typeof xpOnInstDone === 'function') xpOnInstDone(inst, paidBefore); // 2.0: only after at least one real payment
                 inst.paidOff = true;
                 inst.lastProcessedMonth = todayStr.slice(0, 7);
                 state.transactions.sort((a, b) => b.date.localeCompare(a.date));

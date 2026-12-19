@@ -12,7 +12,7 @@ const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null')
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 66, 'APP_VERSION >= 1.66: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 66), 'APP_VERSION >= 1.66: ' + v);
   const appCss = fs.readFileSync(path.join(ROOT, 'src', 'css', 'app.css'), 'utf8');
   const state = { schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'be', accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }],
     planTabHintShown: true, firstBackupTipShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false, backup: false },

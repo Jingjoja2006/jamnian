@@ -378,3 +378,29 @@
       <div id="manualBody" class="p-4 space-y-4 pb-10"></div>
     </div>
   </div>
+
+  <!-- 2.0: level details (the text is drawn by js/22b_xp_ui.js, in the app language) -->
+  <div id="levelSheet" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" style="display: none; z-index: 107;" role="dialog" aria-modal="true" aria-labelledby="levelSheetTitle">
+    <div class="xp-sheet bg-white w-full max-w-md shadow-2xl border border-gold-border animate-fade-up">
+      <div class="xp-sheet-head flex items-center gap-2 px-4 py-3">
+        <h2 id="levelSheetTitle" class="flex-1 min-w-0 text-base font-bold truncate"></h2>
+        <button type="button" id="levelSheetClose" class="xp-x min-h-[44px] min-w-[44px] rounded-xl text-lg font-bold cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <div id="levelSheetBody" class="p-4 space-y-4 pb-8"></div>
+    </div>
+  </div>
+
+  <!-- 2.0: level-up pop-up (one per level; several levels at once show one pop-up) -->
+  <div id="levelUpModal" class="fixed inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 123;" role="dialog" aria-modal="true" aria-labelledby="levelUpTitle">
+    <div id="levelUpConfetti" class="xp-confetti" aria-hidden="true"></div>
+    <div class="xp-pop bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up">
+      <div id="levelUpBody" class="text-center space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- 2.0: share card preview (the picture is drawn on this phone; nothing is sent until the user taps share) -->
+  <div id="shareCardModal" class="fixed inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-3" style="display: none; z-index: 124;" role="dialog" aria-modal="true" aria-labelledby="shareCardTitle">
+    <div class="xp-pop bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="shareCardBody" class="space-y-3"></div>
+    </div>
+  </div>

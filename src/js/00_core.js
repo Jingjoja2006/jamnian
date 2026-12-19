@@ -1,6 +1,6 @@
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.84';
+    var APP_VERSION = '2.0';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -344,6 +344,7 @@
       function stampNewTx(tx, period) {
         if (tx.date === todayStr) tx.time = nowTimeStr();
         else if (period) tx.period = period;
+        if (typeof xpOnEntry === 'function') { try { xpOnEntry(tx); } catch (e) {} } // 2.0: EXP for a real entry (the engine checks duplicates)
         return tx;
       }
 
@@ -400,6 +401,9 @@
           simpleMode: (function () { try { return localStorage.getItem('jamnian_simple_v1') !== '0'; } catch (e) { return true; } })(), // new installs start simple
           cashflowCollapsed: false,
         installmentsCollapsed: false,
+          xp: { ledger: [], base: 0, seen: 1, badges: {}, stats: { entries: 0, days: 0, backups: 0, reviews: 0, budgets: 0, goals: 0, goalsDone: 0, insts: 0, instDone: 0, chests: 0 }, lb: 0 },
+          levelsOn: true,
+          celebrateOn: true,
           pinHaptics: true,
           firstBackupTipShown: false,
           backupRemindDay: '', // 1.77: the day the backup reminder was decided (first open of that day)

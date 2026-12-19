@@ -25,7 +25,7 @@ const pickerShown = d => d.getElementById('tagPickModal').style.display === 'fle
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 56, 'APP_VERSION >= 1.56: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 56), 'APP_VERSION >= 1.56: ' + v);
   let b = await open(base({}));
   let { w, d } = b;
   ok(d.body.classList.contains('simple-mode'), 'simple mode on (category box hidden)');

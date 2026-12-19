@@ -393,6 +393,7 @@
             if (goal) { goal.name = name; goal.target = target; goal.keywords = keywords; }
           } else {
             state.goals.push({ id: 'goal_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, target, keywords, start: todayStr });
+            if (typeof xpOnGoalCreated === 'function') xpOnGoalCreated(state.goals[state.goals.length - 1]); // 2.0
           }
           const wasEditing = !!goalEditingId;
           markDataModified();

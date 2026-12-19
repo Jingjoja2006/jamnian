@@ -39,8 +39,9 @@ async function open(o, lang) {
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
-  const v = (html.match(/var APP_VERSION = '1\.(\d+)'/) || [])[1];
-  ok(Number(v) >= 73, 'APP_VERSION >= 1.73: 1.' + v);
+  const vm = html.match(/var APP_VERSION = '(\d+)\.(\d+)'/) || [];
+  const v = vm[2];
+  ok(Number(vm[1]) > 1 || Number(v) >= 73, 'APP_VERSION >= 1.73: ' + vm[1] + '.' + v);
   ok(Number((html.match(/var SECURITY_MIN_VERSION = '1\.(\d+)'/) || [])[1]) >= 73, 'SECURITY_MIN_VERSION >= 1.73: phones on 1.70-1.72 update by themselves');
 
   // a test page (no service worker): the box stays hidden
@@ -50,7 +51,7 @@ async function open(o, lang) {
 
   // jsdom pages are https://example.test, so the box is usable with the fake service worker
   // 1. nothing new on the website
-  b = await open({ live: '1.' + v });
+  b = await open({ live: vm[1] + '.' + v });
   let { w, d } = b;
   const box = d.getElementById('aboutUpdateBox'), btn = d.getElementById('aboutUpdateBtn');
   ok(box.style.display !== 'none' && T(btn) === '🔄 ตรวจหาอัปเดต', 'About: "ตรวจหาอัปเดต" button: ' + T(btn));
@@ -76,7 +77,7 @@ async function open(o, lang) {
   ok(w.__calls.posted.includes('SKIP_WAITING'), 'tap installs the waiting version');
 
   // 4. stuck copy: the website is newer but no update arrives -> only the app's caches and its worker are cleared
-  b = await open({ live: '1.' + (Number(v) + 5) });
+  b = await open({ live: vm[1] + '.' + (Number(v) + 5) });
   ({ w, d } = b);
   const before = JSON.stringify(Object.keys(w.localStorage).sort());
   w.location.reload = () => { w.__calls.reloaded++; };

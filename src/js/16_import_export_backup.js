@@ -104,6 +104,7 @@
         state.lastBackupAt = Date.now();
         state.lastBackupLocked = !!vaultKey; // 1.82: was this file locked with a PIN? (the status box says so)
         saveState();
+        if (typeof xpOnBackup === 'function') xpOnBackup(); // 2.0: EXP for a real backup (once a day)
         renderBudgetSection();
         if (typeof updateNotificationCenterBadge === 'function') updateNotificationCenterBadge(); // the reminder goes away at once
 
@@ -412,7 +413,12 @@
           if (state.budget && fromFile.budget) state.budget.customHolidays = mergeById(state.budget.customHolidays, fromFile.budget.customHolidays, 'date').list;
           if (Array.isArray(fromFile.currencies)) state.currencies = Array.from(new Set((state.currencies || []).concat(fromFile.currencies)));
           if (!state.profile || !state.profile.name) state.profile = fromFile.profile || state.profile;
+          state.xp = xpMerge(state.xp, fromFile.xp); // 2.0: the EXP of both are joined (nothing counted twice)
+        } else {
+          // 2.0: "replace" swaps the data, but the level never goes down: an older file keeps this phone's EXP
+          state.xp = xpMerge(sanitizeXp(localCopy.xp), state.xp);
         }
+        state.xp.seen = xpLevelOf(xpTotalOf(state.xp)); // 2.0: a restored level is not "new": no pop-up for it
         // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
         let pinRestored = false;
         let skipBackupPin = false;

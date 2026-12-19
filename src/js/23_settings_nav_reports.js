@@ -105,6 +105,7 @@
         if (screenId === 'screen-reports' || screenId === 'screen-list') {
           renderAnalyticsAndTable();
         }
+        if (typeof xpOnScreen === 'function') xpOnScreen(screenId); // 2.0: opening the lists / reports / plan (once a week / month)
         scheduleFitAmounts();
       };
 

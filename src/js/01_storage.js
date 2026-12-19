@@ -300,6 +300,9 @@
         state.lang = (parsed.lang === 'th' || parsed.lang === 'en') ? parsed.lang : 'th'; // older data had no English
         if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') state.theme = parsed.theme;
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
+        state.xp = sanitizeXp(parsed.xp); // 2.0: level / EXP (old data has none: starts at level 1)
+        state.levelsOn = typeof parsed.levelsOn === 'boolean' ? parsed.levelsOn : true;
+        state.celebrateOn = typeof parsed.celebrateOn === 'boolean' ? parsed.celebrateOn : true;
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.installmentsCollapsed === 'boolean') state.installmentsCollapsed = parsed.installmentsCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;

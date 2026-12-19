@@ -23,6 +23,8 @@ async function newPage(browser, { wizardDone = true } = {}) {
     // no OS share sheet during automated runs: the app falls back to a normal download
     try { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); } catch (e) {}
     try { Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true }); } catch (e) {}
+    // 2.0: a level-up pop-up in the middle of the walk-through is closed like a user would (checked in e2e_layout.js)
+    setInterval(() => { try { const m = document.getElementById('levelUpModal'); if (m && m.style.display === 'flex') { const c = m.querySelector('.xp-btn-soft'); if (c) c.click(); else m.style.display = 'none'; } } catch (e) {} }, 100);
   }, wizardDone);
   const page = await context.newPage();
   const errors = [];

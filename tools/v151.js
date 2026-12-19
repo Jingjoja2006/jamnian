@@ -33,7 +33,7 @@ const shown = el => !!el && el.style.display !== 'none';
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 51, 'APP_VERSION >= 1.51: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 51), 'APP_VERSION >= 1.51: ' + v);
 
   // ---------- iPhone Safari, not installed ----------
   let b = await open(base({}), '2026-12-15', 10, IOS);

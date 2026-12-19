@@ -64,7 +64,7 @@ async function open(state, extra, beforeParse) {
 
   // ---------- 3. version 1.xx ----------
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && /^1\.\d+$/.test(v) && Number(v.split('.')[1]) >= 42, 'APP_VERSION is 1.xx (>= 1.42): ' + v);
+  ok(v && /^\d+\.\d+$/.test(v) && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 42), 'APP_VERSION is 1.xx (>= 1.42): ' + v);
   b = await open(base({}));
   // 1.70: the version is shown only in Settings → About
   ok(!b.d.getElementById('appVersionText') && T(b.d.getElementById('aboutVersionText')) === v, 'version only in About: ' + T(b.d.getElementById('aboutVersionText')));

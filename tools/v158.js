@@ -42,7 +42,7 @@ const findRow = (ws, col, re) => { for (let r = 1; r < 200; r++) { const c = ws[
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 58, 'APP_VERSION >= 1.58: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 58), 'APP_VERSION >= 1.58: ' + v);
   // 1.59: the library is vendored (vendor\xlsx.bundle.js = xlsx-js-style 1.2.0, see vendor\VENDOR.md)
   ok(/<script src="vendor\/xlsx\.bundle\.js">/.test(html) && /\| xlsx\.bundle\.js \| xlsx-js-style \| 1\.2\.0 \|/.test(fs.readFileSync(path.join(path.dirname(FILE), 'vendor', 'VENDOR.md'), 'utf8')) && !/npm\/xlsx@0\.18\.5/.test(html), 'Excel library with styles (xlsx-js-style)');
   let b = await open(base({}));

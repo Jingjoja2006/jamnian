@@ -29,7 +29,7 @@ const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null')
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 61, 'APP_VERSION >= 1.61: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 61), 'APP_VERSION >= 1.61: ' + v);
 
   // ---------- 1. the built page: old words are gone ----------
   const noScript = html.replace(/<script[\s\S]*?<\/script>/gi, '');

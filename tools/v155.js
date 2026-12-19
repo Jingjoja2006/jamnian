@@ -26,7 +26,7 @@ const confirmShown = d => d.getElementById('actionConfirmModal').style.display =
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 55, 'APP_VERSION >= 1.55: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 55), 'APP_VERSION >= 1.55: ' + v);
   let b = await open(base({}));
   let { w, d } = b;
   const list = d.getElementById('tagListContainer');

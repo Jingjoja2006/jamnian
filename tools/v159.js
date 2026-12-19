@@ -18,7 +18,7 @@ const sha64 = s => crypto.createHash('sha256').update(s, 'utf8').digest('base64'
 
   // 1. versions
   // compared as numbers, so 1.100 and later still pass (a text pattern only allowed two digits)
-  const minor = name => { const m = html.match(new RegExp("var " + name + " = '1\\.(\\d+)'")); return m ? Number(m[1]) : -1; };
+  const minor = name => { const m = html.match(new RegExp("var " + name + " = '(\\d+)\\.(\\d+)'")); return m ? (Number(m[1]) > 1 ? 1000 : 0) + Number(m[2]) : -1; };
   ok(minor('APP_VERSION') >= 59, 'APP_VERSION is 1.59 or newer');
   ok(minor('SECURITY_MIN_VERSION') >= 59, 'SECURITY_MIN_VERSION is 1.59 or newer (1.62: raised so phones get the budget bar fix)');
 

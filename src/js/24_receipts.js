@@ -404,6 +404,7 @@
         renderInstallmentsSettings();
         renderPlanSummary();
         renderGreeting();
+        if (typeof renderXp === 'function') renderXp(); // 2.0: level row in the header
         renderProfileSettings();
         renderRetentionUI();
         renderChatHints();

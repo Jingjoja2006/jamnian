@@ -32,7 +32,7 @@ async function open(state, extra) {
 
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 46, 'APP_VERSION >= 1.46: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 46), 'APP_VERSION >= 1.46: ' + v);
 
   // ---------- 1/2. switch in Settings; off = no budget box ----------
   let b = await open(base({}));

@@ -679,6 +679,11 @@
           '📖 คู่มือการใช้งาน': '📖 User manual', 'ขึ้นบนสุด': 'Back to top',
           '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
         });
+        // ----- 2.0: level / EXP switches in Settings → Display (the level screens are drawn with tr()) -----
+        Object.assign(W, {
+          'แสดงเลเวลและ EXP': 'Show level and EXP', 'ปิดเพื่อซ่อนแถบเลเวลในหน้าแรก (EXP ยังสะสมต่อ)': 'Turn off to hide the level bar on Home (EXP keeps counting)',
+          'แจ้งเมื่อเลเวลอัป': 'Level-up alerts', 'ปิดเพื่อไม่ให้มีหน้าจอฉลองตอนเลเวลขึ้น': 'Turn off to skip the celebration screen when you level up'
+        });
         R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);
         i18nCache = { W, R };
         return i18nCache;

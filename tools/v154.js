@@ -28,7 +28,7 @@ async function typePin(d, pin) { for (const c of pin) { d.querySelector(`#pinLoc
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 54, 'APP_VERSION >= 1.54: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 54), 'APP_VERSION >= 1.54: ' + v);
 
   // set a PIN on a dark app
   let b = open({ jamnian_v5_clean: JSON.stringify(base) }); await sleep(700);

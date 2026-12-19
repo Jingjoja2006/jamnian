@@ -38,7 +38,7 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
-  ok(Number((html.match(/var APP_VERSION = '1\.(\d+)'/) || [])[1]) >= 80, 'APP_VERSION >= 1.80');
+  ok((m => !!m && (Number(m[1]) > 1 || Number(m[2]) >= 80))(html.match(/var APP_VERSION = '(\d+)\.(\d+)'/)), 'APP_VERSION >= 1.80');
 
   // ---------- 1. logged today: the time it is saved ----------
   let b = await open(base({}));
@@ -223,8 +223,8 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
   const ms = sd.getElementById('manualScreen');
   ok(ms.style.display === 'block', 'tap: manual opens');
   const secTitles = [...sd.querySelectorAll('#manualBody .man-sec h3')].map(T);
-  ok(secTitles.length === 13 && /เริ่มต้นใช้งาน/.test(secTitles[0]) && /คำถามที่พบบ่อย/.test(secTitles[12]), 'Thai: 13 sections: ' + secTitles.join(' | '));
-  ok(sd.querySelectorAll('#manualBody [data-man-jump]').length === 13, 'contents list has 13 links');
+  ok(secTitles.length === 14 && /เริ่มต้นใช้งาน/.test(secTitles[0]) && /เลเวลและ EXP/.test(secTitles[5]) && /คำถามที่พบบ่อย/.test(secTitles[13]), 'Thai: 14 sections (2.0: levels added): ' + secTitles.join(' | '));
+  ok(sd.querySelectorAll('#manualBody [data-man-jump]').length === 14, 'contents list has 14 links');
   ok(/คล่องตัว/.test(T(ms)) && /🌄/.test(T(ms)) && /จำเนียรบอก/.test(T(ms)) && /สำรองแล้ว ข้อมูลปลอดภัย/.test(T(ms)), 'manual covers moods, time of day, alerts and backup');
   ok(new RegExp('เวอร์ชัน ' + (html.match(/var APP_VERSION = '([\d.]+)'/) || [])[1]).test(T(ms)), 'shows the version');
   let jumped = '';

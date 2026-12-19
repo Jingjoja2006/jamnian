@@ -41,7 +41,7 @@ function view(d) {
 }
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 64, 'APP_VERSION >= 1.64: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 64), 'APP_VERSION >= 1.64: ' + v);
 
   // ---------- 1. fresh open, bottom nav รายงาน → the list shows รายวัน today; กำหนดช่วง = this pay cycle (25 Nov - 24 Dec) ----------
   let b = open(base({}));

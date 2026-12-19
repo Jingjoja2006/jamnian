@@ -28,7 +28,7 @@ ok(r.status === 0, 'JamNian.html matches src: ' + (r.stdout || '').trim());
 
 const html = fs.readFileSync(path.join(ROOT, 'JamNian.html'), 'utf8');
 const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-ok(v && Number(v.split('.')[1]) >= 50, 'APP_VERSION >= 1.50: ' + v);
+ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 50), 'APP_VERSION >= 1.50: ' + v);
 ok((html.match(/@include/g) || []).length === 0, 'no include marker left in the built page');
 ok((html.match(/<script>\n/g) || []).length >= 1 && /\(function \(\) \{/.test(html), 'main script still one block');
 

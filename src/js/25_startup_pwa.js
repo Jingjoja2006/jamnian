@@ -44,7 +44,7 @@
       // 1.70: only these functions can be started this way (never alert, eval or any other global)
       var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker', 'closeManual',
         'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
-        'openEditModal', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
+        'openEditModal', 'openLevelSheet', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
         'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {
         const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;

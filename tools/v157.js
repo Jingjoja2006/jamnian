@@ -36,7 +36,7 @@ async function typePin(d, pin) { for (const c of pin) { d.querySelector(`#pinLoc
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 57, 'APP_VERSION >= 1.57: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 57), 'APP_VERSION >= 1.57: ' + v);
   ok(/var SECURITY_MIN_VERSION = '1\.\d+'/.test(html), 'SECURITY_MIN_VERSION set');
 
   // ---------- 1. a plain backup with an old PIN hash cannot lock this phone; its holiday address is ignored ----------

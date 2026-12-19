@@ -24,7 +24,7 @@ async function open(state, extra) {
 
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 49, 'APP_VERSION >= 1.49: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 49), 'APP_VERSION >= 1.49: ' + v);
   let b = await open(base({}));
   let { w, d } = b;
   const panel = d.getElementById('quickFavoritesPanel'), hints = d.getElementById('chatHintsContainer');

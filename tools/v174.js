@@ -28,7 +28,7 @@ async function open(state) {
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
-  ok(Number((html.match(/var APP_VERSION = '1\.(\d+)'/) || [])[1]) >= 74, 'APP_VERSION >= 1.74');
+  ok((m => !!m && (Number(m[1]) > 1 || Number(m[2]) >= 74))(html.match(/var APP_VERSION = '(\d+)\.(\d+)'/)), 'APP_VERSION >= 1.74');
 
   // ---------- 1. mood legend words ----------
   let b = await open(base({}));

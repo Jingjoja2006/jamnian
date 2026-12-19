@@ -17,7 +17,7 @@ const html = fs.readFileSync(FILE, 'utf8');
   ok(tag && pb !== undefined && Number(pb) <= 4, 'home bottom padding is small (pb-' + pb + ')');
   ok(!/\bpb-28\b/.test(tag), 'no big pb-28 gap on home');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 43, 'APP_VERSION >= 1.43: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 43), 'APP_VERSION >= 1.43: ' + v);
 
   // ---------- 2. version line follows the language ----------
   const state = { schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15,

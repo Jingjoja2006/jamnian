@@ -30,7 +30,7 @@ const bills = (s, id) => s.transactions.filter(t => /^\[บิลรายเด
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 68, 'APP_VERSION >= 1.68: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 68), 'APP_VERSION >= 1.68: ' + v);
 
   // ---------- B1: missed months are posted ----------
   const rec = (id, day, o) => Object.assign({ id, title: 'บิล' + id, amount: 100, accountId: 'main', dayOfMonth: day, lastProcessedMonth: '' }, o);

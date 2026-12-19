@@ -20,7 +20,7 @@ async function open(state, extra, beforeParse) {
 }
 
 (async () => {
-  ok(v && Number(v.split('.')[1]) >= 44, 'APP_VERSION >= 1.44: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 44), 'APP_VERSION >= 1.44: ' + v);
   ok(!html.includes('<!--QR_SVG-->'), 'QR is inside the app (works offline)');
 
   // ---------- 1. About section ----------

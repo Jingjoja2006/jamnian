@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-pfE8IePNZqfL0dyTCYt+zOxfeAdjS7Tgl5K+iILb9I8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-oLs9zuFebuzXno7Sa29PYLTWZS8A/d0CXC8jj8UbOQ0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -471,6 +471,83 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
   margin: -6px 0; font-size: 0.9375rem; font-weight: 700; line-height: 1; cursor: pointer; background: transparent; border: 0; }
 .info-link { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
   background: transparent; border: 0; padding: 0; white-space: nowrap; }
+
+    /* ---------- 2.0: level / EXP ---------- */
+    .xp-row { position: relative; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 40px; padding: 0 0.85rem; overflow: hidden; border-radius: 9999px;
+      background: #F3F1EA; border: 1px solid #E6DFC9; color: #262626; font: inherit; font-size: 0.8rem; line-height: 1; cursor: pointer; text-align: left; white-space: nowrap; }
+    .xp-row:active { transform: scale(0.99); }
+    .xp-row-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(197, 155, 71, 0.38), rgba(212, 175, 55, 0.55)); transition: width 0.5s ease; pointer-events: none; }
+    .xp-row-icon { position: relative; flex-shrink: 0; font-size: 1.05rem; }
+    .xp-row-main { position: relative; display: flex; align-items: baseline; gap: 0.4rem; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+    .xp-row-lv { flex-shrink: 0; font-weight: 800; }
+    .xp-row-title { min-width: 0; font-weight: 600; color: #525252; overflow: hidden; text-overflow: ellipsis; }
+    .xp-row-num { position: relative; flex-shrink: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: #525252; }
+    .xp-sheet { border-radius: 1.5rem 1.5rem 0 0; max-height: 92vh; overflow-y: auto; }
+    @media (min-width: 640px) { .xp-sheet { border-radius: 1.5rem; } }
+    .xp-sheet-head { position: sticky; top: 0; z-index: 2; background: #FFFFFF; border-bottom: 1px solid #EDEDED; }
+    .xp-x { background: #F3F3F3; color: #404040; }
+    .xp-hero { text-align: center; padding: 1rem 0.75rem; border-radius: 1.25rem; background: linear-gradient(160deg, #FFF8E1, #F6E7B4); border: 1px solid #E8D48B; color: #3B2F0B; }
+    .xp-hero-icon { font-size: 2.6rem; line-height: 1.1; }
+    .xp-hero-lv { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+    .xp-hero-title { font-size: 0.95rem; font-weight: 700; }
+    .xp-bar { height: 0.7rem; margin-top: 0.6rem; border-radius: 9999px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
+    .xp-bar-fill { height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, #C59B47, #E2B93B); }
+    .xp-line { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; white-space: nowrap; }
+    .xp-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .xp-h { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em; color: #525252; margin-bottom: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .xp-quest { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.65rem; border-radius: 0.9rem; background: #F7F7F5; border: 1px solid #E5E5E5; font-size: 0.82rem; }
+    .xp-quest.is-done { background: #ECF8EF; border-color: #BFE5C8; }
+    .xp-quest-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .xp-quest-n { flex-shrink: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .xp-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .xp-badge { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.55rem 0.3rem; border-radius: 0.9rem; background: #FFF8E1; border: 1px solid #E8D48B; text-align: center; min-width: 0; }
+    .xp-badge.is-locked { background: #F3F3F3; border-color: #E0E0E0; filter: grayscale(1); opacity: 0.6; }
+    .xp-badge-icon { font-size: 1.5rem; line-height: 1.1; }
+    .xp-badge-name { font-size: 0.68rem; font-weight: 700; line-height: 1.2; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .xp-hist { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; padding: 0.3rem 0; border-bottom: 1px dashed #E5E5E5; white-space: nowrap; }
+    .xp-hist > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .xp-plus { font-weight: 800; color: #1F8A4C; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .xp-btn { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 0.9rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; white-space: nowrap; border: 0; }
+    .xp-btn-main { background: #1A1A1A; color: #E2B93B; }
+    .xp-btn-soft { background: #F0F0F0; color: #262626; }
+    .xp-pop { position: relative; z-index: 1; }
+    .xp-pop-icon { font-size: 3.4rem; line-height: 1.1; animation: xpBounce 0.9s ease both; }
+    .xp-pop-lv { font-size: 2rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .xp-pop-title { font-size: 1rem; font-weight: 700; color: #6B5415; }
+    .xp-share-canvas { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 1rem; border: 1px solid #E5E5E5; background: #111; display: block; margin: 0 auto; }
+    .xp-share-text { width: 100%; min-height: 4.5rem; resize: vertical; }
+    .xp-ratio { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .xp-ratio-btn { min-height: 44px; border-radius: 0.8rem; font-weight: 700; font-size: 0.85rem; background: #F0F0F0; color: #262626; cursor: pointer; border: 2px solid transparent; white-space: nowrap; }
+    .xp-ratio-btn.is-on { border-color: #C59B47; background: #FFF8E1; }
+    .xp-note { font-size: 0.72rem; color: #737373; line-height: 1.35; }
+    .xp-float { position: fixed; left: 50%; top: 4.5rem; transform: translateX(-50%); z-index: 90; padding: 0.35rem 0.8rem; border-radius: 9999px; background: #1A1A1A; color: #E2B93B; font-weight: 800; font-size: 0.85rem;
+      white-space: nowrap; pointer-events: none; animation: xpFloat 1.8s ease both; max-width: calc(100vw - 2rem); overflow: hidden; text-overflow: ellipsis; }
+    .xp-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .xp-conf { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: xpFall 2.6s ease-in both; }
+    @keyframes xpFall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(105vh) rotate(540deg); opacity: 0.9; } }
+    @keyframes xpFloat { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+    @keyframes xpBounce { 0% { transform: scale(0.3); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .xp-conf { display: none; } .xp-pop-icon { animation: none; } }
+    html.theme-dark .xp-row { background: #242427; border-color: #3A3A3F; color: #F2F2F2; }
+    html.theme-dark .xp-row-title, html.theme-dark .xp-row-num, html.theme-dark .xp-h { color: #B5B5BA; }
+    html.theme-dark .xp-row-fill { background: linear-gradient(90deg, rgba(197, 155, 71, 0.32), rgba(212, 175, 55, 0.5)); }
+    html.theme-dark .xp-sheet-head { background: #1C1C1E; border-bottom-color: #3A3A3F; }
+    html.theme-dark .xp-x { background: #2A2A2D; color: #E5E5E5; }
+    html.theme-dark .xp-hero { background: linear-gradient(160deg, #3A3118, #2B2410); border-color: #5C4B1B; color: #F7E7B0; }
+    html.theme-dark .xp-bar { background: rgba(255, 255, 255, 0.16); }
+    html.theme-dark .xp-quest { background: #242427; border-color: #3A3A3F; }
+    html.theme-dark .xp-quest.is-done { background: #1C3326; border-color: #2D5A3E; }
+    html.theme-dark .xp-badge { background: #3A3118; border-color: #5C4B1B; }
+    html.theme-dark .xp-badge.is-locked { background: #2A2A2D; border-color: #3A3A3F; }
+    html.theme-dark .xp-hist { border-bottom-color: #3A3A3F; }
+    html.theme-dark .xp-plus { color: #5FD08B; }
+    html.theme-dark .xp-btn-main { background: #E2B93B; color: #1A1A1A; }
+    html.theme-dark .xp-btn-soft, html.theme-dark .xp-ratio-btn { background: #2A2A2D; color: #F2F2F2; }
+    html.theme-dark .xp-ratio-btn.is-on { background: #3A3118; border-color: #C59B47; }
+    html.theme-dark .xp-pop-title { color: #E2C46A; }
+    html.theme-dark .xp-note { color: #A0A0A5; }
+    html.theme-dark .xp-share-canvas { border-color: #3A3A3F; }
+    html.theme-dark .xp-float { background: #E2B93B; color: #1A1A1A; }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -560,6 +637,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           <button type="button" id="privacyToggleBtn" aria-pressed="false" aria-label="ซ่อนยอดเงินทั้งแอป" title="ซ่อนยอดเงินทั้งแอป" class="shrink-0 w-11 h-11 rounded-full bg-white border-2 border-gold-border text-lg flex items-center justify-center cursor-pointer active:scale-95 transition"></button>
 
         </div>
+      </div>
+      <!-- 2.0: level row (the bar behind the text is the progress to the next level); tap = level details -->
+      <div class="px-5 pb-2.5 -mt-1">
+        <button type="button" id="xpHeaderRow" class="xp-row" data-action="openLevelSheet" aria-haspopup="dialog" style="display:none">
+          <span id="xpRowFill" class="xp-row-fill" aria-hidden="true"></span>
+          <span id="xpRowIcon" class="xp-row-icon" aria-hidden="true">🌱</span>
+          <span class="xp-row-main"><span id="xpRowLv" class="xp-row-lv">Lv 1</span><span id="xpRowTitle" class="xp-row-title truncate"></span></span>
+          <span id="xpRowNum" class="xp-row-num">0/0</span>
+        </button>
       </div>
     </header>
 
@@ -1796,6 +1882,26 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
                 <span class="jn-switch" aria-hidden="true"></span>
               </label>
             </div>
+            <div class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 select-none">
+              <div>
+                <span class="text-sm font-bold text-obsidian block">แสดงเลเวลและ EXP</span>
+                <span class="text-xs text-neutral-600">ปิดเพื่อซ่อนแถบเลเวลในหน้าแรก (EXP ยังสะสมต่อ)</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer select-none">
+                <input type="checkbox" id="levelsOnToggle" class="sr-only peer cursor-pointer" aria-label="แสดงเลเวลและ EXP">
+                <span class="jn-switch" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-2xl border border-neutral-200 select-none">
+              <div>
+                <span class="text-sm font-bold text-obsidian block">แจ้งเมื่อเลเวลอัป</span>
+                <span class="text-xs text-neutral-600">ปิดเพื่อไม่ให้มีหน้าจอฉลองตอนเลเวลขึ้น</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer select-none">
+                <input type="checkbox" id="celebrateToggle" class="sr-only peer cursor-pointer" aria-label="แจ้งเมื่อเลเวลอัป">
+                <span class="jn-switch" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
         </details>
 
@@ -2313,10 +2419,36 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       <div id="manualBody" class="p-4 space-y-4 pb-10"></div>
     </div>
   </div>
+
+  <!-- 2.0: level details (the text is drawn by js/22b_xp_ui.js, in the app language) -->
+  <div id="levelSheet" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" style="display: none; z-index: 107;" role="dialog" aria-modal="true" aria-labelledby="levelSheetTitle">
+    <div class="xp-sheet bg-white w-full max-w-md shadow-2xl border border-gold-border animate-fade-up">
+      <div class="xp-sheet-head flex items-center gap-2 px-4 py-3">
+        <h2 id="levelSheetTitle" class="flex-1 min-w-0 text-base font-bold truncate"></h2>
+        <button type="button" id="levelSheetClose" class="xp-x min-h-[44px] min-w-[44px] rounded-xl text-lg font-bold cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <div id="levelSheetBody" class="p-4 space-y-4 pb-8"></div>
+    </div>
+  </div>
+
+  <!-- 2.0: level-up pop-up (one per level; several levels at once show one pop-up) -->
+  <div id="levelUpModal" class="fixed inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4" style="display: none; z-index: 123;" role="dialog" aria-modal="true" aria-labelledby="levelUpTitle">
+    <div id="levelUpConfetti" class="xp-confetti" aria-hidden="true"></div>
+    <div class="xp-pop bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up">
+      <div id="levelUpBody" class="text-center space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- 2.0: share card preview (the picture is drawn on this phone; nothing is sent until the user taps share) -->
+  <div id="shareCardModal" class="fixed inset-0 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-3" style="display: none; z-index: 124;" role="dialog" aria-modal="true" aria-labelledby="shareCardTitle">
+    <div class="xp-pop bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="shareCardBody" class="space-y-3"></div>
+    </div>
+  </div>
   <script>
     // App version: 1.<round number>. Raise it by 1 with every change that is published (1.42, 1.43, ...).
     // The app is edited in d:\JamNian\src and built into JamNian.html with "node tools/build_app.js".
-    var APP_VERSION = '1.84';
+    var APP_VERSION = '2.0';
     // 1.57: raise this to the new version number when a release fixes a security problem. Phones running an older
     // version then update by themselves as soon as they see it (no "อัปเดต" tap needed).
     // 1.73: raised so phones still on 1.70-1.72 (they missed the "อัปเดต" message) update by themselves once
@@ -2660,6 +2792,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function stampNewTx(tx, period) {
         if (tx.date === todayStr) tx.time = nowTimeStr();
         else if (period) tx.period = period;
+        if (typeof xpOnEntry === 'function') { try { xpOnEntry(tx); } catch (e) {} } // 2.0: EXP for a real entry (the engine checks duplicates)
         return tx;
       }
 
@@ -2716,6 +2849,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           simpleMode: (function () { try { return localStorage.getItem('jamnian_simple_v1') !== '0'; } catch (e) { return true; } })(), // new installs start simple
           cashflowCollapsed: false,
         installmentsCollapsed: false,
+          xp: { ledger: [], base: 0, seen: 1, badges: {}, stats: { entries: 0, days: 0, backups: 0, reviews: 0, budgets: 0, goals: 0, goalsDone: 0, insts: 0, instDone: 0, chests: 0 }, lb: 0 },
+          levelsOn: true,
+          celebrateOn: true,
           pinHaptics: true,
           firstBackupTipShown: false,
           backupRemindDay: '', // 1.77: the day the backup reminder was decided (first open of that day)
@@ -2892,6 +3028,416 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         }
         return false;
       }
+      // ---------- 🏅 2.0: Level / EXP engine (logic only: the screens are in js/22b_xp_ui.js) ----------
+      // The only stored number is the ledger (state.xp.ledger): one line per reward, each with a key that can be earned once.
+      // Total EXP = state.xp.base (old lines folded in) + the sum of the ledger. The Level is always calculated from the total,
+      // never stored, so the numbers cannot disagree. Nothing here is ever taken back: EXP and badges only go up.
+      // Not at the top of the app scope's first use: only plain consts and function declarations (no calls that need later parts).
+      const XP_MAX_LEVEL = 200;
+      // EXP needed to go from level L to L+1: ceil(40 + 2.5 L + 0.015 L^2), in whole numbers (no floating point error)
+      function xpRequired(L) {
+        L = Math.max(1, Math.floor(Number(L) || 1));
+        return Math.floor((40000 + 2500 * L + 15 * L * L + 999) / 1000);
+      }
+      // XP_AT[L] = total EXP at which level L starts (XP_AT[1] = 0)
+      const XP_AT = (function () {
+        const t = [0, 0];
+        for (let L = 1; L < XP_MAX_LEVEL; L++) t.push(t[L] + xpRequired(L));
+        return t;
+      })();
+      const XP_MAX_TOTAL = XP_AT[XP_MAX_LEVEL];
+      function xpLevelOf(total) {
+        total = Math.max(0, Math.floor(Number(total) || 0));
+        if (total >= XP_MAX_TOTAL) return XP_MAX_LEVEL;
+        let lo = 1, hi = XP_MAX_LEVEL;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (XP_AT[mid] <= total) lo = mid; else hi = mid - 1; }
+        return lo;
+      }
+      // everything the screens need about a total: level, EXP inside the level, EXP still missing, progress
+      function xpInfoOf(total) {
+        const tot = Math.min(XP_MAX_TOTAL, Math.max(0, Math.floor(Number(total) || 0)));
+        const level = xpLevelOf(tot);
+        const atMax = level >= XP_MAX_LEVEL;
+        const need = atMax ? 0 : xpRequired(level);
+        const inLevel = atMax ? 0 : tot - XP_AT[level];
+        return { total: tot, level, atMax, need, inLevel, remaining: atMax ? 0 : need - inLevel,
+          frac: atMax ? 1 : inLevel / need, pct: atMax ? 100 : Math.floor(inLevel * 100 / need) };
+      }
+
+      // 20 stages of 10 levels; the names are only here (one place)
+      const XP_STAGES = [
+        { th: 'ผู้เริ่มต้น', en: 'Beginner', icon: '🌱' },
+        { th: 'นักบันทึกมือใหม่', en: 'Rookie Recorder', icon: '✏️' },
+        { th: 'นักสำรวจรายจ่าย', en: 'Spending Explorer', icon: '🔍' },
+        { th: 'ผู้จัดระเบียบการเงิน', en: 'Money Organizer', icon: '🗂️' },
+        { th: 'นักวางแผนงบประมาณ', en: 'Budget Planner', icon: '🧮' },
+        { th: 'ผู้คุมงบอย่างชาญฉลาด', en: 'Smart Budgeter', icon: '🧠' },
+        { th: 'ผู้สร้างวินัย', en: 'Discipline Builder', icon: '💪' },
+        { th: 'นักออมผู้มุ่งมั่น', en: 'Dedicated Saver', icon: '🐷' },
+        { th: 'ผู้พิชิตเป้าหมาย', en: 'Goal Conqueror', icon: '🎯' },
+        { th: 'ผู้สร้างเงินสำรอง', en: 'Reserve Builder', icon: '🏦' },
+        { th: 'นักวิเคราะห์การเงิน', en: 'Financial Analyst', icon: '📊' },
+        { th: 'นักกลยุทธ์งบประมาณ', en: 'Budget Strategist', icon: '♟️' },
+        { th: 'ผู้จัดสมดุลการเงิน', en: 'Balance Keeper', icon: '⚖️' },
+        { th: 'นักวางแผนชั้นยอด', en: 'Elite Planner', icon: '🧭' },
+        { th: 'ผู้เชี่ยวชาญด้านการเงิน', en: 'Finance Expert', icon: '🎓' },
+        { th: 'ปรมาจารย์แห่งวินัย', en: 'Master of Discipline', icon: '🥋' },
+        { th: 'ผู้พิทักษ์อนาคต', en: 'Future Guardian', icon: '🛡️' },
+        { th: 'ผู้บัญชาการงบประมาณ', en: 'Budget Commander', icon: '🎖️' },
+        { th: 'ยอดนักวางแผน', en: 'Master Planner', icon: '🌟' },
+        { th: 'ตำนานการเงิน', en: 'Financial Legend', icon: '👑' }
+      ];
+      const XP_TOP = { th: 'ตำนานการเงินสูงสุด', en: 'Ultimate Financial Legend', icon: '🏆' };
+      function xpStageNo(level) { return Math.min(20, Math.max(1, Math.ceil(level / 10))); }
+      function xpTitleOf(level) { return level >= XP_MAX_LEVEL ? XP_TOP : XP_STAGES[xpStageNo(level) - 1]; }
+      function xpTitleText(level) { const s = xpTitleOf(level); return typeof tr === 'function' ? tr(s.th, s.en) : s.th; }
+
+      // ----- what earns EXP (the amounts live here only) -----
+      const XP_RULES = {
+        entry: 2,        // each real income / expense entry, up to XP_ENTRY_DAILY_CAP a day
+        daily: 3,        // the first entry of a day (once a day)
+        backup: 3,       // a successful backup (once a day)
+        backup1: 15,     // the very first successful backup (once)
+        review: 8,       // looking at the entries / charts (once a week)
+        budget: 15,      // setting the budget of a pay cycle (once a cycle)
+        budgetAdj: 5,    // changing the budget (once a week)
+        budgetSum: 15,   // opening the report of the cycle that just ended (once a cycle)
+        goalNew: 10,     // a new savings goal (once per goal)
+        goalProg: 5,     // saving toward a goal (once a week per goal, up to XP_GOAL_WEEK_CAP a week)
+        goalMs: 0,       // 25 / 50 / 75 / 100 % of a goal (amount: XP_MILESTONE)
+        instNew: 10,     // a new installment (once per installment)
+        instRev: 10,     // looking at the installment plan (once a month)
+        instDone: 30,    // an installment finished (once per installment)
+        chest: 10,       // all 3 weekly quests done (once a week)
+        quest: 0         // a weekly quest done (a marker only)
+      };
+      const XP_ENTRY_DAILY_CAP = 20;
+      const XP_GOAL_WEEK_CAP = 15;
+      // most EXP a type can give in one week (stops "make many goals / installments to farm")
+      const XP_WEEK_CAPS = { goalProg: XP_GOAL_WEEK_CAP, goalNew: 10, goalMs: 30, instNew: 10 };
+      // types that can only come again after this many days (changing the pay day makes a "new cycle", that must not farm)
+      const XP_GAP_DAYS = { budget: 25, budgetSum: 25 };
+      const XP_MILESTONE = { 25: 10, 50: 15, 75: 20, 100: 30 };
+      // these lines are kept forever (they stop a reward being earned twice); the others are folded into base after 2 years
+      const XP_ONCE_TYPES = ['backup1', 'goalNew', 'goalMs', 'instNew', 'instDone'];
+      const XP_FOLD_DAYS = 730;
+      const XP_LEDGER_MAX = 20000;
+
+      // ----- badges: given for things that were really done; counters are in state.xp.stats -----
+      const XP_BADGES = [
+        { id: 'first_entry', icon: '✏️', th: 'จดรายการแรก', en: 'First entry', test: s => s.entries >= 1 },
+        { id: 'entries_100', icon: '📒', th: 'จดครบ 100 รายการ', en: '100 entries', test: s => s.entries >= 100 },
+        { id: 'entries_500', icon: '📚', th: 'จดครบ 500 รายการ', en: '500 entries', test: s => s.entries >= 500 },
+        { id: 'days_7', icon: '📅', th: 'ใช้งาน 7 วัน', en: '7 active days', test: s => s.days >= 7 },
+        { id: 'days_30', icon: '🗓️', th: 'ใช้งาน 30 วัน', en: '30 active days', test: s => s.days >= 30 },
+        { id: 'days_100', icon: '🌟', th: 'ใช้งาน 100 วัน', en: '100 active days', test: s => s.days >= 100 },
+        { id: 'backup_first', icon: '💾', th: 'สำรองข้อมูลครั้งแรก', en: 'First backup', test: s => s.backups >= 1 },
+        { id: 'backup_7', icon: '🛟', th: 'สำรองข้อมูล 7 วัน', en: '7 backup days', test: s => s.backups >= 7 },
+        { id: 'backup_30', icon: '🔐', th: 'สำรองข้อมูล 30 วัน', en: '30 backup days', test: s => s.backups >= 30 },
+        { id: 'review_first', icon: '🔎', th: 'ตรวจทานรายการครั้งแรก', en: 'First review', test: s => s.reviews >= 1 },
+        { id: 'budget_set', icon: '💰', th: 'ตั้งงบประมาณ', en: 'Budget set', test: s => s.budgets >= 1 },
+        { id: 'goal_first', icon: '🎯', th: 'สร้างเป้าหมายออม', en: 'Savings goal created', test: s => s.goals >= 1 },
+        { id: 'goal_done', icon: '🏁', th: 'ถึงเป้าหมายออม', en: 'Goal reached', test: s => s.goalsDone >= 1 },
+        { id: 'inst_first', icon: '💳', th: 'เพิ่มรายการผ่อน', en: 'Installment added', test: s => s.insts >= 1 },
+        { id: 'inst_done', icon: '🎉', th: 'ผ่อนครบ', en: 'Installment paid off', test: s => s.instDone >= 1 },
+        { id: 'quest_week', icon: '🏅', th: 'ภารกิจสัปดาห์ครบ', en: 'Weekly quests done', test: s => s.chests >= 1 },
+        { id: 'quest_4', icon: '🥇', th: 'ภารกิจครบ 4 สัปดาห์', en: '4 weeks of quests', test: s => s.chests >= 4 },
+        { id: 'level_10', icon: '🔟', th: 'ถึงเลเวล 10', en: 'Level 10', test: (s, lv) => lv >= 10 },
+        { id: 'level_50', icon: '⭐', th: 'ถึงเลเวล 50', en: 'Level 50', test: (s, lv) => lv >= 50 },
+        { id: 'level_100', icon: '💯', th: 'ถึงเลเวล 100', en: 'Level 100', test: (s, lv) => lv >= 100 },
+        { id: 'level_200', icon: '🏆', th: 'ถึงเลเวล 200', en: 'Level 200', test: (s, lv) => lv >= 200 }
+      ];
+      const XP_STAT_KEYS = ['entries', 'days', 'backups', 'reviews', 'budgets', 'goals', 'goalsDone', 'insts', 'instDone', 'chests'];
+
+      // ----- the stored object (state.xp) -----
+      function xpFresh() {
+        const stats = {};
+        XP_STAT_KEYS.forEach(k => { stats[k] = 0; });
+        return { ledger: [], base: 0, seen: 1, badges: {}, stats, lb: 0, path: {}, init: 0 };
+      }
+      function xpState() {
+        if (!state.xp || !Array.isArray(state.xp.ledger)) state.xp = xpFresh();
+        return state.xp;
+      }
+      function xpTotalOf(x) {
+        let s = Number(x && x.base) || 0;
+        const L = (x && x.ledger) || [];
+        for (let i = 0; i < L.length; i++) s += L[i].a;
+        return Math.min(XP_MAX_TOTAL, s);
+      }
+      function xpTotal() { return xpTotalOf(xpState()); }
+      function xpLevel() { return xpLevelOf(xpTotal()); }
+      // a week starts on Monday (the key is that Monday's date); a cycle's key is its start date
+      function xpWeekKey(dateStr) {
+        const d = parseLocalDate(dateStr);
+        return addDaysStr(dateStr, -((d.getDay() + 6) % 7));
+      }
+      function xpGoalKey(g) { return String((g && g.name) || '').trim().toLowerCase().slice(0, 40) || String((g && g.id) || ''); }
+
+      // checks a stored xp object: only known fields, whole numbers, limits (a hand-made file cannot do anything odd)
+      function sanitizeXp(raw) {
+        const out = xpFresh();
+        if (!raw || typeof raw !== 'object') return out;
+        const int = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
+        const seenKeys = new Set();
+        (Array.isArray(raw.ledger) ? raw.ledger.slice(-XP_LEDGER_MAX) : []).forEach(e => {
+          if (!e || typeof e !== 'object') return;
+          const k = typeof e.k === 'string' ? e.k.slice(0, 120) : '';
+          if (!k || seenKeys.has(k) || !Object.prototype.hasOwnProperty.call(XP_RULES, e.ty) || !isDateStr(e.d)) return;
+          seenKeys.add(k);
+          const line = { k, ty: e.ty, a: int(e.a, 60), d: e.d, t: int(e.t, 8.64e15) };
+          if (typeof e.r === 'string' && e.r) line.r = e.r.slice(0, 160);
+          out.ledger.push(line);
+        });
+        out.base = int(raw.base, XP_MAX_TOTAL);
+        out.lb = int(raw.lb, 1e12);
+        if (raw.stats && typeof raw.stats === 'object') XP_STAT_KEYS.forEach(k => { out.stats[k] = int(raw.stats[k], 1e8); });
+        if (raw.badges && typeof raw.badges === 'object') {
+          XP_BADGES.forEach(b => { if (typeof raw.badges[b.id] === 'string' && isDateStr(raw.badges[b.id])) out.badges[b.id] = raw.badges[b.id]; });
+        }
+        const level = xpLevelOf(xpTotalOf(out));
+        out.seen = Math.min(level, Math.max(1, int(raw.seen, XP_MAX_LEVEL)));
+        out.init = raw.init === 1 ? 1 : 0;
+        // the day each level was reached (level path); only levels the EXP really reaches
+        if (raw.path && typeof raw.path === 'object') {
+          Object.keys(raw.path).forEach(k => { const L = Number(k); if (Number.isInteger(L) && L >= 2 && L <= level && isDateStr(raw.path[k])) out.path[L] = raw.path[k]; });
+        }
+        xpCompact(out);
+        return out;
+      }
+      // old lines (2 years) are folded into base, except the once-only ones
+      function xpCompact(x) {
+        if (!x || !Array.isArray(x.ledger) || typeof todayStr !== 'string') return;
+        const limit = addDaysStr(todayStr, -XP_FOLD_DAYS);
+        if (!x.ledger.some(e => e.d < limit && XP_ONCE_TYPES.indexOf(e.ty) === -1)) return;
+        const keep = [];
+        x.ledger.forEach(e => { if (e.d < limit && XP_ONCE_TYPES.indexOf(e.ty) === -1) x.base = Math.min(XP_MAX_TOTAL, (x.base || 0) + e.a); else keep.push(e); });
+        x.ledger = keep;
+      }
+      // two phones' EXP joined (restore "merge"): the ledgers are joined by key, the biggest counters win
+      function xpMerge(a, b) {
+        const out = xpFresh();
+        const seen = new Set();
+        [a, b].forEach(src => { ((src && src.ledger) || []).forEach(e => { if (!seen.has(e.k)) { seen.add(e.k); out.ledger.push(e); } }); });
+        out.ledger.sort((p, q) => p.t - q.t);
+        out.base = Math.max((a && a.base) || 0, (b && b.base) || 0);
+        out.lb = (a && a.lb) || (b && b.lb) || 0;
+        XP_STAT_KEYS.forEach(k => { out.stats[k] = Math.max((a && a.stats && a.stats[k]) || 0, (b && b.stats && b.stats[k]) || 0); });
+        [a, b].forEach(src => { Object.keys((src && src.badges) || {}).forEach(id => { if (!out.badges[id] || src.badges[id] < out.badges[id]) out.badges[id] = src.badges[id]; }); });
+        out.seen = Math.max((a && a.seen) || 1, (b && b.seen) || 1);
+        [a, b].forEach(src => { Object.keys((src && src.path) || {}).forEach(L => { if (!out.path[L] || src.path[L] < out.path[L]) out.path[L] = src.path[L]; }); });
+        out.init = 0; // goals / installments from the other copy are checked again (no EXP for what was already done)
+        return out;
+      }
+
+      // ----- giving EXP (the only way EXP is added) -----
+      let xpBusy = false;
+      function xpLocked() { return typeof vaultSealed !== 'undefined' && !!vaultSealed; }
+      function xpHasKey(key) { return xpState().ledger.some(e => e.k === key); }
+      function xpHasRef(ref) { return !!ref && xpState().ledger.some(e => e.r === ref); }
+      function xpPush(type, key, amount, ref) {
+        const x = xpState();
+        const line = { k: key, ty: type, a: amount, d: todayStr, t: Date.now() };
+        if (ref) line.r = ref;
+        x.ledger.push(line);
+        if (x.ledger.length > XP_LEDGER_MAX) xpCompact(x);
+      }
+      // returns the EXP given (0 when the key was used, a cap is full, or the top is reached). Calling it again does nothing.
+      function xpAward(type, key, opts) {
+        if (xpLocked() || !Object.prototype.hasOwnProperty.call(XP_RULES, type) || typeof key !== 'string' || !key) return 0;
+        const x = xpState();
+        const o = opts || {};
+        if (xpHasKey(key) || xpHasRef(o.ref)) return 0;
+        const before = xpTotalOf(x);
+        let amt = o.amount != null ? Math.floor(o.amount) : XP_RULES[type];
+        if (type === 'entry') {
+          const used = x.ledger.reduce((s, e) => s + (e.ty === 'entry' && e.d === todayStr ? e.a : 0), 0);
+          amt = Math.min(amt, XP_ENTRY_DAILY_CAP - used);
+        } else if (XP_WEEK_CAPS[type]) {
+          const wk = xpWeekKey(todayStr);
+          const used = x.ledger.reduce((s, e) => s + (e.ty === type && e.d >= wk ? e.a : 0), 0);
+          amt = Math.min(amt, XP_WEEK_CAPS[type] - used);
+        }
+        if (XP_GAP_DAYS[type]) {
+          const since = addDaysStr(todayStr, -XP_GAP_DAYS[type]);
+          if (x.ledger.some(e => e.ty === type && e.d > since)) return 0;
+        }
+        amt = Math.min(amt, XP_MAX_TOTAL - before);
+        if (amt <= 0) return 0; // nothing is written: it can still be earned later (next day / week)
+        xpPush(type, key, amt, o.ref);
+        xpAfterAward(before, type, amt);
+        return amt;
+      }
+      // (named xpAfterAward: the Excel export part already has an xpFinish)
+      function xpAfterAward(before, type, amt) {
+        if (xpBusy) return;
+        xpBusy = true;
+        let badges = [];
+        try {
+          xpCheckQuests();
+          badges = xpCheckBadges();
+        } finally { xpBusy = false; }
+        xpQueue(xpLevelOf(before), amt, badges);
+      }
+      // saving and the screens run once after a burst of rewards (a batch of 20 lines = one save, one "+n EXP")
+      var xpPend = null;
+      function xpQueue(fromLevel, amt, badges) {
+        if (!xpPend) { xpPend = { from: fromLevel, amount: 0, badges: [] }; setTimeout(xpFlush, 0); }
+        xpPend.from = Math.min(xpPend.from, fromLevel);
+        xpPend.amount += amt;
+        (badges || []).forEach(id => { if (xpPend.badges.indexOf(id) === -1) xpPend.badges.push(id); });
+      }
+      function xpFlush() {
+        const p = xpPend;
+        xpPend = null;
+        if (!p || xpLocked()) return;
+        const x = xpState();
+        const to = xpLevel();
+        if (!x.path || typeof x.path !== 'object') x.path = {};
+        for (let L = p.from + 1; L <= to; L++) if (!x.path[L]) x.path[L] = todayStr; // level path: the day each level was reached
+        try { saveState(); } catch (e) {}
+        if (typeof xpUiChanged === 'function') xpUiChanged({ amount: p.amount, from: p.from, to, badges: p.badges });
+      }
+      // first start with levels (or after a restore): goal milestones and installments already done count as reached,
+      // with 0 EXP, so old progress is not given as a gift (everyone starts at Lv 1)
+      function xpInitOnce() {
+        if (xpLocked()) return;
+        const x = xpState();
+        if (x.init === 1) return;
+        try {
+          if (typeof getGoalsProgress === 'function') getGoalsProgress().forEach(g => {
+            [25, 50, 75, 100].forEach(m => { const k = 'ms:' + xpGoalKey(g) + ':' + m; if (g.pct >= m && !xpHasKey(k)) xpPush('goalMs', k, 0, 'msi:' + g.id + ':' + m); });
+          });
+          (state.installments || []).forEach(i => { if (i && i.finishedDate) { const k = 'if:' + xpInstKey(i); if (!xpHasKey(k)) xpPush('instDone', k, 0, 'ifi:' + i.id); } });
+        } catch (e) {}
+        x.init = 1;
+      }
+      function xpInstKey(inst) { return String((inst && inst.title) || '').trim().toLowerCase().slice(0, 40) || String((inst && inst.id) || ''); }
+
+      // ----- weekly quests (no penalty: not done = nothing happens) -----
+      function xpQuests() {
+        const x = xpState();
+        const wk = xpWeekKey(todayStr);
+        const days = new Set(x.ledger.filter(e => e.ty === 'daily' && e.d >= wk).map(e => e.d)).size;
+        const backups = x.ledger.filter(e => e.ty === 'backup' && e.d >= wk).length;
+        const review = x.ledger.some(e => e.ty === 'review' && e.d >= wk);
+        return [
+          { id: 1, icon: '✏️', th: 'จดรายการอย่างน้อย 4 วัน', en: 'Add entries on 4 days', now: Math.min(days, 4), goal: 4, done: days >= 4 },
+          { id: 2, icon: '💾', th: 'สำรองข้อมูลอย่างน้อย 3 วัน', en: 'Back up on 3 days', now: Math.min(backups, 3), goal: 3, done: backups >= 3 },
+          { id: 3, icon: '🔎', th: 'เปิดดูรายงานของสัปดาห์', en: 'Look at your weekly report', now: review ? 1 : 0, goal: 1, done: review }
+        ];
+      }
+      function xpCheckQuests() {
+        const wk = xpWeekKey(todayStr);
+        const qs = xpQuests();
+        qs.forEach(q => { if (q.done && !xpHasKey('q:' + wk + ':' + q.id)) xpPush('quest', 'q:' + wk + ':' + q.id, 0); });
+        if (qs.every(q => q.done) && !xpHasKey('qc:' + wk)) {
+          const x = xpState();
+          const amt = Math.max(0, Math.min(XP_RULES.chest, XP_MAX_TOTAL - xpTotalOf(x)));
+          xpPush('chest', 'qc:' + wk, amt);
+          x.stats.chests++;
+        }
+      }
+      // ----- badges -----
+      function xpCheckBadges() {
+        const x = xpState();
+        const lv = xpLevelOf(xpTotalOf(x));
+        const fresh = [];
+        XP_BADGES.forEach(b => { if (!x.badges[b.id] && b.test(x.stats, lv)) { x.badges[b.id] = todayStr; fresh.push(b.id); } });
+        return fresh;
+      }
+
+      // ----- the real activities (called from the places where the work is done; the screens never add EXP) -----
+      // a new entry the user made (called when it is created, before it is stored)
+      function xpOnEntry(tx) {
+        if (xpLocked() || !tx || !tx.id) return;
+        const x = xpState();
+        if (tx.type !== 'transfer') {
+          // the same entry (same day, amount and note) twice in the same minute (a double tap) counts once
+          const ref = 'ed:' + todayStr + ':' + nowTimeStr() + ':' + tx.date + ':' + tx.type + ':' + tx.amount + ':' + String(tx.note || '').toLowerCase().slice(0, 30);
+          if (xpHasRef(ref) || xpHasKey('e:' + tx.id)) return;
+          x.stats.entries++;
+          xpAward('entry', 'e:' + tx.id, { ref });
+          if (xpAward('daily', 'd:' + todayStr) > 0) x.stats.days++;
+        }
+        if (tx.goalId) {
+          const id = tx.goalId;
+          setTimeout(() => xpOnGoalSaving(id), 0); // after the entry is stored (the goal's % must include it)
+        }
+      }
+      function xpOnGoalSaving(goalId) {
+        if (xpLocked()) return;
+        const g = (state.goals || []).find(x => x.id === goalId);
+        if (!g) return;
+        xpAward('goalProg', 'gp:' + xpGoalKey(g) + ':' + xpWeekKey(todayStr));
+        xpCheckGoalMilestones();
+      }
+      function xpCheckGoalMilestones() {
+        if (xpLocked() || typeof getGoalsProgress !== 'function') return;
+        const x = xpState();
+        getGoalsProgress().forEach(g => {
+          [25, 50, 75, 100].forEach(m => {
+            if (g.pct >= m && xpAward('goalMs', 'ms:' + xpGoalKey(g) + ':' + m, { amount: XP_MILESTONE[m], ref: 'msi:' + g.id + ':' + m }) > 0 && m === 100) x.stats.goalsDone++;
+          });
+        });
+      }
+      function xpOnGoalCreated(g) {
+        if (xpLocked() || !g) return;
+        if (xpAward('goalNew', 'gn:' + xpGoalKey(g), { ref: 'gni:' + g.id }) > 0) { xpState().stats.goals++; xpFinishStats(); }
+      }
+      function xpOnInstAdded(inst) {
+        if (xpLocked() || !inst) return;
+        if (xpAward('instNew', 'in:' + xpInstKey(inst), { ref: 'ini:' + inst.id }) > 0) { xpState().stats.insts++; xpFinishStats(); }
+      }
+      // paidBefore: payments made before a pay-off. Paying off with no payment made yet gives nothing
+      // (otherwise: add an installment and pay it off at once, again and again)
+      function xpOnInstDone(inst, paidBefore) {
+        if (xpLocked() || !inst) return;
+        if (paidBefore != null && !(paidBefore >= 1)) return;
+        if (xpAward('instDone', 'if:' + xpInstKey(inst), { ref: 'ifi:' + inst.id }) > 0) { xpState().stats.instDone++; xpFinishStats(); }
+      }
+      // counters that changed after the award: badges again, and save (with the next flush)
+      function xpFinishStats() {
+        xpQueue(xpLevel(), 0, xpCheckBadges());
+      }
+      // the user typed / changed the budget amount (when the field is left)
+      function xpOnBudgetCommit() {
+        if (xpLocked()) return;
+        const amt = Number(state.budget && state.budget.amount) || 0;
+        if (amt <= 0) return;
+        const x = xpState();
+        const win = getBudgetDateWindow();
+        if (xpAward('budget', 'bs:' + win.start) > 0) { x.stats.budgets++; x.lb = amt; xpFinishStats(); return; }
+        if (amt !== x.lb) { x.lb = amt; xpAward('budgetAdj', 'ba:' + xpWeekKey(todayStr)); }
+      }
+      // the report of the cycle that just ended was opened (only if that cycle has entries)
+      function xpOnPrevCycleReport() {
+        if (xpLocked()) return;
+        const win = getBudgetDateWindow();
+        const prev = getBudgetDateWindow(addDaysStr(win.start, -1));
+        if (!state.transactions.some(t => t.date >= prev.start && t.date <= prev.end)) return;
+        xpAward('budgetSum', 'bsum:' + prev.start);
+      }
+      // a successful backup
+      function xpOnBackup() {
+        if (xpLocked()) return;
+        const x = xpState();
+        xpAward('backup1', 'b1');
+        if (xpAward('backup', 'bk:' + todayStr) > 0) { x.stats.backups++; xpFinishStats(); }
+      }
+      // the user opened a screen
+      function xpOnScreen(screenId) {
+        if (xpLocked()) return;
+        if (screenId === 'screen-list' || screenId === 'screen-reports') {
+          if (xpAward('review', 'wr:' + xpWeekKey(todayStr)) > 0) { xpState().stats.reviews++; xpFinishStats(); }
+        } else if (screenId === 'screen-plan') {
+          if ((state.installments || []).some(i => !i.finishedDate)) xpAward('instRev', 'ir:' + todayStr.slice(0, 7));
+        }
+      }
+      // for the tests and the screens
+      window.JamXp = { required: xpRequired, levelOf: xpLevelOf, infoOf: xpInfoOf, at: XP_AT, maxTotal: XP_MAX_TOTAL, total: xpTotal, award: xpAward,
+        sanitize: sanitizeXp, merge: xpMerge, weekKey: xpWeekKey, titleOf: xpTitleOf, badges: XP_BADGES, quests: xpQuests, rules: XP_RULES,
+        onInstDone: xpOnInstDone, state: xpState };
       // ---------- Data sanitising (protects the app from corrupt or hand-edited vault files) ----------
       // 1.70: names that every JavaScript object already has are never used as an id (a file could carry "__proto__")
       var RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
@@ -3194,6 +3740,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         state.lang = (parsed.lang === 'th' || parsed.lang === 'en') ? parsed.lang : 'th'; // older data had no English
         if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') state.theme = parsed.theme;
         state.simpleMode = typeof parsed.simpleMode === 'boolean' ? parsed.simpleMode : false; // older data had no simple mode: keep the full screen
+        state.xp = sanitizeXp(parsed.xp); // 2.0: level / EXP (old data has none: starts at level 1)
+        state.levelsOn = typeof parsed.levelsOn === 'boolean' ? parsed.levelsOn : true;
+        state.celebrateOn = typeof parsed.celebrateOn === 'boolean' ? parsed.celebrateOn : true;
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.installmentsCollapsed === 'boolean') state.installmentsCollapsed = parsed.installmentsCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
@@ -4666,6 +5215,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             posted++;
             if (inst.paidCount >= inst.months) {
               inst.finishedDate = due;
+              if (typeof xpOnInstDone === 'function') xpOnInstDone(inst); // 2.0
               finished.push(inst.title);
             }
           }
@@ -4890,6 +5440,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           };
           if (installmentDueIn(inst, todayStr.slice(0, 7)) < todayStr) inst.startDate = monthKeyAdd(todayStr.slice(0, 7), 1) + '-01';
           state.installments.push(inst);
+          if (typeof xpOnInstAdded === 'function') xpOnInstAdded(inst); // 2.0
           resetInstallmentForm();
           markDataModified();
           processInstallments();
@@ -4931,9 +5482,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               lines: [inst.title, `จ่ายส่วนที่เหลือ ${formatMoneyRaw(info.left, info.cur)} วันนี้ (งวด ${inst.paidCount + 1}–${inst.months})`, 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที'],
               confirmLabel: 'โปะปิดยอด',
               onConfirm: () => {
+                const paidBefore = Number(inst.paidCount) || 0;
                 postInstallmentTx(inst, todayStr, info.left, `[ผ่อน] ${inst.title} โปะปิดยอด (งวด ${inst.paidCount + 1}–${inst.months})`);
                 inst.paidCount = inst.months;
                 inst.finishedDate = todayStr;
+                if (typeof xpOnInstDone === 'function') xpOnInstDone(inst, paidBefore); // 2.0: only after at least one real payment
                 inst.paidOff = true;
                 inst.lastProcessedMonth = todayStr.slice(0, 7);
                 state.transactions.sort((a, b) => b.date.localeCompare(a.date));
@@ -7639,6 +8192,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           '📖 คู่มือการใช้งาน': '📖 User manual', 'ขึ้นบนสุด': 'Back to top',
           '🌄 เช้า': '🌄 Morning', '☀️ เที่ยง': '☀️ Noon', '🌃 เย็น–ค่ำ': '🌃 Evening–Night'
         });
+        // ----- 2.0: level / EXP switches in Settings → Display (the level screens are drawn with tr()) -----
+        Object.assign(W, {
+          'แสดงเลเวลและ EXP': 'Show level and EXP', 'ปิดเพื่อซ่อนแถบเลเวลในหน้าแรก (EXP ยังสะสมต่อ)': 'Turn off to hide the level bar on Home (EXP keeps counting)',
+          'แจ้งเมื่อเลเวลอัป': 'Level-up alerts', 'ปิดเพื่อไม่ให้มีหน้าจอฉลองตอนเลเวลขึ้น': 'Turn off to skip the celebration screen when you level up'
+        });
         R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);
         i18nCache = { W, R };
         return i18nCache;
@@ -7808,6 +8366,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (statsStartDate) statsStartDate.value = r.start;
         if (statsEndDate) statsEndDate.value = r.end;
         statsRangeKind = kind;
+        if (kind === 'prevcycle' && typeof xpOnPrevCycleReport === 'function') xpOnPrevCycleReport(); // 2.0
         if (render !== false) renderAnalyticsAndTable();
       }
       function currentStatsRangeKind() {
@@ -8621,6 +9180,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         state.lastBackupAt = Date.now();
         state.lastBackupLocked = !!vaultKey; // 1.82: was this file locked with a PIN? (the status box says so)
         saveState();
+        if (typeof xpOnBackup === 'function') xpOnBackup(); // 2.0: EXP for a real backup (once a day)
         renderBudgetSection();
         if (typeof updateNotificationCenterBadge === 'function') updateNotificationCenterBadge(); // the reminder goes away at once
 
@@ -8929,7 +9489,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (state.budget && fromFile.budget) state.budget.customHolidays = mergeById(state.budget.customHolidays, fromFile.budget.customHolidays, 'date').list;
           if (Array.isArray(fromFile.currencies)) state.currencies = Array.from(new Set((state.currencies || []).concat(fromFile.currencies)));
           if (!state.profile || !state.profile.name) state.profile = fromFile.profile || state.profile;
+          state.xp = xpMerge(state.xp, fromFile.xp); // 2.0: the EXP of both are joined (nothing counted twice)
+        } else {
+          // 2.0: "replace" swaps the data, but the level never goes down: an older file keeps this phone's EXP
+          state.xp = xpMerge(sanitizeXp(localCopy.xp), state.xp);
         }
+        state.xp.seen = xpLevelOf(xpTotalOf(state.xp)); // 2.0: a restored level is not "new": no pop-up for it
         // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
         let pinRestored = false;
         let skipBackupPin = false;
@@ -11139,6 +11704,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             if (goal) { goal.name = name; goal.target = target; goal.keywords = keywords; }
           } else {
             state.goals.push({ id: 'goal_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, target, keywords, start: todayStr });
+            if (typeof xpOnGoalCreated === 'function') xpOnGoalCreated(state.goals[state.goals.length - 1]); // 2.0
           }
           const wasEditing = !!goalEditingId;
           markDataModified();
@@ -11851,7 +12417,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       function renderGreeting() {
         const el = document.getElementById('headerGreeting');
-        if (el) el.textContent = displayName() ? `${partOfDayGreeting()} ${displayName()}` : 'บันทึกรายรับ-รายจ่ายอัจฉริยะ';
+        // 2.0: no greeting word any more (the level row is under it): just the name, or the tagline when there is no name
+        if (el) el.textContent = displayName() ? (isEn() ? profileName().replace(/^คุณ\s*/, '') || profileName() : displayName()) : 'บันทึกรายรับ-รายจ่ายอัจฉริยะ';
         // today's date after the greeting, e.g. "• อ. 16 ธ.ค. 69" / "• Tue 16-Dec-26" (follows the พ.ศ./ค.ศ. setting)
         const dateEl = document.getElementById('headerDate');
         if (dateEl) {
@@ -11974,6 +12541,372 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       const toastRoleEl = document.getElementById('toastNotification');
       if (toastRoleEl) { toastRoleEl.setAttribute('role', 'status'); toastRoleEl.setAttribute('aria-live', 'polite'); }
 
+      // ---------- 🏅 2.0: Level / EXP screens (the numbers come from js/00c_xp_engine.js; nothing here adds EXP) ----------
+      // Header level row, level details sheet, level-up pop-up, share card. All text is drawn here with tr(), so it follows the language.
+      function xpEl(id) { return document.getElementById(id); }
+      var XP_TYPE_LABEL = {
+        entry: ['จดรายการ', 'Entry added'], daily: ['โบนัสรายวัน', 'Daily bonus'], backup: ['สำรองข้อมูล', 'Backup'],
+        backup1: ['สำรองข้อมูลครั้งแรก', 'First backup'], review: ['ตรวจทานประจำสัปดาห์', 'Weekly review'], budget: ['ตั้งงบประมาณ', 'Budget set'],
+        budgetAdj: ['ปรับงบประมาณ', 'Budget changed'], budgetSum: ['ดูรายงานรอบที่แล้ว', 'Last cycle report'], goalNew: ['สร้างเป้าหมายออม', 'New savings goal'],
+        goalProg: ['ออมเข้าเป้าหมาย', 'Saved to a goal'], goalMs: ['ความคืบหน้าเป้าหมาย', 'Goal milestone'], instNew: ['เพิ่มรายการผ่อน', 'Installment added'],
+        instRev: ['ตรวจแผนผ่อน', 'Plan review'], instDone: ['ผ่อนครบ', 'Installment paid off'], chest: ['หีบภารกิจสัปดาห์', 'Weekly quest chest']
+      };
+      var xpCelebTimer = null, xpCelebTries = 0;
+
+      // ----- header level row -----
+      function renderXp() {
+        const row = xpEl('xpHeaderRow');
+        const on = state.levelsOn !== false;
+        const t1 = xpEl('levelsOnToggle'); if (t1) t1.checked = on;
+        const t2 = xpEl('celebrateToggle'); if (t2) t2.checked = state.celebrateOn !== false;
+        const cb = xpEl('levelSheetClose'); if (cb) cb.setAttribute('aria-label', tr('ปิด', 'Close'));
+        xpInitOnce();
+        if (!row) return;
+        row.style.display = on ? '' : 'none';
+        if (row.parentElement) row.parentElement.style.display = on ? '' : 'none'; // no empty gap under the header when off
+        xpCelebTries = 0; // a redraw starts the waiting again (a pop-up is never lost while another window stays open)
+        if (!on) { xpMaybeCelebrate(); return; }
+        const info = xpInfoOf(xpTotal());
+        const ti = xpTitleOf(info.level);
+        const title = xpTitleText(info.level);
+        xpEl('xpRowIcon').textContent = ti.icon;
+        xpEl('xpRowLv').textContent = 'Lv ' + info.level;
+        xpEl('xpRowTitle').textContent = title;
+        xpEl('xpRowNum').textContent = info.atMax ? 'MAX' : info.inLevel + '/' + info.need;
+        xpEl('xpRowFill').style.width = info.pct + '%';
+        row.setAttribute('aria-label', info.atMax
+          ? tr(`เลเวล ${info.level} ${title} สูงสุดแล้ว แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, top level. Tap for details`)
+          : tr(`เลเวล ${info.level} ${title} EXP ${info.inLevel} จาก ${info.need} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}, EXP ${info.inLevel} of ${info.need}. Tap for details`));
+        xpMaybeCelebrate();
+      }
+
+      // the engine tells the screens that EXP / badges changed
+      function xpUiChanged(ev) {
+        renderXp();
+        if (xpEl('levelSheet') && xpEl('levelSheet').style.display === 'flex') renderLevelSheet();
+        if (state.levelsOn === false || xpIsBlocked()) return;
+        const nb = (ev && ev.badges && state.celebrateOn !== false) ? ev.badges.length : 0;
+        if (ev && (ev.amount > 0 || nb > 0)) {
+          // one small bubble: "+5 EXP" and a new badge (never the toast: that one carries the app's own messages)
+          const old = document.querySelector('.xp-float'); if (old && old.parentNode) old.parentNode.removeChild(old);
+          const f = document.createElement('div');
+          f.className = 'xp-float';
+          f.textContent = (ev.amount > 0 ? '+' + ev.amount + ' EXP' : '') + (nb ? (ev.amount > 0 ? ' · ' : '') + '🏅 ' + tr('เหรียญใหม่', 'New badge') : '');
+          f.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(f);
+          setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, 1800);
+        }
+      }
+
+      function xpIsBlocked() {
+        if (document.documentElement.classList.contains('pin-locked')) return true;
+        const wiz = xpEl('setupWizard');
+        return !!(wiz && wiz.style.display === 'flex');
+      }
+      // other dialogs that must not be covered by a celebration (the user is in the middle of something)
+      function xpBusyDialog() {
+        return ['editModal', 'actionConfirmModal', 'savingsPickerModal', 'goalPickerModal', 'receiptModal', 'resetConfirmModal', 'backupPinModal', 'restoreChoiceModal',
+          'levelUpModal', 'shareCardModal', 'levelSheet', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
+          .some(id => { const m = xpEl(id); return !!m && m.style.display && m.style.display !== 'none'; });
+      }
+
+      // ----- level-up pop-up (one per level; several levels in one go = one pop-up "Lv a → b") -----
+      function xpMaybeCelebrate(delay) {
+        clearTimeout(xpCelebTimer);
+        xpCelebTimer = setTimeout(xpCelebrateNow, delay == null ? 900 : delay);
+      }
+      function xpCelebrateNow() {
+        if (xpLocked()) return;
+        const x = xpState();
+        const lvl = xpLevel();
+        if (lvl <= x.seen) { xpCelebTries = 0; return; }
+        if (state.celebrateOn === false || state.levelsOn === false) { x.seen = lvl; try { saveState(); } catch (e) {} return; } // silent: EXP still counts
+        if (xpIsBlocked() || xpBusyDialog()) { if (++xpCelebTries < 40) xpMaybeCelebrate(2000); return; }
+        xpCelebTries = 0;
+        const from = x.seen;
+        x.seen = lvl;
+        try { saveState(); } catch (e) {}
+        showLevelUp(from, lvl);
+      }
+      function showLevelUp(from, to) {
+        const m = xpEl('levelUpModal'), body = xpEl('levelUpBody');
+        if (!m || !body) return;
+        const info = xpInfoOf(xpTotal());
+        const ti = xpTitleOf(to);
+        const title = xpTitleText(to);
+        const multi = to - from > 1;
+        const newStage = xpStageNo(to) !== xpStageNo(from) || to >= XP_MAX_LEVEL;
+        body.innerHTML = '';
+        const add = (tag, cls, text, id) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (id) e.id = id; body.appendChild(e); return e; };
+        add('div', 'xp-pop-icon', ti.icon).setAttribute('aria-hidden', 'true');
+        add('h2', 'text-lg font-bold text-obsidian', to >= XP_MAX_LEVEL ? tr('ถึงเลเวลสูงสุดแล้ว!', 'You reached the top level!') : tr('เลเวลอัป!', 'Level up!'), 'levelUpTitle');
+        add('div', 'xp-pop-lv text-obsidian', multi ? `Lv ${from} → ${to}` : `Lv ${to}`);
+        add('div', 'xp-pop-title', title);
+        if (newStage) add('p', 'text-sm text-neutral-700', to >= XP_MAX_LEVEL ? tr('คุณคือ "ตำนานการเงินสูงสุด"', 'You are the "Ultimate Financial Legend"') : tr('ขึ้นขั้นใหม่แล้ว: ', 'New stage: ') + title);
+        if (!info.atMax) add('p', 'text-sm text-neutral-600', tr(`อีก ${info.remaining} EXP ถึง Lv ${info.level + 1}`, `${info.remaining} EXP to Lv ${info.level + 1}`));
+        const b1 = add('button', 'xp-btn xp-btn-main', '📤 ' + tr('แชร์ความสำเร็จ', 'Share'));
+        b1.type = 'button';
+        b1.addEventListener('click', () => { closeLevelUp(); openShareCard({ kind: 'level', level: to }); });
+        const b2 = add('button', 'xp-btn xp-btn-soft', tr('ปิด', 'Close'));
+        b2.type = 'button';
+        b2.addEventListener('click', closeLevelUp);
+        // confetti (drawn with CSS; hidden when the phone asks for less motion)
+        const box = xpEl('levelUpConfetti');
+        if (box) {
+          box.innerHTML = '';
+          const colors = ['#E2B93B', '#C59B47', '#F2D675', '#E5736B', '#6BC48A', '#6AA9E9'];
+          for (let i = 0; i < 30; i++) {
+            const p = document.createElement('i');
+            p.className = 'xp-conf';
+            p.style.left = (Math.random() * 100).toFixed(1) + '%';
+            p.style.background = colors[i % colors.length];
+            p.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's';
+            box.appendChild(p);
+          }
+        }
+        m.style.display = 'flex';
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        b1.focus();
+      }
+      function closeLevelUp() {
+        const m = xpEl('levelUpModal');
+        if (m) m.style.display = 'none';
+        xpMaybeCelebrate(1200); // another level may be waiting
+      }
+
+      // ----- level details -----
+      function renderLevelSheet() {
+        const body = xpEl('levelSheetBody'), head = xpEl('levelSheetTitle');
+        if (!body) return;
+        const x = xpState();
+        const info = xpInfoOf(xpTotal());
+        const ti = xpTitleOf(info.level);
+        head.textContent = '🏅 ' + tr('เลเวลและ EXP', 'Level & EXP');
+        const closeBtn = xpEl('levelSheetClose'); if (closeBtn) closeBtn.setAttribute('aria-label', tr('ปิด', 'Close'));
+        const h = [];
+        const E = escapeHtml;
+        h.push(`<div class="xp-hero"><div class="xp-hero-icon" aria-hidden="true">${ti.icon}</div><div class="xp-hero-lv">Lv ${info.level}</div><div class="xp-hero-title">${E(xpTitleText(info.level))}</div>`
+          + `<div class="xp-note" style="color:inherit;opacity:.8">${info.level >= XP_MAX_LEVEL ? E(tr('ระดับสูงสุด', 'Top level')) : E(tr(`ขั้นที่ ${xpStageNo(info.level)} จาก 20`, `Stage ${xpStageNo(info.level)} of 20`))}</div>`
+          + `<div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${info.pct}"><div class="xp-bar-fill" style="width:${info.pct}%"></div></div>`
+          + `<div class="xp-line" style="margin-top:.45rem"><span>${info.atMax ? 'MAX' : info.inLevel + ' / ' + info.need + ' EXP'}</span><span>${info.atMax ? '' : E(tr(`อีก ${info.remaining} EXP ถึง Lv ${info.level + 1}`, `${info.remaining} EXP to Lv ${info.level + 1}`))}</span></div></div>`);
+        const usedToday = x.ledger.reduce((s, e) => s + (e.ty === 'entry' && e.d === todayStr ? e.a : 0), 0);
+        const gotToday = x.ledger.reduce((s, e) => s + (e.d === todayStr ? e.a : 0), 0);
+        h.push(`<div><div class="xp-h">${E(tr('วันนี้', 'Today'))}</div>`
+          + `<div class="xp-line"><span>${E(tr('EXP ที่ได้วันนี้', 'EXP earned today'))}</span><span class="xp-plus">+${gotToday}</span></div>`
+          + `<div class="xp-line"><span>${E(tr('EXP จากการจดรายการ (สูงสุดต่อวัน)', 'EXP from entries (daily limit)'))}</span><span>${usedToday}/${XP_ENTRY_DAILY_CAP}</span></div>`
+          + `<div class="xp-line"><span>${E(tr('EXP ทั้งหมด', 'Total EXP'))}</span><span>${info.total}</span></div></div>`);
+        const qs = xpQuests();
+        h.push(`<div><div class="xp-h">${E(tr('ภารกิจสัปดาห์นี้', 'This week\'s quests'))}</div><div class="space-y-1.5">`
+          + qs.map(q => `<div class="xp-quest${q.done ? ' is-done' : ''}"><span aria-hidden="true">${q.done ? '✅' : q.icon}</span><span class="xp-quest-text">${E(tr(q.th, q.en))}</span><span class="xp-quest-n">${q.now}/${q.goal}</span></div>`).join('')
+          + `</div><p class="xp-note" style="margin-top:.4rem">${E(tr(`ครบทั้ง 3 ภารกิจ รับ +${XP_RULES.chest} EXP (ไม่ครบไม่มีผลเสียใด ๆ)`, `Finish all 3 for +${XP_RULES.chest} EXP (nothing is lost if you do not)`))}</p></div>`);
+        const got = XP_BADGES.filter(b => x.badges[b.id]).length;
+        h.push(`<div><div class="xp-h">${E(tr('เหรียญตรา', 'Badges'))} ${got}/${XP_BADGES.length}</div><div class="xp-badges">`
+          + XP_BADGES.map(b => { const own = !!x.badges[b.id]; const nm = tr(b.th, b.en);
+            return own ? `<button type="button" class="xp-badge" data-badge="${b.id}" aria-label="${E(nm)}"><span class="xp-badge-icon" aria-hidden="true">${b.icon}</span><span class="xp-badge-name">${E(nm)}</span></button>`
+              : `<div class="xp-badge is-locked"><span class="xp-badge-icon" aria-hidden="true">🔒</span><span class="xp-badge-name">${E(nm)}</span></div>`; }).join('')
+          + `</div><p class="xp-note" style="margin-top:.4rem">${E(tr('แตะเหรียญที่ได้แล้วเพื่อแชร์', 'Tap an earned badge to share it'))}</p></div>`);
+        const hist = x.ledger.filter(e => e.a > 0).slice(-30).reverse();
+        h.push(`<div><div class="xp-h">${E(tr('EXP ล่าสุด', 'Recent EXP'))}</div>`
+          + (hist.length ? hist.map(e => { const lb = XP_TYPE_LABEL[e.ty] || [e.ty, e.ty]; return `<div class="xp-hist"><span>${E(fmtDateShort(e.d))} · ${E(tr(lb[0], lb[1]))}</span><span class="xp-plus">+${e.a}</span></div>`; }).join('')
+            : `<p class="xp-note">${E(tr('ยังไม่มี EXP: จดรายการแรกเพื่อเริ่มสะสม', 'No EXP yet: add your first entry to start'))}</p>`)
+          + `</div>`);
+        h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ดูวิธีรับ EXP ได้ในคู่มือการใช้งาน', 'EXP and level never go down and do not change your money or how the app works. See the manual for how to earn EXP'))}</p>`);
+        h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
+        body.innerHTML = h.join('');
+        const sb = xpEl('levelSheetShare');
+        if (sb) sb.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'level', level: info.level }); });
+        body.querySelectorAll('[data-badge]').forEach(b => b.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'badge', level: info.level, badge: b.getAttribute('data-badge') }); }));
+      }
+      function openLevelSheet() {
+        const m = xpEl('levelSheet');
+        if (!m) return;
+        renderLevelSheet();
+        m.style.display = 'flex';
+        const body = xpEl('levelSheetBody'); if (body && body.parentElement) body.parentElement.scrollTop = 0;
+        const c = xpEl('levelSheetClose'); if (c) c.focus();
+      }
+      function closeLevelSheet() {
+        const m = xpEl('levelSheet');
+        if (m) m.style.display = 'none';
+        xpMaybeCelebrate(800);
+      }
+      window.openLevelSheet = openLevelSheet;
+      window.closeLevelSheet = closeLevelSheet;
+
+      // ----- share card (drawn on this phone; nothing leaves it until the user taps share) -----
+      // The picture and the caption only hold: the level, stage / badge name, the app name and its address. No money, no name, no data.
+      var xpShareOpt = null;
+      function xpShareCaption(o) {
+        const url = APP_SHARE_URL;
+        if (o.kind === 'badge') {
+          const b = XP_BADGES.find(z => z.id === o.badge);
+          const nm = b ? tr(b.th, b.en) : '';
+          return tr(`ฉันได้เหรียญตรา "${nm}" ใน JamNian แล้ว 🏅\nลองใช้ดูได้ที่ ${url}`, `I earned the "${nm}" badge in JamNian 🏅\nTry it: ${url}`);
+        }
+        const title = xpTitleText(o.level);
+        return tr(`ฉันถึงเลเวล ${o.level} "${title}" ใน JamNian แล้ว 🎉\nลองใช้ดูได้ที่ ${url}`, `I reached Level ${o.level} "${title}" in JamNian 🎉\nTry it: ${url}`);
+      }
+      // returns false when this device cannot draw (the screen then says so and offers the text only)
+      function xpDrawCard(canvas, o) {
+        const W = 1080, H = o.ratio === '1:1' ? 1080 : 1920;
+        canvas.width = W; canvas.height = H;
+        const c = canvas.getContext ? canvas.getContext('2d') : null;
+        if (!c || typeof c.fillRect !== 'function' || typeof c.fillText !== 'function' || typeof c.createLinearGradient !== 'function') return false;
+        try {
+          const tall = H > W;
+          const g = c.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#17171A'); g.addColorStop(1, '#3B2E0E');
+          c.fillStyle = g; c.fillRect(0, 0, W, H);
+          c.fillStyle = 'rgba(226,185,59,0.10)';
+          c.beginPath(); c.arc(W * 0.85, H * 0.12, W * 0.42, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(W * 0.1, H * 0.92, W * 0.34, 0, Math.PI * 2); c.fill();
+          const FONT = '"IBM Plex Sans Thai","Noto Sans Thai","Sarabun",sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          const text = (s, y, px, weight, color, maxW) => {
+            let size = px;
+            c.fillStyle = color;
+            c.font = `${weight} ${size}px ${FONT}`;
+            while (typeof c.measureText === 'function' && size > 24 && c.measureText(s).width > maxW) { size -= 4; c.font = `${weight} ${size}px ${FONT}`; }
+            c.fillText(s, W / 2, y);
+          };
+          const lvl = o.level;
+          let icon, l1, l2, l3;
+          if (o.kind === 'badge') {
+            const b = XP_BADGES.find(z => z.id === o.badge) || XP_BADGES[0];
+            icon = b.icon; l1 = tr(b.th, b.en); l2 = tr('เหรียญตรา', 'Badge'); l3 = `Lv ${lvl} · ${xpTitleText(lvl)}`;
+          } else {
+            icon = xpTitleOf(lvl).icon; l1 = 'Level ' + lvl; l2 = xpTitleText(lvl);
+            l3 = lvl >= XP_MAX_LEVEL ? tr('ระดับสูงสุด', 'Top level') : tr(`ขั้นที่ ${xpStageNo(lvl)} จาก 20`, `Stage ${xpStageNo(lvl)} of 20`);
+          }
+          const y = f => Math.round(H * f);
+          text('JamNian', y(tall ? 0.09 : 0.1), 76, '800', '#E2B93B', 900);
+          text(icon, y(tall ? 0.33 : 0.34), tall ? 300 : 230, '400', '#FFFFFF', 600);
+          text(l1, y(tall ? 0.52 : 0.57), tall ? 150 : 120, '800', '#FFFFFF', 940);
+          text(l2, y(tall ? 0.595 : 0.69), 70, '700', '#F2D675', 940);
+          text(l3, y(tall ? 0.65 : 0.77), 46, '500', '#CFCFCF', 940);
+          // bar: how far up the 200 levels
+          const bw = 700, bx = (W - bw) / 2, by = y(tall ? 0.72 : 0.84);
+          c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(bx, by, bw, 26);
+          c.fillStyle = '#E2B93B'; c.fillRect(bx, by, Math.max(10, bw * Math.min(1, lvl / XP_MAX_LEVEL)), 26);
+          text(tr('บันทึกรายรับ-รายจ่าย ใช้ฟรี', 'Free income & expense tracker'), y(tall ? 0.88 : 0.93), 40, '500', '#E5E5E5', 940);
+          if (tall) text(String(APP_SHARE_URL).replace(/^https?:\/\//, '').replace(/\/$/, ''), y(0.93), 38, '600', '#E2B93B', 940);
+          return true;
+        } catch (e) { return false; }
+      }
+      function xpCanvasBlob(canvas) {
+        return new Promise(resolve => {
+          try { if (typeof canvas.toBlob === 'function') canvas.toBlob(b => resolve(b || null), 'image/png'); else resolve(null); } catch (e) { resolve(null); }
+        });
+      }
+      async function xpCopyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); triggerToast(tr('คัดลอกข้อความแล้ว วางในแอปที่ต้องการได้เลย', 'Text copied. Paste it in any app'), '📋'); return true; }
+        } catch (e) {}
+        const ta = xpEl('xpShareText');
+        if (ta) { ta.focus(); ta.select(); }
+        triggerToast(tr('คัดลอกอัตโนมัติไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง', 'Could not copy automatically. Press and hold the text to copy it'), '⚠️');
+        return false;
+      }
+      async function xpShareNow() {
+        const o = xpShareOpt; if (!o) return;
+        const ta = xpEl('xpShareText');
+        const text = ta ? ta.value : xpShareCaption(o);
+        // the picture file was made when the card was drawn: no waiting here, so the phone still sees the tap
+        // (Safari refuses a share sheet that opens too long after the tap)
+        // (a tap right after drawing waits the few ms the file still needs)
+        const blob = o.drawn ? (o.blob || (o.blobP ? await o.blobP : null)) : null;
+        try {
+          if (blob && typeof File === 'function' && navigator.canShare && navigator.share) {
+            const file = new File([blob], xpShareFileName(o), { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'JamNian' }); return; }
+          }
+          if (navigator.share) { await navigator.share({ title: 'JamNian', text }); return; }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        await xpCopyText(text); // this phone cannot open a share sheet: the text is copied instead
+      }
+      function xpShareFileName(o) { return o.kind === 'badge' ? 'jamnian-badge-' + String(o.badge).replace(/[^a-z0-9_]/gi, '') + '.png' : 'jamnian-level-' + o.level + '.png'; }
+      async function xpSaveImage() {
+        const o = xpShareOpt, canvas = xpEl('xpShareCanvas');
+        if (!o || !canvas || !o.drawn) { triggerToast(tr('เครื่องนี้สร้างรูปไม่ได้ ใช้ปุ่มคัดลอกข้อความแทน', 'This device cannot make the picture. Use Copy text instead'), '⚠️'); return; }
+        const blob = o.blob || (o.blobP ? await o.blobP : null);
+        // phones (iPhone app on the home screen especially): a download link can open a page with no way back,
+        // so the share sheet is used: it has "Save Image" / "Save to Files"
+        try {
+          if (blob && typeof File === 'function' && navigator.canShare && navigator.share) {
+            const file = new File([blob], xpShareFileName(o), { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+          }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        let href = '', revoke = null;
+        try {
+          if (blob && window.URL && URL.createObjectURL) { href = URL.createObjectURL(blob); revoke = href; }
+          else if (typeof canvas.toDataURL === 'function') href = canvas.toDataURL('image/png');
+        } catch (e) {}
+        if (!href) { triggerToast(tr('บันทึกรูปไม่ได้ ลองแชร์หรือคัดลอกข้อความแทน', 'Could not save the picture. Try Share or Copy text'), '⚠️'); return; }
+        const a = document.createElement('a');
+        a.href = href; a.download = xpShareFileName(o);
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        if (revoke) setTimeout(() => { try { URL.revokeObjectURL(revoke); } catch (e) {} }, 15000);
+        triggerToast(tr('สั่งบันทึกรูปแล้ว ดูได้ในไฟล์ / ดาวน์โหลดของเครื่อง', 'Save started. Look in Files / Downloads on your device'), '🖼️');
+      }
+      function openShareCard(o) {
+        const m = xpEl('shareCardModal'), body = xpEl('shareCardBody');
+        if (!m || !body) return;
+        xpShareOpt = { kind: o.kind === 'badge' ? 'badge' : 'level', level: Math.min(XP_MAX_LEVEL, Math.max(1, Math.floor(o.level) || 1)), badge: o.badge || '', ratio: '9:16', drawn: false };
+        const E = escapeHtml;
+        body.innerHTML = `<div class="flex items-center gap-2"><h2 id="shareCardTitle" class="flex-1 min-w-0 text-base font-bold truncate">${E(tr('แชร์ความสำเร็จ', 'Share your progress'))}</h2>`
+          + `<button type="button" id="shareCardClose" class="xp-x min-h-[44px] min-w-[44px] rounded-xl text-lg font-bold cursor-pointer" aria-label="${E(tr('ปิด', 'Close'))}">✕</button></div>`
+          + `<div class="xp-ratio" role="group" aria-label="${E(tr('ขนาดรูป', 'Picture size'))}"><button type="button" class="xp-ratio-btn is-on" data-ratio="9:16">${E(tr('แนวตั้ง 9:16', 'Tall 9:16'))}</button><button type="button" class="xp-ratio-btn" data-ratio="1:1">${E(tr('จัตุรัส 1:1', 'Square 1:1'))}</button></div>`
+          + `<canvas id="xpShareCanvas" class="xp-share-canvas" role="img" aria-label="${E(tr('ตัวอย่างการ์ดแชร์', 'Share card preview'))}"></canvas>`
+          + `<p id="xpShareNoDraw" class="xp-note" style="display:none">${E(tr('เครื่องนี้สร้างรูปไม่ได้ แชร์เป็นข้อความได้', 'This device cannot make the picture. You can still share the text'))}</p>`
+          + `<label class="xp-h" for="xpShareText" style="display:block">${E(tr('ข้อความที่จะแชร์ (แก้ไขได้)', 'Caption (you can edit it)'))}</label>`
+          + `<textarea id="xpShareText" class="input xp-share-text" maxlength="400"></textarea>`
+          + `<p class="xp-note">${E(tr('รูปสร้างบนเครื่องนี้ มีเพียงเลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว ยังไม่มีอะไรถูกส่งออกจนกว่าคุณจะกดแชร์', 'The picture is made on this device. It only shows the level, stage name and app name: no money or personal data. Nothing is sent until you tap Share'))}</p>`
+          + `<button type="button" id="xpShareBtn" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์', 'Share'))}</button>`
+          + `<div class="grid grid-cols-2 gap-2"><button type="button" id="xpSaveBtn" class="xp-btn xp-btn-soft">🖼️ ${E(tr('บันทึกรูป', 'Save image'))}</button><button type="button" id="xpCopyBtn" class="xp-btn xp-btn-soft">📋 ${E(tr('คัดลอกข้อความ', 'Copy text'))}</button></div>`;
+        xpEl('xpShareText').value = xpShareCaption(xpShareOpt);
+        const redraw = () => {
+          const cv = xpEl('xpShareCanvas');
+          xpShareOpt.drawn = xpDrawCard(cv, xpShareOpt);
+          xpShareOpt.blob = null;
+          const mine = xpShareOpt;
+          mine.blobP = mine.drawn ? xpCanvasBlob(cv).then(bl => { mine.blob = bl; return bl; }) : null;
+          cv.style.display = xpShareOpt.drawn ? '' : 'none';
+          xpEl('xpShareNoDraw').style.display = xpShareOpt.drawn ? 'none' : '';
+        };
+        redraw();
+        body.querySelectorAll('[data-ratio]').forEach(b => b.addEventListener('click', () => {
+          xpShareOpt.ratio = b.getAttribute('data-ratio');
+          body.querySelectorAll('[data-ratio]').forEach(z => z.classList.toggle('is-on', z === b));
+          redraw();
+        }));
+        xpEl('shareCardClose').addEventListener('click', closeShareCard);
+        xpEl('xpShareBtn').addEventListener('click', xpShareNow);
+        xpEl('xpSaveBtn').addEventListener('click', xpSaveImage);
+        xpEl('xpCopyBtn').addEventListener('click', () => xpCopyText(xpEl('xpShareText').value));
+        m.style.display = 'flex';
+        xpEl('xpShareBtn').focus();
+      }
+      function closeShareCard() {
+        const m = xpEl('shareCardModal');
+        if (m) m.style.display = 'none';
+        xpMaybeCelebrate(1200);
+      }
+      window.showLevelUp = showLevelUp; // (also used by the layout test)
+      window.openShareCard = openShareCard;
+      window.closeShareCard = closeShareCard;
+
+      // ----- wiring -----
+      (function wireXpUi() {
+        const t1 = xpEl('levelsOnToggle'), t2 = xpEl('celebrateToggle');
+        if (t1) t1.addEventListener('change', () => { state.levelsOn = t1.checked; saveState(); renderXp(); });
+        if (t2) t2.addEventListener('change', () => { state.celebrateOn = t2.checked; saveState(); xpMaybeCelebrate(300); });
+        const sheet = xpEl('levelSheetClose'); if (sheet) sheet.addEventListener('click', closeLevelSheet);
+        if (typeof closeOnOutsideTap === 'function') { closeOnOutsideTap('levelSheet', closeLevelSheet); closeOnOutsideTap('levelUpModal', closeLevelUp); closeOnOutsideTap('shareCardModal', closeShareCard); }
+        // the budget counts when the amount field is left (not on every key)
+        const bud = xpEl('budgetAmountInput');
+        if (bud) bud.addEventListener('change', () => { if (typeof xpOnBudgetCommit === 'function') xpOnBudgetCommit(); });
+      })();
       // --- ⚙️ SETTINGS ACCORDION ---
       function updateSettingsSummaries() {
         const set = (key, text) => {
@@ -12081,6 +13014,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (screenId === 'screen-reports' || screenId === 'screen-list') {
           renderAnalyticsAndTable();
         }
+        if (typeof xpOnScreen === 'function') xpOnScreen(screenId); // 2.0: opening the lists / reports / plan (once a week / month)
         scheduleFitAmounts();
       };
 
@@ -12612,6 +13546,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         renderInstallmentsSettings();
         renderPlanSummary();
         renderGreeting();
+        if (typeof renderXp === 'function') renderXp(); // 2.0: level row in the header
         renderProfileSettings();
         renderRetentionUI();
         renderChatHints();
@@ -12670,7 +13605,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // 1.70: only these functions can be started this way (never alert, eval or any other global)
       var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker', 'closeManual',
         'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
-        'openEditModal', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
+        'openEditModal', 'openLevelSheet', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
         'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {
         const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
@@ -12994,14 +13929,33 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `ⓘ <b>ที่มาของตัวเลข</b>: วิธีคิดงบวันนี้ = (งบที่เหลือ + ที่ใช้วันนี้) ÷ จำนวนวันที่เหลือในรอบ`,
             `🌱 นับ <b>วันไม่ใช้เงิน</b> ในรอบนี้`,
             `การ์ดงบบอกวันเริ่มและวันสุดท้ายของรอบ ถ้ารอบเลื่อนเพราะวันหยุด แตะ ⓘ เพื่อดูเหตุผล`,
-            `💳 การ์ด <b>เงินเดือนรอบนี้</b>: แตะช่อง รายรับ / บิล / เงินออม / ไลฟ์สไตล์ เพื่อดูรายการ • แตะชื่อการ์ดเพื่อย่อหรือขยาย`] },
+            `💳 การ์ด <b>เงินเดือนรอบนี้</b>: แตะช่อง รายรับ / บิล / เงินออม / ไลฟ์สไตล์ เพื่อดูรายการ • แตะชื่อการ์ดเพื่อย่อหรือขยาย`,
+            `🏅 ใต้ชื่อคือ <b>แถบเลเวล</b> แตะเพื่อดูเลเวล EXP ภารกิจสัปดาห์ และเหรียญตรา (ดูหัวข้อ "เลเวลและ EXP")`] },
           en: { t: 'Home', i: [
             `The <b>Spent today</b> card shows how much of today's allowance you used, with a face for how it is going:<br>😊 Comfortable • 🙂 Sufficient • 😐 Getting tight • 😬 Tight • 😭 Deficit<br>Tap the face to see the % for each level`,
             `💰 <b>Left</b> ฿x / ฿y = what you can still spend today. When you go over, it shows by how much and what you can spend per day from tomorrow`,
             `ⓘ <b>How the numbers work</b>: today's budget = (budget left + spent today) ÷ days left in the cycle`,
             `🌱 Counts the <b>no-spend days</b> in this cycle`,
             `The budget card shows the first and last day of the cycle. If a holiday moved the start, tap ⓘ to see why`,
-            `💳 The <b>This pay cycle</b> card: tap Income / Bills / Savings / Lifestyle to see those entries • tap the card title to fold or open it`] } },
+            `💳 The <b>This pay cycle</b> card: tap Income / Bills / Savings / Lifestyle to see those entries • tap the card title to fold or open it`,
+            `🏅 Under your name is the <b>level bar</b>: tap it to see your level, EXP, weekly quests and badges (see "Levels and EXP")`] } },
+        { id: 'levels', icon: '🏅',
+          th: { t: 'เลเวลและ EXP', i: [
+            `ใช้แอปแล้วได้ <b>EXP</b> สะสมเป็น <b>เลเวล</b> (1–200) แถบเลเวลอยู่ใต้ชื่อในหน้าหลัก แตะเพื่อดู EXP ที่เหลือ ภารกิจ และเหรียญตรา`,
+            `✅ <b>ได้ EXP จากสิ่งที่ทำจริง</b>:<br>✏️ จดรายการ +2 (สูงสุด 20 ต่อวัน) • 🌅 รายการแรกของวัน +3 • 💾 สำรองข้อมูล +3 ต่อวัน (ครั้งแรก +15)<br>🔎 เปิดรายการหรือกราฟ +8 ต่อสัปดาห์ • 💰 ตั้งงบรอบใหม่ +15 • 📊 ดูรายงานรอบที่แล้ว +15<br>🎯 สร้างเป้าหมาย +10 • ออมเข้าเป้าหมาย +5 ต่อสัปดาห์ • ถึง 25/50/75/100% = +10/+15/+20/+30<br>💳 เพิ่มรายการผ่อน +10 • ผ่อนครบ +30`,
+            `🏅 <b>ภารกิจสัปดาห์</b> (เริ่มวันจันทร์): จด 4 วัน • สำรอง 3 วัน • เปิดดูรายงาน ครบทั้ง 3 ได้หีบ +10 EXP ไม่ครบไม่มีผลเสีย`,
+            `🔒 <b>กันการปั่น</b>: รางวัลแต่ละอย่างได้ครั้งเดียวตามที่กำหนด ลบแล้วจดใหม่ แก้ไข หรือกดซ้ำ ไม่ได้ EXP เพิ่ม รายการที่แอปบันทึกเอง (บิล งวดผ่อน) ไม่ให้ EXP`,
+            `⬆️ <b>EXP และเลเวลไม่ลดลง</b> ไม่มีการหัก และไม่กระทบเงินหรือการทำงานของแอป ผู้ใช้เดิมเริ่มที่ Lv 1`,
+            `🎉 ขึ้นเลเวลจะมีหน้าจอฉลองและปุ่ม <b>แชร์</b>: แอปสร้างการ์ดภาพบนเครื่อง ดูตัวอย่างและแก้ข้อความได้ก่อน การ์ดมีแค่เลเวล ชื่อขั้น และชื่อแอป ไม่มียอดเงินหรือข้อมูลส่วนตัว แอปไม่ส่งอะไรออกไปจนกว่าคุณจะกดแชร์ และไม่รู้ว่าโพสต์สำเร็จหรือไม่`,
+            `⚙️ ปิดแถบเลเวลหรือหน้าจอฉลองได้ที่ ตั้งค่า → การแสดงผล (EXP ยังสะสมต่อ) • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
+          en: { t: 'Levels and EXP', i: [
+            `Using the app earns <b>EXP</b>, which builds your <b>level</b> (1–200). The level bar is under your name on Home: tap it to see the EXP left, quests and badges`,
+            `✅ <b>EXP comes from real actions</b>:<br>✏️ Add an entry +2 (up to 20 a day) • 🌅 First entry of the day +3 • 💾 Back up +3 a day (first time +15)<br>🔎 Open the lists or charts +8 a week • 💰 Set the budget of a new cycle +15 • 📊 Open last cycle's report +15<br>🎯 Create a goal +10 • Save toward a goal +5 a week • Reach 25/50/75/100% = +10/+15/+20/+30<br>💳 Add an installment +10 • Pay it off +30`,
+            `🏅 <b>Weekly quests</b> (start Monday): entries on 4 days • back up on 3 days • open the weekly report. All 3 give a chest of +10 EXP. Missing them costs nothing`,
+            `🔒 <b>No farming</b>: each reward can be earned only once as described. Deleting and re-adding, editing, or tapping twice gives no extra EXP. Entries the app makes itself (bills, installment payments) give none`,
+            `⬆️ <b>EXP and level never go down</b>. Nothing is taken away, and it does not change your money or how the app works. Existing users start at Lv 1`,
+            `🎉 A level-up shows a celebration with a <b>Share</b> button: the app draws a picture card on your phone, and you can preview it and edit the text first. The card only has the level, stage name and app name: no money or personal data. Nothing is sent until you tap Share, and the app cannot tell whether a post was made`,
+            `⚙️ Hide the level bar or the celebration in Settings → Display (EXP keeps counting) • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',
           th: { t: 'รายงานและกราฟ', i: [
             `📋 <b>รายการ</b>: ดูรายวัน รายเดือน รายปี หรือกำหนดช่วง พร้อมสรุป จ่าย / รับ / สุทธิ`,
@@ -13059,12 +14013,14 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `ข้อมูลอยู่ในเครื่องนี้เท่านั้น <b>ถ้าลบแอปหรือเปลี่ยนมือถือ ข้อมูลจะหาย</b> จึงควรสำรองเมื่อจำเนียรบอกเตือน`,
             `💾 ตั้งค่า → <b>ข้อมูลและการสำรอง</b> → <b>สำรองข้อมูลตอนนี้</b> → เลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud Drive หรือในเครื่อง`,
             `กล่องสถานะ: <b>❌ ยังไม่ได้สำรอง</b> (สีแดง) • <b>✅ สำรองแล้ว ข้อมูลปลอดภัย</b> (สีเขียว) ถ้าตั้ง PIN ไว้ ไฟล์จะล็อกด้วย PIN`,
+            `🏅 สำรองข้อมูลสำเร็จวันละครั้ง ได้ +3 EXP (ครั้งแรก +15)`,
             `🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น`,
             `📲 <b>เครื่องใหม่</b>: ตั้งค่า → ข้อมูลและการสำรอง → <b>กู้คืนข้อมูลจากไฟล์</b> → <b>รวมกับข้อมูลในเครื่อง</b> (แนะนำ) หรือ <b>แทนที่ทั้งหมด</b> • ไฟล์ที่ล็อกไว้ต้องใส่ PIN ของไฟล์`] },
           en: { t: 'Backup and restore', i: [
             `Your data is only on this phone. <b>If you delete the app or change phones, it is lost.</b> Back up when the alerts remind you`,
             `💾 Settings → <b>Data & backup</b> → <b>Back up now</b> → choose "Save to Files" and keep it in iCloud Drive or on the phone`,
             `The status box: <b>❌ Not backed up</b> (red) • <b>✅ Backed up, your data is safe</b> (green). With a PIN, the file is locked with it`,
+            `🏅 A successful backup earns +3 EXP once a day (the first one +15)`,
             `🔐 Keep your backup files to yourself. Do not send them to anyone`,
             `📲 <b>New phone</b>: Settings → Data & backup → <b>Restore from a file</b> → <b>Combine with the data on this phone</b> (recommended) or <b>Replace everything</b> • a locked file asks for its PIN`] } },
         { id: 'privacy', icon: '🔒',
@@ -13080,12 +14036,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `⚠️ <b>Forgot the PIN</b> = wipe the app and restore from a backup file. There is no other way, so back up often`] } },
         { id: 'display', icon: '⚙️',
           th: { t: 'การแสดงผลและอื่นๆ', i: [
-            `ตั้งค่า → <b>การแสดงผล</b>: ภาษา ไทย / English • ขนาดตัวอักษร ปกติ / ใหญ่ / ใหญ่มาก • ธีมสว่างหรือมืด • <b>โหมดง่าย</b> (ซ่อนหมวดหมู่ สกุลเงิน และตัวเลือกขั้นสูง)`,
+            `ตั้งค่า → <b>การแสดงผล</b>: ภาษา ไทย / English • ขนาดตัวอักษร ปกติ / ใหญ่ / ใหญ่มาก • ธีมสว่างหรือมืด • <b>โหมดง่าย</b> (ซ่อนหมวดหมู่ สกุลเงิน และตัวเลือกขั้นสูง) • <b>แสดงเลเวลและ EXP</b> • <b>แจ้งเมื่อเลเวลอัป</b>`,
             `🔄 <b>อัปเดต</b>: เมื่อขึ้นข้อความ แตะ "อัปเดต" ข้อมูลไม่หาย ถ้าไม่เห็นข้อความ: ตั้งค่า → เกี่ยวกับแอป → <b>ตรวจหาอัปเดต</b>`,
             `📶 ติดตั้งแล้ว ไม่มีเน็ตก็จดได้ (อัปเดตต้องใช้เน็ต)`,
             `📲 <b>แชร์ให้เพื่อน</b>: ตั้งค่า → เกี่ยวกับแอป → สแกน QR หรือแตะ "แชร์แอปให้เพื่อน"`] },
           en: { t: 'Display and more', i: [
-            `Settings → <b>Display</b>: language Thai / English • text size normal / large / extra large • light or dark theme • <b>Simple mode</b> (hides categories, currencies and advanced options)`,
+            `Settings → <b>Display</b>: language Thai / English • text size normal / large / extra large • light or dark theme • <b>Simple mode</b> (hides categories, currencies and advanced options) • <b>Show level and EXP</b> • <b>Level-up alerts</b>`,
             `🔄 <b>Updates</b>: when the message appears, tap "Update"; your data stays. No message? Settings → About → <b>Check for updates</b>`,
             `📶 Once installed, you can add entries without internet (updating needs internet)`,
             `📲 <b>Share with friends</b>: Settings → About → let them scan the QR or tap "Share the app with friends"`] } },
@@ -13162,11 +14118,14 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // Back leave the app. While a pop-up is open (or another tab is shown) one extra history step is kept;
       // it is taken back when the pop-up is closed with its own button, so the history never grows.
       const BACK_LAYERS = [
+        ['shareCardModal', () => closeShareCard()],
+        ['levelUpModal', () => closeLevelUp()],
         ['backupPinModal', () => closeBackupPinModal()],
         ['restoreChoiceModal', () => { const c = document.getElementById('restoreCancelBtn'); if (c) c.click(); }],
         ['actionConfirmModal', () => { const c = document.getElementById('actionConfirmCancelBtn'); if (c) c.click(); }],
         ['tagPickModal', () => closeTagPicker()],
         ['excelExportModal', () => closeExcelExport()],
+        ['levelSheet', () => closeLevelSheet()],
         ['receiptModal', () => closeReceiptModal()],
         ['goalPickerModal', () => window.closeGoalPicker()],
         ['notificationCenterModal', () => window.closeNotificationCenterModal()],

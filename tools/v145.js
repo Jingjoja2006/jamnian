@@ -29,7 +29,7 @@ async function open(state, extra) {
 
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 45, 'APP_VERSION >= 1.45: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 45), 'APP_VERSION >= 1.45: ' + v);
   // ---------- 5. month box ----------
   const rule = (html.match(/input\[type="month"\]\.input \{[^}]*\}/) || [''])[0];
   ok(/min-width: 0/.test(rule) && /max-width: 100%/.test(rule) && /appearance: none/.test(rule), 'month box: no fixed native width');

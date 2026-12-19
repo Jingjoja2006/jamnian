@@ -40,7 +40,7 @@ const vis = (w) => w.document.dispatchEvent(new w.Event('visibilitychange'));
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 65, 'APP_VERSION >= 1.65: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 65), 'APP_VERSION >= 1.65: ' + v);
   const appCss = fs.readFileSync(path.join(ROOT, 'src', 'css', 'app.css'), 'utf8');
 
   // ================= 1. automatic holiday sync, once a day =================

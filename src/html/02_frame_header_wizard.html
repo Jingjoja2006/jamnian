@@ -36,6 +36,15 @@
 
         </div>
       </div>
+      <!-- 2.0: level row (the bar behind the text is the progress to the next level); tap = level details -->
+      <div class="px-5 pb-2.5 -mt-1">
+        <button type="button" id="xpHeaderRow" class="xp-row" data-action="openLevelSheet" aria-haspopup="dialog" style="display:none">
+          <span id="xpRowFill" class="xp-row-fill" aria-hidden="true"></span>
+          <span id="xpRowIcon" class="xp-row-icon" aria-hidden="true">🌱</span>
+          <span class="xp-row-main"><span id="xpRowLv" class="xp-row-lv">Lv 1</span><span id="xpRowTitle" class="xp-row-title truncate"></span></span>
+          <span id="xpRowNum" class="xp-row-num">0/0</span>
+        </button>
+      </div>
     </header>
 
     <!-- ONBOARDING SETUP WIZARD OVERLAY -->

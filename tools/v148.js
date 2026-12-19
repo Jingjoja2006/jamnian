@@ -11,7 +11,7 @@ const html = fs.readFileSync(FILE, 'utf8');
 
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 48, 'APP_VERSION >= 1.48: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 48), 'APP_VERSION >= 1.48: ' + v);
   const b = boot(FILE);
   await sleep(600);
   const { w, d } = b;

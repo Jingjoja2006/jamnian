@@ -46,6 +46,9 @@ const server = http.createServer((req, res) => {
     try { if (!localStorage.getItem('jamnian_simple_v1')) localStorage.setItem('jamnian_simple_v1', '0'); } catch (e) {}
     try { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined, configurable: true }); } catch (e) {}
     try { Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true }); } catch (e) {}
+    // 2.0: the level-up pop-up can come in the middle of this walk-through (as for a real user): close it like a
+    // user would, so it does not sit over the next button. Its own look is checked in e2e_layout.js.
+    setInterval(() => { try { const m = document.getElementById('levelUpModal'); if (m && m.style.display === 'flex') { window.__jnLevelUps = (window.__jnLevelUps || 0) + 1; const c = m.querySelector('.xp-btn-soft'); if (c) c.click(); else m.style.display = 'none'; } } catch (e) {} }, 100);
     document.addEventListener('securitypolicyviolation', e => {
       try { window.jnCsp({ directive: e.violatedDirective, blocked: e.blockedURI, file: e.sourceFile, line: e.lineNumber, sample: (e.sample || '').slice(0, 80) }); } catch (x) {}
     });

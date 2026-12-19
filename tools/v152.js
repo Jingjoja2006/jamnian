@@ -56,7 +56,7 @@ async function setPinForm(w, d, cur, pin) {
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 52, 'APP_VERSION >= 1.52: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 52), 'APP_VERSION >= 1.52: ' + v);
   ok(!/pinRecoveryIdInput|profileRecoveryForm|pinResetBox/.test(html), 'ID-card + birthday recovery removed from the page');
 
   // ---------- 1. set a PIN: data becomes ciphertext ----------

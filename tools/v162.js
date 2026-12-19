@@ -51,7 +51,7 @@ function usedClasses(files) {
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
-  ok(/var APP_VERSION = '1\.(\d+)'/.test(html) && Number(html.match(/var APP_VERSION = '1\.(\d+)'/)[1]) >= 62, 'APP_VERSION >= 1.62');
+  ok((m => !!m && (Number(m[1]) > 1 || Number(m[2]) >= 62))(html.match(/var APP_VERSION = '(\d+)\.(\d+)'/)), 'APP_VERSION >= 1.62');
   ok(Number((html.match(/var SECURITY_MIN_VERSION = '1\.(\d+)'/) || [])[1]) >= 62, 'SECURITY_MIN_VERSION >= 1.62 (phones on 1.61 update by themselves; compared as a number, so 1.100+ passes)');
 
   // ---------- 1. every class used in src has a rule ----------

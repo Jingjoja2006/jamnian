@@ -30,7 +30,7 @@ async function open(state, extra) {
 
 (async () => {
   const v = (html.match(/var APP_VERSION = '(\d+\.\d+)'/) || [])[1];
-  ok(v && Number(v.split('.')[1]) >= 47, 'APP_VERSION >= 1.47: ' + v);
+  ok(v && (Number(v.split('.')[0]) > 1 || Number(v.split('.')[1]) >= 47), 'APP_VERSION >= 1.47: ' + v);
 
   // ---------- 1. "กำหนดช่วง" starts at this pay cycle (pay day 25) ----------
   let b = await open(base({}));
