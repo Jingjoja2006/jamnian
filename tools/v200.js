@@ -390,6 +390,12 @@ const addEntry = async (b, text) => {
   const planEn = T(b.d.getElementById('planSummaryCard'));
   ok(!TH.test(planEn.replace(/car|฿/g, '')), 'plan card in English has no Thai: ' + (planEn.match(/.{0,20}[ก-๛]+.{0,20}/) || [''])[0]);
 
+  // the level row keeps Thai marks below the line (ู in ผู้เริ่มต้น): no line-height 1, size follows the screen
+  const appCss = fs.readFileSync(require('path').join(ROOT, 'src', 'css', 'app.css'), 'utf8');
+  const rowRule = (appCss.match(/\.xp-row \{[^}]*\}/) || [''])[0];
+  ok(/line-height:\s*1\.6/.test(rowRule) && !/line-height:\s*1;/.test(rowRule) && /font-size:\s*clamp\(/.test(rowRule), 'level row: line-height 1.6 and a screen-based font size: ' + rowRule.slice(0, 80));
+  ok(/\.xp-row-title \{[^}]*line-height:\s*1\.6/.test(appCss), 'level title keeps room for Thai marks');
+
   console.log(`v200: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);
 })().catch(e => { console.error('CRASH', e); process.exit(2); });
