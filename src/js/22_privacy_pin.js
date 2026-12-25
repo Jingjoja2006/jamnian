@@ -221,7 +221,7 @@
         pinFailTotal = 0;
         pinBlockedUntil = 0;
         savePinTries();
-        document.documentElement.classList.remove('pin-locked');
+        document.documentElement.classList.remove('pin-locked', 'pin-cover');
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
         // 1.63: draw the home cards again once the page is visible (iPhone skipped changes made while it was hidden)
@@ -486,15 +486,25 @@
         return [0, 3, 5].includes(m) ? m : 0;
       }
 
+      // 2.0: with a 3 or 5 minute auto-lock the app used to stay open when it went to the background, so the phone kept a
+      // picture of the home page and showed it on return until the page woke up and locked. Now the page is always
+      // covered (lock screen look) as it leaves; on return the cover goes away at once if the wait has not passed yet.
+      function coverOnLeave() {
+        if (!readPinRecord()) return;
+        markActive();
+        if (autoLockMinutes() === 0) lockApp(); // "immediately": lock right away
+        else if (!appLocked) document.documentElement.classList.add('pin-cover');
+      }
+      function checkOnReturn() {
+        const h = document.documentElement;
+        if (readPinRecord() && !appLocked && Date.now() - lastActiveAt >= autoLockMinutes() * 60000) lockApp();
+        h.classList.remove('pin-cover');
+      }
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          markActive();
-          // lock right away when "immediately" is chosen, so the app switcher preview is already covered
-          if (readPinRecord() && autoLockMinutes() === 0) lockApp();
-        } else if (readPinRecord() && !appLocked && Date.now() - lastActiveAt >= autoLockMinutes() * 60000) {
-          lockApp();
-        }
+        if (document.visibilityState === 'hidden') coverOnLeave(); else checkOnReturn();
       });
+      window.addEventListener('pagehide', coverOnLeave);
+      window.addEventListener('pageshow', () => { if (document.visibilityState !== 'hidden') checkOnReturn(); });
 
       // ----- privacy mode (all amounts shown as •••) -----
       function isPrivacyOn() {

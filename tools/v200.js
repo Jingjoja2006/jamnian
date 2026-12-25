@@ -395,6 +395,8 @@ const addEntry = async (b, text) => {
   const rowRule = (appCss.match(/\.xp-row \{[^}]*\}/) || [''])[0];
   ok(/line-height:\s*1\.6/.test(rowRule) && !/line-height:\s*1;/.test(rowRule) && /font-size:\s*clamp\(/.test(rowRule), 'level row: line-height 1.6 and a screen-based font size: ' + rowRule.slice(0, 80));
   ok(/\.xp-row-title \{[^}]*line-height:\s*1\.6/.test(appCss), 'level title keeps room for Thai marks');
+  // leaving the app with a 3/5-minute auto-lock covers it, so the phone's saved picture is the lock screen (not Home)
+  ok(/html\.pin-cover #pinLockScreen \{ display: flex !important; \}/.test(appCss) && /html\.pin-cover #app-frame[^{]*\{ visibility: hidden !important; \}/.test(appCss) && /classList\.add\('pin-cover'\)/.test(html) && /addEventListener\('pagehide'/.test(html), 'pin-cover: lock screen shown and app hidden while in the background');
 
   console.log(`v200: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

@@ -119,6 +119,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   const shot = await page.locator('#budgetBarFill').screenshot(); // scrolls the bar into view (it sits below the first screen)
   const px = await page.evaluate(src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(Math.floor(im.width / 2), Math.floor(im.height / 2), 1, 1).data; res([d[0], d[1], d[2]]); }; im.src = src; }), 'data:image/png;base64,' + shot.toString('base64'));
   ok(px[1] > 150 && px[0] < 100 && px[1] > px[0] + 60, 'screenshot pixel in the bar is green: rgb(' + px.join(',') + ')');
+  // 2.0: auto-lock after 3 minutes. Leaving the app covers it (so the phone's saved picture shows the lock screen, not
+  // the home page); coming back within 3 minutes takes the cover away, after 3 minutes the app is locked.
+  const leave = vis => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, vis);
+  await page.evaluate(() => { const s = document.getElementById('pinAutoLockSelect'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await leave('hidden');
+  const away = await page.evaluate(() => ({ cover: document.documentElement.classList.contains('pin-cover'), lock: getComputedStyle(document.getElementById('pinLockScreen')).display, frame: getComputedStyle(document.getElementById('app-frame')).visibility }));
+  ok(away.cover && away.lock === 'flex' && away.frame === 'hidden', 'leaving the app (3-min auto-lock): home covered by the lock screen at once: ' + JSON.stringify(away));
+  await leave('visible');
+  const back = await page.evaluate(() => ({ cls: document.documentElement.className, frame: getComputedStyle(document.getElementById('app-frame')).visibility }));
+  ok(!/pin-cover|pin-locked/.test(back.cls) && back.frame !== 'hidden', 'back within 3 minutes: app open again, no PIN asked: ' + back.cls);
+  await leave('hidden');
+  await page.evaluate(() => { const R = Date.now; Date.now = () => R() + 4 * 60000; });
+  await leave('visible');
+  ok(await page.evaluate(() => document.documentElement.classList.contains('pin-locked') && !document.documentElement.classList.contains('pin-cover')), 'back after 4 minutes: locked');
   ok(errors.length === 0, 'no browser errors: ' + JSON.stringify(errors));
   await browser.close();
   console.log(`\n${which}: ${pass} passed, ${failN} failed`);

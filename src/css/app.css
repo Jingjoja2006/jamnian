@@ -258,6 +258,9 @@
     html.pin-locked #pinLockScreen { display: flex !important; }
     html.pin-locked #app-frame, html.pin-locked #toastNotification { visibility: hidden !important; }
     html.pin-pending #app-frame, html.pin-pending #toastNotification { visibility: hidden !important; }
+    /* 2.0: covered while in the background, so the phone's saved picture of the app shows the lock screen */
+    html.pin-cover #pinLockScreen { display: flex !important; }
+    html.pin-cover #app-frame, html.pin-cover #toastNotification { visibility: hidden !important; }
     #pinLockScreen .pin-key { width: 4.25rem; height: 4.25rem; border-radius: 9999px; background: #FAFAFA; border: 1px solid #EADBC0; color: #121212; font-size: 1.55rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 12px -2px rgba(18, 18, 18, 0.06); }
     #pinLockScreen .pin-key:active { background: #FBF7EE; border-color: #C59B47; }
     #pinLockScreen .pin-key:focus-visible { outline: 2px solid #C59B47; outline-offset: 2px; }
