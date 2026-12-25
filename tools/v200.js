@@ -439,6 +439,8 @@ const addEntry = async (b, text) => {
   const rowRule = (appCss.match(/\.xp-row \{[^}]*\}/) || [''])[0];
   ok(/line-height:\s*1\.6/.test(rowRule) && !/line-height:\s*1;/.test(rowRule) && /font-size:\s*clamp\(/.test(rowRule), 'level row: line-height 1.6 and a screen-based font size: ' + rowRule.slice(0, 80));
   ok(/\.xp-row-title \{[^}]*line-height:\s*1\.6/.test(appCss), 'level title keeps room for Thai marks');
+  // the salary card head wraps on a narrow screen instead of pushing the title out (e2e_layout 320 xlarge en)
+  ok(/#monthlyCashflowCard > \.cf-head \{ flex-wrap: wrap;/.test(appCss) && /#cashflowCollapseBtn \{ min-width: 9\.5rem; \}/.test(appCss), 'salary card head wraps on narrow screens');
   // leaving the app with a 3/5-minute auto-lock covers it, so the phone's saved picture is the lock screen (not Home)
   ok(/html\.pin-cover #pinLockScreen \{ display: flex !important; \}/.test(appCss) && /html\.pin-cover #app-frame[^{]*\{ visibility: hidden !important; \}/.test(appCss) && /classList\.add\('pin-cover'\)/.test(html) && /addEventListener\('pagehide'/.test(html), 'pin-cover: lock screen shown and app hidden while in the background');
 
