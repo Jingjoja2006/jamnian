@@ -4,9 +4,13 @@
       // never stored, so the numbers cannot disagree. Nothing here is ever taken back: EXP only goes up.
       // Not at the top of the app scope's first use: only plain consts and function declarations (no calls that need later parts).
       const XP_MAX_LEVEL = 200;
-      // EXP needed to go from level L to L+1: ceil(40 + 2.5 L + 0.015 L^2), in whole numbers (no floating point error)
+      // EXP needed to go from level L to L+1: ceil(40 + 2.5 L + 0.015 L^2), in whole numbers (no floating point error).
+      // 2.0: like most games the first levels come quickly (Lv 2 on the first day, Lv 5 in the first week), then the
+      // formula takes over from Lv 10; the high levels are as hard as before.
+      const XP_EARLY = [0, 10, 20, 30, 40, 45, 50, 55, 60, 64];
       function xpRequired(L) {
         L = Math.max(1, Math.floor(Number(L) || 1));
+        if (L < XP_EARLY.length) return XP_EARLY[L];
         return Math.floor((40000 + 2500 * L + 15 * L * L + 999) / 1000);
       }
       // XP_AT[L] = total EXP at which level L starts (XP_AT[1] = 0)
@@ -63,6 +67,8 @@
       function xpStageNo(level) { return Math.min(20, Math.max(1, Math.ceil(level / 10))); }
       function xpTitleOf(level) { return level >= XP_MAX_LEVEL ? XP_TOP : XP_STAGES[xpStageNo(level) - 1]; }
       function xpTitleText(level) { const s = xpTitleOf(level); return typeof tr === 'function' ? tr(s.th, s.en) : s.th; }
+      // 2.0: the level bar's colour changes every 4 stages (plants green → stars gold → medals bronze → gems violet → crown rose gold)
+      function xpTierOf(level) { return level >= XP_MAX_LEVEL ? 5 : Math.min(5, Math.ceil(xpStageNo(level) / 4)); }
 
       // ----- what earns EXP (the amounts live here only) -----
       const XP_RULES = {
@@ -79,8 +85,15 @@
         goalMs: 0,       // 25 / 50 / 75 / 100 % of a goal (amount: XP_MILESTONE)
         instNew: 10,     // a new installment (once per installment)
         instRev: 10,     // looking at the installment plan (once a month)
-        instDone: 30     // an installment finished (once per installment)
+        instDone: 30,    // an installment finished (once per installment)
+        first: 10,       // the first time: an entry, a budget, a savings goal, a PIN (once each)
+        streak: 0,       // entries on days in a row: day 3, every 7th day, every 30th day (amount: xpStreakAmount)
+        rested: 2,       // back after 3 or more days away: the first entries of that day count double (up to XP_RESTED_DAY)
+        frugal: 5        // a day (with entries) that spent less than 80% of what could be spent that day (once a day)
       };
+      const XP_RESTED_DAY = 10;
+      const XP_FRUGAL_PCT = 0.8;
+      function xpStreakAmount(n) { return (n === 3 ? 5 : 0) + (n % 7 === 0 ? 10 : 0) + (n % 30 === 0 ? 30 : 0); }
       // (2.0: only EXP and levels. No weekly quests and no badges: nothing that needs new content later)
       const XP_ENTRY_DAILY_CAP = 20;
       const XP_GOAL_WEEK_CAP = 15;
@@ -92,7 +105,7 @@
       const XP_GAP_DAYS = { budget: 25, budgetSum: 25 };
       const XP_MILESTONE = { 25: 10, 50: 15, 75: 20, 100: 30 };
       // these lines are kept forever (they stop a reward being earned twice); the others are folded into base after 2 years
-      const XP_ONCE_TYPES = ['backup1', 'goalNew', 'goalMs', 'instNew', 'instDone'];
+      const XP_ONCE_TYPES = ['backup1', 'goalNew', 'goalMs', 'instNew', 'instDone', 'first'];
       const XP_FOLD_DAYS = 730;
       const XP_LEDGER_MAX = 20000;
 
@@ -143,7 +156,7 @@
         out.lb = int(raw.lb, 1e12);
         const level = xpLevelOf(xpTotalOf(out));
         out.seen = Math.min(level, Math.max(1, int(raw.seen, XP_MAX_LEVEL)));
-        out.init = raw.init === 1 ? 1 : 0;
+        out.init = raw.init === 1 || raw.init === 2 ? raw.init : 0;
         // the day each level was reached (level path); only levels the EXP really reaches
         if (raw.path && typeof raw.path === 'object') {
           Object.keys(raw.path).forEach(k => { const L = Number(k); if (Number.isInteger(L) && L >= 2 && L <= level && isDateStr(raw.path[k]) && raw.path[k] <= latest) out.path[L] = raw.path[k]; });
@@ -208,16 +221,19 @@
         amt = Math.min(amt, XP_MAX_TOTAL - before);
         if (amt <= 0) return 0; // nothing is written: it can still be earned later (next day / week)
         xpPush(type, key, amt, o.ref);
-        xpQueue(xpLevelOf(before), amt);
+        xpQueue(xpLevelOf(before), amt, o.why);
         return amt;
       }
       // saving and the screens run once after a burst of rewards (a batch of 20 lines = one save, one "+n EXP")
+      // why: a short reason shown in the "+n EXP" bubble for the special rewards (first time, days in a row, ...)
       var xpPend = null;
-      function xpQueue(fromLevel, amt) {
-        if (!xpPend) { xpPend = { from: fromLevel, amount: 0 }; setTimeout(xpFlush, 0); }
+      function xpQueue(fromLevel, amt, why) {
+        if (!xpPend) { xpPend = { from: fromLevel, amount: 0, why: '' }; setTimeout(xpFlush, 0); }
         xpPend.from = Math.min(xpPend.from, fromLevel);
         xpPend.amount += amt;
+        if (why) xpPend.why = why;
       }
+      function xpWhy(th, en) { return typeof tr === 'function' ? tr(th, en) : th; }
       function xpFlush() {
         const p = xpPend;
         xpPend = null;
@@ -227,21 +243,83 @@
         if (!x.path || typeof x.path !== 'object') x.path = {};
         for (let L = p.from + 1; L <= to; L++) if (!x.path[L]) x.path[L] = todayStr; // level path: the day each level was reached
         try { saveState(); } catch (e) {}
-        if (typeof xpUiChanged === 'function') xpUiChanged({ amount: p.amount, from: p.from, to });
+        if (typeof xpUiChanged === 'function') xpUiChanged({ amount: p.amount, from: p.from, to, why: p.why });
       }
       // first start with levels (or after a restore): goal milestones and installments already done count as reached,
       // with 0 EXP, so old progress is not given as a gift (everyone starts at Lv 1)
+      // init 2 (the quicker first levels and the first-time rewards): what was already done before is marked with 0 EXP
+      // too, and the levels the new curve gives straight away get today's date in the level path.
       function xpInitOnce() {
         if (xpLocked()) return;
         const x = xpState();
-        if (x.init === 1) return;
+        if (x.init === 2) return;
         try {
-          if (typeof getGoalsProgress === 'function') getGoalsProgress().forEach(g => {
-            [25, 50, 75, 100].forEach(m => { const k = 'ms:' + xpGoalKey(g) + ':' + m; if (g.pct >= m && !xpHasKey(k)) xpPush('goalMs', k, 0, 'msi:' + g.id + ':' + m); });
-          });
-          (state.installments || []).forEach(i => { if (i && i.finishedDate) { const k = 'if:' + xpInstKey(i); if (!xpHasKey(k)) xpPush('instDone', k, 0, 'ifi:' + i.id); } });
+          if (x.init !== 1) {
+            if (typeof getGoalsProgress === 'function') getGoalsProgress().forEach(g => {
+              [25, 50, 75, 100].forEach(m => { const k = 'ms:' + xpGoalKey(g) + ':' + m; if (g.pct >= m && !xpHasKey(k)) xpPush('goalMs', k, 0, 'msi:' + g.id + ':' + m); });
+            });
+            (state.installments || []).forEach(i => { if (i && i.finishedDate) { const k = 'if:' + xpInstKey(i); if (!xpHasKey(k)) xpPush('instDone', k, 0, 'ifi:' + i.id); } });
+          }
+          const had = ty => x.ledger.some(e => e.ty === ty);
+          const old = x.init === 1 || (state.transactions || []).length > 0; // used before this version
+          const done = {
+            'f:entry': had('entry') || had('daily') || (old && (state.transactions || []).length > 0),
+            'f:budget': had('budget') || had('budgetAdj') || (old && (Number(state.budget && state.budget.amount) || 0) > 0),
+            'f:goal': had('goalNew') || (state.goals || []).length > 0,
+            'f:pin': typeof readPinRecord === 'function' && !!readPinRecord()
+          };
+          Object.keys(done).forEach(k => { if (done[k] && !xpHasKey(k)) xpPush('first', k, 0); });
+          if (!x.path || typeof x.path !== 'object') x.path = {};
+          const lvl = xpLevel();
+          for (let L = 2; L <= lvl; L++) if (!x.path[L]) x.path[L] = todayStr;
         } catch (e) {}
-        x.init = 1;
+        x.init = 2;
+      }
+      // the first time (once each, never again)
+      function xpFirst(what) {
+        const why = { entry: ['บันทึกครั้งแรก', 'First entry'], budget: ['ตั้งงบครั้งแรก', 'First budget'], goal: ['เป้าหมายแรก', 'First goal'], pin: ['ตั้ง PIN ครั้งแรก', 'First PIN'] }[what];
+        if (!why || xpLocked()) return 0;
+        return xpAward('first', 'f:' + what, { why: '🎁 ' + xpWhy(why[0], why[1]) });
+      }
+      // days in a row with entries, today included (today's daily line must be there already)
+      function xpStreakDays() {
+        const days = new Set(xpState().ledger.filter(e => e.ty === 'daily').map(e => e.d));
+        let n = 0;
+        while (days.has(addDaysStr(todayStr, -n))) n++;
+        return n;
+      }
+      // back after 3 or more days without entries (the last day with entries is 4 or more days ago)
+      function xpIsComeback() {
+        let last = '';
+        xpState().ledger.forEach(e => { if (e.ty === 'daily' && e.d < todayStr && e.d > last) last = e.d; });
+        return !!last && daysBetweenStr(last, todayStr) >= 4;
+      }
+      // 2.0: a thrifty day: spent less than 80% of what could be spent that day (the Home "today" limit at the start of
+      // that day). Checked for the days just gone (up to 3 back) that have entries made on that day; only with a set
+      // lifestyle budget. Once per day, never taken back.
+      var xpFrugalChecked = '';
+      function xpCheckFrugal() {
+        if (xpLocked() || xpFrugalChecked === todayStr) return;
+        if (typeof budgetLimited !== 'function' || typeof getBudgetDateWindow !== 'function' || typeof isLivingExpense !== 'function') return;
+        xpFrugalChecked = todayStr;
+        const amt = Number(state.budget && state.budget.amount) || 0;
+        if (!budgetLimited() || !(amt > 0)) return;
+        const x = xpState();
+        for (let i = 1; i <= 3; i++) {
+          const D = addDaysStr(todayStr, -i);
+          if (xpHasKey('fr:' + D) || !x.ledger.some(e => e.ty === 'daily' && e.d === D)) continue;
+          const win = getBudgetDateWindow(D);
+          if (!win || !win.start || D < win.start || D > win.end) continue;
+          let before = 0, spent = 0;
+          (state.transactions || []).forEach(t => {
+            if (t.date < win.start || t.date > D || normalizeCurrencyCode(t.currency) !== 'THB' || !isLivingExpense(t)) return;
+            const a = Number(t.amount) || 0;
+            if (t.date === D) spent += a; else before += a;
+          });
+          const limit = (amt - before) / Math.max(1, daysBetweenStr(D, win.end) + 1);
+          if (!(limit > 0) || !(spent < limit * XP_FRUGAL_PCT)) continue;
+          xpAward('frugal', 'fr:' + D, { why: '💚 ' + (i === 1 ? xpWhy('เมื่อวานใช้เงินประหยัด', 'Thrifty day yesterday') : xpWhy('วันประหยัด', 'Thrifty day')) });
+        }
       }
       function xpInstKey(inst) { return String((inst && inst.title) || '').trim().toLowerCase().slice(0, 40) || String((inst && inst.id) || ''); }
 
@@ -253,8 +331,18 @@
           // the same entry (same day, amount and note) twice in the same minute (a double tap) counts once
           const ref = 'ed:' + todayStr + ':' + nowTimeStr() + ':' + tx.date + ':' + tx.type + ':' + tx.amount + ':' + String(tx.note || '').toLowerCase().slice(0, 30);
           if (xpHasRef(ref) || xpHasKey('e:' + tx.id)) return;
-          xpAward('entry', 'e:' + tx.id, { ref });
-          xpAward('daily', 'd:' + todayStr);
+          const back = xpIsComeback();
+          const got = xpAward('entry', 'e:' + tx.id, { ref });
+          if (got > 0 && back) {
+            const used = xpState().ledger.reduce((s, e) => s + (e.ty === 'rested' && e.d === todayStr ? e.a : 0), 0);
+            if (used < XP_RESTED_DAY) xpAward('rested', 'rs:' + tx.id, { amount: Math.min(XP_RULES.rested, XP_RESTED_DAY - used), why: '👋 ' + xpWhy('ยินดีต้อนรับกลับ EXP x2', 'Welcome back: EXP x2') });
+          }
+          if (xpAward('daily', 'd:' + todayStr) > 0) {
+            const n = xpStreakDays();
+            const s = xpStreakAmount(n);
+            if (n >= 3 && s > 0) xpAward('streak', 'st:' + todayStr, { amount: s, why: '🔥 ' + xpWhy(`บันทึกต่อเนื่อง ${n} วัน`, `${n} days in a row`) });
+          }
+          xpFirst('entry');
         }
         if (tx.goalId) {
           const id = tx.goalId;
@@ -279,6 +367,7 @@
       function xpOnGoalCreated(g) {
         if (xpLocked() || !g) return;
         xpAward('goalNew', 'gn:' + xpGoalKey(g), { ref: 'gni:' + g.id });
+        xpFirst('goal');
       }
       function xpOnInstAdded(inst) {
         if (xpLocked() || !inst) return;
@@ -301,6 +390,7 @@
         if (xpLocked()) return;
         const amt = Number(state.budget && state.budget.amount) || 0;
         if (amt <= 0) return;
+        if (typeof budgetLimited !== 'function' || budgetLimited()) xpFirst('budget');
         const x = xpState();
         const win = getBudgetDateWindow();
         if (xpAward('budget', 'bs:' + win.start) > 0) { x.lb = amt; return; }
@@ -333,5 +423,6 @@
       }
       // for the tests and the screens
       window.JamXp = { required: xpRequired, levelOf: xpLevelOf, infoOf: xpInfoOf, at: XP_AT, maxTotal: XP_MAX_TOTAL, total: xpTotal, award: xpAward,
-        sanitize: sanitizeXp, merge: xpMerge, weekKey: xpWeekKey, titleOf: xpTitleOf, rules: XP_RULES,
+        sanitize: sanitizeXp, merge: xpMerge, weekKey: xpWeekKey, titleOf: xpTitleOf, rules: XP_RULES, tierOf: xpTierOf, streakAmount: xpStreakAmount,
+        checkFrugal: () => { xpFrugalChecked = ''; xpCheckFrugal(); }, first: xpFirst,
         onInstDone: xpOnInstDone, onInstAdded: xpOnInstAdded, prevCycle: xpOnPrevCycleReport, state: xpState };

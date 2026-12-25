@@ -85,13 +85,15 @@
           th: { t: 'เลเวลและ EXP', i: [
             `ใช้แอปอย่างสม่ำเสมอ เช่น จดรายรับรายจ่าย สำรองข้อมูล ดูรายงาน วางแผนงบและการออม จะได้ <b>EXP</b> สะสมเป็น<b>เลเวล</b> • แตะ<b>แถบเลเวล</b>ใต้ชื่อในหน้าหลักเพื่อดูความคืบหน้า`,
             `⬆️ EXP และเลเวล<b>ไม่ลดลง</b> และไม่มีผลกับเงินหรือการทำงานของแอป • EXP ต่อวันได้ถึงระดับหนึ่ง ใช้ทุกวันจะไปได้ไกลที่สุด`,
-            `🌱 ยิ่งเลเวลสูง ยิ่งได้ชื่อและไอคอนใหม่ ไปลุ้นกันเองว่ามีอะไรบ้าง`,
+            `🎁 มี <b>EXP พิเศษ</b>: ทำบางอย่างเป็นครั้งแรก • บันทึกต่อเนื่องหลายวัน • กลับมาใช้หลังหายไปหลายวัน • วันที่<b>ใช้เงินน้อยกว่าที่ใช้ได้</b>วันนั้นพอสมควร (เมื่อตั้งงบไว้)`,
+            `🌱 ช่วงแรกเลเวลขึ้นเร็ว แล้วค่อยๆ ยากขึ้น • ยิ่งเลเวลสูง ยิ่งได้ชื่อ ไอคอน และสีแถบเลเวลใหม่ ไปลุ้นกันเองว่ามีอะไรบ้าง`,
             `🎉 ขึ้นเลเวลแล้ว<b>แชร์เป็นรูป</b>ได้ ในรูปไม่มียอดเงินหรือข้อมูลส่วนตัว • แตะ <b>คัดลอกลิงก์แอป</b> แล้ววางลิงก์ในโพสต์ เพื่อนจะกดเข้ามาได้`,
             `⚙️ ปิดแถบเลเวลหรือหน้าฉลองได้ที่ ตั้งค่า → การแสดงผล • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
           en: { t: 'Levels and EXP', i: [
             `Use the app often, for example add income and expenses, back up, look at reports, plan your budget and savings, and you earn <b>EXP</b> that builds your <b>level</b> • Tap the <b>level bar</b> under your name on Home to see your progress`,
             `⬆️ EXP and level <b>never go down</b>, and they do not change your money or how the app works • You can earn only so much EXP a day: using the app every day takes you furthest`,
-            `🌱 Higher levels bring new names and icons. Find out for yourself what they are`,
+            `🎁 There is <b>extra EXP</b>: doing some things for the first time • adding entries many days in a row • coming back after some days away • a day when you <b>spend clearly less than you could</b> (with a budget set)`,
+            `🌱 The first levels come quickly, then it gets harder • Higher levels bring new names, icons and level bar colours. Find out for yourself what they are`,
             `🎉 After a level-up you can <b>share it as a picture</b>. It has no money or personal data • Tap <b>Copy app link</b> and paste the link in your post so friends can tap it`,
             `⚙️ Hide the level bar or the celebration in Settings → Display • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',

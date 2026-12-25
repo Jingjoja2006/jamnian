@@ -510,3 +510,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     html.theme-dark .xp-note { color: #A0A0A5; }
     html.theme-dark .xp-share-canvas { border-color: #3A3A3F; }
     html.theme-dark .xp-float { background: #E2B93B; color: #1A1A1A; }
+    /* 2.0: the level bar's colour by stage group (soft see-through colours: fine on the light and the dark theme) */
+    .xp-row.xp-tier-1 .xp-row-fill { background: linear-gradient(90deg, rgba(74, 170, 104, 0.18), rgba(74, 170, 104, 0.32)); }
+    .xp-row.xp-tier-2 .xp-row-fill { background: linear-gradient(90deg, rgba(197, 155, 71, 0.2), rgba(212, 175, 55, 0.34)); }
+    .xp-row.xp-tier-3 .xp-row-fill { background: linear-gradient(90deg, rgba(176, 112, 64, 0.2), rgba(190, 128, 80, 0.34)); }
+    .xp-row.xp-tier-4 .xp-row-fill { background: linear-gradient(90deg, rgba(124, 92, 214, 0.18), rgba(124, 92, 214, 0.32)); }
+    .xp-row.xp-tier-5 .xp-row-fill { background: linear-gradient(90deg, rgba(214, 96, 128, 0.2), rgba(226, 185, 59, 0.36)); }
+    /* a short glow when EXP is added */
+    .xp-row.xp-row-pulse { animation: xpPulse 0.9s ease; }
+    @keyframes xpPulse { 0% { box-shadow: 0 0 0 0 rgba(226, 185, 59, 0.55); } 100% { box-shadow: 0 0 0 8px rgba(226, 185, 59, 0); } }
+    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse { animation: none; } }

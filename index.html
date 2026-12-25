@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-+ZwBOqZDRPkzcJtjwwyqu0L2fHz3Pajyy0Rm0HtU9zE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-q6/b3QO7nHREXLRDbQj4pb2l5qQSKh7hPqTjvLO51Cg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -542,6 +542,16 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     html.theme-dark .xp-note { color: #A0A0A5; }
     html.theme-dark .xp-share-canvas { border-color: #3A3A3F; }
     html.theme-dark .xp-float { background: #E2B93B; color: #1A1A1A; }
+    /* 2.0: the level bar's colour by stage group (soft see-through colours: fine on the light and the dark theme) */
+    .xp-row.xp-tier-1 .xp-row-fill { background: linear-gradient(90deg, rgba(74, 170, 104, 0.18), rgba(74, 170, 104, 0.32)); }
+    .xp-row.xp-tier-2 .xp-row-fill { background: linear-gradient(90deg, rgba(197, 155, 71, 0.2), rgba(212, 175, 55, 0.34)); }
+    .xp-row.xp-tier-3 .xp-row-fill { background: linear-gradient(90deg, rgba(176, 112, 64, 0.2), rgba(190, 128, 80, 0.34)); }
+    .xp-row.xp-tier-4 .xp-row-fill { background: linear-gradient(90deg, rgba(124, 92, 214, 0.18), rgba(124, 92, 214, 0.32)); }
+    .xp-row.xp-tier-5 .xp-row-fill { background: linear-gradient(90deg, rgba(214, 96, 128, 0.2), rgba(226, 185, 59, 0.36)); }
+    /* a short glow when EXP is added */
+    .xp-row.xp-row-pulse { animation: xpPulse 0.9s ease; }
+    @keyframes xpPulse { 0% { box-shadow: 0 0 0 0 rgba(226, 185, 59, 0.55); } 100% { box-shadow: 0 0 0 8px rgba(226, 185, 59, 0); } }
+    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse { animation: none; } }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -3030,9 +3040,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // never stored, so the numbers cannot disagree. Nothing here is ever taken back: EXP only goes up.
       // Not at the top of the app scope's first use: only plain consts and function declarations (no calls that need later parts).
       const XP_MAX_LEVEL = 200;
-      // EXP needed to go from level L to L+1: ceil(40 + 2.5 L + 0.015 L^2), in whole numbers (no floating point error)
+      // EXP needed to go from level L to L+1: ceil(40 + 2.5 L + 0.015 L^2), in whole numbers (no floating point error).
+      // 2.0: like most games the first levels come quickly (Lv 2 on the first day, Lv 5 in the first week), then the
+      // formula takes over from Lv 10; the high levels are as hard as before.
+      const XP_EARLY = [0, 10, 20, 30, 40, 45, 50, 55, 60, 64];
       function xpRequired(L) {
         L = Math.max(1, Math.floor(Number(L) || 1));
+        if (L < XP_EARLY.length) return XP_EARLY[L];
         return Math.floor((40000 + 2500 * L + 15 * L * L + 999) / 1000);
       }
       // XP_AT[L] = total EXP at which level L starts (XP_AT[1] = 0)
@@ -3089,6 +3103,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function xpStageNo(level) { return Math.min(20, Math.max(1, Math.ceil(level / 10))); }
       function xpTitleOf(level) { return level >= XP_MAX_LEVEL ? XP_TOP : XP_STAGES[xpStageNo(level) - 1]; }
       function xpTitleText(level) { const s = xpTitleOf(level); return typeof tr === 'function' ? tr(s.th, s.en) : s.th; }
+      // 2.0: the level bar's colour changes every 4 stages (plants green → stars gold → medals bronze → gems violet → crown rose gold)
+      function xpTierOf(level) { return level >= XP_MAX_LEVEL ? 5 : Math.min(5, Math.ceil(xpStageNo(level) / 4)); }
 
       // ----- what earns EXP (the amounts live here only) -----
       const XP_RULES = {
@@ -3105,8 +3121,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         goalMs: 0,       // 25 / 50 / 75 / 100 % of a goal (amount: XP_MILESTONE)
         instNew: 10,     // a new installment (once per installment)
         instRev: 10,     // looking at the installment plan (once a month)
-        instDone: 30     // an installment finished (once per installment)
+        instDone: 30,    // an installment finished (once per installment)
+        first: 10,       // the first time: an entry, a budget, a savings goal, a PIN (once each)
+        streak: 0,       // entries on days in a row: day 3, every 7th day, every 30th day (amount: xpStreakAmount)
+        rested: 2,       // back after 3 or more days away: the first entries of that day count double (up to XP_RESTED_DAY)
+        frugal: 5        // a day (with entries) that spent less than 80% of what could be spent that day (once a day)
       };
+      const XP_RESTED_DAY = 10;
+      const XP_FRUGAL_PCT = 0.8;
+      function xpStreakAmount(n) { return (n === 3 ? 5 : 0) + (n % 7 === 0 ? 10 : 0) + (n % 30 === 0 ? 30 : 0); }
       // (2.0: only EXP and levels. No weekly quests and no badges: nothing that needs new content later)
       const XP_ENTRY_DAILY_CAP = 20;
       const XP_GOAL_WEEK_CAP = 15;
@@ -3118,7 +3141,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       const XP_GAP_DAYS = { budget: 25, budgetSum: 25 };
       const XP_MILESTONE = { 25: 10, 50: 15, 75: 20, 100: 30 };
       // these lines are kept forever (they stop a reward being earned twice); the others are folded into base after 2 years
-      const XP_ONCE_TYPES = ['backup1', 'goalNew', 'goalMs', 'instNew', 'instDone'];
+      const XP_ONCE_TYPES = ['backup1', 'goalNew', 'goalMs', 'instNew', 'instDone', 'first'];
       const XP_FOLD_DAYS = 730;
       const XP_LEDGER_MAX = 20000;
 
@@ -3169,7 +3192,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         out.lb = int(raw.lb, 1e12);
         const level = xpLevelOf(xpTotalOf(out));
         out.seen = Math.min(level, Math.max(1, int(raw.seen, XP_MAX_LEVEL)));
-        out.init = raw.init === 1 ? 1 : 0;
+        out.init = raw.init === 1 || raw.init === 2 ? raw.init : 0;
         // the day each level was reached (level path); only levels the EXP really reaches
         if (raw.path && typeof raw.path === 'object') {
           Object.keys(raw.path).forEach(k => { const L = Number(k); if (Number.isInteger(L) && L >= 2 && L <= level && isDateStr(raw.path[k]) && raw.path[k] <= latest) out.path[L] = raw.path[k]; });
@@ -3234,16 +3257,19 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         amt = Math.min(amt, XP_MAX_TOTAL - before);
         if (amt <= 0) return 0; // nothing is written: it can still be earned later (next day / week)
         xpPush(type, key, amt, o.ref);
-        xpQueue(xpLevelOf(before), amt);
+        xpQueue(xpLevelOf(before), amt, o.why);
         return amt;
       }
       // saving and the screens run once after a burst of rewards (a batch of 20 lines = one save, one "+n EXP")
+      // why: a short reason shown in the "+n EXP" bubble for the special rewards (first time, days in a row, ...)
       var xpPend = null;
-      function xpQueue(fromLevel, amt) {
-        if (!xpPend) { xpPend = { from: fromLevel, amount: 0 }; setTimeout(xpFlush, 0); }
+      function xpQueue(fromLevel, amt, why) {
+        if (!xpPend) { xpPend = { from: fromLevel, amount: 0, why: '' }; setTimeout(xpFlush, 0); }
         xpPend.from = Math.min(xpPend.from, fromLevel);
         xpPend.amount += amt;
+        if (why) xpPend.why = why;
       }
+      function xpWhy(th, en) { return typeof tr === 'function' ? tr(th, en) : th; }
       function xpFlush() {
         const p = xpPend;
         xpPend = null;
@@ -3253,21 +3279,83 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (!x.path || typeof x.path !== 'object') x.path = {};
         for (let L = p.from + 1; L <= to; L++) if (!x.path[L]) x.path[L] = todayStr; // level path: the day each level was reached
         try { saveState(); } catch (e) {}
-        if (typeof xpUiChanged === 'function') xpUiChanged({ amount: p.amount, from: p.from, to });
+        if (typeof xpUiChanged === 'function') xpUiChanged({ amount: p.amount, from: p.from, to, why: p.why });
       }
       // first start with levels (or after a restore): goal milestones and installments already done count as reached,
       // with 0 EXP, so old progress is not given as a gift (everyone starts at Lv 1)
+      // init 2 (the quicker first levels and the first-time rewards): what was already done before is marked with 0 EXP
+      // too, and the levels the new curve gives straight away get today's date in the level path.
       function xpInitOnce() {
         if (xpLocked()) return;
         const x = xpState();
-        if (x.init === 1) return;
+        if (x.init === 2) return;
         try {
-          if (typeof getGoalsProgress === 'function') getGoalsProgress().forEach(g => {
-            [25, 50, 75, 100].forEach(m => { const k = 'ms:' + xpGoalKey(g) + ':' + m; if (g.pct >= m && !xpHasKey(k)) xpPush('goalMs', k, 0, 'msi:' + g.id + ':' + m); });
-          });
-          (state.installments || []).forEach(i => { if (i && i.finishedDate) { const k = 'if:' + xpInstKey(i); if (!xpHasKey(k)) xpPush('instDone', k, 0, 'ifi:' + i.id); } });
+          if (x.init !== 1) {
+            if (typeof getGoalsProgress === 'function') getGoalsProgress().forEach(g => {
+              [25, 50, 75, 100].forEach(m => { const k = 'ms:' + xpGoalKey(g) + ':' + m; if (g.pct >= m && !xpHasKey(k)) xpPush('goalMs', k, 0, 'msi:' + g.id + ':' + m); });
+            });
+            (state.installments || []).forEach(i => { if (i && i.finishedDate) { const k = 'if:' + xpInstKey(i); if (!xpHasKey(k)) xpPush('instDone', k, 0, 'ifi:' + i.id); } });
+          }
+          const had = ty => x.ledger.some(e => e.ty === ty);
+          const old = x.init === 1 || (state.transactions || []).length > 0; // used before this version
+          const done = {
+            'f:entry': had('entry') || had('daily') || (old && (state.transactions || []).length > 0),
+            'f:budget': had('budget') || had('budgetAdj') || (old && (Number(state.budget && state.budget.amount) || 0) > 0),
+            'f:goal': had('goalNew') || (state.goals || []).length > 0,
+            'f:pin': typeof readPinRecord === 'function' && !!readPinRecord()
+          };
+          Object.keys(done).forEach(k => { if (done[k] && !xpHasKey(k)) xpPush('first', k, 0); });
+          if (!x.path || typeof x.path !== 'object') x.path = {};
+          const lvl = xpLevel();
+          for (let L = 2; L <= lvl; L++) if (!x.path[L]) x.path[L] = todayStr;
         } catch (e) {}
-        x.init = 1;
+        x.init = 2;
+      }
+      // the first time (once each, never again)
+      function xpFirst(what) {
+        const why = { entry: ['บันทึกครั้งแรก', 'First entry'], budget: ['ตั้งงบครั้งแรก', 'First budget'], goal: ['เป้าหมายแรก', 'First goal'], pin: ['ตั้ง PIN ครั้งแรก', 'First PIN'] }[what];
+        if (!why || xpLocked()) return 0;
+        return xpAward('first', 'f:' + what, { why: '🎁 ' + xpWhy(why[0], why[1]) });
+      }
+      // days in a row with entries, today included (today's daily line must be there already)
+      function xpStreakDays() {
+        const days = new Set(xpState().ledger.filter(e => e.ty === 'daily').map(e => e.d));
+        let n = 0;
+        while (days.has(addDaysStr(todayStr, -n))) n++;
+        return n;
+      }
+      // back after 3 or more days without entries (the last day with entries is 4 or more days ago)
+      function xpIsComeback() {
+        let last = '';
+        xpState().ledger.forEach(e => { if (e.ty === 'daily' && e.d < todayStr && e.d > last) last = e.d; });
+        return !!last && daysBetweenStr(last, todayStr) >= 4;
+      }
+      // 2.0: a thrifty day: spent less than 80% of what could be spent that day (the Home "today" limit at the start of
+      // that day). Checked for the days just gone (up to 3 back) that have entries made on that day; only with a set
+      // lifestyle budget. Once per day, never taken back.
+      var xpFrugalChecked = '';
+      function xpCheckFrugal() {
+        if (xpLocked() || xpFrugalChecked === todayStr) return;
+        if (typeof budgetLimited !== 'function' || typeof getBudgetDateWindow !== 'function' || typeof isLivingExpense !== 'function') return;
+        xpFrugalChecked = todayStr;
+        const amt = Number(state.budget && state.budget.amount) || 0;
+        if (!budgetLimited() || !(amt > 0)) return;
+        const x = xpState();
+        for (let i = 1; i <= 3; i++) {
+          const D = addDaysStr(todayStr, -i);
+          if (xpHasKey('fr:' + D) || !x.ledger.some(e => e.ty === 'daily' && e.d === D)) continue;
+          const win = getBudgetDateWindow(D);
+          if (!win || !win.start || D < win.start || D > win.end) continue;
+          let before = 0, spent = 0;
+          (state.transactions || []).forEach(t => {
+            if (t.date < win.start || t.date > D || normalizeCurrencyCode(t.currency) !== 'THB' || !isLivingExpense(t)) return;
+            const a = Number(t.amount) || 0;
+            if (t.date === D) spent += a; else before += a;
+          });
+          const limit = (amt - before) / Math.max(1, daysBetweenStr(D, win.end) + 1);
+          if (!(limit > 0) || !(spent < limit * XP_FRUGAL_PCT)) continue;
+          xpAward('frugal', 'fr:' + D, { why: '💚 ' + (i === 1 ? xpWhy('เมื่อวานใช้เงินประหยัด', 'Thrifty day yesterday') : xpWhy('วันประหยัด', 'Thrifty day')) });
+        }
       }
       function xpInstKey(inst) { return String((inst && inst.title) || '').trim().toLowerCase().slice(0, 40) || String((inst && inst.id) || ''); }
 
@@ -3279,8 +3367,18 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           // the same entry (same day, amount and note) twice in the same minute (a double tap) counts once
           const ref = 'ed:' + todayStr + ':' + nowTimeStr() + ':' + tx.date + ':' + tx.type + ':' + tx.amount + ':' + String(tx.note || '').toLowerCase().slice(0, 30);
           if (xpHasRef(ref) || xpHasKey('e:' + tx.id)) return;
-          xpAward('entry', 'e:' + tx.id, { ref });
-          xpAward('daily', 'd:' + todayStr);
+          const back = xpIsComeback();
+          const got = xpAward('entry', 'e:' + tx.id, { ref });
+          if (got > 0 && back) {
+            const used = xpState().ledger.reduce((s, e) => s + (e.ty === 'rested' && e.d === todayStr ? e.a : 0), 0);
+            if (used < XP_RESTED_DAY) xpAward('rested', 'rs:' + tx.id, { amount: Math.min(XP_RULES.rested, XP_RESTED_DAY - used), why: '👋 ' + xpWhy('ยินดีต้อนรับกลับ EXP x2', 'Welcome back: EXP x2') });
+          }
+          if (xpAward('daily', 'd:' + todayStr) > 0) {
+            const n = xpStreakDays();
+            const s = xpStreakAmount(n);
+            if (n >= 3 && s > 0) xpAward('streak', 'st:' + todayStr, { amount: s, why: '🔥 ' + xpWhy(`บันทึกต่อเนื่อง ${n} วัน`, `${n} days in a row`) });
+          }
+          xpFirst('entry');
         }
         if (tx.goalId) {
           const id = tx.goalId;
@@ -3305,6 +3403,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function xpOnGoalCreated(g) {
         if (xpLocked() || !g) return;
         xpAward('goalNew', 'gn:' + xpGoalKey(g), { ref: 'gni:' + g.id });
+        xpFirst('goal');
       }
       function xpOnInstAdded(inst) {
         if (xpLocked() || !inst) return;
@@ -3327,6 +3426,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (xpLocked()) return;
         const amt = Number(state.budget && state.budget.amount) || 0;
         if (amt <= 0) return;
+        if (typeof budgetLimited !== 'function' || budgetLimited()) xpFirst('budget');
         const x = xpState();
         const win = getBudgetDateWindow();
         if (xpAward('budget', 'bs:' + win.start) > 0) { x.lb = amt; return; }
@@ -3359,7 +3459,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
       // for the tests and the screens
       window.JamXp = { required: xpRequired, levelOf: xpLevelOf, infoOf: xpInfoOf, at: XP_AT, maxTotal: XP_MAX_TOTAL, total: xpTotal, award: xpAward,
-        sanitize: sanitizeXp, merge: xpMerge, weekKey: xpWeekKey, titleOf: xpTitleOf, rules: XP_RULES,
+        sanitize: sanitizeXp, merge: xpMerge, weekKey: xpWeekKey, titleOf: xpTitleOf, rules: XP_RULES, tierOf: xpTierOf, streakAmount: xpStreakAmount,
+        checkFrugal: () => { xpFrugalChecked = ''; xpCheckFrugal(); }, first: xpFirst,
         onInstDone: xpOnInstDone, onInstAdded: xpOnInstAdded, prevCycle: xpOnPrevCycleReport, state: xpState };
       // ---------- Data sanitising (protects the app from corrupt or hand-edited vault files) ----------
       // 1.70: names that every JavaScript object already has are never used as an id (a file could carry "__proto__")
@@ -10889,6 +10990,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         state.budget.salaryAmount = salaryVal;
         state.budget.startDay = cycleDayVal;
         state.chartCurrency = state.accounts[0].currency;
+        // 2.0: a budget set in the welcome steps counts like one set in Settings (EXP for the cycle + the first-time reward)
+        if (limitOn && budgetVal > 0 && typeof xpOnBudgetCommit === 'function') { try { xpOnBudgetCommit(); } catch (e) {} }
 
         const windowInfo = getBudgetDateWindow();
         if (salaryVal > 0 && windowInfo && windowInfo.start) {
@@ -12283,6 +12386,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             // 1.70: a PIN the user just chose here starts with no wrong tries
             pinFailTotal = 0; pinFailCount = 0; pinBlockedUntil = 0; savePinTries();
             clearPinInputs();
+            if (!has && typeof xpFirst === 'function') { try { xpFirst('pin'); } catch (e) {} } // 2.0: first PIN
             renderAll();
             triggerToast(has ? 'เปลี่ยน PIN แล้ว'
               : (vaultKey ? 'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง' : 'ตั้ง PIN แล้ว'), '🔒', { duration: 8000 });
@@ -12517,6 +12621,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const t2 = xpEl('celebrateToggle'); if (t2) t2.checked = state.celebrateOn !== false;
         const cb = xpEl('levelSheetClose'); if (cb) cb.setAttribute('aria-label', tr('ปิด', 'Close'));
         xpInitOnce();
+        xpCheckFrugal(); // a thrifty day just gone (once a day; adds EXP through the engine)
         if (!row) return;
         row.style.display = on ? '' : 'none';
         if (row.parentElement) row.parentElement.style.display = on ? '' : 'none'; // no empty gap under the header when off
@@ -12530,6 +12635,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         xpEl('xpRowTitle').textContent = title;
         // 2.0: no EXP numbers here (they are in the details): only the bar behind the text shows how far it is
         xpEl('xpRowFill').style.width = info.pct + '%';
+        // 2.0: the bar's colour follows the stage group (css .xp-tier-1 ... .xp-tier-5)
+        ['xp-tier-1', 'xp-tier-2', 'xp-tier-3', 'xp-tier-4', 'xp-tier-5'].forEach((c, i) => row.classList.toggle(c, i + 1 === xpTierOf(info.level)));
         row.setAttribute('aria-label', tr(`เลเวล ${info.level} ${title} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}. Tap for details`));
         xpMaybeCelebrate();
       }
@@ -12540,15 +12647,22 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (xpEl('levelSheet') && xpEl('levelSheet').style.display === 'flex') renderLevelSheet();
         if (state.levelsOn === false || xpIsBlocked()) return;
         if (ev && ev.amount > 0) {
-          // one small bubble "+5 EXP" (never the toast: that one carries the app's own messages)
-          const old = document.querySelector('.xp-float'); if (old && old.parentNode) old.parentNode.removeChild(old);
-          const f = document.createElement('div');
-          f.className = 'xp-float';
-          f.textContent = '+' + ev.amount + ' EXP';
-          f.setAttribute('aria-hidden', 'true');
-          document.body.appendChild(f);
-          setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, 1800);
+          // one small bubble "+5 EXP" (never the toast: that one carries the app's own messages); a special reward says why
+          xpBubble('+' + ev.amount + ' EXP' + (ev.why ? ' · ' + ev.why : ''), ev.why ? 2600 : 1800);
+          // the level row glows for a moment, so the user sees where the EXP went
+          const row = xpEl('xpHeaderRow');
+          if (row) { row.classList.remove('xp-row-pulse'); void row.offsetWidth; row.classList.add('xp-row-pulse'); setTimeout(() => row.classList.remove('xp-row-pulse'), 900); }
         }
+      }
+      function xpBubble(text, ms) {
+        const old = document.querySelector('.xp-float'); if (old && old.parentNode) old.parentNode.removeChild(old);
+        const f = document.createElement('div');
+        f.className = 'xp-float';
+        f.textContent = text;
+        f.setAttribute('aria-hidden', 'true');
+        f.style.animationDuration = (ms / 1000) + 's';
+        document.body.appendChild(f);
+        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, ms);
       }
 
       function xpIsBlocked() {
@@ -12581,8 +12695,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const from = x.seen;
         x.seen = lvl;
         try { saveState(); } catch (e) {}
+        // 2.0: the first levels come quickly: Lv 2-4 get only a small bubble (no window in the way); Lv 5 and up get the pop-up
+        if (lvl < XP_SMALL_UNTIL) { xpBubble('🎉 ' + tr('เลเวลอัป! ', 'Level up! ') + 'Lv ' + lvl, 2600); return; }
         showLevelUp(from, lvl);
       }
+      const XP_SMALL_UNTIL = 5;
       function showLevelUp(from, to) {
         const m = xpEl('levelUpModal'), body = xpEl('levelUpBody');
         if (!m || !body) return;
@@ -12598,6 +12715,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         add('div', 'xp-pop-lv text-obsidian', multi ? `Lv ${from} → ${to}` : `Lv ${to}`);
         add('div', 'xp-pop-title', title);
         if (newStage) add('p', 'text-sm text-neutral-700', to >= XP_MAX_LEVEL ? tr('คุณคือ "ตำนานการเงินสูงสุด"', 'You are the "Ultimate Financial Legend"') : tr('ขึ้นขั้นใหม่แล้ว: ', 'New stage: ') + title);
+        if (xpTierOf(to) !== xpTierOf(from)) add('p', 'text-sm text-neutral-700', '🎨 ' + tr('แถบเลเวลได้สีใหม่แล้ว', 'Your level bar has a new colour'));
         if (!info.atMax) add('p', 'text-sm text-neutral-600', tr(`อีก ${info.remaining} EXP ถึง Lv ${info.level + 1}`, `${info.remaining} EXP to Lv ${info.level + 1}`));
         const b1 = add('button', 'xp-btn xp-btn-main', '📤 ' + tr('แชร์ความสำเร็จ', 'Share'));
         b1.type = 'button';
@@ -13883,13 +14001,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           th: { t: 'เลเวลและ EXP', i: [
             `ใช้แอปอย่างสม่ำเสมอ เช่น จดรายรับรายจ่าย สำรองข้อมูล ดูรายงาน วางแผนงบและการออม จะได้ <b>EXP</b> สะสมเป็น<b>เลเวล</b> • แตะ<b>แถบเลเวล</b>ใต้ชื่อในหน้าหลักเพื่อดูความคืบหน้า`,
             `⬆️ EXP และเลเวล<b>ไม่ลดลง</b> และไม่มีผลกับเงินหรือการทำงานของแอป • EXP ต่อวันได้ถึงระดับหนึ่ง ใช้ทุกวันจะไปได้ไกลที่สุด`,
-            `🌱 ยิ่งเลเวลสูง ยิ่งได้ชื่อและไอคอนใหม่ ไปลุ้นกันเองว่ามีอะไรบ้าง`,
+            `🎁 มี <b>EXP พิเศษ</b>: ทำบางอย่างเป็นครั้งแรก • บันทึกต่อเนื่องหลายวัน • กลับมาใช้หลังหายไปหลายวัน • วันที่<b>ใช้เงินน้อยกว่าที่ใช้ได้</b>วันนั้นพอสมควร (เมื่อตั้งงบไว้)`,
+            `🌱 ช่วงแรกเลเวลขึ้นเร็ว แล้วค่อยๆ ยากขึ้น • ยิ่งเลเวลสูง ยิ่งได้ชื่อ ไอคอน และสีแถบเลเวลใหม่ ไปลุ้นกันเองว่ามีอะไรบ้าง`,
             `🎉 ขึ้นเลเวลแล้ว<b>แชร์เป็นรูป</b>ได้ ในรูปไม่มียอดเงินหรือข้อมูลส่วนตัว • แตะ <b>คัดลอกลิงก์แอป</b> แล้ววางลิงก์ในโพสต์ เพื่อนจะกดเข้ามาได้`,
             `⚙️ ปิดแถบเลเวลหรือหน้าฉลองได้ที่ ตั้งค่า → การแสดงผล • ข้อมูลเลเวลอยู่ในไฟล์สำรองด้วย`] },
           en: { t: 'Levels and EXP', i: [
             `Use the app often, for example add income and expenses, back up, look at reports, plan your budget and savings, and you earn <b>EXP</b> that builds your <b>level</b> • Tap the <b>level bar</b> under your name on Home to see your progress`,
             `⬆️ EXP and level <b>never go down</b>, and they do not change your money or how the app works • You can earn only so much EXP a day: using the app every day takes you furthest`,
-            `🌱 Higher levels bring new names and icons. Find out for yourself what they are`,
+            `🎁 There is <b>extra EXP</b>: doing some things for the first time • adding entries many days in a row • coming back after some days away • a day when you <b>spend clearly less than you could</b> (with a budget set)`,
+            `🌱 The first levels come quickly, then it gets harder • Higher levels bring new names, icons and level bar colours. Find out for yourself what they are`,
             `🎉 After a level-up you can <b>share it as a picture</b>. It has no money or personal data • Tap <b>Copy app link</b> and paste the link in your post so friends can tap it`,
             `⚙️ Hide the level bar or the celebration in Settings → Display • Your level is saved in your backup file too`] } },
         { id: 'reports', icon: '📊',

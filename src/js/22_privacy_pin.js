@@ -622,6 +622,7 @@
             // 1.70: a PIN the user just chose here starts with no wrong tries
             pinFailTotal = 0; pinFailCount = 0; pinBlockedUntil = 0; savePinTries();
             clearPinInputs();
+            if (!has && typeof xpFirst === 'function') { try { xpFirst('pin'); } catch (e) {} } // 2.0: first PIN
             renderAll();
             triggerToast(has ? 'เปลี่ยน PIN แล้ว'
               : (vaultKey ? 'ตั้ง PIN แล้ว ข้อมูลในเครื่องเข้ารหัสด้วย PIN • ถ้าลืม PIN ต้องล้างข้อมูลแล้วกู้จากไฟล์สำรอง' : 'ตั้ง PIN แล้ว'), '🔒', { duration: 8000 });

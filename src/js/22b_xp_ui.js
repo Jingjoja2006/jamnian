@@ -18,6 +18,7 @@
         const t2 = xpEl('celebrateToggle'); if (t2) t2.checked = state.celebrateOn !== false;
         const cb = xpEl('levelSheetClose'); if (cb) cb.setAttribute('aria-label', tr('ปิด', 'Close'));
         xpInitOnce();
+        xpCheckFrugal(); // a thrifty day just gone (once a day; adds EXP through the engine)
         if (!row) return;
         row.style.display = on ? '' : 'none';
         if (row.parentElement) row.parentElement.style.display = on ? '' : 'none'; // no empty gap under the header when off
@@ -31,6 +32,8 @@
         xpEl('xpRowTitle').textContent = title;
         // 2.0: no EXP numbers here (they are in the details): only the bar behind the text shows how far it is
         xpEl('xpRowFill').style.width = info.pct + '%';
+        // 2.0: the bar's colour follows the stage group (css .xp-tier-1 ... .xp-tier-5)
+        ['xp-tier-1', 'xp-tier-2', 'xp-tier-3', 'xp-tier-4', 'xp-tier-5'].forEach((c, i) => row.classList.toggle(c, i + 1 === xpTierOf(info.level)));
         row.setAttribute('aria-label', tr(`เลเวล ${info.level} ${title} แตะเพื่อดูรายละเอียด`, `Level ${info.level} ${title}. Tap for details`));
         xpMaybeCelebrate();
       }
@@ -41,15 +44,22 @@
         if (xpEl('levelSheet') && xpEl('levelSheet').style.display === 'flex') renderLevelSheet();
         if (state.levelsOn === false || xpIsBlocked()) return;
         if (ev && ev.amount > 0) {
-          // one small bubble "+5 EXP" (never the toast: that one carries the app's own messages)
-          const old = document.querySelector('.xp-float'); if (old && old.parentNode) old.parentNode.removeChild(old);
-          const f = document.createElement('div');
-          f.className = 'xp-float';
-          f.textContent = '+' + ev.amount + ' EXP';
-          f.setAttribute('aria-hidden', 'true');
-          document.body.appendChild(f);
-          setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, 1800);
+          // one small bubble "+5 EXP" (never the toast: that one carries the app's own messages); a special reward says why
+          xpBubble('+' + ev.amount + ' EXP' + (ev.why ? ' · ' + ev.why : ''), ev.why ? 2600 : 1800);
+          // the level row glows for a moment, so the user sees where the EXP went
+          const row = xpEl('xpHeaderRow');
+          if (row) { row.classList.remove('xp-row-pulse'); void row.offsetWidth; row.classList.add('xp-row-pulse'); setTimeout(() => row.classList.remove('xp-row-pulse'), 900); }
         }
+      }
+      function xpBubble(text, ms) {
+        const old = document.querySelector('.xp-float'); if (old && old.parentNode) old.parentNode.removeChild(old);
+        const f = document.createElement('div');
+        f.className = 'xp-float';
+        f.textContent = text;
+        f.setAttribute('aria-hidden', 'true');
+        f.style.animationDuration = (ms / 1000) + 's';
+        document.body.appendChild(f);
+        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, ms);
       }
 
       function xpIsBlocked() {
@@ -82,8 +92,11 @@
         const from = x.seen;
         x.seen = lvl;
         try { saveState(); } catch (e) {}
+        // 2.0: the first levels come quickly: Lv 2-4 get only a small bubble (no window in the way); Lv 5 and up get the pop-up
+        if (lvl < XP_SMALL_UNTIL) { xpBubble('🎉 ' + tr('เลเวลอัป! ', 'Level up! ') + 'Lv ' + lvl, 2600); return; }
         showLevelUp(from, lvl);
       }
+      const XP_SMALL_UNTIL = 5;
       function showLevelUp(from, to) {
         const m = xpEl('levelUpModal'), body = xpEl('levelUpBody');
         if (!m || !body) return;
@@ -99,6 +112,7 @@
         add('div', 'xp-pop-lv text-obsidian', multi ? `Lv ${from} → ${to}` : `Lv ${to}`);
         add('div', 'xp-pop-title', title);
         if (newStage) add('p', 'text-sm text-neutral-700', to >= XP_MAX_LEVEL ? tr('คุณคือ "ตำนานการเงินสูงสุด"', 'You are the "Ultimate Financial Legend"') : tr('ขึ้นขั้นใหม่แล้ว: ', 'New stage: ') + title);
+        if (xpTierOf(to) !== xpTierOf(from)) add('p', 'text-sm text-neutral-700', '🎨 ' + tr('แถบเลเวลได้สีใหม่แล้ว', 'Your level bar has a new colour'));
         if (!info.atMax) add('p', 'text-sm text-neutral-600', tr(`อีก ${info.remaining} EXP ถึง Lv ${info.level + 1}`, `${info.remaining} EXP to Lv ${info.level + 1}`));
         const b1 = add('button', 'xp-btn xp-btn-main', '📤 ' + tr('แชร์ความสำเร็จ', 'Share'));
         b1.type = 'button';

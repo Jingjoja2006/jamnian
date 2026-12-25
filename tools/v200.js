@@ -25,6 +25,7 @@ async function open(state, iso, pre) {
   return b;
 }
 const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean'));
+const spendTx = (n, amt, date) => ({ id: 'sx' + n, date, note: 'ข้าว', amount: amt, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' });
 // waits for a result instead of a fixed pause (the test machine may be busy)
 const until = async (fn, ms) => { const end = Date.now() + (ms || 4000); while (Date.now() < end) { try { if (fn()) return true; } catch (e) {} await sleep(40); } return false; };
 const addEntry = async (b, text) => {
@@ -47,13 +48,16 @@ const addEntry = async (b, text) => {
   const X = w.JamXp;
   ok(!!X, 'JamXp is there');
   const req = [1, 10, 50, 100, 199].map(X.required).join(',');
-  ok(req === '43,67,203,440,1132', 'required EXP: ' + req);
+  ok(req === '10,67,203,440,1132', 'required EXP: ' + req);
+  ok([1, 2, 3, 4, 5, 9].map(X.required).join(',') === '10,20,30,40,45,64' && X.at[5] === 100, 'quick first levels: 10/20/30/40 EXP, Lv 5 at 100 EXP: ' + [1, 2, 3, 4, 5, 9].map(X.required).join(','));
   ok(X.levelOf(0) === 1 && X.levelOf(X.at[2] - 1) === 1 && X.levelOf(X.at[2]) === 2, 'level 2 starts exactly at its EXP');
   ok(X.levelOf(X.maxTotal) === 200 && X.levelOf(1e9) === 200 && X.at.length === 201, 'level 200 is the top, no 201');
   let mono = true; for (let L = 1; L < 200; L++) if (!(X.at[L + 1] > X.at[L])) mono = false;
   ok(mono, 'every level needs more EXP than the one before');
   ok(X.infoOf(X.maxTotal).atMax && X.infoOf(X.maxTotal).remaining === 0, 'at the top: nothing remaining');
-  ok(X.infoOf(10).level === 1 && X.infoOf(10).inLevel === 10 && X.infoOf(10).remaining === 33, 'info: 10 EXP = Lv 1, 33 missing');
+  ok(X.infoOf(7).level === 1 && X.infoOf(7).inLevel === 7 && X.infoOf(7).remaining === 3 && X.infoOf(10).level === 2, 'info: 7 EXP = Lv 1, 3 missing; 10 EXP = Lv 2');
+  ok([1, 40, 41, 80, 81, 120, 121, 160, 161, 199, 200].map(X.tierOf).join('') === '11223344555', 'bar colour group every 4 stages: ' + [1, 40, 41, 80, 81, 120, 121, 160, 161, 199, 200].map(X.tierOf).join(''));
+  ok([1, 2, 3, 4, 7, 14, 30, 210].map(X.streakAmount).join(',') === '0,0,5,0,10,10,30,40', 'days in a row: day 3 +5, every 7th +10, every 30th +30');
   ok(X.titleOf(1).th === 'ผู้เริ่มต้น' && X.titleOf(10).th === 'ผู้เริ่มต้น' && X.titleOf(11).th === 'นักบันทึกมือใหม่' && X.titleOf(199).th === 'ตำนานการเงิน' && X.titleOf(200).th === 'ตำนานการเงินสูงสุด', 'stage names: 20 stages of 10, special name at 200');
   ok(X.rules.entry === 2 && X.rules.backup === 3, 'rules table: entry 2, backup 3');
   ok(!X.badges && !X.quests && !('chest' in X.rules) && !('quest' in X.rules), 'no badges, no weekly quests, no chest reward');
@@ -70,20 +74,69 @@ const addEntry = async (b, text) => {
   ({ w, d } = b);
   ok(st(w).xp && st(w).xp.ledger.length === 0 && X && w.JamXp.total() === 0, 'new data starts at 0 EXP');
   await addEntry(b, 'ข้าว 30');
-  ok(w.JamXp.total() === 5, 'first entry: +2 entry +3 daily = 5, got ' + w.JamXp.total());
+  ok(w.JamXp.total() === 15, 'first entry: +2 entry +3 daily +10 first time = 15, got ' + w.JamXp.total());
+  const fl = d.querySelector('.xp-float');
+  ok(fl && /\+15 EXP · 🎁 บันทึกครั้งแรก/.test(T(fl)), 'bubble says why: ' + (fl ? T(fl) : 'none'));
+  ok(/xp-row-pulse/.test(d.getElementById('xpHeaderRow').className), 'the level row glows when EXP is added');
   await addEntry(b, 'ข้าว 30');
-  ok(w.JamXp.total() === 5, 'the same entry again in the same minute counts once, got ' + w.JamXp.total());
+  ok(w.JamXp.total() === 15, 'the same entry again in the same minute counts once, got ' + w.JamXp.total());
   await addEntry(b, 'ข้าว 31');
-  ok(w.JamXp.total() === 7, 'another entry: +2 only (daily bonus once), got ' + w.JamXp.total());
+  ok(w.JamXp.total() === 17, 'another entry: +2 only (daily bonus and first time once), got ' + w.JamXp.total());
   const row = d.getElementById('xpHeaderRow');
-  ok(row.style.display !== 'none' && T(d.getElementById('xpRowLv')) === 'Lv 1' && !/\d+\s*\/\s*\d+|EXP|MAX/.test(T(row)), 'header: Lv 1, no EXP numbers (they are in the details): ' + T(row));
+  ok(row.style.display !== 'none' && T(d.getElementById('xpRowLv')) === 'Lv 2' && !/\d+\s*\/\s*\d+|EXP|MAX/.test(T(row)), 'header: Lv 2 on the first day, no EXP numbers (they are in the details): ' + T(row));
   ok(!/\d+ จาก \d+|\d+ of \d+/.test(row.getAttribute('aria-label') || ''), 'header read aloud without EXP numbers: ' + row.getAttribute('aria-label'));
-  ok(d.getElementById('xpRowFill').style.width === '16%', 'bar 16%: ' + d.getElementById('xpRowFill').style.width);
-  ok(st(w).xp.ledger.length === 3 && !('badges' in st(w).xp) && !('stats' in st(w).xp), 'saved: 3 EXP lines only (no badges, no counters)');
+  ok(d.getElementById('xpRowFill').style.width === '35%' && /xp-tier-1/.test(row.className), 'bar 35% (7 of 20), green group: ' + d.getElementById('xpRowFill').style.width + ' ' + row.className);
+  ok(st(w).xp.ledger.length === 4 && !('badges' in st(w).xp) && !('stats' in st(w).xp), 'saved: 4 EXP lines only (no badges, no counters)');
+  // Lv 2-4: a small bubble, no pop-up window
+  await until(() => { if (d.getElementById('paycheckPromptModal').style.display === 'flex') w.closePaycheckPromptModal(); return st(w).xp.seen === 2; }, 8000);
+  ok(st(w).xp.seen === 2 && d.getElementById('levelUpModal').style.display !== 'flex', 'Lv 2: no pop-up window (small levels get a bubble)');
   // deleting an entry takes nothing back (reload with the entries removed)
   const saved = st(w); saved.transactions = [];
   b = await open(saved);
-  ok(b.w.JamXp.total() === 7, 'after the entries are gone the EXP stays 7: ' + b.w.JamXp.total());
+  ok(b.w.JamXp.total() === 17, 'after the entries are gone the EXP stays 17: ' + b.w.JamXp.total());
+
+  // ---------- 2b. first time, days in a row, welcome back, thrifty day ----------
+  const dl = (dd, i) => ({ k: 'd:' + dd, ty: 'daily', a: 3, d: dd, t: 1 + i });
+  b = await open(base({ xp: { ledger: ['2026-12-13', '2026-12-14'].map(dl), base: 0, seen: 1, lb: 0, init: 2 } }));
+  ({ w, d } = b);
+  const t3 = w.JamXp.total();
+  await addEntry(b, 'ข้าว 30');
+  ok(w.JamXp.total() - t3 === 2 + 3 + 10 + 5 && w.JamXp.state().ledger.some(e => e.k === 'st:2026-12-15' && e.a === 5), '3rd day in a row: +5 (with entry 2, daily 3, first 10): +' + (w.JamXp.total() - t3));
+  b = await open(base({ xp: { ledger: [dl('2026-12-10', 0), { k: 'f:entry', ty: 'first', a: 0, d: '2026-12-10', t: 2 }], base: 0, seen: 1, lb: 0, init: 2 } }));
+  ({ w, d } = b);
+  for (let i = 0; i < 7; i++) await addEntry(b, 'ข้าว ' + (40 + i));
+  const rs = w.JamXp.state().ledger.filter(e => e.ty === 'rested');
+  ok(rs.length === 5 && rs.reduce((s, e) => s + e.a, 0) === 10, 'back after 4 days: the first 5 entries count double (+10 extra): ' + rs.length);
+  b = await open(base({ xp: { ledger: [dl('2026-12-13', 0)], base: 0, seen: 1, lb: 0, init: 2 } }));
+  await addEntry(b, 'ข้าว 30');
+  ok(!b.w.JamXp.state().ledger.some(e => e.ty === 'rested'), 'away 1 day only: no welcome-back EXP');
+  // goal / budget / PIN first time
+  b = await open(base({}));
+  ({ w, d } = b);
+  ok(w.JamXp.first('goal') === 10 && w.JamXp.first('goal') === 0 && w.JamXp.first('pin') === 10 && w.JamXp.first('nope') === 0, 'first goal / PIN: +10 once each');
+  const bi = d.getElementById('budgetAmountInput'); bi.value = '8000'; bi.dispatchEvent(new w.Event('input', { bubbles: true })); bi.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(60);
+  ok(w.JamXp.state().ledger.some(e => e.k === 'f:budget' && e.a === 10), 'first budget: +10');
+  // used before: no gift for what was done already
+  b = await open(base({ goals: [{ id: 'g1', name: 'ทริป', target: 1000, keywords: [], start: '' }], transactions: [spendTx(1, 100, '2026-12-01')], xp: { ledger: [], base: 0, seen: 1, lb: 0, init: 1 } }));
+  const fz = b.w.JamXp.state().ledger.filter(e => e.ty === 'first');
+  ok(fz.length === 3 && fz.every(e => e.a === 0) && b.w.JamXp.state().init === 2, 'old user: first entry / budget / goal marked with 0 EXP: ' + fz.map(e => e.k).join(','));
+  // thrifty day (yesterday = 14 Dec): limit that day = 9000 / 18 days left (14-31 Dec) = 500; under 80% (400) gives +5 once
+  const thrift = async (amt, withDaily) => {
+    const bb = await open(base({ transactions: [spendTx(2, amt, '2026-12-14')], xp: { ledger: withDaily ? [dl('2026-12-14', 0)] : [], base: 0, seen: 1, lb: 0, init: 2 } }));
+    await sleep(60); return bb;
+  };
+  b = await thrift(390, true);
+  ok(b.w.JamXp.state().ledger.some(e => e.k === 'fr:2026-12-14' && e.a === 5), 'yesterday spent 390 of 500: thrifty day +5');
+  const tf = b.w.JamXp.total(); b.w.JamXp.checkFrugal();
+  ok(b.w.JamXp.total() === tf, 'thrifty day counts once');
+  b = await thrift(400, true);
+  ok(!b.w.JamXp.state().ledger.some(e => e.ty === 'frugal'), 'yesterday spent 400 of 500 (80%): nothing');
+  b = await thrift(0, false);
+  ok(!b.w.JamXp.state().ledger.some(e => e.ty === 'frugal'), 'a day without using the app: nothing');
+  b = await open(base({ budget: { amount: 9000, limitOn: false, startDay: 1, mode: 'cycleDay', weekendRollback: false }, xp: { ledger: [dl('2026-12-14', 0)], base: 0, seen: 1, lb: 0, init: 2 } }));
+  await sleep(60);
+  ok(!b.w.JamXp.state().ledger.some(e => e.ty === 'frugal'), 'no lifestyle budget limit: no thrifty-day EXP');
+  ok(w.JamXp.sanitize({ ledger: ['first', 'streak', 'rested', 'frugal'].map((ty, i) => ({ k: 'z' + i, ty, a: 5, d: '2026-12-15', t: i })) }).ledger.length === 4, 'new EXP lines survive a reload / backup file');
 
   // ---------- 3. caps and keys ----------
   b = await open(base({}));
@@ -124,7 +177,7 @@ const addEntry = async (b, text) => {
   // moving the phone's date ahead: EXP dated after tomorrow is dropped when the data is loaded
   b = await open(base({ xp: { ledger: [{ k: 'd:2026-12-16', ty: 'daily', a: 3, d: '2026-12-16', t: 1 }, { k: 'd:2026-12-20', ty: 'daily', a: 3, d: '2026-12-20', t: 2 }, { k: 'd:2027-03-01', ty: 'daily', a: 3, d: '2027-03-01', t: 3 }], base: 0, seen: 1, lb: 0, path: { 2: '2026-12-25' } } }));
   ({ w, d } = b);
-  ok(w.JamXp.total() === 3 && w.JamXp.state().ledger.length === 1 && !w.JamXp.state().path[2], 'future-dated EXP (clock moved ahead) is dropped; tomorrow is still kept: ' + JSON.stringify(w.JamXp.state().ledger.map(e => e.d)));
+  ok(w.JamXp.total() === 3 && w.JamXp.state().ledger.filter(e => e.ty !== 'first').length === 1 && !w.JamXp.state().path[2], 'future-dated EXP (clock moved ahead) is dropped; tomorrow is still kept: ' + JSON.stringify(w.JamXp.state().ledger.map(e => e.d)));
   // fixed-dates budget: there is no "previous cycle", so no EXP for the same window
   b = await open(base({ budget: { amount: 9000, limitOn: true, mode: 'customRange', startDate: '2026-12-01', endDate: '2026-12-31', weekendRollback: false },
     transactions: [{ id: 'c1', date: '2026-12-03', note: 'ข้าว', amount: 50, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' }] }));
@@ -146,7 +199,7 @@ const addEntry = async (b, text) => {
     installments: [{ id: 'i1', title: 'ทีวี', total: 1000, months: 2, dayOfMonth: 1, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', finishedDate: '2026-11-01', accountId: 'main' }] }));
   ({ w, d } = b);
   const lg = w.JamXp.state().ledger;
-  ok(lg.filter(e => e.ty === 'goalMs' && e.a === 0).length === 3 && lg.some(e => e.ty === 'instDone' && e.a === 0) && w.JamXp.total() === 0 && w.JamXp.state().init === 1, 'upgrade: goal at 80% and a finished installment are marked with 0 EXP (no gift): ' + JSON.stringify(lg.map(e => e.k + '=' + e.a)));
+  ok(lg.filter(e => e.ty === 'goalMs' && e.a === 0).length === 3 && lg.some(e => e.ty === 'instDone' && e.a === 0) && w.JamXp.total() === 0 && w.JamXp.state().init === 2, 'upgrade: goal at 80% and a finished installment are marked with 0 EXP (no gift): ' + JSON.stringify(lg.map(e => e.k + '=' + e.a)));
   b = await open(base({ xp: { ledger: [], base: 42, seen: 1, badges: {}, stats: {}, lb: 0 } }));
   ({ w, d } = b);
   w.JamXp.award('backup', 'bk:2026-12-15'); await until(() => st(w).xp.path && st(w).xp.path[2]);
@@ -170,8 +223,8 @@ const addEntry = async (b, text) => {
   for (let i = 0; i < 60 && d.getElementById('levelUpModal').style.display !== 'flex'; i++) { if (d.getElementById('paycheckPromptModal').style.display === 'flex') w.closePaycheckPromptModal(); await sleep(100); }
   ok(true, 'the pop-up waits while the payday prompt is open');
   const lu = d.getElementById('levelUpModal');
-  ok(lu.style.display === 'flex' && /Lv 1 → 3/.test(T(lu)), 'a jump of 2 levels = one pop-up "Lv 1 → 3": ' + T(lu));
-  ok(/แชร์/.test(T(lu)) && st(w).xp.seen === 3, 'pop-up has Share; the level is marked seen');
+  ok(lu.style.display === 'flex' && /Lv 1 → 5/.test(T(lu)), 'a jump of 4 levels = one pop-up "Lv 1 → 5": ' + T(lu));
+  ok(/แชร์/.test(T(lu)) && st(w).xp.seen === 5, 'pop-up has Share; the level is marked seen');
   // an open pop-up is not covered by the page being read as locked
   d.querySelector('#levelUpBody .xp-btn-soft').click(); await sleep(40);
   ok(lu.style.display === 'none', 'Close hides the pop-up');
@@ -187,17 +240,17 @@ const addEntry = async (b, text) => {
   ok(!shownWhileTapping, 'no pop-up while the user is tapping');
   for (let i = 0; i < 60 && b.d.getElementById('levelUpModal').style.display !== 'flex'; i++) { if (b.d.getElementById('paycheckPromptModal').style.display === 'flex') b.w.closePaycheckPromptModal(); await sleep(100); }
   ok(b.d.getElementById('levelUpModal').style.display === 'flex', 'the pop-up comes once the taps stop');
-  b = await open(base({ xp: { ledger: [], base: 100, seen: 3, badges: {}, stats: {}, lb: 0 } }));
+  b = await open(base({ xp: { ledger: [], base: 100, seen: 5, badges: {}, stats: {}, lb: 0 } }));
   await sleep(3500);
   ok(b.d.getElementById('levelUpModal').style.display !== 'flex', 'no pop-up for a level that was already seen');
   b = await open(base({ celebrateOn: false, xp: { ledger: [], base: 100, seen: 1, badges: {}, stats: {}, lb: 0 } }));
-  for (let i = 0; i < 60 && st(b.w).xp.seen !== 3; i++) await sleep(100);
-  ok(b.d.getElementById('levelUpModal').style.display !== 'flex' && st(b.w).xp.seen === 3 && b.w.JamXp.total() === 100, 'celebration off: no pop-up, EXP kept, level marked seen');
+  for (let i = 0; i < 60 && st(b.w).xp.seen !== 5; i++) await sleep(100);
+  ok(b.d.getElementById('levelUpModal').style.display !== 'flex' && st(b.w).xp.seen === 5 && b.w.JamXp.total() === 100, 'celebration off: no pop-up, EXP kept, level marked seen');
   b = await open(base({ levelsOn: false, xp: { ledger: [], base: 100, seen: 1, badges: {}, stats: {}, lb: 0 } }));
   await sleep(3500);
   ok(b.d.getElementById('xpHeaderRow').style.display === 'none' && b.d.getElementById('levelUpModal').style.display !== 'flex', 'levels off: row hidden, no pop-up');
   await addEntry(b, 'ข้าว 40');
-  ok(b.w.JamXp.total() === 105, 'levels off: EXP still counts silently: ' + b.w.JamXp.total());
+  ok(b.w.JamXp.total() === 115, 'levels off: EXP still counts silently (entry 2 + daily 3 + first 10): ' + b.w.JamXp.total());
   b = await open(base({}));
   const tg = b.d.getElementById('levelsOnToggle');
   ok(tg && tg.checked && b.d.getElementById('celebrateToggle').checked, 'Settings: both switches are on by default');
@@ -230,7 +283,7 @@ const addEntry = async (b, text) => {
   ok(!/Recent EXP|EXP ล่าสุด/.test(T(sheet)) && d.querySelectorAll('#levelSheetBody .xp-plus').length === 1, 'no "recent EXP" list (only today\'s total)');
   ok([...d.querySelectorAll('#levelSheetBody > *')].length === 5, 'sheet parts: level, today, level path, note, share button');
   ok(!TH.test(T(sheet)), 'English sheet has no Thai: ' + (T(sheet).match(/.{0,20}[ก-๛]+.{0,20}/) || [''])[0]);
-  ok(/to Lv 2/.test(T(sheet)) && /Today/.test(T(sheet)), 'sheet shows the EXP left to Lv 2');
+  ok(/\d+ EXP to Lv \d+/.test(T(sheet)) && /Today/.test(T(sheet)), 'sheet shows the EXP left to the next level');
   // a week with entries on 4 days, 3 backups and a review gives only the normal EXP (no extra chest any more)
   await addEntry(b, 'rice 30');
   const t1 = w.JamXp.total();
@@ -239,7 +292,9 @@ const addEntry = async (b, text) => {
   ok(w.JamXp.total() === t1 + 8 && !xx.ledger.some(e => e.ty === 'chest' || e.ty === 'quest'), 'weekly review: +8 only, no chest: ' + JSON.stringify(xx.ledger.map(e => e.ty + ':' + e.a)));
   d.getElementById('levelSheetClose').click(); await sleep(30);
   ok(sheet.style.display === 'none', 'close button hides the sheet');
-  ok(/Level path/.test(T(sheet)) && /Nothing yet/.test(T(sheet)), 'level path: empty note before the first level-up');
+  ok(/Level path/.test(T(sheet)), 'level path part is there');
+  { const nb = await open(base({ lang: 'en' })); nb.w.openLevelSheet(); await sleep(40);
+    ok(/Nothing yet/.test(T(nb.d.getElementById('levelSheet'))), 'level path: empty note before the first level-up'); }
 
   // ---------- 7b. level path ----------
   const path = {}; for (let L = 2; L <= 20; L++) path[L] = '2026-11-' + String(L + 5).padStart(2, '0');

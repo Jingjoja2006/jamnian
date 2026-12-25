@@ -176,6 +176,8 @@
         state.budget.salaryAmount = salaryVal;
         state.budget.startDay = cycleDayVal;
         state.chartCurrency = state.accounts[0].currency;
+        // 2.0: a budget set in the welcome steps counts like one set in Settings (EXP for the cycle + the first-time reward)
+        if (limitOn && budgetVal > 0 && typeof xpOnBudgetCommit === 'function') { try { xpOnBudgetCommit(); } catch (e) {} }
 
         const windowInfo = getBudgetDateWindow();
         if (salaryVal > 0 && windowInfo && windowInfo.start) {
