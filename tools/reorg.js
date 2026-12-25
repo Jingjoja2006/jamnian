@@ -74,6 +74,7 @@ const active = d => (d.querySelector('.screen.active') || {}).id;
   // ---------- 5. notification choices in Settings → จำเนียรบอก (2.0) ----------
   w.openSettingsSection('notify'); await sleep(20);
   ok(active(d) === 'screen-settings' && det('notify').open && d.querySelectorAll('#notifyPrefsList [data-notify-type]').length === 11, 'the "notify" link opens Settings → จำเนียรบอก with the 11 choices');
+  ok([...d.querySelectorAll('#notifyPrefsList [data-notify-type]')].every(i => i.classList.contains('sr-only') && i.nextElementSibling && i.nextElementSibling.classList.contains('jn-switch')), '2.0: each choice is an on/off switch like the categories');
   const cb = d.querySelector('[data-notify-type="installment"]'); cb.checked = false; fire(w, cb, 'change'); await sleep(20);
   ok(st(w).notifyPrefs.installment === false && /เปิด 10 จาก 11/.test(d.getElementById('settingsSummary-notify').textContent), 'switching one off is saved: ' + d.getElementById('settingsSummary-notify').textContent);
   det('notify').open = false; await sleep(20);

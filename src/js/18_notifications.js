@@ -410,8 +410,9 @@
         if (!box.hasChildNodes()) {
           box.innerHTML = Object.keys(NOTIFY_TYPES).map(type => `
             <label class="flex items-center justify-between gap-3 bg-neutral-50 p-3 rounded-xl border border-neutral-200 cursor-pointer select-none">
-              <span class="text-sm font-semibold text-obsidian">${escapeHtml(NOTIFY_TYPES[type].label)}</span>
-              <input type="checkbox" data-notify-type="${type}" class="w-5 h-5 rounded text-gold cursor-pointer">
+              <span class="min-w-0 text-sm font-semibold text-obsidian">${escapeHtml(NOTIFY_TYPES[type].label)}</span>
+              <input type="checkbox" data-notify-type="${type}" class="sr-only peer cursor-pointer" aria-label="${escapeHtml(NOTIFY_TYPES[type].label)}">
+              <span class="jn-switch shrink-0" aria-hidden="true"></span>
             </label>`).join('');
           box.querySelectorAll('[data-notify-type]').forEach(cb => {
             cb.addEventListener('change', () => {
