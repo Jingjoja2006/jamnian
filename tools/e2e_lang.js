@@ -32,7 +32,7 @@ const STATE = { schemaVersion: 8, savedAt: Date.now(), accounts: [{ id: 'main', 
   const nav = await page.textContent('nav');
   ok(/Home/.test(nav) && /Settings/.test(nav) && !/[ก-๛]/.test(nav), 'menu in English');
   const titles = await page.$$eval('#screen-settings details.settings-section > summary .text-base', els => els.map(e => e.textContent.trim()));
-  ok(titles.length === 9 && titles.every(t => !/[ก-๛]/.test(t)), 'section titles (9 since About in 1.44): ' + titles.join(' | '));
+  ok(titles.length === 10 && titles.every(t => !/[ก-๛]/.test(t)), 'section titles (10 since จำเนียรบอก in 2.0): ' + titles.join(' | '));
   await page.screenshot({ path: path.join(__dirname, `e2e_${which}_lang_settings.png`) });
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(2500);

@@ -2,7 +2,6 @@
       // Header level row, level details sheet, level-up pop-up, share card. All text is drawn here with tr(), so it follows the language.
       function xpEl(id) { return document.getElementById(id); }
       var xpCelebTimer = null, xpCelebTries = 0;
-      var xpPathAll = false; // level path: short list or every level
       // the last time the user touched / typed: the pop-up waits for a calm moment, so it never takes a tap meant for something else
       // (measured with performance.now: a running clock that the phone's date / time setting does not move)
       function xpNowMs() { return (window.performance && typeof performance.now === 'function') ? performance.now() : Date.now(); }
@@ -166,27 +165,16 @@
           + `<div class="xp-line"><span>${E(tr('EXP ที่ได้วันนี้', 'EXP earned today'))}</span><span class="xp-plus">+${gotToday}</span></div>`
           + `<div class="xp-line"><span>${E(tr('EXP จากการจดรายการ (สูงสุดต่อวัน)', 'EXP from entries (daily limit)'))}</span><span>${usedToday}/${XP_ENTRY_DAILY_CAP}</span></div>`
           + `<div class="xp-line"><span>${E(tr('EXP ทั้งหมด', 'Total EXP'))}</span><span>${info.total}</span></div></div>`);
-        // level path: the day each level was reached (saved when it happens). Short list: the last 5 levels and
-        // the start of each stage; "show all" lists every level.
-        const reached = Object.keys(x.path || {}).map(Number).filter(L => L >= 2 && L <= info.level && x.path[L]).sort((a, b) => b - a);
-        const shown = xpPathAll ? reached : reached.filter((L, i) => i < 5 || (L - 1) % 10 === 0 || L === XP_MAX_LEVEL);
-        h.push(`<div><div class="xp-h">${E(tr('เส้นทางเลเวล', 'Level path'))}</div>`
-          + (reached.length ? shown.map(L => `<div class="xp-hist"><span>${xpTitleOf(L).icon} Lv ${L}${(L - 1) % 10 === 0 || L === XP_MAX_LEVEL ? ' · ' + E(xpTitleText(L)) : ''}</span><span>${E(fmtDateShort(x.path[L]))}</span></div>`).join('')
-            + (reached.length > shown.length || xpPathAll ? `<button type="button" id="xpPathToggle" class="xp-btn xp-btn-soft" style="margin-top:.5rem;min-height:44px">${E(xpPathAll ? tr('แสดงแบบย่อ', 'Show less') : tr(`ดูทั้งหมด (${reached.length})`, `Show all (${reached.length})`))}</button>` : '')
-            : `<p class="xp-note">${E(tr('ยังไม่มี: เมื่อเลเวลขึ้น วันที่จะแสดงที่นี่', 'Nothing yet: the day you reach each level shows here'))}</p>`)
-          + `</div>`);
+        // 2.0: the "level path" list was removed on request (the days are still saved in state.xp.path)
         h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ใช้แอปทุกวันจะได้ EXP มากที่สุด', 'EXP and level never go down and do not change your money or how the app works. Using the app every day earns the most EXP'))}</p>`);
         h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
         body.innerHTML = h.join('');
-        const pt = xpEl('xpPathToggle');
-        if (pt) pt.addEventListener('click', () => { xpPathAll = !xpPathAll; renderLevelSheet(); const n = xpEl('xpPathToggle'); if (n) n.focus(); });
         const sb = xpEl('levelSheetShare');
         if (sb) sb.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'level', level: info.level }); });
       }
       function openLevelSheet() {
         const m = xpEl('levelSheet');
         if (!m) return;
-        xpPathAll = false;
         renderLevelSheet();
         m.style.display = 'flex';
         const body = xpEl('levelSheetBody'); if (body && body.parentElement) body.parentElement.scrollTop = 0;

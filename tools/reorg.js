@@ -31,13 +31,13 @@ const active = d => (d.querySelector('.screen.active') || {}).id;
   ok([...d.querySelectorAll('nav .nav-item')].map(x => x.dataset.screen).join(',') === 'screen-chat,screen-list,screen-plan,screen-settings', '4 tabs (History + Stats = Reports), วางแผน in the middle');
   ok(/วางแผน/.test(d.querySelector('nav [data-screen="screen-plan"]').textContent), 'plan tab label');
   ok(secs(d, 'screen-plan') === 'goal,installments,recurring', 'plan tab: goals, installments, monthly bills: ' + secs(d, 'screen-plan'));
-  ok(secs(d, 'screen-settings') === 'budget,holidays,accounts,tags,favorites,profile,display,backup,about', 'settings: 9 sections: ' + secs(d, 'screen-settings'));
+  ok(secs(d, 'screen-settings') === 'budget,holidays,accounts,tags,favorites,profile,display,notify,backup,about', 'settings: 10 sections (2.0: จำเนียรบอก after Display): ' + secs(d, 'screen-settings'));
   const groups = [...d.querySelectorAll('#screen-settings .settings-group-title')].map(x => x.textContent.trim());
   ok(groups.length === 3 && /เงินและรอบเงินเดือน/.test(groups[0]) && /การบันทึก/.test(groups[1]) && /แอปและข้อมูล/.test(groups[2]), 'three group titles: ' + groups.join(' | '));
   ok(!d.querySelector('details[data-section="currency"]') && !!d.querySelector('details[data-section="accounts"] #addCurrencyForm'), 'currency settings now inside the wallets section');
   ok(/กระเป๋าเงินและสกุลเงิน/.test(d.querySelector('details[data-section="accounts"] summary').textContent), 'section renamed');
   ok(/สกุลเงิน THB, USD/.test(d.getElementById('settingsSummary-accounts').textContent), 'wallet summary lists currencies: ' + d.getElementById('settingsSummary-accounts').textContent);
-  ok(!d.querySelector('#screen-settings #notifyPrefsList') && !!d.querySelector('#notificationCenterModal #notifyPrefsList'), 'notification choices moved into จำเนียรบอก');
+  ok(!!d.querySelector('#screen-settings #notifyPrefsList') && !d.querySelector('#notificationCenterModal #notifyPrefsList') && !!d.querySelector('#notificationCenterModal #notifyPrefsLink'), '2.0: notification choices in Settings → จำเนียรบอก, a link in จำเนียรบอก');
 
   // ---------- 2. plan summary ----------
   w.switchScreen('screen-plan'); await sleep(30);
@@ -71,15 +71,16 @@ const active = d => (d.querySelector('.screen.active') || {}).id;
   w.openSettingsSection('currency'); await sleep(30);
   ok(active(d) === 'screen-settings' && det('accounts').open, 'old "currency" link opens wallets & currencies');
 
-  // ---------- 5. notification choices in จำเนียรบอก ----------
+  // ---------- 5. notification choices in Settings → จำเนียรบอก (2.0) ----------
   w.openSettingsSection('notify'); await sleep(20);
-  ok(!d.getElementById('notifyPrefsOpenBtn') && d.getElementById('notifyPrefsBox').open && d.querySelectorAll('#notifyPrefsList [data-notify-type]').length === 11, 'the choices box opens with the 11 notification choices (no ⚙️ button)');
+  ok(active(d) === 'screen-settings' && det('notify').open && d.querySelectorAll('#notifyPrefsList [data-notify-type]').length === 11, 'the "notify" link opens Settings → จำเนียรบอก with the 11 choices');
   const cb = d.querySelector('[data-notify-type="installment"]'); cb.checked = false; fire(w, cb, 'change'); await sleep(20);
   ok(st(w).notifyPrefs.installment === false && /เปิด 10 จาก 11/.test(d.getElementById('settingsSummary-notify').textContent), 'switching one off is saved: ' + d.getElementById('settingsSummary-notify').textContent);
-  w.closeNotificationCenterModal();
-  w.openSettingsSection('notify'); await sleep(20);
-  ok(d.getElementById('notificationCenterModal').style.display === 'flex' && d.getElementById('notifyPrefsBox').open, 'old "notify" link opens the choices in จำเนียรบอก');
-  w.closeNotificationCenterModal();
+  det('notify').open = false; await sleep(20);
+  w.switchScreen('screen-chat'); await sleep(20);
+  w.openNotificationCenterModal(); await sleep(30);
+  d.getElementById('notifyPrefsLink').click(); await sleep(40);
+  ok(d.getElementById('notificationCenterModal').style.display !== 'flex' && active(d) === 'screen-settings' && det('notify').open, 'the link in จำเนียรบอก closes it and opens Settings → จำเนียรบอก');
 
   // ---------- 6. simple mode hides rarely used sections ----------
   det('accounts').open = false; await sleep(30);

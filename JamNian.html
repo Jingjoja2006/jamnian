@@ -1910,6 +1910,22 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           </div>
         </details>
 
+        <!-- 2.0: the choices of จำเนียรบอก live here (จำเนียรบอก itself has a link to this section) -->
+        <details id="notifyPrefsBox" class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="notify">
+          <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
+            <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">🔔</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base font-bold text-obsidian leading-tight">จำเนียรบอก</span>
+              <span id="settingsSummary-notify" class="block text-xs text-neutral-600 mt-0.5 truncate"></span>
+            </span>
+            <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-4 space-y-2 border-t border-neutral-100">
+            <p class="text-xs text-neutral-700 leading-relaxed">ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ</p>
+            <div id="notifyPrefsList" class="space-y-2"></div>
+          </div>
+        </details>
+
         <details class="settings-section bg-white border border-neutral-200/80 rounded-3xl shadow-soft overflow-hidden" data-section="backup">
           <summary class="settings-summary flex items-center gap-3 px-4 py-3.5 min-h-[64px] cursor-pointer select-none">
             <span class="w-11 h-11 rounded-2xl bg-gold/15 flex items-center justify-center text-2xl shrink-0">💾</span>
@@ -2349,13 +2365,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       <div id="notificationListContainer" class="space-y-3"></div>
 
-      <details id="notifyPrefsBox" class="bg-neutral-50 border border-neutral-200 rounded-2xl">
-        <summary class="px-3.5 py-3 min-h-[44px] cursor-pointer text-sm font-bold text-obsidian select-none">🔔 เลือกเรื่องที่ให้จำเนียรบอก <span id="settingsSummary-notify" class="block text-xs font-normal text-neutral-600"></span></summary>
-        <div class="px-3.5 pb-3.5 space-y-2">
-          <p class="text-xs text-neutral-700 leading-relaxed">ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ</p>
-          <div id="notifyPrefsList" class="space-y-2"></div>
-        </div>
-      </details>
+      <!-- 2.0: the choices moved to Settings → จำเนียรบอก; this link goes there -->
+      <button type="button" id="notifyPrefsLink" data-action="openSettingsSection" data-arg="notify" class="w-full flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-2xl px-3.5 py-3 min-h-[44px] cursor-pointer text-sm font-bold text-obsidian text-left">
+        <span>⚙️ เลือกเรื่องที่ให้จำเนียรบอก</span><span class="text-gold-deep shrink-0" aria-hidden="true">›</span>
+      </button>
 
       <!-- 1.49: one button only (the backup button was removed on request) -->
       <div class="pt-2 border-t border-neutral-100">
@@ -7763,7 +7776,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'ช่วงเวลาลัด': 'Quick ranges', 'สัดส่วนรายจ่ายตามหมวดหมู่': 'Spending by category', 'ยังไม่มีข้อมูลในช่วงนี้': 'No data for this period',
           // จำเนียรบอก
           'ไม่ต้องเตือนเรื่องนี้อีก': 'Do not remind me about this', 'ไม่มีข้อความแจ้งเตือนใหม่ค้างอยู่': 'No new alerts', 'คุณอ่านข้อความทั้งหมดเรียบร้อยแล้ว': 'You have read everything',
-          '🔔 เลือกเรื่องที่ให้จำเนียรบอก': '🔔 Choose what to be told about', 'ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ': 'Alerts appear only when you open the app, once per topic per cycle',
+          '🔔 เลือกเรื่องที่ให้จำเนียรบอก': '🔔 Choose what to be told about', '⚙️ เลือกเรื่องที่ให้จำเนียรบอก': '⚙️ Choose what to be told about', 'ข้อความจะขึ้นเมื่อเปิดแอปเท่านั้น และแต่ละเรื่องขึ้นครั้งเดียวต่อรอบ': 'Alerts appear only when you open the app, once per topic per cycle',
           'งบไลฟ์สไตล์ใกล้หมดหรือเกินงบ': 'Lifestyle budget nearly used or over', 'ใกล้ถึงหรือเกินงบรายวัน': 'Near or over the daily budget', 'ใช้จ่ายเร็วกว่าเวลาในรอบ': 'Spending faster than the cycle',
           'บิลรายเดือนใกล้ถึงกำหนด': 'Monthly bills coming up', 'สรุปเมื่อจบรอบงบ': 'Summary at the end of a cycle', 'ความคืบหน้าเป้าหมายออมเงิน': 'Savings goal progress',
           'รายการที่ยังไม่มีหมวดหมู่': 'Entries without a category', 'เตือนสำรองข้อมูล': 'Backup reminders', 'ถึงรอบเงินเดือนออก': 'Payday',
@@ -7934,7 +7947,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'ไม่สามารถอ่านไฟล์ JSON ที่เลือกได้': 'Could not read the chosen file', 'ไม่สามารถอ่านไฟล์ .json ได้': 'Could not read the file',
           'ลบรายการแล้ว': 'Entry deleted', 'กู้รายการคืนแล้ว': 'Entry restored', 'บันทึกการแก้ไขแล้ว': 'Changes saved', 'ยกเลิกการแก้ไขแล้ว': 'Change undone',
           'กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง': 'Please fill in every field correctly', 'โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน': 'Transfers between currencies are not supported. Choose a wallet with the same currency',
-          'ไม่มีการเปลี่ยนแปลง': 'Nothing changed', 'ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน': 'This alert is off. Turn it back on in Alerts → Choose what to be told about',
+          'ไม่มีการเปลี่ยนแปลง': 'Nothing changed', 'ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ ตั้งค่า > จำเนียรบอก': 'This alert is off. Turn it back on in Settings → Alerts',
           'อ่านข้อความแจ้งเตือนทั้งหมดแล้ว': 'All alerts read', 'กรุณาระบุยอดเงินเดือนที่มากกว่า 0 บาท': 'Enter a salary above 0',
           'ล้างข้อมูลทั้งหมดเรียบร้อย': 'All data cleared', 'เปิดโหมดง่ายแล้ว': 'Simple mode on', 'ปิดโหมดง่ายแล้ว': 'Simple mode off',
           'แก้ไขเป้าหมาย': 'Edit goal', 'ลบเป้าหมายแล้ว': 'Goal deleted', 'กรอกชื่อเป้าหมายและจำนวนเงินให้ครบก่อนนะ': 'Enter a goal name and an amount first', 'มีเป้าหมายชื่อนี้อยู่แล้ว': 'A goal with this name already exists',
@@ -8047,7 +8060,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           "เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้": "Once deleted, it cannot be brought back unless you have a backup file",
           "🎯 เป้าหมายออม รายการผ่อน และบิลรายเดือน ย้ายไปแท็บ \"วางแผน\" แล้ว": "🎯 Goals, installments and bills are now in \"Plan\"",
           "โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน": "Can't transfer between currencies. Pick a wallet with the same currency",
-          "ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน": "Alert off. Turn it on again in Alerts",
+          "ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ ตั้งค่า > จำเนียรบอก": "Alert off. Turn it on again in Settings → Alerts",
           "ตั้ง PIN แล้ว ถ้าลืม ใช้เลขบัตร 4 ตัวท้าย + วันเกิดตั้งใหม่ได้ที่หน้าล็อก": "PIN set. Forgot it? Use your ID last 4 + birthday",
           "บันทึกในเครื่องไม่สำเร็จ (พื้นที่เต็ม) กรุณาสำรองข้อมูลตอนนี้": "Storage full. Back up now",
           "โอนเงินบันทึกได้ทีละรายการ กรุณาส่งทีละบรรทัด": "One transfer per line, please",
@@ -10459,7 +10472,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // Sections live on two screens now (วางแผน and ตั้งค่า); old names still work.
       const SECTION_ALIAS = { currency: 'accounts', privacy: 'profile' };
       function openSettingsSection(key) {
-        if (key === 'notify') { openNotifyPrefs(); return; }
         closeNotificationCenterModal();
         const k = SECTION_ALIAS[key] || key;
         const det = document.querySelector(`details.settings-section[data-section="${k}"]`);
@@ -10472,14 +10484,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
       window.openSettingsSection = openSettingsSection;
 
-      function openNotifyPrefs() {
-        openNotificationCenterModal();
-        const box = document.getElementById('notifyPrefsBox');
-        if (box) {
-          box.open = true;
-          if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
 
       function updateNotificationCenterBadge() {
         if (!notificationBadgeCount) return;
@@ -10548,7 +10552,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             updateNotificationCenterBadge();
             renderNotifyPrefs();
             updateSettingsSummaries();
-            triggerToast('ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน', '🔕');
+            triggerToast('ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ ตั้งค่า > จำเนียรบอก', '🔕');
           }
         });
       }
@@ -12604,7 +12608,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // Header level row, level details sheet, level-up pop-up, share card. All text is drawn here with tr(), so it follows the language.
       function xpEl(id) { return document.getElementById(id); }
       var xpCelebTimer = null, xpCelebTries = 0;
-      var xpPathAll = false; // level path: short list or every level
       // the last time the user touched / typed: the pop-up waits for a calm moment, so it never takes a tap meant for something else
       // (measured with performance.now: a running clock that the phone's date / time setting does not move)
       function xpNowMs() { return (window.performance && typeof performance.now === 'function') ? performance.now() : Date.now(); }
@@ -12768,27 +12771,16 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           + `<div class="xp-line"><span>${E(tr('EXP ที่ได้วันนี้', 'EXP earned today'))}</span><span class="xp-plus">+${gotToday}</span></div>`
           + `<div class="xp-line"><span>${E(tr('EXP จากการจดรายการ (สูงสุดต่อวัน)', 'EXP from entries (daily limit)'))}</span><span>${usedToday}/${XP_ENTRY_DAILY_CAP}</span></div>`
           + `<div class="xp-line"><span>${E(tr('EXP ทั้งหมด', 'Total EXP'))}</span><span>${info.total}</span></div></div>`);
-        // level path: the day each level was reached (saved when it happens). Short list: the last 5 levels and
-        // the start of each stage; "show all" lists every level.
-        const reached = Object.keys(x.path || {}).map(Number).filter(L => L >= 2 && L <= info.level && x.path[L]).sort((a, b) => b - a);
-        const shown = xpPathAll ? reached : reached.filter((L, i) => i < 5 || (L - 1) % 10 === 0 || L === XP_MAX_LEVEL);
-        h.push(`<div><div class="xp-h">${E(tr('เส้นทางเลเวล', 'Level path'))}</div>`
-          + (reached.length ? shown.map(L => `<div class="xp-hist"><span>${xpTitleOf(L).icon} Lv ${L}${(L - 1) % 10 === 0 || L === XP_MAX_LEVEL ? ' · ' + E(xpTitleText(L)) : ''}</span><span>${E(fmtDateShort(x.path[L]))}</span></div>`).join('')
-            + (reached.length > shown.length || xpPathAll ? `<button type="button" id="xpPathToggle" class="xp-btn xp-btn-soft" style="margin-top:.5rem;min-height:44px">${E(xpPathAll ? tr('แสดงแบบย่อ', 'Show less') : tr(`ดูทั้งหมด (${reached.length})`, `Show all (${reached.length})`))}</button>` : '')
-            : `<p class="xp-note">${E(tr('ยังไม่มี: เมื่อเลเวลขึ้น วันที่จะแสดงที่นี่', 'Nothing yet: the day you reach each level shows here'))}</p>`)
-          + `</div>`);
+        // 2.0: the "level path" list was removed on request (the days are still saved in state.xp.path)
         h.push(`<p class="xp-note">${E(tr('EXP และเลเวลไม่ลดลง และไม่มีผลกับเงินหรือการใช้งานแอป ใช้แอปทุกวันจะได้ EXP มากที่สุด', 'EXP and level never go down and do not change your money or how the app works. Using the app every day earns the most EXP'))}</p>`);
         h.push(`<button type="button" id="levelSheetShare" class="xp-btn xp-btn-main">📤 ${E(tr('แชร์เลเวลของฉัน', 'Share my level'))}</button>`);
         body.innerHTML = h.join('');
-        const pt = xpEl('xpPathToggle');
-        if (pt) pt.addEventListener('click', () => { xpPathAll = !xpPathAll; renderLevelSheet(); const n = xpEl('xpPathToggle'); if (n) n.focus(); });
         const sb = xpEl('levelSheetShare');
         if (sb) sb.addEventListener('click', () => { closeLevelSheet(); openShareCard({ kind: 'level', level: info.level }); });
       }
       function openLevelSheet() {
         const m = xpEl('levelSheet');
         if (!m) return;
-        xpPathAll = false;
         renderLevelSheet();
         m.style.display = 'flex';
         const body = xpEl('levelSheetBody'); if (body && body.parentElement) body.parentElement.scrollTop = 0;
@@ -14057,14 +14049,14 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `แตะ <b>โลโก้ JamNian</b> มุมซ้ายบน ตัวเลขสีแดงคือจำนวนข้อความใหม่`,
             `เรื่องที่แจ้ง: งบใกล้หมดหรือเกิน • งบวันนี้ • ใช้เร็วกว่าเวลาในรอบ • บิลและค่าผ่อนใกล้ถึงกำหนด • สรุปเมื่อจบรอบ • เป้าหมายออม • รายการที่ยังไม่มีหมวด • สำรองข้อมูล • เงินเดือนออก • วันหยุดธนาคาร`,
             `แสดงครั้งละ 3 เรื่องที่สำคัญที่สุด แตะปุ่มในข้อความเพื่อไปยังหน้าที่เกี่ยวข้อง`,
-            `เลือกได้ว่าเรื่องไหนจะให้เตือน ในหน้าจำเนียรบอก`,
+            `เลือกได้ว่าเรื่องไหนจะให้เตือน ที่ ตั้งค่า → <b>จำเนียรบอก</b> (หรือแตะ <b>เลือกเรื่องที่ให้จำเนียรบอก</b> ในหน้าจำเนียรบอก)`,
             `💾 เตือนสำรองข้อมูล <b>วันละครั้ง</b> ตอนเปิดแอปครั้งแรกของวัน เมื่อมีรายการที่ยังไม่ได้สำรอง`,
             `⚠️ ใช้งบไลฟ์สไตล์ถึง <b>80%</b> หรือเกินงบ จำเนียรบอกจะเตือน<b>ทุกวัน</b>จนจบรอบ แตะ <b>ปรับงบ</b> เพื่อเพิ่มงบ หรือแตะ <b>รับทราบ</b> แล้วพรุ่งนี้จะเตือนอีกครั้ง`] },
           en: { t: 'Alerts', i: [
             `Tap the <b>JamNian logo</b> at the top left. The red number is how many new messages there are`,
             `Topics: budget almost used up or over • today's budget • spending faster than the cycle • bills and installments due soon • cycle summary • savings goals • entries without a category • backup • payday • bank holidays`,
             `The 3 most important are shown. Tap the button in a message to go to the right page`,
-            `Choose which topics you want in the alerts window`,
+            `Choose which topics you want in Settings → <b>Alerts</b> (or tap <b>Choose what to be told about</b> in the alerts window)`,
             `💾 The backup reminder comes <b>once a day</b>, the first time you open the app that day, when some entries are not backed up`,
             `⚠️ When you have used <b>80%</b> of the lifestyle budget or gone over it, the alerts remind you <b>every day</b> until the cycle ends. Tap <b>Change budget</b> to raise it, or <b>Got it</b> and you are reminded again tomorrow`] } },
         { id: 'backup', icon: '💾',

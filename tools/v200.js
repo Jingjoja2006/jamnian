@@ -281,7 +281,7 @@ const addEntry = async (b, text) => {
   ok(sheet.style.display === 'flex', 'tap on the row opens the level sheet');
   ok(!d.querySelector('#levelSheetBody .xp-quest, #levelSheetBody .xp-badge, #levelSheetBody [data-badge]') && !/quest|badge/i.test(T(sheet)), 'the sheet has no quests and no badges');
   ok(!/Recent EXP|EXP ล่าสุด/.test(T(sheet)) && d.querySelectorAll('#levelSheetBody .xp-plus').length === 1, 'no "recent EXP" list (only today\'s total)');
-  ok([...d.querySelectorAll('#levelSheetBody > *')].length === 5, 'sheet parts: level, today, level path, note, share button');
+  ok([...d.querySelectorAll('#levelSheetBody > *')].length === 4, 'sheet parts: level, today, note, share button');
   ok(!TH.test(T(sheet)), 'English sheet has no Thai: ' + (T(sheet).match(/.{0,20}[ก-๛]+.{0,20}/) || [''])[0]);
   ok(/\d+ EXP to Lv \d+/.test(T(sheet)) && /Today/.test(T(sheet)), 'sheet shows the EXP left to the next level');
   // a week with entries on 4 days, 3 backups and a review gives only the normal EXP (no extra chest any more)
@@ -292,25 +292,14 @@ const addEntry = async (b, text) => {
   ok(w.JamXp.total() === t1 + 8 && !xx.ledger.some(e => e.ty === 'chest' || e.ty === 'quest'), 'weekly review: +8 only, no chest: ' + JSON.stringify(xx.ledger.map(e => e.ty + ':' + e.a)));
   d.getElementById('levelSheetClose').click(); await sleep(30);
   ok(sheet.style.display === 'none', 'close button hides the sheet');
-  ok(/Level path/.test(T(sheet)), 'level path part is there');
-  { const nb = await open(base({ lang: 'en' })); nb.w.openLevelSheet(); await sleep(40);
-    ok(/Nothing yet/.test(T(nb.d.getElementById('levelSheet'))), 'level path: empty note before the first level-up'); }
-
-  // ---------- 7b. level path ----------
+  // ---------- 7b. no level path list on the sheet (removed on request; the days are still saved) ----------
   const path = {}; for (let L = 2; L <= 20; L++) path[L] = '2026-11-' + String(L + 5).padStart(2, '0');
-  b = await open(base({ xp: { ledger: [], base: w.JamXp.at[20] + 5, seen: 20, badges: {}, stats: {}, lb: 0, path } }));
+  b = await open(base({ xp: { ledger: [], base: w.JamXp.at[20] + 5, seen: 20, badges: {}, stats: {}, lb: 0, path, init: 2 } }));
   ({ w, d } = b);
   w.openLevelSheet(); await sleep(40);
-  // the level part of each level-path row (its first span; the date is in the second)
-  const pathRows = () => [...d.querySelectorAll('#levelSheetBody .xp-hist')].filter(r => /Lv \d+/.test(T(r)) && !/\+\d/.test(T(r))).map(r => T(r.firstElementChild));
-  let pr = pathRows();
-  ok(pr.length === 6 && /Lv 20/.test(pr[0]) && /Lv 11 · นักบันทึกมือใหม่/.test(pr[5]) && /🌿/.test(pr[5]), 'short path: last 5 levels + the stage start Lv 11 with its icon and name: ' + pr.join(' | '));
-  ok(/ดูทั้งหมด \(19\)/.test(T(d.getElementById('levelSheetBody'))), '"show all" button with the count');
-  d.getElementById('xpPathToggle').click(); await sleep(30);
-  pr = pathRows();
-  ok(pr.length === 19 && /Lv 2$/.test(pr[18]), 'show all: every level from 20 down to 2: ' + pr.slice(-2).join(' | '));
-  d.getElementById('xpPathToggle').click(); await sleep(30);
-  ok(pathRows().length === 6, 'show less again');
+  const sb2 = T(d.getElementById('levelSheetBody'));
+  ok(!/เส้นทางเลเวล|Level path|ดูทั้งหมด/.test(sb2) && !d.getElementById('xpPathToggle') && !d.querySelector('#levelSheetBody .xp-hist'), 'level sheet: no level path list: ' + sb2.slice(0, 120));
+  ok(Object.keys(st(w).xp.path || {}).length === 19, 'the days each level was reached are still kept in the data');
   const bad2 = w.JamXp.sanitize({ ledger: [], base: 0, path: { 5: '2026-01-01', x: 'y', 2: 'bad' } });
   ok(Object.keys(bad2.path).length === 0, 'path: levels above the real level or bad dates are dropped');
 

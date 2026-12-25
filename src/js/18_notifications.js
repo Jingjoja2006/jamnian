@@ -301,7 +301,6 @@
       // Sections live on two screens now (วางแผน and ตั้งค่า); old names still work.
       const SECTION_ALIAS = { currency: 'accounts', privacy: 'profile' };
       function openSettingsSection(key) {
-        if (key === 'notify') { openNotifyPrefs(); return; }
         closeNotificationCenterModal();
         const k = SECTION_ALIAS[key] || key;
         const det = document.querySelector(`details.settings-section[data-section="${k}"]`);
@@ -314,14 +313,6 @@
       }
       window.openSettingsSection = openSettingsSection;
 
-      function openNotifyPrefs() {
-        openNotificationCenterModal();
-        const box = document.getElementById('notifyPrefsBox');
-        if (box) {
-          box.open = true;
-          if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
 
       function updateNotificationCenterBadge() {
         if (!notificationBadgeCount) return;
@@ -390,7 +381,7 @@
             updateNotificationCenterBadge();
             renderNotifyPrefs();
             updateSettingsSummaries();
-            triggerToast('ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ตั้งค่า > การแจ้งเตือน', '🔕');
+            triggerToast('ปิดการเตือนเรื่องนี้แล้ว เปิดใหม่ได้ที่ ตั้งค่า > จำเนียรบอก', '🔕');
           }
         });
       }

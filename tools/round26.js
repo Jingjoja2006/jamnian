@@ -49,13 +49,12 @@ async function open(state) {
   w.openNotificationCenterModal(); await sleep(40);
   const modal0 = d.getElementById('notificationCenterModal');
   ok(!d.getElementById('notifyPrefsOpenBtn') && !/⚙️/.test(T(modal0.querySelector('.border-b'))), 'no ⚙️ button in the header of จำเนียรบอก');
-  ok(/🔔 เลือกเรื่องที่ให้จำเนียรบอก/.test(T(d.querySelector('#notifyPrefsBox > summary'))), 'choices box kept: ' + T(d.querySelector('#notifyPrefsBox > summary')));
+  ok(/⚙️ เลือกเรื่องที่ให้จำเนียรบอก/.test(T(d.getElementById('notifyPrefsLink'))) && /จำเนียรบอก/.test(T(d.querySelector('#notifyPrefsBox > summary'))), '2.0: a link in จำเนียรบอก, the choices in Settings: ' + T(d.getElementById('notifyPrefsLink')));
   // 1.49: the footer has only "รับทราบ" (the backup button was removed)
   ok(!/สำรองข้อมูลตอนนี้/.test(T(modal0)) && /รับทราบ/.test(T(modal0)), 'footer: only รับทราบ, no backup button');
   w.closeNotificationCenterModal();
   w.openSettingsSection('notify'); await sleep(30);
   ok(d.getElementById('notifyPrefsBox').open, 'old "notify" link still opens the choices');
-  w.closeNotificationCenterModal();
   ok(b.errors.length === 0, 'no errors (Thai): ' + JSON.stringify(b.errors));
 
   // ---------- 2. English everywhere ----------
@@ -91,8 +90,8 @@ async function open(state) {
   ok(thaiLeft(d, '#screen-reports').length === 0, 'no Thai left in stats');
 
   w.openNotificationCenterModal(); await sleep(60);
-  d.getElementById('notifyPrefsBox').open = true; await sleep(20);
   const modal = d.getElementById('notificationCenterModal');
+  ok(/Choose what to be told about/.test(T(d.getElementById('notifyPrefsLink'))), 'link to the choices in English: ' + T(d.getElementById('notifyPrefsLink')));
   ok(/Payday is here, นัท!/.test(T(modal)), 'alerts in English');
   ok(/Got it/.test(T(modal)), 'alerts buttons in English: ' + T(modal).slice(-120)); // 1.49: "Mark as read" became "Got it"
   console.log('  info: alerts left: ' + JSON.stringify(thaiLeft(d, '#notificationCenterModal')));

@@ -216,7 +216,7 @@ const rowsOf = b => [...b.d.querySelectorAll('#transactionTableBody tr')];
   const mBtn = sd.getElementById('openManualBtn');
   const about = sd.querySelector('#screen-settings details[data-section="about"]');
   ok(!!mBtn && !!about && mBtn.nextElementSibling === about, 'menu row sits right before เกี่ยวกับแอป');
-  ok(sd.querySelectorAll('#screen-settings details.settings-section').length === 9, 'still 9 settings sections (the manual is a plain row)');
+  ok(sd.querySelectorAll('#screen-settings details.settings-section').length === 10, '10 settings sections (the manual is a plain row; 2.0: + จำเนียรบอก)');
   ok(/'openManual'/.test(html) && /'closeManual'/.test(html), 'open / close are in the data-action allow-list');
   ok(sd.getElementById('manualScreen').style.display === 'none', 'manual hidden at start');
   mBtn.click(); await sleep(40);
