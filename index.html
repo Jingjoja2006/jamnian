@@ -554,9 +554,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     .xp-row.xp-tier-4 .xp-row-fill { background: linear-gradient(90deg, rgba(124, 92, 214, 0.18), rgba(124, 92, 214, 0.32)); }
     .xp-row.xp-tier-5 .xp-row-fill { background: linear-gradient(90deg, rgba(214, 96, 128, 0.2), rgba(226, 185, 59, 0.36)); }
     /* a short glow when EXP is added */
-    .xp-row.xp-row-pulse { animation: xpPulse 0.9s ease; }
-    @keyframes xpPulse { 0% { box-shadow: 0 0 0 0 rgba(226, 185, 59, 0.55); } 100% { box-shadow: 0 0 0 8px rgba(226, 185, 59, 0); } }
-    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse { animation: none; } }
+    /* (a fading layer inside the row, no box-shadow: an animated shadow inside the header made iPhone Safari leave the
+       whole header blank after an entry; the header also has no backdrop blur any more for the same reason) */
+    .xp-row.xp-row-pulse::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 185, 59, 0.35); pointer-events: none; animation: xpPulse 0.9s ease forwards; }
+    @keyframes xpPulse { 0% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse::after { animation: none; opacity: 0; } }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -623,7 +625,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     </div>
 
     <!-- Top Header Navigation -->
-    <header class="bg-white/95 backdrop-blur-md border-b border-neutral-200/80 z-30 shrink-0">
+    <header class="bg-white/95 border-b border-neutral-200/80 z-30 shrink-0">
       <div class="px-5 py-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
           <button type="button" id="notificationBellBtn" data-action="openNotificationCenterModal" aria-label="จำเนียรบอก" title="จำเนียรบอก" class="logo-wrap relative w-12 h-12 rounded-xl bg-white border border-gold/50 flex items-center justify-center shadow-card shrink-0 p-0.5 cursor-pointer active:scale-95 transition">

@@ -522,6 +522,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     .xp-row.xp-tier-4 .xp-row-fill { background: linear-gradient(90deg, rgba(124, 92, 214, 0.18), rgba(124, 92, 214, 0.32)); }
     .xp-row.xp-tier-5 .xp-row-fill { background: linear-gradient(90deg, rgba(214, 96, 128, 0.2), rgba(226, 185, 59, 0.36)); }
     /* a short glow when EXP is added */
-    .xp-row.xp-row-pulse { animation: xpPulse 0.9s ease; }
-    @keyframes xpPulse { 0% { box-shadow: 0 0 0 0 rgba(226, 185, 59, 0.55); } 100% { box-shadow: 0 0 0 8px rgba(226, 185, 59, 0); } }
-    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse { animation: none; } }
+    /* (a fading layer inside the row, no box-shadow: an animated shadow inside the header made iPhone Safari leave the
+       whole header blank after an entry; the header also has no backdrop blur any more for the same reason) */
+    .xp-row.xp-row-pulse::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 185, 59, 0.35); pointer-events: none; animation: xpPulse 0.9s ease forwards; }
+    @keyframes xpPulse { 0% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .xp-row.xp-row-pulse::after { animation: none; opacity: 0; } }
