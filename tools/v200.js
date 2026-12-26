@@ -510,7 +510,7 @@ const addEntry = async (b, text) => {
     const bAcc = sb.accounts.find(a => a.name === 'B');
     ok(bAcc.kind === 'hold' && sb.accounts[0].kind === 'spend' && sb.topup && sb.topup.from === bAcc.id && sb.topup.to === sb.accounts[0].id && sb.topup.amount === 1000 && sb.moneyStyleAsked === true, 'park-it way: B is holding, top-up B → main 1,000: ' + JSON.stringify(sb.topup));
     const tq = d.getElementById('topupQuickBtn');
-    ok(tq && /🔁/.test(T(tq)) && /1000/.test(T(tq)), 'top-up button in the Home shortcuts: ' + (tq ? T(tq) : 'none'));
+    ok(tq && T(tq) === '🔁 เติมเงิน 1000' && /Cash/.test(tq.getAttribute('aria-label')) && /favorite-action-btn|bg-gold-tint/.test(tq.className), 'top-up button: short like the other shortcuts, the wallet name read aloud: ' + (tq ? T(tq) + ' | ' + tq.getAttribute('aria-label') : 'none'));
     tq.click(); await sleep(60);
     const tt = st(w).transactions.find(t => t.type === 'transfer' && t.accountId === bAcc.id);
     ok(tt && tt.amount === 1000 && tt.toAccountId === sb.accounts[0].id && tt.date === '2026-12-15', 'one tap: a 1,000 transfer from B to the main wallet');

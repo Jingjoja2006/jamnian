@@ -43,8 +43,10 @@
         let topupChip = '';
         if (typeof topupValid === 'function' && topupValid()) {
           const toAcc = state.accounts.find(a => a.id === state.topup.to);
-          topupChip = `<button type="button" id="topupQuickBtn" class="flex items-center gap-2 bg-white hover:bg-gold-tint border-2 border-gold-border px-3.5 py-2 rounded-xl text-sm font-bold text-gold-deep transition active:scale-95 cursor-pointer">
-              <span>🔁 ${escapeHtml(tr('เติม ', 'Top up ') + walletNameOut(toAcc.name))}</span>
+          // short like the other buttons; the wallet's name is read aloud and shown in the toast after the tap
+          const topLabel = tr('เติมเงิน', 'Top up');
+          topupChip = `<button type="button" id="topupQuickBtn" class="flex items-center gap-2 bg-gold-tint hover:bg-gold/15 border border-gold-border px-3.5 py-2 rounded-xl text-sm font-bold text-gold-deep transition active:scale-95 cursor-pointer" aria-label="${escapeHtml(topLabel + ' ' + walletNameOut(toAcc.name) + ' ' + state.topup.amount)}" title="${escapeHtml(topLabel + ' → ' + walletNameOut(toAcc.name))}">
+              <span>🔁 ${escapeHtml(topLabel)}</span>
               <span class="font-bold border-l border-gold-border/60 pl-2 tabular-nums">${isPrivacyOn() ? '•••' : state.topup.amount}</span>
             </button>`;
         }
