@@ -13,9 +13,48 @@
         return !!(t.note && t.note.toLowerCase().includes('บิล'));
       }
 
+      // 2.0: account kinds. 'spend' (default: cash, salary account) or 'savings' (a place to keep money aside).
+      // Money in a savings account is not "money left" of the pay cycle: income put straight into it and spending
+      // from it are not counted on the salary card, the lifestyle budget or "ใช้ได้วันนี้"; moving money into it
+      // counts as savings, taking money out of it lowers this cycle's savings.
+      function isSavingsAccount(id) {
+        const a = (state.accounts || []).find(x => x.id === id);
+        return !!a && a.kind === 'savings';
+      }
+
       function isSavingsTx(t) {
-        return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷'))) ||
+        return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷') ||
+                 (isSavingsAccount(t.toAccountId) && !isSavingsAccount(t.accountId)))) ||
                (t.type === 'expense' && t.tagId === 'savings');
+      }
+      // money taken out of a savings account into a spending one
+      function isSavingsWithdraw(t) {
+        return t.type === 'transfer' && isSavingsAccount(t.accountId) && !!t.toAccountId && !isSavingsAccount(t.toAccountId);
+      }
+      // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
+      function isCycleIncome(t) {
+        return t.type === 'income' && !isSavingsAccount(t.accountId);
+      }
+      function isCycleSavingsIn(t) {
+        return isSavingsTx(t) && !isSavingsAccount(t.accountId);
+      }
+      function cycleSavingsTotal(txs) {
+        return round2(sumAmounts(txs.filter(isCycleSavingsIn)) - sumAmounts(txs.filter(isSavingsWithdraw)));
+      }
+      // what is in the savings accounts now (THB, every entry up to today)
+      function savingsAccountsBalanceTHB() {
+        let s = 0;
+        (state.transactions || []).forEach(t => {
+          if (t.date > todayStr || normalizeCurrencyCode(t.currency) !== 'THB') return;
+          const a = Number(t.amount) || 0;
+          if (t.type === 'income' && isSavingsAccount(t.accountId)) s += a;
+          else if (t.type === 'expense' && isSavingsAccount(t.accountId)) s -= a;
+          else if (t.type === 'transfer') {
+            if (isSavingsAccount(t.toAccountId)) s += a;
+            if (isSavingsAccount(t.accountId)) s -= a;
+          }
+        });
+        return round2(s);
       }
 
       // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
@@ -24,11 +63,11 @@
       }
 
       function isLivingExpense(t) {
-        return t.type === 'expense' && t.tagId !== 'savings' && tagCountsInLiving(t.tagId) && !hasBillNote(t);
+        return t.type === 'expense' && t.tagId !== 'savings' && !isSavingsAccount(t.accountId) && tagCountsInLiving(t.tagId) && !hasBillNote(t);
       }
 
       function isFixedExpense(t) {
-        return t.type === 'expense' && t.tagId !== 'savings' && !isLivingExpense(t);
+        return t.type === 'expense' && t.tagId !== 'savings' && !isSavingsAccount(t.accountId) && !isLivingExpense(t);
       }
 
       function getBackupDueInfo() {
@@ -81,9 +120,9 @@
       function cycleMoneyTHB(win) {
         const txs = state.transactions.filter(t => t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB');
         return {
-          income: sumAmounts(txs.filter(t => t.type === 'income')),
+          income: sumAmounts(txs.filter(isCycleIncome)),
           bills: sumAmounts(txs.filter(isFixedExpense)),
-          savings: sumAmounts(txs.filter(isSavingsTx)),
+          savings: cycleSavingsTotal(txs),
           living: sumAmounts(txs.filter(isLivingExpense))
         };
       }
@@ -332,14 +371,22 @@
           );
 
                     // Every expense falls into exactly one of: fixed (bills / family / switched-off categories), savings, living.
-          const totalIncome = sumAmounts(currentCycleTxs.filter(t => t.type === 'income'));
+          // 2.0: savings accounts' own income is not this cycle's income; money moved into them is savings
+          const totalIncome = sumAmounts(currentCycleTxs.filter(isCycleIncome));
           const totalBills = sumAmounts(currentCycleTxs.filter(isFixedExpense));
-          const totalSavings = sumAmounts(currentCycleTxs.filter(isSavingsTx));
+          const totalSavings = cycleSavingsTotal(currentCycleTxs);
           const totalLiving = sumAmounts(currentCycleTxs.filter(isLivingExpense));
 
           cashflowIncomeEl.textContent = formatValueByCurrency(totalIncome, 'THB');
           cashflowBillsEl.textContent = `-${formatValueByCurrency(totalBills, 'THB')}`;
-          cashflowSavingsEl.textContent = `-${formatValueByCurrency(totalSavings, 'THB')}`;
+          cashflowSavingsEl.textContent = totalSavings < 0 ? `+${formatValueByCurrency(-totalSavings, 'THB')}` : `-${formatValueByCurrency(totalSavings, 'THB')}`;
+          // 2.0: what the savings accounts hold now (shown only when there is a savings account)
+          const savBalEl = document.getElementById('cashflowSavingsBalance');
+          if (savBalEl) {
+            const hasSavAcc = (state.accounts || []).some(a => a.kind === 'savings');
+            savBalEl.style.display = hasSavAcc ? '' : 'none';
+            savBalEl.textContent = hasSavAcc ? tr('ในบัญชีออม ', 'In savings ') + formatValueByCurrency(savingsAccountsBalanceTHB(), 'THB') : '';
+          }
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;

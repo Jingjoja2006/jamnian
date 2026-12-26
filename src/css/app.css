@@ -220,6 +220,8 @@
     html.theme-dark .jn-switch::before { color: #D4D4D4; }
     html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
     html.theme-dark input:checked + .jn-switch::before { color: #121212; }
+    /* 2.0: the wallet chip's type button (looks like the chip's text) */
+    .acc-kind-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; }
     /* 2.0: on a narrow phone with big text (e.g. 320 px, "ใหญ่มาก", English on the cycle's first day) the
        "ลงเงินเดือนรอบนี้" button no longer squeezes the title out of the card: it moves to its own line on the right */
     #monthlyCashflowCard > .cf-head { flex-wrap: wrap; row-gap: 0.25rem; }

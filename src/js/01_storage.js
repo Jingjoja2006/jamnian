@@ -133,7 +133,8 @@
           out.push({
             id,
             name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
-            currency: normalizeCurrencyCode(a.currency)
+            currency: normalizeCurrencyCode(a.currency),
+            kind: a.kind === 'savings' ? 'savings' : 'spend' // 2.0: account type
           });
         });
         return out;

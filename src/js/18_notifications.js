@@ -164,7 +164,7 @@
           const prevTxs = state.transactions.filter(t => t.date >= prev.start && t.date <= prev.end);
           if (prevTxs.length > 0) {
             const prevSpent = getLivingSpentTHB(prev);
-            const prevSaved = sumAmounts(prevTxs.filter(t => normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)));
+            const prevSaved = cycleSavingsTotal(prevTxs.filter(t => normalizeCurrencyCode(t.currency) === 'THB'));
             const pctPrev = budgetAmt > 0 ? Math.round((prevSpent / budgetAmt) * 100) : null;
             add('summary', 'info', `cyclesummary_${win.start}`, pctPrev !== null && pctPrev <= 100 ? '🎉' : '📊',
               pctPrev === null ? 'สรุปรอบงบที่ผ่านมา' : (pctPrev <= 100 ? 'รอบที่แล้ว ใช้ไม่เกินงบ' : 'รอบที่แล้ว ใช้เกินงบ'),
@@ -189,7 +189,7 @@
         const openGoals = goalsInfo.filter(g => g.pct < 100);
         if (openGoals.length > 0 && timePct >= 50) {
           const cycleSaved = sumAmounts(state.transactions.filter(t =>
-            t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)));
+            t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB' && isCycleSavingsIn(t)));
           if (cycleSaved === 0) {
             const names = openGoals.slice(0, 2).map(g => `"${g.name}"`).join(', ') + (openGoals.length > 2 ? ` และอีก ${openGoals.length - 2} เป้าหมาย` : '');
             const example = openGoals[0].keywords[1] || openGoals[0].keywords[0] || 'ออม';

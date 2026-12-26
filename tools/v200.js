@@ -439,6 +439,45 @@ const addEntry = async (b, text) => {
   const rowRule = (appCss.match(/\.xp-row \{[^}]*\}/) || [''])[0];
   ok(/line-height:\s*1\.6/.test(rowRule) && !/line-height:\s*1;/.test(rowRule) && /font-size:\s*clamp\(/.test(rowRule), 'level row: line-height 1.6 and a screen-based font size: ' + rowRule.slice(0, 80));
   ok(/\.xp-row-title \{[^}]*line-height:\s*1\.6/.test(appCss), 'level title keeps room for Thai marks');
+  // ---------- 11. account types: a savings account is not "money left" ----------
+  {
+    const T2 = (id, o) => Object.assign({ id, date: '2026-12-05', note: 'x', amount: 100, type: 'expense', tagId: 'food', tagName: 'อาหาร', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+    const accs = [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'sav', name: 'พักเงิน', currency: 'THB', kind: 'savings' }];
+    const txs = [
+      T2('i1', { type: 'income', amount: 30000, note: 'เงินเดือน', tagId: 'salary', tagName: 'เงินเดือน' }),
+      T2('i2', { type: 'income', amount: 10000, note: 'ยกมา', tagId: 'salary', tagName: 'เงินเดือน', accountId: 'sav', accountName: 'พักเงิน' }),
+      T2('t1', { type: 'transfer', amount: 2000, tagId: 'transfer', tagName: 'โอน', toAccountId: 'sav', toAccountName: 'พักเงิน' }),
+      T2('t2', { type: 'transfer', amount: 500, tagId: 'transfer', tagName: 'โอน', accountId: 'sav', accountName: 'พักเงิน', toAccountId: 'main', toAccountName: 'Cash' }),
+      T2('e1', { amount: 1000 }),
+      T2('e2', { amount: 300, accountId: 'sav', accountName: 'พักเงิน' })];
+    b = await open(base({ accounts: accs, transactions: txs }));
+    ({ w, d } = b);
+    const tx = id => T(d.getElementById(id));
+    ok(tx('cashflowIncomeText') === '฿30,000.00', 'savings account: income put straight into it is not this cycle\'s income: ' + tx('cashflowIncomeText'));
+    ok(tx('cashflowSavingsText') === '-฿1,500.00', 'moved in 2,000 = saved, taken out 500 = less saved: ' + tx('cashflowSavingsText'));
+    ok(tx('cashflowLivingText') === '-฿1,000.00' && tx('cashflowBillsText') === '-฿0.00', 'spending from the savings account is not lifestyle and not a bill: ' + tx('cashflowLivingText') + ' ' + tx('cashflowBillsText'));
+    ok(tx('cashflowNetRemainingText') === '฿27,500.00', 'money left = 30,000 − 1,500 − 1,000: ' + tx('cashflowNetRemainingText'));
+    ok(tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿11,200.00' && d.getElementById('cashflowSavingsBalance').style.display !== 'none', 'savings box shows what the savings accounts hold (10,000 + 2,000 − 500 − 300): ' + tx('cashflowSavingsBalance'));
+    ok(st(w).accounts.find(a => a.id === 'sav').kind === 'savings' && st(w).accounts.find(a => a.id === 'main').kind === 'spend', 'account type is saved');
+    ok(/🐷/.test(T(d.getElementById('accountListContainer'))) && /เงินออม/.test(T(d.getElementById('accountListContainer'))), 'wallet list shows the type');
+    // the only spending account cannot become a savings account
+    d.querySelector('[data-account-kind="main"]').click(); await sleep(40);
+    ok(d.getElementById('actionConfirmModal').style.display !== 'flex' && st(w).accounts.find(a => a.id === 'main').kind === 'spend', 'at least one spending account is kept');
+    // change the savings account back to spending: everything counts again
+    d.querySelector('[data-account-kind="sav"]').click(); await sleep(40);
+    const okBtn = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /บัญชีใช้จ่าย/.test(T(x)));
+    if (okBtn) okBtn.click(); await sleep(80);
+    ok(st(w).accounts.find(a => a.id === 'sav').kind === 'spend' && tx('cashflowIncomeText') === '฿40,000.00' && d.getElementById('cashflowSavingsBalance').style.display === 'none', 'back to a spending account: its income counts again, no savings line: ' + tx('cashflowIncomeText'));
+    // add a savings account in Settings
+    d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings';
+    d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
+    ok(st(w).accounts.some(a => a.name === 'ออมฉุกเฉิน' && a.kind === 'savings') && d.getElementById('newAccountKind').value === 'spend', 'new wallet can be added as a savings account');
+    // old data (no type) = spending; English settings have no Thai in the new parts
+    b = await open(base({ lang: 'en', accounts: accs, transactions: txs }));
+    ok(/Savings/.test(T(b.d.getElementById('accountListContainer'))) && /In savings ฿11,200\.00/.test(T(b.d.getElementById('cashflowSavingsBalance'))), 'English: wallet type and savings line: ' + T(b.d.getElementById('cashflowSavingsBalance')));
+    ok(!TH.test(T(b.d.querySelector('label[for="newAccountKind"]').parentElement).replace(/พักเงิน/g, '')), 'English: the account type field has no Thai: ' + T(b.d.querySelector('label[for="newAccountKind"]').parentElement));
+  }
+
   // header blank on iPhone after an entry: no backdrop blur on the header, the EXP glow has no animated box-shadow
   const hdrTag = (html.match(/<header [^>]*>/) || [''])[0];
   ok(hdrTag && !/backdrop-blur/.test(hdrTag) && !/@keyframes xpPulse \{[^}]*box-shadow/.test(appCss) && /\.xp-row\.xp-row-pulse::after/.test(appCss), 'header: no backdrop blur, EXP glow without box-shadow: ' + hdrTag);

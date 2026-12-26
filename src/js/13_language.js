@@ -48,7 +48,8 @@
           '+ เพิ่มวันหยุดพิเศษ': '+ Add holiday', 'ลบวันหยุดนี้': 'Remove this holiday', '🗓️ วันหยุดที่จะถึง (ธปท. และที่เพิ่มเอง)': '🗓️ Upcoming holidays (bank + yours)',
           '(เพิ่มเอง)': '(yours)',
           // wallets and currencies
-          'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
+          'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'ประเภทบัญชี': 'Account type', '💵 บัญชีใช้จ่าย': '💵 Spending account', '🐷 บัญชีเงินออม': '🐷 Savings account',
+        '🐷 บัญชีเงินออม: เงินในบัญชีนี้ไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • แตะป้ายบัญชีด้านบนเพื่อเปลี่ยนประเภท': '🐷 Savings account: its money is not counted as "money left" of the pay cycle • moving money in = saving • taking it out = using savings • tap a wallet above to change its type', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
           'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
             'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',

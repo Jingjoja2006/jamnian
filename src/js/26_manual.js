@@ -129,6 +129,8 @@
             `🗓️ วันหยุดธนาคารซิงก์จาก ธปท. ให้เอง เพิ่มวันหยุดบริษัทเองได้ที่ ตั้งค่า → วันหยุด`,
             `🎨 <b>จำกัดงบไลฟ์สไตล์</b>: ปิด = ใช้จากเงินเดือนทั้งหมด • เปิด = คุมตามงบที่ตั้งไว้`,
             `ในหมวดหมู่ สวิตช์ <b>ไลฟ์สไตล์</b> เลือกว่าหมวดไหนนับในงบ (ปิดสำหรับค่าเช่า ค่าเทอม)`,
+            `💰 การ์ด <b>เงินเดือนรอบนี้</b> นับเฉพาะรายการในรอบนี้ และเริ่มใหม่ทุกรอบ (ไม่สะสมต่อ) • <b>เงินเหลือ</b> = รายรับ − บิลประจำ − เงินออม − ไลฟ์สไตล์`,
+            `🐷 <b>บัญชีเงินออม</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน เลือกประเภทตอนเพิ่มบัญชี หรือแตะป้ายบัญชีเพื่อเปลี่ยน): เงินในบัญชีนี้ไม่นับเป็นเงินเหลือ • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • ช่องเงินออมบอกยอดที่อยู่ในบัญชีออมด้วย`,
             `🎉 ถึงวันเงินเดือนออก แอปจะชวนให้ลงเงินเดือนรอบนี้`] },
           en: { t: 'Budget and pay cycle', i: [
             `Settings → <b>Budget & cycle day</b>: set your payday (the first day of the cycle) or your own dates`,
@@ -136,6 +138,8 @@
             `🗓️ Bank holidays sync from the Bank of Thailand by themselves. Add your company's days off in Settings → Holidays`,
             `🎨 <b>Limit lifestyle budget</b>: off = spend from the whole salary • on = keep to the budget you set`,
             `In Categories, the <b>Lifestyle</b> switch decides which categories count toward the budget (switch off for rent or school fees)`,
+            `💰 The <b>This pay cycle</b> card counts only this cycle's entries and starts again every cycle (it does not add up) • <b>Money left</b> = income − bills − savings − lifestyle`,
+            `🐷 <b>Savings account</b> (Settings → Wallets & currencies: choose the type when you add a wallet, or tap a wallet to change it): its money is not counted as money left • moving money in = saving • taking it out = using savings • the Savings box also shows what the savings accounts hold`,
             `🎉 On payday the app asks you to enter this cycle's salary`] } },
         { id: 'alerts', icon: '🔔',
           th: { t: 'จำเนียรบอก (การแจ้งเตือน)', i: [

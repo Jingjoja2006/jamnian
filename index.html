@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-HA2WSyZuhMvQxxrFA+s0DPLGw29XPzRcy+pglBkq7Qw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-M+EQBgUG7FJviPZcRqux+mSc0TLjEAoOMnQDyd146J4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -252,6 +252,8 @@
     html.theme-dark .jn-switch::before { color: #D4D4D4; }
     html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
     html.theme-dark input:checked + .jn-switch::before { color: #121212; }
+    /* 2.0: the wallet chip's type button (looks like the chip's text) */
+    .acc-kind-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; }
     /* 2.0: on a narrow phone with big text (e.g. 320 px, "ใหญ่มาก", English on the cycle's first day) the
        "ลงเงินเดือนรอบนี้" button no longer squeezes the title out of the card: it moves to its own line on the right */
     #monthlyCashflowCard > .cf-head { flex-wrap: wrap; row-gap: 0.25rem; }
@@ -1070,6 +1072,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             <button type="button" data-drill="savings" class="cf-tile bg-gold-tint/60 border border-gold-border rounded-2xl p-2.5">
               <span class="cf-row"><span class="cf-label text-neutral-500">🐷 เงินออม</span><span id="cashflowSavingsPct" class="cf-pct"></span></span>
               <strong id="cashflowSavingsText" class="fit-amt text-base font-bold text-gold-deep mt-0.5 block">-฿0.00</strong>
+              <span id="cashflowSavingsBalance" class="fit-amt text-xs text-neutral-500 block mt-0.5" style="display: none;"></span>
             </button>
             <button type="button" data-drill="living" class="cf-tile bg-amber-50/60 border border-amber-200/70 rounded-2xl p-2.5">
               <span class="cf-row"><span class="cf-label text-neutral-500">🎨 ไลฟ์สไตล์</span><span id="cashflowLivingPct" class="cf-pct"></span></span>
@@ -1652,6 +1655,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
                 <option value="USD">USD ($) - ดอลลาร์สหรัฐ</option>
               </select>
               </div>
+            </div>
+            <!-- 2.0: account type -->
+            <div>
+              <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountKind">ประเภทบัญชี</label>
+              <select id="newAccountKind" class="select">
+                <option value="spend">💵 บัญชีใช้จ่าย</option>
+                <option value="savings">🐷 บัญชีเงินออม</option>
+              </select>
+              <p class="text-xs text-neutral-600 leading-relaxed mt-1">🐷 บัญชีเงินออม: เงินในบัญชีนี้ไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • แตะป้ายบัญชีด้านบนเพื่อเปลี่ยนประเภท</p>
             </div>
             <div class="text-right">
               <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-[0.98] cursor-pointer">
@@ -3617,7 +3629,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           out.push({
             id,
             name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
-            currency: normalizeCurrencyCode(a.currency)
+            currency: normalizeCurrencyCode(a.currency),
+            kind: a.kind === 'savings' ? 'savings' : 'spend' // 2.0: account type
           });
         });
         return out;
@@ -6464,9 +6477,48 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         return !!(t.note && t.note.toLowerCase().includes('บิล'));
       }
 
+      // 2.0: account kinds. 'spend' (default: cash, salary account) or 'savings' (a place to keep money aside).
+      // Money in a savings account is not "money left" of the pay cycle: income put straight into it and spending
+      // from it are not counted on the salary card, the lifestyle budget or "ใช้ได้วันนี้"; moving money into it
+      // counts as savings, taking money out of it lowers this cycle's savings.
+      function isSavingsAccount(id) {
+        const a = (state.accounts || []).find(x => x.id === id);
+        return !!a && a.kind === 'savings';
+      }
+
       function isSavingsTx(t) {
-        return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷'))) ||
+        return (t.type === 'transfer' && (t.tagId === 'savings' || String(t.tagName).includes('🐷') ||
+                 (isSavingsAccount(t.toAccountId) && !isSavingsAccount(t.accountId)))) ||
                (t.type === 'expense' && t.tagId === 'savings');
+      }
+      // money taken out of a savings account into a spending one
+      function isSavingsWithdraw(t) {
+        return t.type === 'transfer' && isSavingsAccount(t.accountId) && !!t.toAccountId && !isSavingsAccount(t.toAccountId);
+      }
+      // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
+      function isCycleIncome(t) {
+        return t.type === 'income' && !isSavingsAccount(t.accountId);
+      }
+      function isCycleSavingsIn(t) {
+        return isSavingsTx(t) && !isSavingsAccount(t.accountId);
+      }
+      function cycleSavingsTotal(txs) {
+        return round2(sumAmounts(txs.filter(isCycleSavingsIn)) - sumAmounts(txs.filter(isSavingsWithdraw)));
+      }
+      // what is in the savings accounts now (THB, every entry up to today)
+      function savingsAccountsBalanceTHB() {
+        let s = 0;
+        (state.transactions || []).forEach(t => {
+          if (t.date > todayStr || normalizeCurrencyCode(t.currency) !== 'THB') return;
+          const a = Number(t.amount) || 0;
+          if (t.type === 'income' && isSavingsAccount(t.accountId)) s += a;
+          else if (t.type === 'expense' && isSavingsAccount(t.accountId)) s -= a;
+          else if (t.type === 'transfer') {
+            if (isSavingsAccount(t.toAccountId)) s += a;
+            if (isSavingsAccount(t.accountId)) s -= a;
+          }
+        });
+        return round2(s);
       }
 
       // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
@@ -6475,11 +6527,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
 
       function isLivingExpense(t) {
-        return t.type === 'expense' && t.tagId !== 'savings' && tagCountsInLiving(t.tagId) && !hasBillNote(t);
+        return t.type === 'expense' && t.tagId !== 'savings' && !isSavingsAccount(t.accountId) && tagCountsInLiving(t.tagId) && !hasBillNote(t);
       }
 
       function isFixedExpense(t) {
-        return t.type === 'expense' && t.tagId !== 'savings' && !isLivingExpense(t);
+        return t.type === 'expense' && t.tagId !== 'savings' && !isSavingsAccount(t.accountId) && !isLivingExpense(t);
       }
 
       function getBackupDueInfo() {
@@ -6532,9 +6584,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function cycleMoneyTHB(win) {
         const txs = state.transactions.filter(t => t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB');
         return {
-          income: sumAmounts(txs.filter(t => t.type === 'income')),
+          income: sumAmounts(txs.filter(isCycleIncome)),
           bills: sumAmounts(txs.filter(isFixedExpense)),
-          savings: sumAmounts(txs.filter(isSavingsTx)),
+          savings: cycleSavingsTotal(txs),
           living: sumAmounts(txs.filter(isLivingExpense))
         };
       }
@@ -6783,14 +6835,22 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           );
 
                     // Every expense falls into exactly one of: fixed (bills / family / switched-off categories), savings, living.
-          const totalIncome = sumAmounts(currentCycleTxs.filter(t => t.type === 'income'));
+          // 2.0: savings accounts' own income is not this cycle's income; money moved into them is savings
+          const totalIncome = sumAmounts(currentCycleTxs.filter(isCycleIncome));
           const totalBills = sumAmounts(currentCycleTxs.filter(isFixedExpense));
-          const totalSavings = sumAmounts(currentCycleTxs.filter(isSavingsTx));
+          const totalSavings = cycleSavingsTotal(currentCycleTxs);
           const totalLiving = sumAmounts(currentCycleTxs.filter(isLivingExpense));
 
           cashflowIncomeEl.textContent = formatValueByCurrency(totalIncome, 'THB');
           cashflowBillsEl.textContent = `-${formatValueByCurrency(totalBills, 'THB')}`;
-          cashflowSavingsEl.textContent = `-${formatValueByCurrency(totalSavings, 'THB')}`;
+          cashflowSavingsEl.textContent = totalSavings < 0 ? `+${formatValueByCurrency(-totalSavings, 'THB')}` : `-${formatValueByCurrency(totalSavings, 'THB')}`;
+          // 2.0: what the savings accounts hold now (shown only when there is a savings account)
+          const savBalEl = document.getElementById('cashflowSavingsBalance');
+          if (savBalEl) {
+            const hasSavAcc = (state.accounts || []).some(a => a.kind === 'savings');
+            savBalEl.style.display = hasSavAcc ? '' : 'none';
+            savBalEl.textContent = hasSavAcc ? tr('ในบัญชีออม ', 'In savings ') + formatValueByCurrency(savingsAccountsBalanceTHB(), 'THB') : '';
+          }
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
@@ -7202,13 +7262,45 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.name)}</option>
         `).join('');
 
-        accountListContainer.innerHTML = state.accounts.map(acc => `
+        // 2.0: each wallet shows its type (💵 spending / 🐷 savings); tapping the type changes it
+        accountListContainer.innerHTML = state.accounts.map(acc => {
+          const sav = acc.kind === 'savings';
+          return `
           <span class="bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
-            <span class="w-2 h-2 rounded-full bg-gold-deep inline-block"></span>
-            <span><strong>${escapeHtml(acc.name)}</strong> (${escapeHtml(acc.currency)})</span>
+            <button type="button" class="acc-kind-btn inline-flex items-center gap-1 min-h-[32px] cursor-pointer" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('เปลี่ยนประเภทบัญชี', 'Change account type'))}">
+              <span aria-hidden="true">${sav ? '🐷' : '💵'}</span>
+              <span><strong>${escapeHtml(acc.name)}</strong> (${escapeHtml(acc.currency)}) • ${escapeHtml(sav ? tr('เงินออม', 'Savings') : tr('ใช้จ่าย', 'Spending'))}</span>
+            </button>
             ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold ml-1 leading-none cursor-pointer" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
-          </span>
-        `).join('');
+          </span>`;
+        }).join('');
+
+        accountListContainer.querySelectorAll('[data-account-kind]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-account-kind'));
+            if (!acc) return;
+            const toSav = acc.kind !== 'savings';
+            if (toSav && state.accounts.filter(a => a.kind !== 'savings').length <= 1) {
+              triggerToast(tr('ต้องมีบัญชีใช้จ่ายอย่างน้อย 1 บัญชี', 'Keep at least one spending account'), '⚠️');
+              return;
+            }
+            openActionConfirm({
+              icon: toSav ? '🐷' : '💵',
+              title: toSav ? tr('เปลี่ยนเป็นบัญชีเงินออม?', 'Make this a savings account?') : tr('เปลี่ยนเป็นบัญชีใช้จ่าย?', 'Make this a spending account?'),
+              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', toSav
+                ? tr('เงินในบัญชีนี้จะไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม', 'Money here is not counted as "money left" of the pay cycle • moving money in = saving • taking it out = using savings')
+                : tr('รายการในบัญชีนี้จะนับในการ์ดเงินเดือนและงบไลฟ์สไตล์เหมือนบัญชีทั่วไป', 'Entries here count on the salary card and the lifestyle budget again')],
+              confirmLabel: toSav ? tr('เป็นบัญชีเงินออม', 'Savings account') : tr('เป็นบัญชีใช้จ่าย', 'Spending account'),
+              onConfirm: () => {
+                acc.kind = toSav ? 'savings' : 'spend';
+                saveState();
+                renderAccounts();
+                renderAll();
+                triggerToast(toSav ? tr('เป็นบัญชีเงินออมแล้ว', 'Now a savings account') : tr('เป็นบัญชีใช้จ่ายแล้ว', 'Now a spending account'), toSav ? '🐷' : '💵');
+              }
+            });
+          });
+        });
 
         accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -7254,13 +7346,16 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           return;
         }
 
+        const kindSel = document.getElementById('newAccountKind');
         state.accounts.push({
           id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
-          currency: normalizeCurrencyCode(newAccountCurrency.value)
+          currency: normalizeCurrencyCode(newAccountCurrency.value),
+          kind: kindSel && kindSel.value === 'savings' ? 'savings' : 'spend'
         });
 
         newAccountName.value = '';
+        if (kindSel) kindSel.value = 'spend';
         saveState();
         renderAccounts();
         renderAll();
@@ -7613,7 +7708,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           '+ เพิ่มวันหยุดพิเศษ': '+ Add holiday', 'ลบวันหยุดนี้': 'Remove this holiday', '🗓️ วันหยุดที่จะถึง (ธปท. และที่เพิ่มเอง)': '🗓️ Upcoming holidays (bank + yours)',
           '(เพิ่มเอง)': '(yours)',
           // wallets and currencies
-          'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
+          'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'ประเภทบัญชี': 'Account type', '💵 บัญชีใช้จ่าย': '💵 Spending account', '🐷 บัญชีเงินออม': '🐷 Savings account',
+        '🐷 บัญชีเงินออม: เงินในบัญชีนี้ไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • แตะป้ายบัญชีด้านบนเพื่อเปลี่ยนประเภท': '🐷 Savings account: its money is not counted as "money left" of the pay cycle • moving money in = saving • taking it out = using savings • tap a wallet above to change its type', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
           'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
             'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',
@@ -10343,7 +10439,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const prevTxs = state.transactions.filter(t => t.date >= prev.start && t.date <= prev.end);
           if (prevTxs.length > 0) {
             const prevSpent = getLivingSpentTHB(prev);
-            const prevSaved = sumAmounts(prevTxs.filter(t => normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)));
+            const prevSaved = cycleSavingsTotal(prevTxs.filter(t => normalizeCurrencyCode(t.currency) === 'THB'));
             const pctPrev = budgetAmt > 0 ? Math.round((prevSpent / budgetAmt) * 100) : null;
             add('summary', 'info', `cyclesummary_${win.start}`, pctPrev !== null && pctPrev <= 100 ? '🎉' : '📊',
               pctPrev === null ? 'สรุปรอบงบที่ผ่านมา' : (pctPrev <= 100 ? 'รอบที่แล้ว ใช้ไม่เกินงบ' : 'รอบที่แล้ว ใช้เกินงบ'),
@@ -10368,7 +10464,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const openGoals = goalsInfo.filter(g => g.pct < 100);
         if (openGoals.length > 0 && timePct >= 50) {
           const cycleSaved = sumAmounts(state.transactions.filter(t =>
-            t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)));
+            t.date >= win.start && t.date <= win.end && normalizeCurrencyCode(t.currency) === 'THB' && isCycleSavingsIn(t)));
           if (cycleSaved === 0) {
             const names = openGoals.slice(0, 2).map(g => `"${g.name}"`).join(', ') + (openGoals.length > 2 ? ` และอีก ${openGoals.length - 2} เป้าหมาย` : '');
             const example = openGoals[0].keywords[1] || openGoals[0].keywords[0] || 'ออม';
@@ -13163,9 +13259,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       // ----- 1.45: tap a box on the home salary card = that kind of entry in this cycle -----
       var DRILL_KINDS = {
-        income: { th: '💰 รายรับ', en: '💰 Income', test: t => t.type === 'income' },
+        income: { th: '💰 รายรับ', en: '💰 Income', test: t => isCycleIncome(t) },
         bills: { th: '📅 บิลประจำ', en: '📅 Bills', test: t => isFixedExpense(t) },
-        savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isSavingsTx(t) },
+        savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isCycleSavingsIn(t) || isSavingsWithdraw(t) },
         living: { th: '🎨 ไลฟ์สไตล์', en: '🎨 Lifestyle', test: t => isLivingExpense(t) }
       };
       function openCycleDrill(kind) {
@@ -13176,7 +13272,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         // Savings can be saved as a transfer or as an expense: only pick one when this cycle's savings are all one kind.
         let type = kind === 'income' ? 'income' : 'expense';
         if (kind === 'savings') {
-          const kinds = new Set(state.transactions.filter(t => t.date >= win.start && t.date <= win.end && isSavingsTx(t)).map(t => t.type));
+          const kinds = new Set(state.transactions.filter(t => t.date >= win.start && t.date <= win.end && (isCycleSavingsIn(t) || isSavingsWithdraw(t))).map(t => t.type));
           type = kinds.size === 1 ? [...kinds][0] : 'all';
         }
         state.typeFilter = type; state.tagFilter = 'all'; state.accountFilter = 'all'; state.currencyFilter = 'all';
@@ -14045,6 +14141,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🗓️ วันหยุดธนาคารซิงก์จาก ธปท. ให้เอง เพิ่มวันหยุดบริษัทเองได้ที่ ตั้งค่า → วันหยุด`,
             `🎨 <b>จำกัดงบไลฟ์สไตล์</b>: ปิด = ใช้จากเงินเดือนทั้งหมด • เปิด = คุมตามงบที่ตั้งไว้`,
             `ในหมวดหมู่ สวิตช์ <b>ไลฟ์สไตล์</b> เลือกว่าหมวดไหนนับในงบ (ปิดสำหรับค่าเช่า ค่าเทอม)`,
+            `💰 การ์ด <b>เงินเดือนรอบนี้</b> นับเฉพาะรายการในรอบนี้ และเริ่มใหม่ทุกรอบ (ไม่สะสมต่อ) • <b>เงินเหลือ</b> = รายรับ − บิลประจำ − เงินออม − ไลฟ์สไตล์`,
+            `🐷 <b>บัญชีเงินออม</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน เลือกประเภทตอนเพิ่มบัญชี หรือแตะป้ายบัญชีเพื่อเปลี่ยน): เงินในบัญชีนี้ไม่นับเป็นเงินเหลือ • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • ช่องเงินออมบอกยอดที่อยู่ในบัญชีออมด้วย`,
             `🎉 ถึงวันเงินเดือนออก แอปจะชวนให้ลงเงินเดือนรอบนี้`] },
           en: { t: 'Budget and pay cycle', i: [
             `Settings → <b>Budget & cycle day</b>: set your payday (the first day of the cycle) or your own dates`,
@@ -14052,6 +14150,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🗓️ Bank holidays sync from the Bank of Thailand by themselves. Add your company's days off in Settings → Holidays`,
             `🎨 <b>Limit lifestyle budget</b>: off = spend from the whole salary • on = keep to the budget you set`,
             `In Categories, the <b>Lifestyle</b> switch decides which categories count toward the budget (switch off for rent or school fees)`,
+            `💰 The <b>This pay cycle</b> card counts only this cycle's entries and starts again every cycle (it does not add up) • <b>Money left</b> = income − bills − savings − lifestyle`,
+            `🐷 <b>Savings account</b> (Settings → Wallets & currencies: choose the type when you add a wallet, or tap a wallet to change it): its money is not counted as money left • moving money in = saving • taking it out = using savings • the Savings box also shows what the savings accounts hold`,
             `🎉 On payday the app asks you to enter this cycle's salary`] } },
         { id: 'alerts', icon: '🔔',
           th: { t: 'จำเนียรบอก (การแจ้งเตือน)', i: [

@@ -196,9 +196,9 @@
 
       // ----- 1.45: tap a box on the home salary card = that kind of entry in this cycle -----
       var DRILL_KINDS = {
-        income: { th: '💰 รายรับ', en: '💰 Income', test: t => t.type === 'income' },
+        income: { th: '💰 รายรับ', en: '💰 Income', test: t => isCycleIncome(t) },
         bills: { th: '📅 บิลประจำ', en: '📅 Bills', test: t => isFixedExpense(t) },
-        savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isSavingsTx(t) },
+        savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isCycleSavingsIn(t) || isSavingsWithdraw(t) },
         living: { th: '🎨 ไลฟ์สไตล์', en: '🎨 Lifestyle', test: t => isLivingExpense(t) }
       };
       function openCycleDrill(kind) {
@@ -209,7 +209,7 @@
         // Savings can be saved as a transfer or as an expense: only pick one when this cycle's savings are all one kind.
         let type = kind === 'income' ? 'income' : 'expense';
         if (kind === 'savings') {
-          const kinds = new Set(state.transactions.filter(t => t.date >= win.start && t.date <= win.end && isSavingsTx(t)).map(t => t.type));
+          const kinds = new Set(state.transactions.filter(t => t.date >= win.start && t.date <= win.end && (isCycleSavingsIn(t) || isSavingsWithdraw(t))).map(t => t.type));
           type = kinds.size === 1 ? [...kinds][0] : 'all';
         }
         state.typeFilter = type; state.tagFilter = 'all'; state.accountFilter = 'all'; state.currencyFilter = 'all';

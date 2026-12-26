@@ -299,13 +299,45 @@
           <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.name)}</option>
         `).join('');
 
-        accountListContainer.innerHTML = state.accounts.map(acc => `
+        // 2.0: each wallet shows its type (💵 spending / 🐷 savings); tapping the type changes it
+        accountListContainer.innerHTML = state.accounts.map(acc => {
+          const sav = acc.kind === 'savings';
+          return `
           <span class="bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
-            <span class="w-2 h-2 rounded-full bg-gold-deep inline-block"></span>
-            <span><strong>${escapeHtml(acc.name)}</strong> (${escapeHtml(acc.currency)})</span>
+            <button type="button" class="acc-kind-btn inline-flex items-center gap-1 min-h-[32px] cursor-pointer" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('เปลี่ยนประเภทบัญชี', 'Change account type'))}">
+              <span aria-hidden="true">${sav ? '🐷' : '💵'}</span>
+              <span><strong>${escapeHtml(acc.name)}</strong> (${escapeHtml(acc.currency)}) • ${escapeHtml(sav ? tr('เงินออม', 'Savings') : tr('ใช้จ่าย', 'Spending'))}</span>
+            </button>
             ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold ml-1 leading-none cursor-pointer" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
-          </span>
-        `).join('');
+          </span>`;
+        }).join('');
+
+        accountListContainer.querySelectorAll('[data-account-kind]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-account-kind'));
+            if (!acc) return;
+            const toSav = acc.kind !== 'savings';
+            if (toSav && state.accounts.filter(a => a.kind !== 'savings').length <= 1) {
+              triggerToast(tr('ต้องมีบัญชีใช้จ่ายอย่างน้อย 1 บัญชี', 'Keep at least one spending account'), '⚠️');
+              return;
+            }
+            openActionConfirm({
+              icon: toSav ? '🐷' : '💵',
+              title: toSav ? tr('เปลี่ยนเป็นบัญชีเงินออม?', 'Make this a savings account?') : tr('เปลี่ยนเป็นบัญชีใช้จ่าย?', 'Make this a spending account?'),
+              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', toSav
+                ? tr('เงินในบัญชีนี้จะไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม', 'Money here is not counted as "money left" of the pay cycle • moving money in = saving • taking it out = using savings')
+                : tr('รายการในบัญชีนี้จะนับในการ์ดเงินเดือนและงบไลฟ์สไตล์เหมือนบัญชีทั่วไป', 'Entries here count on the salary card and the lifestyle budget again')],
+              confirmLabel: toSav ? tr('เป็นบัญชีเงินออม', 'Savings account') : tr('เป็นบัญชีใช้จ่าย', 'Spending account'),
+              onConfirm: () => {
+                acc.kind = toSav ? 'savings' : 'spend';
+                saveState();
+                renderAccounts();
+                renderAll();
+                triggerToast(toSav ? tr('เป็นบัญชีเงินออมแล้ว', 'Now a savings account') : tr('เป็นบัญชีใช้จ่ายแล้ว', 'Now a spending account'), toSav ? '🐷' : '💵');
+              }
+            });
+          });
+        });
 
         accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -351,13 +383,16 @@
           return;
         }
 
+        const kindSel = document.getElementById('newAccountKind');
         state.accounts.push({
           id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
-          currency: normalizeCurrencyCode(newAccountCurrency.value)
+          currency: normalizeCurrencyCode(newAccountCurrency.value),
+          kind: kindSel && kindSel.value === 'savings' ? 'savings' : 'spend'
         });
 
         newAccountName.value = '';
+        if (kindSel) kindSel.value = 'spend';
         saveState();
         renderAccounts();
         renderAll();
