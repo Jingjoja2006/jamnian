@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-FktqhxCtZ6GQoXu+7shag/026nXxOXvtfNgEfRT0FYU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-iG/RDXgqFBKzoNpszdUatLJxE1syZYwGKL4iBISCzrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -297,9 +297,11 @@
     html.pin-locked #pinLockScreen { display: flex !important; }
     html.pin-locked #app-frame, html.pin-locked #toastNotification { visibility: hidden !important; }
     html.pin-pending #app-frame, html.pin-pending #toastNotification { visibility: hidden !important; }
-    /* 2.0: covered while in the background, so the phone's saved picture of the app shows the lock screen */
-    html.pin-cover #pinLockScreen { display: flex !important; }
-    html.pin-cover #app-frame, html.pin-cover #toastNotification { visibility: hidden !important; }
+    /* 2.0: covered while in the background, so the phone's saved picture of the app shows the lock screen.
+       Only the lock screen is shown on top (it fills the screen); the app itself is not hidden: hiding and showing it
+       again made iPhone Safari leave the top bar blank. */
+    html.pin-cover #pinLockScreen { display: flex !important; background-color: #FAFAF7; }
+    html.theme-dark.pin-cover #pinLockScreen { background-color: #0E0E10; }
     #pinLockScreen .pin-key { width: 4.25rem; height: 4.25rem; border-radius: 9999px; background: #FAFAFA; border: 1px solid #EADBC0; color: #121212; font-size: 1.55rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 12px -2px rgba(18, 18, 18, 0.06); }
     #pinLockScreen .pin-key:active { background: #FBF7EE; border-color: #C59B47; }
     #pinLockScreen .pin-key:focus-visible { outline: 2px solid #C59B47; outline-offset: 2px; }
@@ -1092,14 +1094,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
                 <div id="cashflowUsedFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
               </div>
               <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
-              <!-- 2.0: money parked in holding accounts (part of the money left, shown on its own) -->
-              <span id="cashflowHoldBalance" class="fit-amt block text-xs text-gold-satin" style="display: none;"></span>
             </div>
           </div>
           <!-- 2.0: each wallet's money now (opening amount + entries); only with 2 or more wallets -->
           <div id="accountBalancesBox" class="adv-only" style="display: none;">
             <button type="button" id="accountBalancesToggle" class="w-full flex items-center justify-between gap-2 min-h-[44px] text-sm font-bold text-obsidian cursor-pointer" aria-expanded="false" aria-controls="accountBalancesList">
-              <span class="min-w-0 truncate">💼 ยอดเงินแต่ละบัญชี</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▾</span>
+              <span class="min-w-0 truncate">💼 เงินในแต่ละบัญชีตอนนี้</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▾</span>
             </button>
             <div id="accountBalancesList" class="space-y-1.5" style="display: none;"></div>
           </div>
@@ -6621,9 +6621,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const k = ACCOUNT_KINDS[accountKindOf(a.id)];
           const bal = accountBalance(a);
           return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
-            <span class="min-w-0 truncate"><span aria-hidden="true">${k.icon}</span> <strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${escapeHtml(tr(k.th, k.en))}</span></span>
+            <span class="min-w-0 truncate"><strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${k.icon} ${escapeHtml(tr(k.th, k.en))}</span></span>
             <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
-        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('ยอด = ยอดยกมา + รายการที่บันทึก • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Balance = opening amount + entries • Not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
+        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('เงินที่อยู่ในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) • ไม่ใช่ "เงินเหลือ" ของรอบนี้ • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Money in each wallet now (opening amount + every entry) • not this cycle\'s "money left" • not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
       }
       (function wireAccountBalances() {
         const tg = document.getElementById('accountBalancesToggle');
@@ -6973,11 +6973,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          const holdEl = document.getElementById('cashflowHoldBalance');
-          if (holdEl) {
-            holdEl.style.display = hasKind('hold') ? '' : 'none';
-            holdEl.textContent = hasKind('hold') ? tr('🅿️ พักไว้ในบัญชีพักเงิน ', '🅿️ Parked in holding accounts ') + formatValueByCurrency(kindBalanceTHB(['hold']), 'THB') : '';
-          }
+          // (no "parked" line inside the money-left box any more: it mixed a wallet balance into this cycle's figure
+          // and users read it as part of the sum; wallet balances are only in "💼 เงินในแต่ละบัญชีตอนนี้")
           renderAccountBalances();
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
@@ -8020,7 +8017,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
         'แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ': 'The app sets the wallet types so "money left" matches how you really use money. You can change them any time',
         'ไว้ทีหลัง': 'Later', '🔁 ปุ่มเติมเงิน (หน้าแรก)': '🔁 Top-up button (Home)', 'แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม': 'One tap saves a transfer of the set amount from one wallet to another • enter 0 to turn it off',
-        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '💼 ยอดเงินแต่ละบัญชี': '💼 Money in each wallet', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
+        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '💼 เงินในแต่ละบัญชีตอนนี้': '💼 Money in each wallet now', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
           'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
             'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',
@@ -12450,7 +12447,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
         // 1.63: draw the home cards again once the page is visible (iPhone skipped changes made while it was hidden)
-        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} };
+        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} repaintTopBar(); };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
@@ -12704,6 +12701,18 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         triggerToast('ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ', '🔓', { duration: 8000 });
       }
 
+      // 2.0: iPhone Safari sometimes leaves the top bar (name, level row) blank after the page was hidden and shown
+      // again (lock screen, app switcher) or after a pop-up bubble over it. A short layer change makes it draw again.
+      function repaintTopBar() {
+        const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f => setTimeout(f, 16));
+        const els = [document.querySelector('#app-frame header'), document.getElementById('xpHeaderRow')].filter(Boolean);
+        raf(() => {
+          els.forEach(e => { e.style.transform = 'translateZ(0)'; });
+          raf(() => { els.forEach(e => { e.style.transform = ''; }); });
+        });
+      }
+      window.repaintTopBar = repaintTopBar;
+
       function autoLockMinutes() {
         const rec = readPinRecord();
         const m = rec ? Number(rec.autoLock) : 0;
@@ -12723,7 +12732,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function checkOnReturn() {
         const h = document.documentElement;
         if (readPinRecord() && !appLocked && Date.now() - lastActiveAt >= autoLockMinutes() * 60000) lockApp();
-        h.classList.remove('pin-cover');
+        if (h.classList.contains('pin-cover')) { h.classList.remove('pin-cover'); repaintTopBar(); }
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') coverOnLeave(); else checkOnReturn();
@@ -13122,7 +13131,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         f.setAttribute('aria-hidden', 'true');
         f.style.animationDuration = (ms / 1000) + 's';
         document.body.appendChild(f);
-        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, ms);
+        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); if (typeof repaintTopBar === 'function') repaintTopBar(); }, ms);
       }
 
       function xpIsBlocked() {
@@ -14497,7 +14506,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💰 การ์ด <b>เงินเดือนรอบนี้</b> นับเฉพาะรายการในรอบนี้ และเริ่มใหม่ทุกรอบ (ไม่สะสมต่อ) • <b>เงินเหลือ</b> = รายรับ − บิลประจำ − เงินออม − ไลฟ์สไตล์`,
             `💼 <b>ประเภทบัญชี</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน): 💵 <b>ใช้จ่าย</b> นับตามปกติ • 🅿️ <b>พักเงิน</b> เงินเดือนที่พักไว้ก่อนโอนมาใช้ โอนไปมาไม่นับอะไร ยังเป็นเงินเหลือ • 🐷 <b>เงินออม</b> และ 📈 <b>ลงทุน</b> ไม่นับเป็นเงินเหลือ โอนเข้า = ออม โอนออกมาใช้ = ถอนออม`,
             `🧭 มีบัญชีที่ 2 เมื่อไร แอปถามว่า <b>คุณใช้เงินแบบไหน</b> แล้วตั้งประเภทให้ (เปิดใหม่ได้ที่ปุ่ม 🧭 ในหน้าตั้งค่าเดียวกัน)`,
-            `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b> • ดูยอดทุกบัญชีที่ <b>💼 ยอดเงินแต่ละบัญชี</b> ใต้การ์ดเงินเดือน`,
+            `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b> • ดูเงินที่อยู่ในแต่ละบัญชีที่ <b>💼 เงินในแต่ละบัญชีตอนนี้</b> ใต้การ์ดเงินเดือน (เป็นยอดในบัญชี ไม่ใช่เงินเหลือของรอบ)`,
             `🏦 ยอดในแอปไม่ตรงกับธนาคาร? แตะ <b>ปรับยอดให้ตรงธนาคาร</b> ใต้ชื่อบัญชี แล้วพิมพ์ยอดจริง แอปใส่ส่วนต่างเป็นยอดยกมาให้ (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน`,
             `🔁 <b>ปุ่มเติมเงิน</b>: ตั้งที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน (จากบัญชีไหน ไปบัญชีไหน ครั้งละเท่าไร) แล้วแตะในปุ่มลัดหน้าแรกเพื่อบันทึกการโอนทันที • โหมดง่ายซ่อนเรื่องเหล่านี้ไว้`,
             `🎉 ถึงวันเงินเดือนออก แอปจะชวนให้ลงเงินเดือนรอบนี้`] },
@@ -14510,7 +14519,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💰 The <b>This pay cycle</b> card counts only this cycle's entries and starts again every cycle (it does not add up) • <b>Money left</b> = income − bills − savings − lifestyle`,
             `💼 <b>Wallet types</b> (Settings → Wallets & currencies): 💵 <b>Spending</b> counts as usual • 🅿️ <b>Holding</b> salary parked before you move it to spend; moving money back and forth changes nothing, it is still money left • 🐷 <b>Savings</b> and 📈 <b>Investment</b> are not money left; moving money in = saving, taking it out = using savings`,
             `🧭 When you add a 2nd wallet, the app asks <b>how you use your money</b> and sets the types (open it again with the 🧭 button on the same settings page)`,
-            `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b> • see every wallet in <b>💼 Money in each wallet</b> under the salary card`,
+            `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b> • see the money in every wallet in <b>💼 Money in each wallet now</b> under the salary card (a wallet balance, not this cycle's money left)`,
             `🏦 The app's balance is not the bank's? Tap <b>Match the bank balance</b> under the wallet's name and type the real balance; the app puts the difference into the opening amount (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead`,
             `🔁 <b>Top-up button</b>: set it in Settings → Wallets & currencies (from which wallet, to which, how much) and tap it in the Home shortcuts to save the transfer at once • simple mode hides all this`,
             `🎉 On payday the app asks you to enter this cycle's salary`] } },

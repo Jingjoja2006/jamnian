@@ -124,8 +124,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('ok   ' + m); } else { failN
   const leave = vis => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, vis);
   await page.evaluate(() => { const s = document.getElementById('pinAutoLockSelect'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await leave('hidden');
-  const away = await page.evaluate(() => ({ cover: document.documentElement.classList.contains('pin-cover'), lock: getComputedStyle(document.getElementById('pinLockScreen')).display, frame: getComputedStyle(document.getElementById('app-frame')).visibility }));
-  ok(away.cover && away.lock === 'flex' && away.frame === 'hidden', 'leaving the app (3-min auto-lock): home covered by the lock screen at once: ' + JSON.stringify(away));
+  // (the app itself is not hidden under the cover: hiding and showing it left the iPhone top bar blank)
+  const away = await page.evaluate(() => { const l = document.getElementById('pinLockScreen'), r = l.getBoundingClientRect(), bg = getComputedStyle(l).backgroundColor;
+    return { cover: document.documentElement.classList.contains('pin-cover'), lock: getComputedStyle(l).display, full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, opaque: !/rgba\(.*, 0(\.\d+)?\)$|transparent/.test(bg), bg, z: getComputedStyle(l).zIndex }; });
+  ok(away.cover && away.lock === 'flex' && away.full && away.opaque, 'leaving the app (3-min auto-lock): an opaque lock screen covers the whole page at once: ' + JSON.stringify(away));
   await leave('visible');
   const back = await page.evaluate(() => ({ cls: document.documentElement.className, frame: getComputedStyle(document.getElementById('app-frame')).visibility }));
   ok(!/pin-cover|pin-locked/.test(back.cls) && back.frame !== 'hidden', 'back within 3 minutes: app open again, no PIN asked: ' + back.cls);

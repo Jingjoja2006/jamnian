@@ -312,14 +312,12 @@
                 <div id="cashflowUsedFill" class="h-full rounded-full bg-gold transition-all duration-500" style="width: 0%;"></div>
               </div>
               <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
-              <!-- 2.0: money parked in holding accounts (part of the money left, shown on its own) -->
-              <span id="cashflowHoldBalance" class="fit-amt block text-xs text-gold-satin" style="display: none;"></span>
             </div>
           </div>
           <!-- 2.0: each wallet's money now (opening amount + entries); only with 2 or more wallets -->
           <div id="accountBalancesBox" class="adv-only" style="display: none;">
             <button type="button" id="accountBalancesToggle" class="w-full flex items-center justify-between gap-2 min-h-[44px] text-sm font-bold text-obsidian cursor-pointer" aria-expanded="false" aria-controls="accountBalancesList">
-              <span class="min-w-0 truncate">💼 ยอดเงินแต่ละบัญชี</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▾</span>
+              <span class="min-w-0 truncate">💼 เงินในแต่ละบัญชีตอนนี้</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▾</span>
             </button>
             <div id="accountBalancesList" class="space-y-1.5" style="display: none;"></div>
           </div>

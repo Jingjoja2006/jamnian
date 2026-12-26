@@ -58,7 +58,7 @@
         f.setAttribute('aria-hidden', 'true');
         f.style.animationDuration = (ms / 1000) + 's';
         document.body.appendChild(f);
-        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, ms);
+        setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); if (typeof repaintTopBar === 'function') repaintTopBar(); }, ms);
       }
 
       function xpIsBlocked() {

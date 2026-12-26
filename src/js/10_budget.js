@@ -84,9 +84,9 @@
           const k = ACCOUNT_KINDS[accountKindOf(a.id)];
           const bal = accountBalance(a);
           return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
-            <span class="min-w-0 truncate"><span aria-hidden="true">${k.icon}</span> <strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${escapeHtml(tr(k.th, k.en))}</span></span>
+            <span class="min-w-0 truncate"><strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${k.icon} ${escapeHtml(tr(k.th, k.en))}</span></span>
             <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
-        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('ยอด = ยอดยกมา + รายการที่บันทึก • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Balance = opening amount + entries • Not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
+        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('เงินที่อยู่ในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) • ไม่ใช่ "เงินเหลือ" ของรอบนี้ • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Money in each wallet now (opening amount + every entry) • not this cycle\'s "money left" • not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
       }
       (function wireAccountBalances() {
         const tg = document.getElementById('accountBalancesToggle');
@@ -436,11 +436,8 @@
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          const holdEl = document.getElementById('cashflowHoldBalance');
-          if (holdEl) {
-            holdEl.style.display = hasKind('hold') ? '' : 'none';
-            holdEl.textContent = hasKind('hold') ? tr('🅿️ พักไว้ในบัญชีพักเงิน ', '🅿️ Parked in holding accounts ') + formatValueByCurrency(kindBalanceTHB(['hold']), 'THB') : '';
-          }
+          // (no "parked" line inside the money-left box any more: it mixed a wallet balance into this cycle's figure
+          // and users read it as part of the sum; wallet balances are only in "💼 เงินในแต่ละบัญชีตอนนี้")
           renderAccountBalances();
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {

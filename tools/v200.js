@@ -467,10 +467,10 @@ const addEntry = async (b, text) => {
     // holding: counted like spending (its income counts, moving money is nothing), shown on its own line
     await pick('sav', 'hold');
     ok(st(w).accounts.find(a => a.id === 'sav').kind === 'hold' && tx('cashflowIncomeText') === '฿40,000.00' && tx('cashflowSavingsText') === '-฿0.00' && d.getElementById('cashflowSavingsBalance').style.display === 'none', 'holding account: income counts, transfers are not savings: ' + tx('cashflowIncomeText') + ' ' + tx('cashflowSavingsText'));
-    ok(tx('cashflowHoldBalance') === '🅿️ พักไว้ในบัญชีพักเงิน ฿11,200.00', 'holding line on the money-left box: ' + tx('cashflowHoldBalance'));
+    ok(!d.getElementById('cashflowHoldBalance') && tx('cashflowNetRemainingText') === '฿38,700.00', 'money left stays the plain net figure: income 40,000 − bills 0 − savings 0 − lifestyle 1,300 (1,000 + 300 from the holding account), no wallet line inside it: ' + tx('cashflowNetRemainingText'));
     // investment: like savings, its own figure
     await pick('sav', 'invest');
-    ok(tx('cashflowIncomeText') === '฿30,000.00' && tx('cashflowSavingsBalance') === '📈 ฿11,200.00' && d.getElementById('cashflowHoldBalance').style.display === 'none', 'investment account: like savings, shown as 📈: ' + tx('cashflowSavingsBalance'));
+    ok(tx('cashflowIncomeText') === '฿30,000.00' && tx('cashflowSavingsBalance') === '📈 ฿11,200.00', 'investment account: like savings, shown as 📈: ' + tx('cashflowSavingsBalance'));
     await pick('sav', 'savings');
     // an income that was old money becomes the opening amount: not income any more, the wallet keeps its money
     w.openEditModal('i2'); await sleep(30);
@@ -539,7 +539,8 @@ const addEntry = async (b, text) => {
   // the salary card head wraps on a narrow screen instead of pushing the title out (e2e_layout 320 xlarge en)
   ok(/#monthlyCashflowCard > \.cf-head \{ flex-wrap: wrap;/.test(appCss) && /#cashflowCollapseBtn \{ min-width: 9\.5rem; \}/.test(appCss), 'salary card head wraps on narrow screens');
   // leaving the app with a 3/5-minute auto-lock covers it, so the phone's saved picture is the lock screen (not Home)
-  ok(/html\.pin-cover #pinLockScreen \{ display: flex !important; \}/.test(appCss) && /html\.pin-cover #app-frame[^{]*\{ visibility: hidden !important; \}/.test(appCss) && /classList\.add\('pin-cover'\)/.test(html) && /addEventListener\('pagehide'/.test(html), 'pin-cover: lock screen shown and app hidden while in the background');
+  ok(/html\.pin-cover #pinLockScreen \{ display: flex !important; background-color: #FAFAF7; \}/.test(appCss) && !/html\.pin-cover #app-frame/.test(appCss) && /classList\.add\('pin-cover'\)/.test(html) && /addEventListener\('pagehide'/.test(html), 'pin-cover: an opaque lock screen on top while in the background; the app is not hidden (blank top bar on iPhone)');
+  ok(/function repaintTopBar\(\)/.test(html) && /classList\.remove\('pin-cover'\); repaintTopBar\(\)/.test(html) && /renderBudgetSection\(\); scheduleFitAmounts\(\); \} catch \(e\) \{\} repaintTopBar\(\)/.test(html), 'the top bar is redrawn after the cover / the PIN lock goes away');
 
   console.log(`v200: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

@@ -225,7 +225,7 @@
         const screen = document.getElementById('pinLockScreen');
         if (screen) screen.setAttribute('aria-hidden', 'true');
         // 1.63: draw the home cards again once the page is visible (iPhone skipped changes made while it was hidden)
-        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} };
+        const redraw = () => { try { renderBudgetSection(); scheduleFitAmounts(); } catch (e) {} repaintTopBar(); };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(redraw); else setTimeout(redraw, 0);
         lastActiveAt = Date.now();
         setTimeout(maybeGreetToday, 400);
@@ -479,6 +479,18 @@
         triggerToast('ล้างข้อมูลและ PIN แล้ว กู้คืนจากไฟล์สำรอง (.json) ได้ที่หน้าต้อนรับ', '🔓', { duration: 8000 });
       }
 
+      // 2.0: iPhone Safari sometimes leaves the top bar (name, level row) blank after the page was hidden and shown
+      // again (lock screen, app switcher) or after a pop-up bubble over it. A short layer change makes it draw again.
+      function repaintTopBar() {
+        const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f => setTimeout(f, 16));
+        const els = [document.querySelector('#app-frame header'), document.getElementById('xpHeaderRow')].filter(Boolean);
+        raf(() => {
+          els.forEach(e => { e.style.transform = 'translateZ(0)'; });
+          raf(() => { els.forEach(e => { e.style.transform = ''; }); });
+        });
+      }
+      window.repaintTopBar = repaintTopBar;
+
       function autoLockMinutes() {
         const rec = readPinRecord();
         const m = rec ? Number(rec.autoLock) : 0;
@@ -498,7 +510,7 @@
       function checkOnReturn() {
         const h = document.documentElement;
         if (readPinRecord() && !appLocked && Date.now() - lastActiveAt >= autoLockMinutes() * 60000) lockApp();
-        h.classList.remove('pin-cover');
+        if (h.classList.contains('pin-cover')) { h.classList.remove('pin-cover'); repaintTopBar(); }
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') coverOnLeave(); else checkOnReturn();
