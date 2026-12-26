@@ -459,23 +459,64 @@ const addEntry = async (b, text) => {
     ok(tx('cashflowNetRemainingText') === '฿27,500.00', 'money left = 30,000 − 1,500 − 1,000: ' + tx('cashflowNetRemainingText'));
     ok(tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿11,200.00' && d.getElementById('cashflowSavingsBalance').style.display !== 'none', 'savings box shows what the savings accounts hold (10,000 + 2,000 − 500 − 300): ' + tx('cashflowSavingsBalance'));
     ok(st(w).accounts.find(a => a.id === 'sav').kind === 'savings' && st(w).accounts.find(a => a.id === 'main').kind === 'spend', 'account type is saved');
-    ok(/🐷/.test(T(d.getElementById('accountListContainer'))) && /เงินออม/.test(T(d.getElementById('accountListContainer'))), 'wallet list shows the type');
-    // the only spending account cannot become a savings account
-    d.querySelector('[data-account-kind="main"]').click(); await sleep(40);
-    ok(d.getElementById('actionConfirmModal').style.display !== 'flex' && st(w).accounts.find(a => a.id === 'main').kind === 'spend', 'at least one spending account is kept');
-    // change the savings account back to spending: everything counts again
-    d.querySelector('[data-account-kind="sav"]').click(); await sleep(40);
-    const okBtn = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /บัญชีใช้จ่าย/.test(T(x)));
-    if (okBtn) okBtn.click(); await sleep(80);
-    ok(st(w).accounts.find(a => a.id === 'sav').kind === 'spend' && tx('cashflowIncomeText') === '฿40,000.00' && d.getElementById('cashflowSavingsBalance').style.display === 'none', 'back to a spending account: its income counts again, no savings line: ' + tx('cashflowIncomeText'));
-    // add a savings account in Settings
-    d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings';
+    ok(d.querySelector('[data-account-kind="sav"]').value === 'savings' && d.querySelectorAll('[data-account-kind="sav"] option').length === 4, 'wallet row: type list with 4 types, savings chosen');
+    const pick = async (id, v) => { const s = d.querySelector(`[data-account-kind="${id}"]`); s.value = v; s.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(60); };
+    // the only spending account keeps its type
+    await pick('main', 'savings');
+    ok(st(w).accounts.find(a => a.id === 'main').kind === 'spend' && d.querySelector('[data-account-kind="main"]').value === 'spend', 'at least one spending account is kept');
+    // holding: counted like spending (its income counts, moving money is nothing), shown on its own line
+    await pick('sav', 'hold');
+    ok(st(w).accounts.find(a => a.id === 'sav').kind === 'hold' && tx('cashflowIncomeText') === '฿40,000.00' && tx('cashflowSavingsText') === '-฿0.00' && d.getElementById('cashflowSavingsBalance').style.display === 'none', 'holding account: income counts, transfers are not savings: ' + tx('cashflowIncomeText') + ' ' + tx('cashflowSavingsText'));
+    ok(tx('cashflowHoldBalance') === '🅿️ พักไว้ในบัญชีพักเงิน ฿11,200.00', 'holding line on the money-left box: ' + tx('cashflowHoldBalance'));
+    // investment: like savings, its own figure
+    await pick('sav', 'invest');
+    ok(tx('cashflowIncomeText') === '฿30,000.00' && tx('cashflowSavingsBalance') === '📈 ฿11,200.00' && d.getElementById('cashflowHoldBalance').style.display === 'none', 'investment account: like savings, shown as 📈: ' + tx('cashflowSavingsBalance'));
+    await pick('sav', 'savings');
+    // an income that was old money becomes the opening amount: not income any more, the wallet keeps its money
+    w.openEditModal('i2'); await sleep(30);
+    const ob = d.getElementById('editToOpeningBtn');
+    ok(ob && ob.style.display !== 'none', 'edit window: "make it the opening amount" for an income entry');
+    ob.click(); await sleep(30);
+    const cbtn = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /เปลี่ยนเป็นยอดยกมา/.test(T(x)));
+    if (cbtn) cbtn.click(); await sleep(80);
+    ok(!st(w).transactions.some(t => t.id === 'i2') && st(w).accounts.find(a => a.id === 'sav').opening === 10000 && tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿11,200.00', 'opening amount: entry gone, wallet keeps 11,200: ' + tx('cashflowSavingsBalance'));
+    w.openEditModal('e1'); await sleep(30);
+    ok(d.getElementById('editToOpeningBtn').style.display === 'none', 'no opening-amount button on an expense');
+    w.closeEditModal();
+    // balances of each wallet (folded under the salary card)
+    d.getElementById('accountBalancesToggle').click(); await sleep(40);
+    const bl = T(d.getElementById('accountBalancesList'));
+    ok(/Cash.*฿27,500\.00/.test(bl) && /พักเงิน.*฿11,200\.00/.test(bl), 'money in each wallet: Cash 30,000 − 2,000 + 500 − 1,000 = 27,500, savings 11,200: ' + bl.slice(0, 160));
+    // add a wallet with a type and an opening amount
+    d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings'; d.getElementById('newAccountOpening').value = '5000';
     d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
-    ok(st(w).accounts.some(a => a.name === 'ออมฉุกเฉิน' && a.kind === 'savings') && d.getElementById('newAccountKind').value === 'spend', 'new wallet can be added as a savings account');
-    // old data (no type) = spending; English settings have no Thai in the new parts
+    ok(st(w).accounts.some(a => a.name === 'ออมฉุกเฉิน' && a.kind === 'savings' && a.opening === 5000) && d.getElementById('newAccountKind').value === 'spend', 'new wallet with a type and an opening amount');
+    ok(tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿16,200.00' && tx('cashflowIncomeText') === '฿30,000.00', 'opening amount counts in the savings line, not in income');
+    // English
     b = await open(base({ lang: 'en', accounts: accs, transactions: txs }));
-    ok(/Savings/.test(T(b.d.getElementById('accountListContainer'))) && /In savings ฿11,200\.00/.test(T(b.d.getElementById('cashflowSavingsBalance'))), 'English: wallet type and savings line: ' + T(b.d.getElementById('cashflowSavingsBalance')));
-    ok(!TH.test(T(b.d.querySelector('label[for="newAccountKind"]').parentElement).replace(/พักเงิน/g, '')), 'English: the account type field has no Thai: ' + T(b.d.querySelector('label[for="newAccountKind"]').parentElement));
+    ok(/In savings ฿11,200\.00/.test(T(b.d.getElementById('cashflowSavingsBalance'))), 'English savings line: ' + T(b.d.getElementById('cashflowSavingsBalance')));
+    // the new parts only (the rest of the section has its own English checks; wallet names are the user's)
+    const enAcc = ['topupSettingsBox', 'newAccountKindHint', 'moneyStyleOpenBtn'].map(id => T(b.d.getElementById(id))).join(' | ')
+      + ' | ' + T(b.d.querySelector('label[for="newAccountKind"]').parentElement.parentElement) + ' | ' + [...b.d.querySelectorAll('[data-account-kind] option')].map(T).join(' ');
+    ok(!TH.test(enAcc.replace(/พักเงิน/g, '')), 'English wallet types, opening amount and top-up have no Thai: ' + (enAcc.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0]);
+    // the money-style question when the 2nd wallet is added; "park it" sets holding + the top-up button
+    b = await open(base({}));
+    ({ w, d } = b);
+    d.getElementById('newAccountName').value = 'B'; d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    await until(() => d.getElementById('moneyStyleModal').style.display === 'flex', 3000);
+    ok(d.getElementById('moneyStyleModal').style.display === 'flex' && d.querySelectorAll('[data-money-style]').length === 3, 'second wallet: "how do you use your money?" with 3 ways');
+    d.querySelector('[data-money-style="hold"]').click(); await sleep(60);
+    const sb = st(w);
+    const bAcc = sb.accounts.find(a => a.name === 'B');
+    ok(bAcc.kind === 'hold' && sb.accounts[0].kind === 'spend' && sb.topup && sb.topup.from === bAcc.id && sb.topup.to === sb.accounts[0].id && sb.topup.amount === 1000 && sb.moneyStyleAsked === true, 'park-it way: B is holding, top-up B → main 1,000: ' + JSON.stringify(sb.topup));
+    const tq = d.getElementById('topupQuickBtn');
+    ok(tq && /🔁/.test(T(tq)) && /1000/.test(T(tq)), 'top-up button in the Home shortcuts: ' + (tq ? T(tq) : 'none'));
+    tq.click(); await sleep(60);
+    const tt = st(w).transactions.find(t => t.type === 'transfer' && t.accountId === bAcc.id);
+    ok(tt && tt.amount === 1000 && tt.toAccountId === sb.accounts[0].id && tt.date === '2026-12-15', 'one tap: a 1,000 transfer from B to the main wallet');
+    ok(T(d.getElementById('cashflowSavingsText')) === '-฿0.00', 'top-up between holding and spending is not savings');
+    // simple mode hides the types, the opening amounts and the top-up settings
+    ok(/adv-only/.test(d.getElementById('topupSettingsBox').className) && /adv-only/.test(d.querySelector('[data-account-kind]').parentElement.className) && /adv-only/.test(d.getElementById('accountBalancesBox').className), 'simple mode hides wallet types, opening amounts, top-up and balances');
   }
 
   // header blank on iPhone after an entry: no backdrop blur on the header, the EXP glow has no animated box-shadow

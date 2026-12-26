@@ -69,7 +69,7 @@
       // other dialogs that must not be covered by a celebration (the user is in the middle of something)
       function xpBusyDialog() {
         return ['editModal', 'actionConfirmModal', 'savingsPickerModal', 'goalPickerModal', 'receiptModal', 'resetConfirmModal', 'backupPinModal', 'restoreChoiceModal',
-          'levelUpModal', 'shareCardModal', 'levelSheet', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
+          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
           .some(id => { const m = xpEl(id); return !!m && m.style.display && m.style.display !== 'none'; });
       }
 

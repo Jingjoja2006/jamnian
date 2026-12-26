@@ -39,10 +39,19 @@
       function renderFavorites() {
         syncFavoritesPanelVisibility();
 
-        if (state.favorites.length === 0) {
+        // 2.0: the top-up button (a set transfer, e.g. holding → spending 1,000) comes first when it is set
+        let topupChip = '';
+        if (typeof topupValid === 'function' && topupValid()) {
+          const toAcc = state.accounts.find(a => a.id === state.topup.to);
+          topupChip = `<button type="button" id="topupQuickBtn" class="flex items-center gap-2 bg-white hover:bg-gold-tint border-2 border-gold-border px-3.5 py-2 rounded-xl text-sm font-bold text-gold-deep transition active:scale-95 cursor-pointer">
+              <span>🔁 ${escapeHtml(tr('เติม ', 'Top up ') + walletNameOut(toAcc.name))}</span>
+              <span class="font-bold border-l border-gold-border/60 pl-2 tabular-nums">${isPrivacyOn() ? '•••' : state.topup.amount}</span>
+            </button>`;
+        }
+        if (state.favorites.length === 0 && !topupChip) {
           quickFavoritesContainer.innerHTML = `<span class="text-sm text-neutral-600">ยังไม่มีปุ่มลัด กด "ตั้งค่า" เพื่อเพิ่มรายการที่ใช้บ่อย</span>`;
         } else {
-          quickFavoritesContainer.innerHTML = state.favorites.map(fav => `
+          quickFavoritesContainer.innerHTML = topupChip + state.favorites.map(fav => `
             <button type="button" class="favorite-action-btn flex items-center gap-2 bg-gold-tint hover:bg-gold/15 border border-gold-border px-3.5 py-2 rounded-xl text-sm font-bold text-gold-deep transition active:scale-95 cursor-pointer" data-title="${escapeHtml(fav.title)}" data-amount="${fav.amount}">
               <span>${escapeHtml(fav.title)}</span>
               <span class="font-bold border-l border-gold-border/60 pl-2 tabular-nums">${isPrivacyOn() ? '•••' : fav.amount}</span>
@@ -59,6 +68,9 @@
             toggleBtn.style.display = 'none';
           }
         }
+
+        const topBtn = document.getElementById('topupQuickBtn');
+        if (topBtn) topBtn.addEventListener('click', () => { if (typeof doTopup === 'function') doTopup(); });
 
         quickFavoritesContainer.querySelectorAll('.favorite-action-btn').forEach(btn => {
           btn.addEventListener('click', () => {

@@ -17,9 +17,44 @@
       // Money in a savings account is not "money left" of the pay cycle: income put straight into it and spending
       // from it are not counted on the salary card, the lifestyle budget or "ใช้ได้วันนี้"; moving money into it
       // counts as savings, taking money out of it lowers this cycle's savings.
-      function isSavingsAccount(id) {
+      // Kinds: 'spend' 💵 (default) • 'hold' 🅿️ this cycle's money parked before use (counted like spend: moving money
+      // between spend and hold changes nothing) • 'savings' 🐷 and 'invest' 📈 (money kept aside: not "money left").
+      const ACCOUNT_KINDS = {
+        spend: { icon: '💵', th: 'ใช้จ่าย', en: 'Spending', thLong: 'บัญชีใช้จ่าย', enLong: 'Spending account' },
+        hold: { icon: '🅿️', th: 'พักเงิน', en: 'Holding', thLong: 'บัญชีพักเงิน', enLong: 'Holding account' },
+        savings: { icon: '🐷', th: 'เงินออม', en: 'Savings', thLong: 'บัญชีเงินออม', enLong: 'Savings account' },
+        invest: { icon: '📈', th: 'ลงทุน', en: 'Investment', thLong: 'บัญชีลงทุน', enLong: 'Investment account' }
+      };
+      // (no use of ACCOUNT_KINDS here: this can run while the data loads, before that table exists)
+      function accountKindOf(id) {
         const a = (state.accounts || []).find(x => x.id === id);
-        return !!a && a.kind === 'savings';
+        return a && (a.kind === 'hold' || a.kind === 'savings' || a.kind === 'invest') ? a.kind : 'spend';
+      }
+      function isSavingsAccount(id) {
+        const k = accountKindOf(id);
+        return k === 'savings' || k === 'invest';
+      }
+      // an account's money now: the starting amount ("ยอดยกมา") + its entries up to today, in its own currency
+      function accountBalance(acc) {
+        if (!acc) return 0;
+        const cur = normalizeCurrencyCode(acc.currency);
+        let s = Number(acc.opening) || 0;
+        (state.transactions || []).forEach(t => {
+          if (t.date > todayStr || normalizeCurrencyCode(t.currency) !== cur) return;
+          const a = Number(t.amount) || 0;
+          if (t.type === 'income' && t.accountId === acc.id) s += a;
+          else if (t.type === 'expense' && t.accountId === acc.id) s -= a;
+          else if (t.type === 'transfer') {
+            if (t.toAccountId === acc.id) s += a;
+            if (t.accountId === acc.id) s -= a;
+          }
+        });
+        return round2(s);
+      }
+      // THB money in the accounts of the given kinds
+      function kindBalanceTHB(kinds) {
+        return round2((state.accounts || []).filter(a => kinds.indexOf(accountKindOf(a.id)) !== -1 && normalizeCurrencyCode(a.currency) === 'THB')
+          .reduce((s, a) => s + accountBalance(a), 0));
       }
 
       function isSavingsTx(t) {
@@ -31,6 +66,32 @@
       function isSavingsWithdraw(t) {
         return t.type === 'transfer' && isSavingsAccount(t.accountId) && !!t.toAccountId && !isSavingsAccount(t.toAccountId);
       }
+      // 2.0: "ยอดเงินแต่ละบัญชี" on the salary card (folded; the open state is kept while the app is open)
+      var accountBalancesOpen = false;
+      function renderAccountBalances() {
+        const box = document.getElementById('accountBalancesBox');
+        const list = document.getElementById('accountBalancesList');
+        if (!box || !list) return;
+        const accs = state.accounts || [];
+        box.style.display = accs.length >= 2 ? '' : 'none';
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.setAttribute('aria-expanded', String(accountBalancesOpen));
+        const ch = document.getElementById('accountBalancesChevron');
+        if (ch) ch.textContent = accountBalancesOpen ? '▴' : '▾';
+        list.style.display = accountBalancesOpen ? '' : 'none';
+        if (!accountBalancesOpen) return;
+        list.innerHTML = accs.map(a => {
+          const k = ACCOUNT_KINDS[accountKindOf(a.id)];
+          const bal = accountBalance(a);
+          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
+            <span class="min-w-0 truncate"><span aria-hidden="true">${k.icon}</span> <strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${escapeHtml(tr(k.th, k.en))}</span></span>
+            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
+        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('ยอด = ยอดยกมา + รายการที่บันทึก • ตั้งยอดยกมาได้ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Balance = opening amount + entries • set the opening amount in Settings → Wallets & currencies'))}</p>`;
+      }
+      (function wireAccountBalances() {
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
+      })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
         return t.type === 'income' && !isSavingsAccount(t.accountId);
@@ -40,21 +101,6 @@
       }
       function cycleSavingsTotal(txs) {
         return round2(sumAmounts(txs.filter(isCycleSavingsIn)) - sumAmounts(txs.filter(isSavingsWithdraw)));
-      }
-      // what is in the savings accounts now (THB, every entry up to today)
-      function savingsAccountsBalanceTHB() {
-        let s = 0;
-        (state.transactions || []).forEach(t => {
-          if (t.date > todayStr || normalizeCurrencyCode(t.currency) !== 'THB') return;
-          const a = Number(t.amount) || 0;
-          if (t.type === 'income' && isSavingsAccount(t.accountId)) s += a;
-          else if (t.type === 'expense' && isSavingsAccount(t.accountId)) s -= a;
-          else if (t.type === 'transfer') {
-            if (isSavingsAccount(t.toAccountId)) s += a;
-            if (isSavingsAccount(t.accountId)) s -= a;
-          }
-        });
-        return round2(s);
       }
 
       // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
@@ -380,13 +426,22 @@
           cashflowIncomeEl.textContent = formatValueByCurrency(totalIncome, 'THB');
           cashflowBillsEl.textContent = `-${formatValueByCurrency(totalBills, 'THB')}`;
           cashflowSavingsEl.textContent = totalSavings < 0 ? `+${formatValueByCurrency(-totalSavings, 'THB')}` : `-${formatValueByCurrency(totalSavings, 'THB')}`;
-          // 2.0: what the savings accounts hold now (shown only when there is a savings account)
+          // 2.0: what the savings / investment / holding accounts hold now (each line only when there is such an account)
+          const hasKind = k => (state.accounts || []).some(a => accountKindOf(a.id) === k);
           const savBalEl = document.getElementById('cashflowSavingsBalance');
           if (savBalEl) {
-            const hasSavAcc = (state.accounts || []).some(a => a.kind === 'savings');
-            savBalEl.style.display = hasSavAcc ? '' : 'none';
-            savBalEl.textContent = hasSavAcc ? tr('ในบัญชีออม ', 'In savings ') + formatValueByCurrency(savingsAccountsBalanceTHB(), 'THB') : '';
+            const parts = [];
+            if (hasKind('savings')) parts.push(tr('ในบัญชีออม ', 'In savings ') + formatValueByCurrency(kindBalanceTHB(['savings']), 'THB'));
+            if (hasKind('invest')) parts.push('📈 ' + formatValueByCurrency(kindBalanceTHB(['invest']), 'THB'));
+            savBalEl.style.display = parts.length ? '' : 'none';
+            savBalEl.textContent = parts.join(' • ');
           }
+          const holdEl = document.getElementById('cashflowHoldBalance');
+          if (holdEl) {
+            holdEl.style.display = hasKind('hold') ? '' : 'none';
+            holdEl.textContent = hasKind('hold') ? tr('🅿️ พักไว้ในบัญชีพักเงิน ', '🅿️ Parked in holding accounts ') + formatValueByCurrency(kindBalanceTHB(['hold']), 'THB') : '';
+          }
+          renderAccountBalances();
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;

@@ -299,45 +299,52 @@
           <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.name)}</option>
         `).join('');
 
-        // 2.0: each wallet shows its type (💵 spending / 🐷 savings); tapping the type changes it
-        accountListContainer.innerHTML = state.accounts.map(acc => {
-          const sav = acc.kind === 'savings';
-          return `
-          <span class="bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
-            <button type="button" class="acc-kind-btn inline-flex items-center gap-1 min-h-[32px] cursor-pointer" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('เปลี่ยนประเภทบัญชี', 'Change account type'))}">
-              <span aria-hidden="true">${sav ? '🐷' : '💵'}</span>
-              <span><strong>${escapeHtml(acc.name)}</strong> (${escapeHtml(acc.currency)}) • ${escapeHtml(sav ? tr('เงินออม', 'Savings') : tr('ใช้จ่าย', 'Spending'))}</span>
-            </button>
-            ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold ml-1 leading-none cursor-pointer" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
-          </span>`;
-        }).join('');
+        // 2.0: one row per wallet: name, type (💵 / 🅿️ / 🐷 / 📈) and the money it had before the first entry.
+        // In simple mode only the name shows (type and opening amount are .adv-only).
+        const kindOpts = sel => Object.keys(ACCOUNT_KINDS).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${ACCOUNT_KINDS[k].icon} ${escapeHtml(tr(ACCOUNT_KINDS[k].th, ACCOUNT_KINDS[k].en))}</option>`).join('');
+        accountListContainer.innerHTML = state.accounts.map(acc => `
+          <div class="acc-row bg-gold-tint/60 border border-gold-border rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="min-w-0 flex-1 truncate text-sm font-bold text-obsidian">${accountKindOf(acc.id) !== 'spend' ? ACCOUNT_KINDS[accountKindOf(acc.id)].icon + ' ' : ''}${escapeHtml(acc.name)}</span>
+              <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
+              ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-h-[36px] cursor-pointer shrink-0" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
+            </div>
+            <div class="adv-only grid grid-cols-2 gap-2">
+              <select class="select min-w-0" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + acc.name)}">${kindOpts(accountKindOf(acc.id))}</select>
+              <input type="number" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${escapeHtml(acc.id)}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + acc.name)}">
+            </div>
+          </div>`).join('');
 
-        accountListContainer.querySelectorAll('[data-account-kind]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-account-kind'));
-            if (!acc) return;
-            const toSav = acc.kind !== 'savings';
-            if (toSav && state.accounts.filter(a => a.kind !== 'savings').length <= 1) {
+        accountListContainer.querySelectorAll('[data-account-kind]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const acc = state.accounts.find(a => a.id === sel.getAttribute('data-account-kind'));
+            if (!acc || !ACCOUNT_KINDS[sel.value]) return;
+            const before = accountKindOf(acc.id);
+            if (before === 'spend' && sel.value !== 'spend' && state.accounts.filter(a => accountKindOf(a.id) === 'spend').length <= 1) {
+              sel.value = before;
               triggerToast(tr('ต้องมีบัญชีใช้จ่ายอย่างน้อย 1 บัญชี', 'Keep at least one spending account'), '⚠️');
               return;
             }
-            openActionConfirm({
-              icon: toSav ? '🐷' : '💵',
-              title: toSav ? tr('เปลี่ยนเป็นบัญชีเงินออม?', 'Make this a savings account?') : tr('เปลี่ยนเป็นบัญชีใช้จ่าย?', 'Make this a spending account?'),
-              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', toSav
-                ? tr('เงินในบัญชีนี้จะไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม', 'Money here is not counted as "money left" of the pay cycle • moving money in = saving • taking it out = using savings')
-                : tr('รายการในบัญชีนี้จะนับในการ์ดเงินเดือนและงบไลฟ์สไตล์เหมือนบัญชีทั่วไป', 'Entries here count on the salary card and the lifestyle budget again')],
-              confirmLabel: toSav ? tr('เป็นบัญชีเงินออม', 'Savings account') : tr('เป็นบัญชีใช้จ่าย', 'Spending account'),
-              onConfirm: () => {
-                acc.kind = toSav ? 'savings' : 'spend';
-                saveState();
-                renderAccounts();
-                renderAll();
-                triggerToast(toSav ? tr('เป็นบัญชีเงินออมแล้ว', 'Now a savings account') : tr('เป็นบัญชีใช้จ่ายแล้ว', 'Now a spending account'), toSav ? '🐷' : '💵');
-              }
-            });
+            acc.kind = sel.value;
+            saveState();
+            renderAccounts();
+            renderAll();
+            triggerToast(ACCOUNT_KINDS[acc.kind].icon + ' ' + walletNameOut(acc.name) + tr(' เป็น', ' is now a ') + tr(ACCOUNT_KINDS[acc.kind].thLong, ACCOUNT_KINDS[acc.kind].enLong.toLowerCase()) + tr('แล้ว • ', ' • ') + accountKindHint(acc.kind), ACCOUNT_KINDS[acc.kind].icon, { duration: 6000 });
           });
         });
+        accountListContainer.querySelectorAll('[data-account-opening]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const acc = state.accounts.find(a => a.id === inp.getAttribute('data-account-opening'));
+            if (!acc) return;
+            const v = parseFloat(inp.value);
+            if (Number.isFinite(v) && v !== 0) acc.opening = Math.round(Math.max(-1e12, Math.min(1e12, v)) * 100) / 100; else delete acc.opening;
+            saveState();
+            renderAll();
+            triggerToast(tr('บันทึกยอดยกมาแล้ว (ไม่นับเป็นรายรับ)', 'Opening amount saved (not counted as income)'), '💼');
+          });
+        });
+        renderTopupSettings();
+        renderNewAccountKindHint();
 
         accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -384,20 +391,156 @@
         }
 
         const kindSel = document.getElementById('newAccountKind');
-        state.accounts.push({
+        const openIn = document.getElementById('newAccountOpening');
+        const acc = {
           id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name,
           currency: normalizeCurrencyCode(newAccountCurrency.value),
-          kind: kindSel && kindSel.value === 'savings' ? 'savings' : 'spend'
-        });
+          kind: kindSel && ACCOUNT_KINDS[kindSel.value] ? kindSel.value : 'spend'
+        };
+        const op = openIn ? parseFloat(openIn.value) : NaN;
+        if (Number.isFinite(op) && op !== 0) acc.opening = Math.round(Math.max(-1e12, Math.min(1e12, op)) * 100) / 100;
+        state.accounts.push(acc);
 
         newAccountName.value = '';
         if (kindSel) kindSel.value = 'spend';
+        if (openIn) openIn.value = '';
+        renderNewAccountKindHint();
         saveState();
         renderAccounts();
         renderAll();
         triggerToast('เพิ่มกระเป๋าเงินสำเร็จ');
+        // 2.0: the second wallet: ask once how the user moves their money (sets the types; can be skipped)
+        if (state.accounts.length === 2 && !state.moneyStyleAsked && !state.simpleMode) setTimeout(openMoneyStyle, 400);
       });
+
+      // ----- 2.0: account types: short meaning, the money style helper, the top up button -----
+      function accountKindHint(kind) {
+        return ({
+          spend: tr('รายรับ รายจ่าย และบิลในบัญชีนี้นับในการ์ดเงินเดือนตามปกติ', 'Income, spending and bills here count on the salary card as usual'),
+          hold: tr('เงินเดือนที่ย้ายไปพักก่อนใช้ เช่น โอนเก็บไว้แล้วค่อยโอนมาใช้ทีละก้อน • โอนไปมากับบัญชีใช้จ่ายไม่นับอะไร • ยังเป็น "เงินเหลือ" ของรอบนี้', 'Salary parked before you use it, e.g. moved there and then moved back bit by bit • moving money to and from spending accounts changes nothing • it is still "money left" of this cycle'),
+          savings: tr('เงินที่กันไว้ไม่ใช้ ไม่นับเป็น "เงินเหลือ" • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม', 'Money kept aside, not counted as "money left" • moving money in = saving • taking it out = using savings'),
+          invest: tr('เหมือนเงินออม (ไม่นับเป็นเงินเหลือ) แต่แยกยอดให้เห็นเป็น 📈', 'Like savings (not money left), shown on its own as 📈')
+        })[kind] || '';
+      }
+      function renderNewAccountKindHint() {
+        const sel = document.getElementById('newAccountKind'), hint = document.getElementById('newAccountKindHint');
+        if (sel && hint) hint.textContent = ACCOUNT_KINDS[sel.value] ? ACCOUNT_KINDS[sel.value].icon + ' ' + accountKindHint(sel.value) : '';
+      }
+      (function wireNewAccountKind() {
+        const sel = document.getElementById('newAccountKind');
+        if (sel) sel.addEventListener('change', renderNewAccountKindHint);
+      })();
+
+      // "which way do you use your money?" 3 ways; each sets the wallets' types
+      const MONEY_STYLES = [
+        { id: 'one', icon: '💵', th: 'บัญชีเดียว ใช้ทุกอย่าง', en: 'One wallet for everything', thSub: 'ทุกบัญชีเป็นบัญชีใช้จ่าย', enSub: 'Every wallet is a spending one' },
+        { id: 'save', icon: '🐷', th: 'บัญชีใช้จ่าย + บัญชีออม', en: 'Spending + savings', thSub: 'บัญชีแรกใช้จ่าย บัญชีใหม่เป็นเงินออม', enSub: 'The first wallet spends, the new one saves' },
+        { id: 'hold', icon: '🅿️', th: 'เงินเดือนเข้า → พักไว้ → โอนมาใช้ทีละก้อน', en: 'Salary in → park it → move some to spend', thSub: 'บัญชีแรกใช้จ่าย บัญชีใหม่เป็นบัญชีพักเงิน พร้อมปุ่มเติมเงิน', enSub: 'The first wallet spends, the new one parks money, with a button to top up the first one' }
+      ];
+      function openMoneyStyle() {
+        const m = document.getElementById('moneyStyleModal'), box = document.getElementById('moneyStyleChoices');
+        if (!m || !box) return;
+        box.innerHTML = MONEY_STYLES.map(s => `<button type="button" data-money-style="${s.id}" class="w-full text-left bg-neutral-50 hover:bg-gold-tint border border-neutral-200 rounded-2xl p-3 cursor-pointer active:scale-[0.98] transition">
+            <span class="block text-sm font-bold text-obsidian">${s.icon} ${escapeHtml(tr(s.th, s.en))}</span>
+            <span class="block text-xs text-neutral-600 mt-0.5">${escapeHtml(tr(s.thSub, s.enSub))}</span></button>`).join('');
+        m.style.display = 'flex';
+      }
+      function closeMoneyStyle() {
+        const m = document.getElementById('moneyStyleModal');
+        if (m) m.style.display = 'none';
+        if (!state.moneyStyleAsked) { state.moneyStyleAsked = true; saveState(); }
+      }
+      function applyMoneyStyle(id) {
+        const accs = state.accounts;
+        if (!accs.length) return;
+        const first = accs[0], last = accs.length > 1 ? accs[accs.length - 1] : null;
+        if (id === 'one') accs.forEach(a => { a.kind = 'spend'; });
+        else if (id === 'save') { first.kind = 'spend'; if (last) last.kind = 'savings'; }
+        else if (id === 'hold') {
+          first.kind = 'spend';
+          if (last) {
+            last.kind = 'hold';
+            if (!state.topup) state.topup = { from: last.id, to: first.id, amount: 1000 };
+          }
+        }
+        state.moneyStyleAsked = true;
+        saveState();
+        closeMoneyStyle();
+        renderAccounts();
+        renderAll();
+        triggerToast(tr('ตั้งประเภทบัญชีแล้ว เปลี่ยนเองได้ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Wallet types set. Change them in Settings → Wallets & currencies'), '🧭', { duration: 6000 });
+      }
+      (function wireMoneyStyle() {
+        const box = document.getElementById('moneyStyleChoices');
+        if (box) box.addEventListener('click', e => { const b = e.target.closest('[data-money-style]'); if (b) applyMoneyStyle(b.getAttribute('data-money-style')); });
+        const skip = document.getElementById('moneyStyleSkipBtn');
+        if (skip) skip.addEventListener('click', closeMoneyStyle);
+        const open = document.getElementById('moneyStyleOpenBtn');
+        if (open) open.addEventListener('click', openMoneyStyle);
+        if (typeof closeOnOutsideTap === 'function') closeOnOutsideTap('moneyStyleModal', closeMoneyStyle);
+      })();
+      window.openMoneyStyle = openMoneyStyle;
+
+      // the top up button: settings (from / to / amount) and the one-tap transfer on Home
+      function topupValid() {
+        const t = state.topup;
+        return !!(t && t.amount > 0 && t.from !== t.to && state.accounts.some(a => a.id === t.from) && state.accounts.some(a => a.id === t.to));
+      }
+      function renderTopupSettings() {
+        const box = document.getElementById('topupSettingsBox');
+        const f = document.getElementById('topupFromSelect'), to = document.getElementById('topupToSelect'), amt = document.getElementById('topupAmountInput');
+        if (!box || !f || !to || !amt) return;
+        box.style.display = state.accounts.length >= 2 ? '' : 'none';
+        const opts = state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${ACCOUNT_KINDS[accountKindOf(a.id)].icon} ${escapeHtml(a.name)}</option>`).join('');
+        f.innerHTML = opts; to.innerHTML = opts;
+        const t = state.topup;
+        const hold = state.accounts.find(a => accountKindOf(a.id) === 'hold');
+        const spend = state.accounts.find(a => accountKindOf(a.id) === 'spend');
+        f.value = t && state.accounts.some(a => a.id === t.from) ? t.from : ((hold || state.accounts[1] || state.accounts[0]).id);
+        to.value = t && state.accounts.some(a => a.id === t.to) ? t.to : ((spend || state.accounts[0]).id);
+        amt.value = t && t.amount > 0 ? String(t.amount) : '';
+      }
+      function saveTopupSettings() {
+        const f = document.getElementById('topupFromSelect'), to = document.getElementById('topupToSelect'), amt = document.getElementById('topupAmountInput');
+        const a = parseFloat(amt.value);
+        if (!(a > 0)) { state.topup = null; saveState(); renderAll(); triggerToast(tr('ปิดปุ่มเติมเงินแล้ว', 'Top-up button off'), '🔁'); return; }
+        if (f.value === to.value) { triggerToast(tr('เลือกบัญชีต้นทางและปลายทางให้ต่างกัน', 'Choose two different wallets'), '⚠️'); return; }
+        state.topup = { from: f.value, to: to.value, amount: Math.round(Math.min(a, 1e9) * 100) / 100 };
+        saveState();
+        renderAll();
+        triggerToast(tr('ตั้งปุ่มเติมเงินแล้ว ดูได้ที่ปุ่มลัดในหน้าแรก', 'Top-up button set: see the shortcuts on Home'), '🔁');
+      }
+      (function wireTopup() {
+        ['topupFromSelect', 'topupToSelect', 'topupAmountInput'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', saveTopupSettings); });
+      })();
+      // one tap on Home: a transfer of the set amount, dated today
+      function doTopup() {
+        if (!topupValid()) return;
+        const t = state.topup;
+        const from = state.accounts.find(a => a.id === t.from), to = state.accounts.find(a => a.id === t.to);
+        const tx = {
+          id: 'tx_top_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date: todayStr,
+          note: tr('เติมเงิน ', 'Top up ') + to.name,
+          amount: t.amount,
+          tagId: 'transfer',
+          tagName: '🔄 โอนเงินข้ามบัญชี',
+          tagColor: '#F59E0B',
+          type: 'transfer',
+          accountId: from.id,
+          accountName: from.name,
+          toAccountId: to.id,
+          toAccountName: to.name,
+          currency: normalizeCurrencyCode(from.currency)
+        };
+        stampNewTx(tx, '');
+        state.transactions.unshift(tx);
+        markDataModified();
+        renderAll();
+        triggerToast(tr('เติมเงิน ', 'Topped up ') + walletNameOut(to.name) + ' ' + formatValueByCurrency(t.amount, tx.currency) + tr(' • คงเหลือ ', ' • now ') + formatValueByCurrency(accountBalance(to), to.currency), '🔁');
+      }
+      window.doTopup = doTopup;
 
       // --- 💱 CURRENCY OPTIONS, SETTINGS AND GUARDS ---
       function fillCurrencySelect(sel, extra) {

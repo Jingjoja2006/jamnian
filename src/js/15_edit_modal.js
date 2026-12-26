@@ -54,9 +54,51 @@
           editTxGoal.value = (state.goals || []).some(g => g.id === tx.goalId) ? tx.goalId : '';
         }
         updateEditGoalVisibility();
+        renderEditOpeningBtn(tx);
 
         editModal.style.display = 'flex';
       };
+
+      // 2.0: money that was already in a wallet but was saved as income (e.g. "ยกมา 10,000") can become the wallet's
+      // opening amount: it stays in the wallet's money but is no longer this cycle's income.
+      function renderEditOpeningBtn(tx) {
+        let btn = document.getElementById('editToOpeningBtn');
+        if (!btn) {
+          const group = editTxAccount.closest('div');
+          if (!group || !group.parentNode) return;
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'editToOpeningBtn';
+          btn.style.gridColumn = '1 / -1'; // the whole row when the form is a grid
+          btn.className = 'adv-only w-full bg-gold-tint border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition';
+          group.parentNode.insertBefore(btn, group.nextSibling);
+          btn.addEventListener('click', () => { if (activeEditTx) editIncomeToOpening(activeEditTx); });
+        }
+        const acc = tx && state.accounts.find(a => a.id === tx.accountId);
+        const show = !!(tx && tx.type === 'income' && acc && normalizeCurrencyCode(acc.currency) === normalizeCurrencyCode(tx.currency));
+        btn.style.display = show ? '' : 'none';
+        btn.textContent = '💼 ' + tr('เปลี่ยนเป็นยอดยกมาของบัญชี (ไม่นับเป็นรายรับ)', "Make it the wallet's opening amount (not income)");
+      }
+      function editIncomeToOpening(tx) {
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        if (!acc) return;
+        openActionConfirm({
+          icon: '💼',
+          title: tr('เปลี่ยนเป็นยอดยกมา?', 'Make it the opening amount?'),
+          lines: [tx.note + ' • ' + formatValueByCurrency(tx.amount, tx.currency) + ' → ' + walletNameOut(acc.name),
+            tr('รายการนี้จะหายจากรายรับ และกลายเป็นเงินที่อยู่ในบัญชีตั้งแต่แรก ยอดเงินในบัญชีเท่าเดิม', 'The entry leaves the income and becomes money the wallet had from the start. The wallet keeps the same money')],
+          confirmLabel: tr('เปลี่ยนเป็นยอดยกมา', 'Make it the opening amount'),
+          onConfirm: () => {
+            if (!state.transactions.some(t => t.id === tx.id)) return;
+            acc.opening = Math.round(((Number(acc.opening) || 0) + Number(tx.amount)) * 100) / 100;
+            state.transactions = state.transactions.filter(t => t.id !== tx.id);
+            window.closeEditModal();
+            markDataModified();
+            renderAll();
+            triggerToast(tr('เปลี่ยนเป็นยอดยกมาแล้ว', 'Now the opening amount') + ' • ' + walletNameOut(acc.name) + ' ' + formatValueByCurrency(accountBalance(acc), acc.currency), '💼');
+          }
+        });
+      }
 
       window.closeEditModal = function() {
         editModal.style.display = 'none';

@@ -146,7 +146,9 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
-<div class="flex flex-wrap gap-2" id="accountListContainer"></div>
+<div class="space-y-2" id="accountListContainer"></div>
+          <!-- 2.0: "which way do you use your money?" (opens by itself when a 2nd wallet is added; can be opened again here) -->
+          <button type="button" id="moneyStyleOpenBtn" class="adv-only w-full bg-gold-tint border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">🧭 เลือกแบบการใช้เงินของฉัน</button>
 
           <form id="addAccountForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
@@ -162,21 +164,48 @@
               </select>
               </div>
             </div>
-            <!-- 2.0: account type -->
-            <div>
-              <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountKind">ประเภทบัญชี</label>
-              <select id="newAccountKind" class="select">
-                <option value="spend">💵 บัญชีใช้จ่าย</option>
-                <option value="savings">🐷 บัญชีเงินออม</option>
-              </select>
-              <p class="text-xs text-neutral-600 leading-relaxed mt-1">🐷 บัญชีเงินออม: เงินในบัญชีนี้ไม่นับเป็น "เงินเหลือ" ของรอบเงินเดือน • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม • แตะป้ายบัญชีด้านบนเพื่อเปลี่ยนประเภท</p>
+            <!-- 2.0: account type and the money already in it (hidden in simple mode: every wallet is a spending one) -->
+            <div class="adv-only grid grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountKind">ประเภทบัญชี</label>
+                <select id="newAccountKind" class="select min-w-0">
+                  <option value="spend">💵 ใช้จ่าย</option>
+                  <option value="hold">🅿️ พักเงิน</option>
+                  <option value="savings">🐷 เงินออม</option>
+                  <option value="invest">📈 ลงทุน</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountOpening">ยอดยกมา (ถ้ามี)</label>
+                <input type="number" id="newAccountOpening" class="input min-w-0" min="0" step="0.01" inputmode="decimal" placeholder="0">
+              </div>
             </div>
+            <p id="newAccountKindHint" class="adv-only text-xs text-neutral-600 leading-relaxed"></p>
             <div class="text-right">
               <button type="submit" class="bg-obsidian hover:bg-obsidian-soft text-gold-satin border border-gold/40 text-sm font-bold py-2.5 px-4 rounded-xl transition active:scale-[0.98] cursor-pointer">
                 + เพิ่มบัญชี
               </button>
             </div>
           </form>
+          <!-- 2.0: one-tap "top up" button on Home (a transfer of a set amount, e.g. holding → spending 1,000) -->
+          <div id="topupSettingsBox" class="adv-only bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-2.5">
+            <p class="text-sm font-bold text-obsidian">🔁 ปุ่มเติมเงิน (หน้าแรก)</p>
+            <p class="text-xs text-neutral-600 leading-relaxed">แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="block text-xs font-bold text-obsidian mb-1" for="topupFromSelect">จากบัญชี</label>
+                <select id="topupFromSelect" class="select min-w-0"></select>
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs font-bold text-obsidian mb-1" for="topupToSelect">ไปบัญชี</label>
+                <select id="topupToSelect" class="select min-w-0"></select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-obsidian mb-1" for="topupAmountInput">ครั้งละ (บาท)</label>
+              <input type="number" id="topupAmountInput" class="input" min="0" step="1" inputmode="decimal" placeholder="เช่น 1000">
+            </div>
+          </div>
           <div id="currencySubsection" class="adv-only pt-4 border-t border-neutral-200 space-y-4">
             <p class="text-sm font-bold text-obsidian">💱 สกุลเงิน</p>
             <p class="text-sm text-neutral-700 leading-relaxed bg-gold-tint/60 border border-gold-border rounded-xl p-3">💡 ใช้ได้ทันที: <strong>THB</strong> และ <strong>USD</strong> ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้</p>

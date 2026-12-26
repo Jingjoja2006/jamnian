@@ -134,8 +134,11 @@
             id,
             name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
             currency: normalizeCurrencyCode(a.currency),
-            kind: a.kind === 'savings' ? 'savings' : 'spend' // 2.0: account type
+            kind: ['hold', 'savings', 'invest'].indexOf(a.kind) !== -1 ? a.kind : 'spend' // 2.0: account type
           });
+          // 2.0: money that was in the account before the first entry ("ยอดยกมา"; not income of any cycle)
+          const op = Number(a.opening);
+          if (Number.isFinite(op) && op !== 0) out[out.length - 1].opening = Math.round(Math.max(-1e12, Math.min(1e12, op)) * 100) / 100;
         });
         return out;
       }
@@ -307,6 +310,14 @@
         if (typeof parsed.cashflowCollapsed === 'boolean') state.cashflowCollapsed = parsed.cashflowCollapsed;
         if (typeof parsed.installmentsCollapsed === 'boolean') state.installmentsCollapsed = parsed.installmentsCollapsed;
         if (typeof parsed.pinHaptics === 'boolean') state.pinHaptics = parsed.pinHaptics;
+        // 2.0: the quick "top up" transfer button (from a wallet to another, a set amount) and the money-style question
+        state.topup = null;
+        if (parsed.topup && typeof parsed.topup === 'object') {
+          const amt = Number(parsed.topup.amount);
+          const from = String(parsed.topup.from || '').slice(0, 80), to = String(parsed.topup.to || '').slice(0, 80);
+          if (from && to && from !== to && Number.isFinite(amt) && amt > 0 && amt <= 1e9) state.topup = { from, to, amount: Math.round(amt * 100) / 100 };
+        }
+        state.moneyStyleAsked = parsed.moneyStyleAsked === true;
         delete state.drive; // the cloud backup was removed (round 41): old backups may still carry its settings
         state.lastBackupAt = Number.isFinite(Number(parsed.lastBackupAt)) && Number(parsed.lastBackupAt) > 0 ? Number(parsed.lastBackupAt) : 0;
         if (typeof parsed.firstBackupTipShown === 'boolean') state.firstBackupTipShown = parsed.firstBackupTipShown;
