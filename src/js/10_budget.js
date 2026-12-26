@@ -86,7 +86,7 @@
           return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
             <span class="min-w-0 truncate"><span aria-hidden="true">${k.icon}</span> <strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${escapeHtml(tr(k.th, k.en))}</span></span>
             <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
-        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('ยอด = ยอดยกมา + รายการที่บันทึก • ตั้งยอดยกมาได้ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Balance = opening amount + entries • set the opening amount in Settings → Wallets & currencies'))}</p>`;
+        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('ยอด = ยอดยกมา + รายการที่บันทึก • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Balance = opening amount + entries • Not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
       }
       (function wireAccountBalances() {
         const tg = document.getElementById('accountBalancesToggle');

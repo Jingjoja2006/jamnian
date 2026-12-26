@@ -268,6 +268,7 @@
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
+      var reconcileOpenId = null; // 2.0: the wallet whose "match the bank balance" box is open
       function renderAccounts() {
         renderCurrencyOptions();
         const currentSelectedAcc = transactionAccountSelect.value;
@@ -309,6 +310,15 @@
               <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
               ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-h-[36px] cursor-pointer shrink-0" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
             </div>
+            ${reconcileOpenId === acc.id ? `
+            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(formatValueByCurrency(accountBalance(acc), acc.currency))})</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
+                <button type="button" data-reconcile-save="${escapeHtml(acc.id)}" class="min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
+              </div>
+            </div>` : ''}
+            <button type="button" data-reconcile="${escapeHtml(acc.id)}" class="adv-only w-full text-xs font-bold text-gold-deep min-h-[36px] cursor-pointer" aria-expanded="${reconcileOpenId === acc.id}">🏦 ${escapeHtml(reconcileOpenId === acc.id ? tr('ยกเลิก', 'Cancel') : tr('ปรับยอดให้ตรงธนาคาร', 'Match the bank balance'))}</button>
             <div class="adv-only grid grid-cols-2 gap-2">
               <select class="select min-w-0" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + acc.name)}">${kindOpts(accountKindOf(acc.id))}</select>
               <input type="number" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${escapeHtml(acc.id)}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + acc.name)}">
@@ -341,6 +351,33 @@
             saveState();
             renderAll();
             triggerToast(tr('บันทึกยอดยกมาแล้ว (ไม่นับเป็นรายรับ)', 'Opening amount saved (not counted as income)'), '💼');
+          });
+        });
+        // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
+        // (the entries stay as they are; this cycle's income and money left do not change)
+        accountListContainer.querySelectorAll('[data-reconcile]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-reconcile');
+            reconcileOpenId = reconcileOpenId === id ? null : id;
+            renderAccounts();
+            const inp = document.getElementById('reconcileInput'); if (inp) inp.focus();
+          });
+        });
+        accountListContainer.querySelectorAll('[data-reconcile-save]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-reconcile-save'));
+            const inp = document.getElementById('reconcileInput');
+            const real = inp ? parseFloat(inp.value) : NaN;
+            if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
+            const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
+            const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+            if (op) acc.opening = op; else delete acc.opening;
+            reconcileOpenId = null;
+            saveState();
+            renderAccounts();
+            renderAll();
+            triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
+              : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
           });
         });
         renderTopupSettings();

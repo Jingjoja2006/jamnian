@@ -133,6 +133,7 @@
             `💼 <b>ประเภทบัญชี</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน): 💵 <b>ใช้จ่าย</b> นับตามปกติ • 🅿️ <b>พักเงิน</b> เงินเดือนที่พักไว้ก่อนโอนมาใช้ โอนไปมาไม่นับอะไร ยังเป็นเงินเหลือ • 🐷 <b>เงินออม</b> และ 📈 <b>ลงทุน</b> ไม่นับเป็นเงินเหลือ โอนเข้า = ออม โอนออกมาใช้ = ถอนออม`,
             `🧭 มีบัญชีที่ 2 เมื่อไร แอปถามว่า <b>คุณใช้เงินแบบไหน</b> แล้วตั้งประเภทให้ (เปิดใหม่ได้ที่ปุ่ม 🧭 ในหน้าตั้งค่าเดียวกัน)`,
             `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b> • ดูยอดทุกบัญชีที่ <b>💼 ยอดเงินแต่ละบัญชี</b> ใต้การ์ดเงินเดือน`,
+            `🏦 ยอดในแอปไม่ตรงกับธนาคาร? แตะ <b>ปรับยอดให้ตรงธนาคาร</b> ใต้ชื่อบัญชี แล้วพิมพ์ยอดจริง แอปใส่ส่วนต่างเป็นยอดยกมาให้ (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน`,
             `🔁 <b>ปุ่มเติมเงิน</b>: ตั้งที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน (จากบัญชีไหน ไปบัญชีไหน ครั้งละเท่าไร) แล้วแตะในปุ่มลัดหน้าแรกเพื่อบันทึกการโอนทันที • โหมดง่ายซ่อนเรื่องเหล่านี้ไว้`,
             `🎉 ถึงวันเงินเดือนออก แอปจะชวนให้ลงเงินเดือนรอบนี้`] },
           en: { t: 'Budget and pay cycle', i: [
@@ -145,6 +146,7 @@
             `💼 <b>Wallet types</b> (Settings → Wallets & currencies): 💵 <b>Spending</b> counts as usual • 🅿️ <b>Holding</b> salary parked before you move it to spend; moving money back and forth changes nothing, it is still money left • 🐷 <b>Savings</b> and 📈 <b>Investment</b> are not money left; moving money in = saving, taking it out = using savings`,
             `🧭 When you add a 2nd wallet, the app asks <b>how you use your money</b> and sets the types (open it again with the 🧭 button on the same settings page)`,
             `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b> • see every wallet in <b>💼 Money in each wallet</b> under the salary card`,
+            `🏦 The app's balance is not the bank's? Tap <b>Match the bank balance</b> under the wallet's name and type the real balance; the app puts the difference into the opening amount (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead`,
             `🔁 <b>Top-up button</b>: set it in Settings → Wallets & currencies (from which wallet, to which, how much) and tap it in the Home shortcuts to save the transfer at once • simple mode hides all this`,
             `🎉 On payday the app asks you to enter this cycle's salary`] } },
         { id: 'alerts', icon: '🔔',

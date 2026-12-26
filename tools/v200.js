@@ -487,6 +487,20 @@ const addEntry = async (b, text) => {
     d.getElementById('accountBalancesToggle').click(); await sleep(40);
     const bl = T(d.getElementById('accountBalancesList'));
     ok(/Cash.*฿27,500\.00/.test(bl) && /พักเงิน.*฿11,200\.00/.test(bl), 'money in each wallet: Cash 30,000 − 2,000 + 500 − 1,000 = 27,500, savings 11,200: ' + bl.slice(0, 160));
+    // match the bank balance: the real balance is typed, the difference becomes the opening amount
+    const net0 = tx('cashflowNetRemainingText');
+    d.querySelector('[data-reconcile="main"]').click(); await sleep(40);
+    ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'match box shows the app\'s balance: ' + T(d.querySelector('label[for="reconcileInput"]')));
+    d.getElementById('reconcileInput').value = '28670.51';
+    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
+    const mainAcc = st(w).accounts.find(a => a.id === 'main');
+    ok(mainAcc.opening === 1170.51 && !d.getElementById('reconcileInput'), 'difference 1,170.51 saved as the opening amount: ' + mainAcc.opening);
+    ok(tx('cashflowNetRemainingText') === net0 && tx('cashflowIncomeText') === '฿30,000.00', 'money left and income do not change: ' + tx('cashflowNetRemainingText'));
+    ok(/Cash.*฿28,670\.51/.test(T(d.getElementById('accountBalancesList'))), 'wallet balance now matches the bank: ' + T(d.getElementById('accountBalancesList')).slice(0, 80));
+    d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+    d.getElementById('reconcileInput').value = '28000';
+    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(60);
+    ok(st(w).accounts.find(a => a.id === 'main').opening === 500, 'matching again lowers the opening amount (1,170.51 − 670.51 = 500): ' + st(w).accounts.find(a => a.id === 'main').opening);
     // add a wallet with a type and an opening amount
     d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings'; d.getElementById('newAccountOpening').value = '5000';
     d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
