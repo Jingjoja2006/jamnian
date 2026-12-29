@@ -220,6 +220,13 @@
     html.theme-dark .jn-switch::before { color: #D4D4D4; }
     html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
     html.theme-dark input:checked + .jn-switch::before { color: #121212; }
+    /* 2.0: a holiday on the pay day is shown in yellow (a darker yellow on the light theme so it can be read) */
+    #customHolidaysListContainer .holiday-payday, .holiday-row.holiday-payday .holiday-row-date, .holiday-row.holiday-payday .holiday-row-name { color: #A16207; font-weight: 700; }
+    .holiday-payday-badge { color: #854D0E; background: #FEF9C3; border: 1px solid #FACC15; }
+    .holiday-payday-legend { color: #A16207; font-weight: 700; }
+    html.theme-dark #customHolidaysListContainer .holiday-payday, html.theme-dark .holiday-row.holiday-payday .holiday-row-date, html.theme-dark .holiday-row.holiday-payday .holiday-row-name,
+    html.theme-dark .holiday-payday-legend { color: #FACC15; }
+    html.theme-dark .holiday-payday-badge { color: #FDE047; background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.5); }
     /* 2.0: one wallet row in Settings (name, type, opening amount) */
     .acc-row { min-width: 0; }
     /* 2.0: on a narrow phone with big text (e.g. 320 px, "ใหญ่มาก", English on the cycle's first day) the

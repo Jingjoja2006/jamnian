@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-iG/RDXgqFBKzoNpszdUatLJxE1syZYwGKL4iBISCzrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-qxsPbTeVpRs7z+E2yzKfBUveCSPmm/YUe9qX3SKeN3I=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -252,6 +252,13 @@
     html.theme-dark .jn-switch::before { color: #D4D4D4; }
     html.theme-dark input:checked + .jn-switch { background: #D4AF37; }
     html.theme-dark input:checked + .jn-switch::before { color: #121212; }
+    /* 2.0: a holiday on the pay day is shown in yellow (a darker yellow on the light theme so it can be read) */
+    #customHolidaysListContainer .holiday-payday, .holiday-row.holiday-payday .holiday-row-date, .holiday-row.holiday-payday .holiday-row-name { color: #A16207; font-weight: 700; }
+    .holiday-payday-badge { color: #854D0E; background: #FEF9C3; border: 1px solid #FACC15; }
+    .holiday-payday-legend { color: #A16207; font-weight: 700; }
+    html.theme-dark #customHolidaysListContainer .holiday-payday, html.theme-dark .holiday-row.holiday-payday .holiday-row-date, html.theme-dark .holiday-row.holiday-payday .holiday-row-name,
+    html.theme-dark .holiday-payday-legend { color: #FACC15; }
+    html.theme-dark .holiday-payday-badge { color: #FDE047; background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.5); }
     /* 2.0: one wallet row in Settings (name, type, opening amount) */
     .acc-row { min-width: 0; }
     /* 2.0: on a narrow phone with big text (e.g. 320 px, "ใหญ่มาก", English on the cycle's first day) the
@@ -1096,13 +1103,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
             </div>
           </div>
-          <!-- 2.0: each wallet's money now (opening amount + entries); only with 2 or more wallets -->
-          <div id="accountBalancesBox" class="adv-only" style="display: none;">
-            <button type="button" id="accountBalancesToggle" class="w-full flex items-center justify-between gap-2 min-h-[44px] text-sm font-bold text-obsidian cursor-pointer" aria-expanded="false" aria-controls="accountBalancesList">
-              <span class="min-w-0 truncate">💼 เงินในแต่ละบัญชีตอนนี้</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▾</span>
-            </button>
-            <div id="accountBalancesList" class="space-y-1.5" style="display: none;"></div>
-          </div>
           </div>
         </div>
 
@@ -1560,6 +1560,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <p id="budgetCyclePreviewText" class="text-neutral-800 leading-relaxed font-medium">
                 ยึดวันเริ่มต้นวันที่ 29 เป็นหลัก: รอบปัจจุบันเริ่ม 29 พ.ย. ➔ ตัดรอบเริ่มรอบใหม่วันที่ 29 ธ.ค.
               </p>
+            </div>
+            <!-- 2.0: the next cycle, to plan a month ahead -->
+            <div id="budgetNextCycleBox" class="bg-white border border-gold-border p-3.5 rounded-2xl text-sm space-y-1">
+              <span class="font-bold text-obsidian block">📆 วางแผนล่วงหน้า</span>
+              <p id="budgetNextCycleText" class="text-neutral-800 leading-relaxed font-medium"></p>
             </div>
 
           </div>
@@ -5693,7 +5698,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         }
 
         customHolidaysListContainer.innerHTML = list.map((h, idx) => `
-          <span class="bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
+          <span class="${isPaydayDate(h.date) ? 'holiday-payday' : ''} bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
             <span>📅 <strong>${escapeHtml(fmtDate(h.date))}</strong>: ${escapeHtml(h.name)}</span>
             <button type="button" class="text-gold-deep hover:text-rose-600 font-bold ml-1 cursor-pointer" data-remove-holiday="${idx}" title="ลบวันหยุดนี้">×</button>
           </span>
@@ -5958,11 +5963,23 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         rows.sort((x, y) => x.d.localeCompare(y.d) || (x.own === y.own ? 0 : (x.own ? 1 : -1)));
         return rows;
       }
+      // 2.0: is this date the pay day itself (the day the cycle starts, before any move for a holiday)? Only for a
+      // pay cycle by day of the month; a holiday on that date is shown in yellow so the user sees it ahead.
+      function isPaydayDate(dateStr) {
+        if (!isDateStr(dateStr) || !state.budget || state.budget.mode === 'customRange') return false;
+        const sd = Math.min(Math.max(parseInt(state.budget.startDay, 10) || 1, 1), 31);
+        const y = parseInt(dateStr.slice(0, 4), 10), m = parseInt(dateStr.slice(5, 7), 10), d = parseInt(dateStr.slice(8, 10), 10);
+        return d === Math.min(sd, new Date(y, m, 0).getDate());
+      }
       function holidayPlanRowHtml(r) {
         const name = isEn() ? holidayNameEn(r.n) : r.n;
-        return '<li class="holiday-row flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="' + r.d + '">'
+        const pay = isPaydayDate(r.d);
+        const payCls = pay ? 'holiday-payday' : '';
+        return `<li class="holiday-row ${payCls} flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="${r.d}">`
           + '<strong class="holiday-row-date shrink-0 whitespace-nowrap text-xs text-obsidian pt-0.5">' + escapeHtml(fmtDateWd(r.d)) + '</strong>'
           + '<span class="holiday-row-name min-w-0 flex-1 break-words text-sm">' + escapeHtml(name)
+          // the tag can wrap inside the row on a narrow screen (max-w-full), it never sticks out
+          + (pay ? ' <span class="holiday-payday-badge inline-block max-w-full break-words text-xs font-bold rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('💰 ตรงวันเงินเดือนออก', '💰 Payday')) + '</span>' : '')
           + (r.own ? ' <span class="holiday-own-badge inline-block text-xs font-bold text-gold-deep bg-gold-tint border border-gold-border rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('วันหยุดเพิ่มเอง', 'Own')) + '</span>' : '')
           + '</span></li>';
       }
@@ -5974,7 +5991,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const head = t => '<h4 class="holiday-year-head text-xs font-bold text-obsidian bg-neutral-50 border border-neutral-200 rounded-lg px-2 py-1 mt-1">' + escapeHtml(t) + '</h4>';
         const cur = holidayPlanRows(year, todayStr);
         const nxt = holidayPlanRows(next, '0000-00-00');
-        let h = head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
+        const sdNum = Math.min(Math.max(parseInt(state.budget.startDay, 10) || 1, 1), 31);
+        let h = state.budget.mode === 'customRange' ? '' : '<p class="holiday-payday-legend text-xs leading-snug py-0.5">'
+          + escapeHtml(tr(`🟡 ตัวอักษรสีเหลือง = วันหยุดที่ตรงกับวันเงินเดือนออก (วันที่ ${sdNum})`, `🟡 Yellow = a holiday on your payday (day ${sdNum})`)) + '</p>';
+        h += head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
         h += cur.length ? '<ul class="space-y-0">' + cur.map(holidayPlanRowHtml).join('') + '</ul>'
           : '<p class="text-xs text-neutral-600 py-1">' + escapeHtml(tr('ไม่มีวันหยุดเหลือในปีนี้', 'No more holidays this year')) + '</p>';
         h += head(tr('ปี ' + yearLabel(next), 'Year ' + yearLabel(next)));
@@ -6603,32 +6623,25 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function isSavingsWithdraw(t) {
         return t.type === 'transfer' && isSavingsAccount(t.accountId) && !!t.toAccountId && !isSavingsAccount(t.toAccountId);
       }
-      // 2.0: "ยอดเงินแต่ละบัญชี" on the salary card (folded; the open state is kept while the app is open)
-      var accountBalancesOpen = false;
-      function renderAccountBalances() {
-        const box = document.getElementById('accountBalancesBox');
-        const list = document.getElementById('accountBalancesList');
-        if (!box || !list) return;
-        const accs = state.accounts || [];
-        box.style.display = accs.length >= 2 ? '' : 'none';
-        const tg = document.getElementById('accountBalancesToggle');
-        if (tg) tg.setAttribute('aria-expanded', String(accountBalancesOpen));
-        const ch = document.getElementById('accountBalancesChevron');
-        if (ch) ch.textContent = accountBalancesOpen ? '▴' : '▾';
-        list.style.display = accountBalancesOpen ? '' : 'none';
-        if (!accountBalancesOpen) return;
-        list.innerHTML = accs.map(a => {
-          const k = ACCOUNT_KINDS[accountKindOf(a.id)];
-          const bal = accountBalance(a);
-          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
-            <span class="min-w-0 truncate"><strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${k.icon} ${escapeHtml(tr(k.th, k.en))}</span></span>
-            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
-        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('เงินที่อยู่ในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) • ไม่ใช่ "เงินเหลือ" ของรอบนี้ • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Money in each wallet now (opening amount + every entry) • not this cycle\'s "money left" • not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
+      // 2.0: Settings → budget: the NEXT cycle (first and last day, length, and whether its payday moved), to plan a month ahead
+      function renderNextCyclePreview(win) {
+        const el = document.getElementById('budgetNextCycleText');
+        const box = document.getElementById('budgetNextCycleBox');
+        if (!el || !box) return;
+        if (state.budget.mode === 'customRange' || !win || !win.nextStart) { box.style.display = 'none'; return; }
+        const nx = getBudgetDateWindow(win.nextStart);
+        const days = daysBetweenStr(nx.start, nx.end) + 1;
+        let t = tr(`รอบถัดไป: ${fmtDateWd(nx.start)} ➔ ${fmtDateWd(nx.end)} (${days} วัน)`, `Next cycle: ${fmtDateWd(nx.start)} ➔ ${fmtDateWd(nx.end)} (${days} days)`);
+        if (state.budget.weekendRollback !== false && nx.startShiftReason) {
+          let why = isEn() ? holidayNameEn(nx.startShiftReason) : nx.startShiftReason;
+          if (isEn() && /[ก-๛]/.test(why)) why = 'a holiday';
+          t += tr(` • เงินเดือนออกเร็วขึ้น: เลื่อนจากวันที่ ${nx.targetDay} เพราะติด${why}`, ` • payday moves earlier: day ${nx.targetDay} is ${why}`);
+        } else {
+          t += tr(' • ตรงวันทำการ ไม่เลื่อน', ' • a working day, not moved');
+        }
+        el.textContent = t;
+        box.style.display = '';
       }
-      (function wireAccountBalances() {
-        const tg = document.getElementById('accountBalancesToggle');
-        if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
-      })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
         return t.type === 'income' && !isSavingsAccount(t.accountId);
@@ -6850,6 +6863,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         if (cyclePreviewEl && windowInfo.previewText) {
           cyclePreviewEl.textContent = windowInfo.previewText;
         }
+        renderNextCyclePreview(windowInfo);
 
                 const spentTHB = getLivingSpentTHB(windowInfo);
         const foreignCount = state.transactions.filter(t =>
@@ -6973,9 +6987,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          // (no "parked" line inside the money-left box any more: it mixed a wallet balance into this cycle's figure
-          // and users read it as part of the sum; wallet balances are only in "💼 เงินในแต่ละบัญชีตอนนี้")
-          renderAccountBalances();
+          // (no wallet balances on this card: a wallet's money is not this cycle's figure, and it confused people)
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
@@ -7356,7 +7368,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
-      var reconcileOpenId = null; // 2.0: the wallet whose "match the bank balance" box is open
       function renderAccounts() {
         renderCurrencyOptions();
         const currentSelectedAcc = transactionAccountSelect.value;
@@ -7398,15 +7409,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
               ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-h-[36px] cursor-pointer shrink-0" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
             </div>
-            ${reconcileOpenId === acc.id ? `
-            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
-              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(formatValueByCurrency(accountBalance(acc), acc.currency))})</label>
-              <div class="grid grid-cols-2 gap-2">
-                <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
-                <button type="button" data-reconcile-save="${escapeHtml(acc.id)}" class="min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
-              </div>
-            </div>` : ''}
-            <button type="button" data-reconcile="${escapeHtml(acc.id)}" class="adv-only w-full text-xs font-bold text-gold-deep min-h-[36px] cursor-pointer" aria-expanded="${reconcileOpenId === acc.id}">🏦 ${escapeHtml(reconcileOpenId === acc.id ? tr('ยกเลิก', 'Cancel') : tr('ปรับยอดให้ตรงธนาคาร', 'Match the bank balance'))}</button>
             <div class="adv-only grid grid-cols-2 gap-2">
               <select class="select min-w-0" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + acc.name)}">${kindOpts(accountKindOf(acc.id))}</select>
               <input type="number" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${escapeHtml(acc.id)}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + acc.name)}">
@@ -7439,33 +7441,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             saveState();
             renderAll();
             triggerToast(tr('บันทึกยอดยกมาแล้ว (ไม่นับเป็นรายรับ)', 'Opening amount saved (not counted as income)'), '💼');
-          });
-        });
-        // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
-        // (the entries stay as they are; this cycle's income and money left do not change)
-        accountListContainer.querySelectorAll('[data-reconcile]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-reconcile');
-            reconcileOpenId = reconcileOpenId === id ? null : id;
-            renderAccounts();
-            const inp = document.getElementById('reconcileInput'); if (inp) inp.focus();
-          });
-        });
-        accountListContainer.querySelectorAll('[data-reconcile-save]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-reconcile-save'));
-            const inp = document.getElementById('reconcileInput');
-            const real = inp ? parseFloat(inp.value) : NaN;
-            if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
-            const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
-            const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
-            if (op) acc.opening = op; else delete acc.opening;
-            reconcileOpenId = null;
-            saveState();
-            renderAccounts();
-            renderAll();
-            triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
-              : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
           });
         });
         renderTopupSettings();
@@ -7663,7 +7638,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         state.transactions.unshift(tx);
         markDataModified();
         renderAll();
-        triggerToast(tr('เติมเงิน ', 'Topped up ') + walletNameOut(to.name) + ' ' + formatValueByCurrency(t.amount, tx.currency) + tr(' • คงเหลือ ', ' • now ') + formatValueByCurrency(accountBalance(to), to.currency), '🔁');
+        triggerToast(tr('เติมเงิน ', 'Topped up ') + walletNameOut(to.name) + ' ' + formatValueByCurrency(t.amount, tx.currency), '🔁');
       }
       window.doTopup = doTopup;
 
@@ -8017,7 +7992,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
         'แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ': 'The app sets the wallet types so "money left" matches how you really use money. You can change them any time',
         'ไว้ทีหลัง': 'Later', '🔁 ปุ่มเติมเงิน (หน้าแรก)': '🔁 Top-up button (Home)', 'แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม': 'One tap saves a transfer of the set amount from one wallet to another • enter 0 to turn it off',
-        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '💼 เงินในแต่ละบัญชีตอนนี้': '💼 Money in each wallet now', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
+        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '📆 วางแผนล่วงหน้า': '📆 Plan ahead', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
           'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
             'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',
@@ -9198,7 +9173,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             window.closeEditModal();
             markDataModified();
             renderAll();
-            triggerToast(tr('เปลี่ยนเป็นยอดยกมาแล้ว', 'Now the opening amount') + ' • ' + walletNameOut(acc.name) + ' ' + formatValueByCurrency(accountBalance(acc), acc.currency), '💼');
+            triggerToast(tr('เปลี่ยนเป็นยอดยกมาแล้ว', 'Now the opening amount') + ' • ' + walletNameOut(acc.name), '💼');
           }
         });
       }
@@ -14506,8 +14481,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💰 การ์ด <b>เงินเดือนรอบนี้</b> นับเฉพาะรายการในรอบนี้ และเริ่มใหม่ทุกรอบ (ไม่สะสมต่อ) • <b>เงินเหลือ</b> = รายรับ − บิลประจำ − เงินออม − ไลฟ์สไตล์`,
             `💼 <b>ประเภทบัญชี</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน): 💵 <b>ใช้จ่าย</b> นับตามปกติ • 🅿️ <b>พักเงิน</b> เงินเดือนที่พักไว้ก่อนโอนมาใช้ โอนไปมาไม่นับอะไร ยังเป็นเงินเหลือ • 🐷 <b>เงินออม</b> และ 📈 <b>ลงทุน</b> ไม่นับเป็นเงินเหลือ โอนเข้า = ออม โอนออกมาใช้ = ถอนออม`,
             `🧭 มีบัญชีที่ 2 เมื่อไร แอปถามว่า <b>คุณใช้เงินแบบไหน</b> แล้วตั้งประเภทให้ (เปิดใหม่ได้ที่ปุ่ม 🧭 ในหน้าตั้งค่าเดียวกัน)`,
-            `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b> • ดูเงินที่อยู่ในแต่ละบัญชีที่ <b>💼 เงินในแต่ละบัญชีตอนนี้</b> ใต้การ์ดเงินเดือน (เป็นยอดในบัญชี ไม่ใช่เงินเหลือของรอบ)`,
-            `🏦 ยอดในแอปไม่ตรงกับธนาคาร? แตะ <b>ปรับยอดให้ตรงธนาคาร</b> ใต้ชื่อบัญชี แล้วพิมพ์ยอดจริง แอปใส่ส่วนต่างเป็นยอดยกมาให้ (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน`,
+            `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b>`,
+            `📆 ตั้งค่า → <b>งบประมาณและวันตัดรอบ</b> บอก <b>รอบถัดไป</b> ว่าเริ่มและจบวันไหน มีกี่วัน และวันเงินเดือนออกถูกเลื่อนไหม จะได้วางแผนล่วงหน้า 1 เดือน`,
+            `🟡 ตั้งค่า → <b>วันหยุด</b>: วันหยุดที่ตรงกับ <b>วันเงินเดือนออก</b> (วันเริ่มรอบ) แสดงเป็นตัวอักษรสีเหลือง ให้รู้ล่วงหน้าว่าวันนั้นเงินจะออกวันเดิมหรือเลื่อน`,
             `🔁 <b>ปุ่มเติมเงิน</b>: ตั้งที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน (จากบัญชีไหน ไปบัญชีไหน ครั้งละเท่าไร) แล้วแตะในปุ่มลัดหน้าแรกเพื่อบันทึกการโอนทันที • โหมดง่ายซ่อนเรื่องเหล่านี้ไว้`,
             `🎉 ถึงวันเงินเดือนออก แอปจะชวนให้ลงเงินเดือนรอบนี้`] },
           en: { t: 'Budget and pay cycle', i: [
@@ -14519,8 +14495,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💰 The <b>This pay cycle</b> card counts only this cycle's entries and starts again every cycle (it does not add up) • <b>Money left</b> = income − bills − savings − lifestyle`,
             `💼 <b>Wallet types</b> (Settings → Wallets & currencies): 💵 <b>Spending</b> counts as usual • 🅿️ <b>Holding</b> salary parked before you move it to spend; moving money back and forth changes nothing, it is still money left • 🐷 <b>Savings</b> and 📈 <b>Investment</b> are not money left; moving money in = saving, taking it out = using savings`,
             `🧭 When you add a 2nd wallet, the app asks <b>how you use your money</b> and sets the types (open it again with the 🧭 button on the same settings page)`,
-            `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b> • see the money in every wallet in <b>💼 Money in each wallet now</b> under the salary card (a wallet balance, not this cycle's money left)`,
-            `🏦 The app's balance is not the bank's? Tap <b>Match the bank balance</b> under the wallet's name and type the real balance; the app puts the difference into the opening amount (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead`,
+            `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b>`,
+            `📆 Settings → <b>Budget & cycle day</b> shows the <b>next cycle</b>: its first and last day, how many days, and whether the payday was moved, so you can plan a month ahead`,
+            `🟡 Settings → <b>Holidays</b>: a holiday that falls on your <b>payday</b> (the first day of the cycle) is shown in yellow, so you know ahead whether the money comes on the usual day or moves`,
             `🔁 <b>Top-up button</b>: set it in Settings → Wallets & currencies (from which wallet, to which, how much) and tap it in the Home shortcuts to save the transfer at once • simple mode hides all this`,
             `🎉 On payday the app asks you to enter this cycle's salary`] } },
         { id: 'alerts', icon: '🔔',

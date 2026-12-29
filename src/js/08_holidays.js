@@ -20,7 +20,7 @@
         }
 
         customHolidaysListContainer.innerHTML = list.map((h, idx) => `
-          <span class="bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
+          <span class="${isPaydayDate(h.date) ? 'holiday-payday' : ''} bg-gold-tint border border-gold-border px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-gold-deep">
             <span>📅 <strong>${escapeHtml(fmtDate(h.date))}</strong>: ${escapeHtml(h.name)}</span>
             <button type="button" class="text-gold-deep hover:text-rose-600 font-bold ml-1 cursor-pointer" data-remove-holiday="${idx}" title="ลบวันหยุดนี้">×</button>
           </span>
@@ -285,11 +285,23 @@
         rows.sort((x, y) => x.d.localeCompare(y.d) || (x.own === y.own ? 0 : (x.own ? 1 : -1)));
         return rows;
       }
+      // 2.0: is this date the pay day itself (the day the cycle starts, before any move for a holiday)? Only for a
+      // pay cycle by day of the month; a holiday on that date is shown in yellow so the user sees it ahead.
+      function isPaydayDate(dateStr) {
+        if (!isDateStr(dateStr) || !state.budget || state.budget.mode === 'customRange') return false;
+        const sd = Math.min(Math.max(parseInt(state.budget.startDay, 10) || 1, 1), 31);
+        const y = parseInt(dateStr.slice(0, 4), 10), m = parseInt(dateStr.slice(5, 7), 10), d = parseInt(dateStr.slice(8, 10), 10);
+        return d === Math.min(sd, new Date(y, m, 0).getDate());
+      }
       function holidayPlanRowHtml(r) {
         const name = isEn() ? holidayNameEn(r.n) : r.n;
-        return '<li class="holiday-row flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="' + r.d + '">'
+        const pay = isPaydayDate(r.d);
+        const payCls = pay ? 'holiday-payday' : '';
+        return `<li class="holiday-row ${payCls} flex items-start gap-2 py-1 border-b border-neutral-100 last:border-0" data-holiday-date="${r.d}">`
           + '<strong class="holiday-row-date shrink-0 whitespace-nowrap text-xs text-obsidian pt-0.5">' + escapeHtml(fmtDateWd(r.d)) + '</strong>'
           + '<span class="holiday-row-name min-w-0 flex-1 break-words text-sm">' + escapeHtml(name)
+          // the tag can wrap inside the row on a narrow screen (max-w-full), it never sticks out
+          + (pay ? ' <span class="holiday-payday-badge inline-block max-w-full break-words text-xs font-bold rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('💰 ตรงวันเงินเดือนออก', '💰 Payday')) + '</span>' : '')
           + (r.own ? ' <span class="holiday-own-badge inline-block text-xs font-bold text-gold-deep bg-gold-tint border border-gold-border rounded-full px-1.5 leading-tight align-middle">' + escapeHtml(tr('วันหยุดเพิ่มเอง', 'Own')) + '</span>' : '')
           + '</span></li>';
       }
@@ -301,7 +313,10 @@
         const head = t => '<h4 class="holiday-year-head text-xs font-bold text-obsidian bg-neutral-50 border border-neutral-200 rounded-lg px-2 py-1 mt-1">' + escapeHtml(t) + '</h4>';
         const cur = holidayPlanRows(year, todayStr);
         const nxt = holidayPlanRows(next, '0000-00-00');
-        let h = head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
+        const sdNum = Math.min(Math.max(parseInt(state.budget.startDay, 10) || 1, 1), 31);
+        let h = state.budget.mode === 'customRange' ? '' : '<p class="holiday-payday-legend text-xs leading-snug py-0.5">'
+          + escapeHtml(tr(`🟡 ตัวอักษรสีเหลือง = วันหยุดที่ตรงกับวันเงินเดือนออก (วันที่ ${sdNum})`, `🟡 Yellow = a holiday on your payday (day ${sdNum})`)) + '</p>';
+        h += head(tr('ปี ' + yearLabel(year) + ' (ที่เหลือ)', 'Year ' + yearLabel(year) + ' (remaining)'));
         h += cur.length ? '<ul class="space-y-0">' + cur.map(holidayPlanRowHtml).join('') + '</ul>'
           : '<p class="text-xs text-neutral-600 py-1">' + escapeHtml(tr('ไม่มีวันหยุดเหลือในปีนี้', 'No more holidays this year')) + '</p>';
         h += head(tr('ปี ' + yearLabel(next), 'Year ' + yearLabel(next)));

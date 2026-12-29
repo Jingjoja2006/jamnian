@@ -95,7 +95,7 @@
             window.closeEditModal();
             markDataModified();
             renderAll();
-            triggerToast(tr('เปลี่ยนเป็นยอดยกมาแล้ว', 'Now the opening amount') + ' • ' + walletNameOut(acc.name) + ' ' + formatValueByCurrency(accountBalance(acc), acc.currency), '💼');
+            triggerToast(tr('เปลี่ยนเป็นยอดยกมาแล้ว', 'Now the opening amount') + ' • ' + walletNameOut(acc.name), '💼');
           }
         });
       }

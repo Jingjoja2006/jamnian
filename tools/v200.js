@@ -483,24 +483,9 @@ const addEntry = async (b, text) => {
     w.openEditModal('e1'); await sleep(30);
     ok(d.getElementById('editToOpeningBtn').style.display === 'none', 'no opening-amount button on an expense');
     w.closeEditModal();
-    // balances of each wallet (folded under the salary card)
-    d.getElementById('accountBalancesToggle').click(); await sleep(40);
-    const bl = T(d.getElementById('accountBalancesList'));
-    ok(/Cash.*฿27,500\.00/.test(bl) && /พักเงิน.*฿11,200\.00/.test(bl), 'money in each wallet: Cash 30,000 − 2,000 + 500 − 1,000 = 27,500, savings 11,200: ' + bl.slice(0, 160));
-    // match the bank balance: the real balance is typed, the difference becomes the opening amount
-    const net0 = tx('cashflowNetRemainingText');
-    d.querySelector('[data-reconcile="main"]').click(); await sleep(40);
-    ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'match box shows the app\'s balance: ' + T(d.querySelector('label[for="reconcileInput"]')));
-    d.getElementById('reconcileInput').value = '28670.51';
-    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
-    const mainAcc = st(w).accounts.find(a => a.id === 'main');
-    ok(mainAcc.opening === 1170.51 && !d.getElementById('reconcileInput'), 'difference 1,170.51 saved as the opening amount: ' + mainAcc.opening);
-    ok(tx('cashflowNetRemainingText') === net0 && tx('cashflowIncomeText') === '฿30,000.00', 'money left and income do not change: ' + tx('cashflowNetRemainingText'));
-    ok(/Cash.*฿28,670\.51/.test(T(d.getElementById('accountBalancesList'))), 'wallet balance now matches the bank: ' + T(d.getElementById('accountBalancesList')).slice(0, 80));
-    d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
-    d.getElementById('reconcileInput').value = '28000';
-    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(60);
-    ok(st(w).accounts.find(a => a.id === 'main').opening === 500, 'matching again lowers the opening amount (1,170.51 − 670.51 = 500): ' + st(w).accounts.find(a => a.id === 'main').opening);
+    // no per-wallet balance card on Home, and no "match the bank balance" in Settings (both confused people)
+    ok(!d.getElementById('accountBalancesBox') && !d.getElementById('accountBalancesList') && !d.querySelector('[data-reconcile]') && !/ปรับยอดให้ตรงธนาคาร/.test(T(d.querySelector('details[data-section="accounts"]'))), 'no wallet-balance card on Home and no "match the bank balance" in Settings');
+    ok(!/function renderAccountBalances|reconcileInput/.test(html), 'their code is gone');
     // add a wallet with a type and an opening amount
     d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings'; d.getElementById('newAccountOpening').value = '5000';
     d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
@@ -530,7 +515,39 @@ const addEntry = async (b, text) => {
     ok(tt && tt.amount === 1000 && tt.toAccountId === sb.accounts[0].id && tt.date === '2026-12-15', 'one tap: a 1,000 transfer from B to the main wallet');
     ok(T(d.getElementById('cashflowSavingsText')) === '-฿0.00', 'top-up between holding and spending is not savings');
     // simple mode hides the types, the opening amounts and the top-up settings
-    ok(/adv-only/.test(d.getElementById('topupSettingsBox').className) && /adv-only/.test(d.querySelector('[data-account-kind]').parentElement.className) && /adv-only/.test(d.getElementById('accountBalancesBox').className), 'simple mode hides wallet types, opening amounts, top-up and balances');
+    ok(/adv-only/.test(d.getElementById('topupSettingsBox').className) && /adv-only/.test(d.querySelector('[data-account-kind]').parentElement.className), 'simple mode hides wallet types, opening amounts and top-up');
+  }
+
+  // ---------- 12. holidays on the pay day (yellow) and the next cycle in Settings ----------
+  {
+    // pay day = the 29th, today 15 Dec 2026. A custom holiday on 29 Jan 2027 (the pay day) and one on 28 Jan (not the pay day)
+    b = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'cycleDay', weekendRollback: true,
+      customHolidays: [{ date: '2027-01-29', name: 'หยุดบริษัท' }, { date: '2027-01-28', name: 'หยุดอื่น' }] } }), '2026-12-15');
+    ({ w, d } = b);
+    const pay = d.querySelectorAll('#holidayPlanList .holiday-row.holiday-payday');
+    ok(pay.length >= 1 && [...pay].every(r => /-29$/.test(r.getAttribute('data-holiday-date'))) && [...pay].some(r => r.getAttribute('data-holiday-date') === '2027-01-29' && /หยุดบริษัท/.test(T(r)) && /ตรงวันเงินเดือนออก/.test(T(r))), 'holiday plan: only holidays on the 29th are marked yellow: ' + [...pay].map(r => r.getAttribute('data-holiday-date')).join(','));
+    ok(!d.querySelector('#holidayPlanList [data-holiday-date="2027-01-28"]').classList.contains('holiday-payday'), 'a holiday on another day is not marked');
+    const chips = [...d.querySelectorAll('#customHolidaysListContainer span.holiday-payday')];
+    ok(chips.length === 1 && /หยุดบริษัท/.test(T(chips[0])), 'the added-holiday chip on the pay day is marked too');
+    ok(/สีเหลือง/.test(T(d.querySelector('#holidayPlanList .holiday-payday-legend'))), 'a short legend explains the yellow: ' + T(d.querySelector('#holidayPlanList .holiday-payday-legend')));
+    const appCss2 = fs.readFileSync(require('path').join(ROOT, 'src', 'css', 'app.css'), 'utf8');
+    ok(/holiday-row\.holiday-payday \.holiday-row-date[^{]*\{ color: #A16207/.test(appCss2) && /theme-dark[^{]*holiday-payday[^{]*\{ color: #FACC15/.test(appCss2), 'yellow on both themes (darker yellow on the light theme)');
+    // customRange: no marks, no legend
+    b = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'customRange', startDate: '2026-12-01', endDate: '2026-12-31', weekendRollback: true, customHolidays: [{ date: '2027-01-29', name: 'หยุดบริษัท' }] } }), '2026-12-15');
+    ok(b.d.querySelectorAll('#holidayPlanList .holiday-payday').length === 0 && !b.d.querySelector('.holiday-payday-legend') && b.d.getElementById('budgetNextCycleBox').style.display === 'none', 'fixed dates: no yellow marks and no next-cycle box');
+    // English
+    b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: '2027-01-29', name: 'Company day' }] } }), '2026-12-15');
+    ok(/Payday/.test(T(b.d.querySelector('#holidayPlanList .holiday-payday'))) && !TH.test(T(b.d.querySelector('#holidayPlanList .holiday-payday-legend'))), 'English: "Payday" tag and legend: ' + T(b.d.querySelector('#holidayPlanList .holiday-payday-legend')));
+    // next cycle (today 15 Dec 2026, day 29: this cycle 29 Nov - 28 Dec, next 29 Dec 2026 - 28 Jan 2027)
+    b = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'cycleDay', weekendRollback: true } }), '2026-12-15');
+    const nc = T(b.d.getElementById('budgetNextCycleText'));
+    ok(b.d.getElementById('budgetNextCycleBox').style.display !== 'none' && /รอบถัดไป: อ\. 29 ธ\.ค\. 26 ➔ พฤ\. 28 ม\.ค\. 27 \(31 วัน\)/.test(nc) && /ตรงวันทำการ/.test(nc), 'Settings: the next cycle with its dates, length and "not moved": ' + nc);
+    // a holiday on the next payday moves it earlier: 29 Dec 2026 is a company holiday: the next cycle starts Monday 28 Dec
+    b = await open(base({ budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: '2026-12-29', name: 'หยุดบริษัท' }] } }), '2026-12-15');
+    const nc2 = T(b.d.getElementById('budgetNextCycleText'));
+    ok(/เลื่อนจากวันที่ 29 เพราะติดหยุดบริษัท/.test(nc2) && /เงินเดือนออกเร็วขึ้น/.test(nc2), 'next cycle: a holiday on its payday says the payday moves: ' + nc2);
+    b = await open(base({ lang: 'en', budget: { amount: 9000, limitOn: true, startDay: 29, mode: 'cycleDay', weekendRollback: true } }), '2026-12-15');
+    ok(/Next cycle/.test(T(b.d.getElementById('budgetNextCycleText'))) && !TH.test(T(b.d.getElementById('budgetNextCycleBox'))), 'English: next cycle has no Thai: ' + T(b.d.getElementById('budgetNextCycleBox')));
   }
 
   // header blank on iPhone after an entry: no backdrop blur on the header, the EXP glow has no animated box-shadow

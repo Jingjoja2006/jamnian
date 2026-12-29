@@ -66,32 +66,25 @@
       function isSavingsWithdraw(t) {
         return t.type === 'transfer' && isSavingsAccount(t.accountId) && !!t.toAccountId && !isSavingsAccount(t.toAccountId);
       }
-      // 2.0: "ยอดเงินแต่ละบัญชี" on the salary card (folded; the open state is kept while the app is open)
-      var accountBalancesOpen = false;
-      function renderAccountBalances() {
-        const box = document.getElementById('accountBalancesBox');
-        const list = document.getElementById('accountBalancesList');
-        if (!box || !list) return;
-        const accs = state.accounts || [];
-        box.style.display = accs.length >= 2 ? '' : 'none';
-        const tg = document.getElementById('accountBalancesToggle');
-        if (tg) tg.setAttribute('aria-expanded', String(accountBalancesOpen));
-        const ch = document.getElementById('accountBalancesChevron');
-        if (ch) ch.textContent = accountBalancesOpen ? '▴' : '▾';
-        list.style.display = accountBalancesOpen ? '' : 'none';
-        if (!accountBalancesOpen) return;
-        list.innerHTML = accs.map(a => {
-          const k = ACCOUNT_KINDS[accountKindOf(a.id)];
-          const bal = accountBalance(a);
-          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
-            <span class="min-w-0 truncate"><strong class="text-obsidian">${escapeHtml(walletNameOut(a.name))}</strong> <span class="text-xs text-neutral-500">${k.icon} ${escapeHtml(tr(k.th, k.en))}</span></span>
-            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
-        }).join('') + `<p class="text-xs text-neutral-500 leading-snug">${escapeHtml(tr('เงินที่อยู่ในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) • ไม่ใช่ "เงินเหลือ" ของรอบนี้ • ไม่ตรงกับธนาคาร? แตะ 🏦 ปรับยอดให้ตรงธนาคาร ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Money in each wallet now (opening amount + every entry) • not this cycle\'s "money left" • not the same as the bank? Tap 🏦 Match the bank balance in Settings → Wallets & currencies'))}</p>`;
+      // 2.0: Settings → budget: the NEXT cycle (first and last day, length, and whether its payday moved), to plan a month ahead
+      function renderNextCyclePreview(win) {
+        const el = document.getElementById('budgetNextCycleText');
+        const box = document.getElementById('budgetNextCycleBox');
+        if (!el || !box) return;
+        if (state.budget.mode === 'customRange' || !win || !win.nextStart) { box.style.display = 'none'; return; }
+        const nx = getBudgetDateWindow(win.nextStart);
+        const days = daysBetweenStr(nx.start, nx.end) + 1;
+        let t = tr(`รอบถัดไป: ${fmtDateWd(nx.start)} ➔ ${fmtDateWd(nx.end)} (${days} วัน)`, `Next cycle: ${fmtDateWd(nx.start)} ➔ ${fmtDateWd(nx.end)} (${days} days)`);
+        if (state.budget.weekendRollback !== false && nx.startShiftReason) {
+          let why = isEn() ? holidayNameEn(nx.startShiftReason) : nx.startShiftReason;
+          if (isEn() && /[ก-๛]/.test(why)) why = 'a holiday';
+          t += tr(` • เงินเดือนออกเร็วขึ้น: เลื่อนจากวันที่ ${nx.targetDay} เพราะติด${why}`, ` • payday moves earlier: day ${nx.targetDay} is ${why}`);
+        } else {
+          t += tr(' • ตรงวันทำการ ไม่เลื่อน', ' • a working day, not moved');
+        }
+        el.textContent = t;
+        box.style.display = '';
       }
-      (function wireAccountBalances() {
-        const tg = document.getElementById('accountBalancesToggle');
-        if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
-      })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
         return t.type === 'income' && !isSavingsAccount(t.accountId);
@@ -313,6 +306,7 @@
         if (cyclePreviewEl && windowInfo.previewText) {
           cyclePreviewEl.textContent = windowInfo.previewText;
         }
+        renderNextCyclePreview(windowInfo);
 
                 const spentTHB = getLivingSpentTHB(windowInfo);
         const foreignCount = state.transactions.filter(t =>
@@ -436,9 +430,7 @@
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          // (no "parked" line inside the money-left box any more: it mixed a wallet balance into this cycle's figure
-          // and users read it as part of the sum; wallet balances are only in "💼 เงินในแต่ละบัญชีตอนนี้")
-          renderAccountBalances();
+          // (no wallet balances on this card: a wallet's money is not this cycle's figure, and it confused people)
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
