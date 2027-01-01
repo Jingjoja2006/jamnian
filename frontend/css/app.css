@@ -553,3 +553,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     .wallet-default-badge { line-height: 1.6; white-space: nowrap; }
     /* 2.0: a preview row of the CSV import (long notes wrap inside the row) */
     .csv-prev-row { overflow-wrap: anywhere; }
+
+/* 2.0: Home installment line tapped: the Plan card gets a gold outline for about 2 seconds */
+.inst-flash { outline: 3px solid #C9A227; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .inst-flash { transition: outline-color .3s; } }
+[data-inst-go]:focus-visible, [data-wallet-row]:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; }

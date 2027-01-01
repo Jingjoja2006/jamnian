@@ -167,6 +167,21 @@
           const dt = document.getElementById('historyDrillText');
           if (dt) dt.textContent = k ? tr('กำลังดูเฉพาะ: ' + k.th, 'Showing only: ' + k.en) : '';
         }
+        // 2.0: the wallet chip stays only while its wallet and its cycle range are still what the list shows
+        if (historyWalletView) {
+          const hv = historyWalletView, r = historyRangeNow();
+          if (state.accountFilter !== hv.id || state.activePeriod !== 'custom' || r.start !== hv.start || r.end !== hv.end || !(state.accounts || []).some(a => a.id === hv.id)) historyWalletView = null;
+        }
+        const walletChip = document.getElementById('historyWalletChip');
+        if (walletChip) {
+          walletChip.style.display = historyWalletView ? 'flex' : 'none';
+          if (historyWalletView) {
+            const wa = state.accounts.find(a => a.id === historyWalletView.id);
+            const rng = fmtDate(historyWalletView.start) + ' – ' + fmtDate(historyWalletView.end);
+            document.getElementById('historyWalletText').textContent = tr(`กำลังดู: ${walletLabel(wa)} • รอบนี้ ${rng}`, `Showing: ${walletLabel(wa)} • this cycle ${rng}`);
+            document.getElementById('historyWalletClear').textContent = tr('✕ ย้อนกลับ', '✕ Back');
+          }
+        }
         const filteredHistory = filterTransactionsByPeriod();
         renderTable(filteredHistory);
         renderHistorySummary(filteredHistory);

@@ -116,6 +116,7 @@
           const id = btn.getAttribute('data-screen');
           if (id === 'screen-list') {
             if (historyDrill) { historyDrill = null; state.typeFilter = 'all'; }
+            if (historyWalletView) clearWalletCycle(false);
             // 1.64: coming into "รายงาน" from another tab, the list starts on this pay cycle again
             // (a period picked inside Reports stays while the user stays there)
             const inReports = ['screen-list', 'screen-reports'].some(s => { const el = document.getElementById(s); return el && el.classList.contains('active'); });
@@ -203,9 +204,59 @@
         savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isCycleSavingsIn(t) || isSavingsWithdraw(t) },
         living: { th: '🎨 ไลฟ์สไตล์', en: '🎨 Lifestyle', test: t => isLivingExpense(t) }
       };
+      // 2.0: Home → a wallet in 💼 ยอดรวมบัญชี: the list filtered to that wallet for this pay cycle. The view before is kept
+      // in historyWalletView.prev so the chip's ✕ can put it back (a view opened from another wallet keeps the first prev).
+      var historyWalletView = null; // { id, start, end, prev }
+      function openWalletCycle(id) {
+        const acc = (state.accounts || []).find(a => a.id === id);
+        if (!acc) return;
+        const win = getBudgetDateWindow();
+        const prev = historyWalletView ? historyWalletView.prev : {
+          activePeriod: state.activePeriod, historySelectedDay: state.historySelectedDay, historySelectedMonth: state.historySelectedMonth,
+          historySelectedYear: state.historySelectedYear, historyCustomStart: state.historyCustomStart, historyCustomEnd: state.historyCustomEnd,
+          typeFilter: state.typeFilter, tagFilter: state.tagFilter, currencyFilter: state.currencyFilter, accountFilter: state.accountFilter
+        };
+        historyDrill = null;
+        state.typeFilter = 'all'; state.tagFilter = 'all'; state.currencyFilter = 'all'; state.accountFilter = id;
+        if (filterTagSelect) filterTagSelect.value = 'all';
+        if (filterAccountSelect) filterAccountSelect.value = id;
+        const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = 'all';
+        if (transactionSearchInput) transactionSearchInput.value = '';
+        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
+        if (historyCustomStart) historyCustomStart.value = win.start;
+        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        historyWalletView = { id: id, start: win.start, end: win.end, prev: prev };
+        syncPeriodButtonsUI();
+        saveState();
+        switchScreen('screen-list');
+      }
+      window.openWalletCycle = openWalletCycle;
+      function clearWalletCycle(render) {
+        const v = historyWalletView;
+        if (!v) return;
+        historyWalletView = null;
+        Object.assign(state, v.prev);
+        if (!(state.accounts || []).some(a => a.id === state.accountFilter)) state.accountFilter = 'all';
+        if (filterAccountSelect) filterAccountSelect.value = state.accountFilter;
+        if (filterTagSelect) filterTagSelect.value = state.tagFilter || 'all';
+        const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = state.currencyFilter || 'all';
+        if (historyDayInput) historyDayInput.value = state.historySelectedDay || todayStr;
+        if (historyMonthInput) historyMonthInput.value = state.historySelectedMonth || todayStr.slice(0, 7);
+        if (historyYearInput && state.historySelectedYear) historyYearInput.value = state.historySelectedYear;
+        if (historyCustomStart) historyCustomStart.value = state.historyCustomStart || '';
+        if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
+        syncPeriodButtonsUI();
+        saveState();
+        if (render) renderAnalyticsAndTable();
+      }
+      (function wireWalletCycle() {
+        const clr = document.getElementById('historyWalletClear');
+        if (clr) clr.addEventListener('click', () => clearWalletCycle(true));
+      })();
       function openCycleDrill(kind) {
         if (!DRILL_KINDS[kind]) return;
         const win = getBudgetDateWindow();
+        if (historyWalletView) clearWalletCycle(false);
         historyDrill = kind;
         // 1.46: the type buttons (ทั้งหมด / รายจ่าย / รายรับ / โอน) show the kind that was tapped.
         // Savings can be saved as a transfer or as an expense: only pick one when this cycle's savings are all one kind.

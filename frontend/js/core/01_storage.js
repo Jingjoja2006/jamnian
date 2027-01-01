@@ -452,8 +452,7 @@
           if (from && to && from !== to && Number.isFinite(amt) && amt > 0 && amt <= 1e9) state.topup = { from, to, amount: Math.round(amt * 100) / 100 };
         }
         state.moneyStyleAsked = parsed.moneyStyleAsked === true;
-        // 2.0: the last round-off choice in "💳 ชำระบัตร" (pay what is above the nearest 10 / 100 / 1,000)
-        state.cardPayRound = [10, 100, 1000].indexOf(Number(parsed.cardPayRound)) !== -1 ? Number(parsed.cardPayRound) : 100;
+        delete state.cardPayRound; // the round-off choice of "💳 ชำระบัตร" was removed: old data may still carry it
         // 2.0: the default wallet and the last salary wallet: ids of wallets that exist, else '' (= the first wallet)
         const walletIds = new Set((state.accounts || []).map(a => a.id));
         state.defaultAccountId = typeof parsed.defaultAccountId === 'string' && walletIds.has(parsed.defaultAccountId) ? parsed.defaultAccountId : '';

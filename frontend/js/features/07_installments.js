@@ -431,6 +431,21 @@
         };
       }
 
+      // 2.0: Home → a line of the installments card: open the Plan screen's installments section, scroll that card into view
+      // (centred, smooth unless the phone asks for less motion) and outline it in gold for about 2 seconds
+      let instFlashTimer = null;
+      function goToInstallment(id) {
+        openSettingsSection('installments');
+        document.querySelectorAll('.inst-flash').forEach(el => el.classList.remove('inst-flash'));
+        const card = Array.from(document.querySelectorAll('[data-inst-card]')).find(el => el.getAttribute('data-inst-card') === id);
+        if (!card) return;
+        const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+        card.classList.add('inst-flash');
+        clearTimeout(instFlashTimer);
+        instFlashTimer = setTimeout(() => card.classList.remove('inst-flash'), 2000);
+      }
+      window.goToInstallment = goToInstallment;
       function renderInstallmentsHome() {
         const card = document.getElementById('installmentsCard');
         if (!card) return;
@@ -448,8 +463,13 @@
         box.textContent = '';
         list.slice().sort((a, b) => String(installmentNextDue(a)).localeCompare(String(installmentNextDue(b)))).slice(0, 3).forEach(inst => {
           const info = installmentLine(inst);
+          // 2.0: tapping a line jumps to that installment on the Plan screen (see goToInstallment)
           const wrap = document.createElement('div');
-          wrap.className = 'space-y-1';
+          wrap.className = 'space-y-1 cursor-pointer min-h-[44px] rounded-xl';
+          wrap.setAttribute('role', 'button');
+          wrap.setAttribute('tabindex', '0');
+          wrap.setAttribute('data-inst-go', inst.id);
+          wrap.setAttribute('aria-label', tr('ดูรายการผ่อนในหน้าแผน: ', 'Show in Plan: ') + inst.title);
           const top = document.createElement('div');
           top.className = 'flex items-start justify-between gap-2';
           const name = document.createElement('span');
@@ -458,8 +478,13 @@
           const per = document.createElement('span');
           per.className = 'text-sm font-bold text-obsidian tabular-nums shrink-0';
           per.textContent = formatValueByCurrency(info.per, info.cur) + '/เดือน';
+          const chev = document.createElement('span');
+          chev.className = 'text-gold-deep font-bold shrink-0';
+          chev.setAttribute('aria-hidden', 'true');
+          chev.textContent = '›';
           top.appendChild(name);
           top.appendChild(per);
+          top.appendChild(chev);
           const sub = document.createElement('p');
           sub.className = 'text-xs text-neutral-600';
           sub.textContent = `เหลือ ${formatValueByCurrency(info.left, info.cur)} • งวดถัดไป ${fmtDate(info.next)} • จบ ${fmtMonth(info.end)}` +
@@ -499,6 +524,7 @@
             const card = installmentCard(inst);
             return planItemCard({
               title: '💳 ' + escapeHtml(inst.title),
+              attrs: 'data-inst-card="' + escapeHtml(inst.id) + '"',
               lines: [
                 `งวด ${inst.paidCount}/${inst.months} • งวดละ ${escapeHtml(formatValueByCurrency(info.per, info.cur))} • ทุกวันที่ ${inst.dayOfMonth}`,
                 `เหลือ ${escapeHtml(formatValueByCurrency(info.left, info.cur))} • งวดถัดไป ${escapeHtml(fmtDate(info.next))} • จบ ${escapeHtml(fmtMonth(info.end))}`
@@ -726,6 +752,14 @@
         });
       }
 
+      const installmentsHomeListEl = document.getElementById('installmentsHomeList');
+      if (installmentsHomeListEl) {
+        installmentsHomeListEl.addEventListener('click', e => { const r = e.target.closest('[data-inst-go]'); if (r) goToInstallment(r.getAttribute('data-inst-go')); });
+        installmentsHomeListEl.addEventListener('keydown', e => {
+          const r = e.target.closest('[data-inst-go]');
+          if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goToInstallment(r.getAttribute('data-inst-go')); }
+        });
+      }
       const installmentsManageBtnEl = document.getElementById('installmentsManageBtn');
       if (installmentsManageBtnEl) installmentsManageBtnEl.addEventListener('click', () => openSettingsSection('installments'));
 

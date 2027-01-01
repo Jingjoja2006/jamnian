@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-99gZ7Sv82jd5GK339mJ8xHYd/DqRIJrUgDHl2ymbpNs=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-ZoQoRqjShiuQooq3xcnDjMqbgAugvbbWRWm+ProwlTs=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -583,6 +583,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     .wallet-default-badge { line-height: 1.6; white-space: nowrap; }
     /* 2.0: a preview row of the CSV import (long notes wrap inside the row) */
     .csv-prev-row { overflow-wrap: anywhere; }
+
+/* 2.0: Home installment line tapped: the Plan card gets a gold outline for about 2 seconds */
+.inst-flash { outline: 3px solid #C9A227; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .inst-flash { transition: outline-color .3s; } }
+[data-inst-go]:focus-visible, [data-wallet-row]:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; }
   </style>
   <!-- 1.59: Tailwind styles compiled ahead of time (node tools\build_css.js; theme in tools\tailwind.config.js).
        After the page's own <style>, where the old Tailwind CDN put its styles too. -->
@@ -1216,6 +1221,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           <div id="historyDrillChip" class="flex items-center justify-between gap-2 bg-obsidian text-white rounded-2xl px-3.5 py-2 mb-3 border border-gold/40" style="display: none;">
             <span id="historyDrillText" class="text-sm font-bold min-w-0"></span>
             <button type="button" id="historyDrillClear" class="text-sm font-bold text-gold-satin shrink-0 px-2 cursor-pointer">✕ ดูทั้งหมด</button>
+          </div>
+
+          <!-- 2.0: shown after tapping a wallet in the home 💼 ยอดรวมบัญชี card: that wallet for this pay cycle -->
+          <div id="historyWalletChip" class="flex items-center justify-between gap-2 bg-obsidian text-white rounded-2xl px-3.5 py-2 mb-3 border border-gold/40" style="display: none;">
+            <span id="historyWalletText" class="text-sm font-bold min-w-0 break-words leading-relaxed"></span>
+            <button type="button" id="historyWalletClear" class="text-sm font-bold text-gold-satin shrink-0 px-2 min-h-[44px] cursor-pointer"></button>
           </div>
 
           <!-- Period summary: always visible, not inside the scrolling list -->
@@ -3118,7 +3129,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           celebrateOn: true,
           defaultAccountId: '', // 2.0: the default wallet ('' = the first wallet)
           salaryAccountId: '', // 2.0: the wallet the salary went to last time
-          cardPayRound: 100, // 2.0: "💳 ชำระบัตร": the last round-off choice (10 / 100 / 1,000)
           pinHaptics: true,
           firstBackupTipShown: false,
           backupRemindDay: '', // 1.77: the day the backup reminder was decided (first open of that day)
@@ -4179,8 +4189,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (from && to && from !== to && Number.isFinite(amt) && amt > 0 && amt <= 1e9) state.topup = { from, to, amount: Math.round(amt * 100) / 100 };
         }
         state.moneyStyleAsked = parsed.moneyStyleAsked === true;
-        // 2.0: the last round-off choice in "💳 ชำระบัตร" (pay what is above the nearest 10 / 100 / 1,000)
-        state.cardPayRound = [10, 100, 1000].indexOf(Number(parsed.cardPayRound)) !== -1 ? Number(parsed.cardPayRound) : 100;
+        delete state.cardPayRound; // the round-off choice of "💳 ชำระบัตร" was removed: old data may still carry it
         // 2.0: the default wallet and the last salary wallet: ids of wallets that exist, else '' (= the first wallet)
         const walletIds = new Set((state.accounts || []).map(a => a.id));
         state.defaultAccountId = typeof parsed.defaultAccountId === 'string' && walletIds.has(parsed.defaultAccountId) ? parsed.defaultAccountId : '';
@@ -5507,7 +5516,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       function planItemCard(o) {
         const lines = (o.lines || []).filter(Boolean).map((l, i) => `<p class="text-xs ${i === 0 ? 'text-neutral-700' : 'text-neutral-600'} break-words">${l}</p>`).join('');
         return `
-          <div class="plan-item bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
+          <div class="plan-item bg-white border border-neutral-200 rounded-2xl p-3 space-y-2"${o.attrs ? ' ' + o.attrs : ''}>
             <div class="min-w-0"><p class="text-sm font-bold text-obsidian break-words">${o.title}</p>${lines}</div>
             ${o.bar || ''}
             <div class="grid ${o.buttons.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-2">${o.buttons.join('')}</div>
@@ -6098,6 +6107,21 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         };
       }
 
+      // 2.0: Home → a line of the installments card: open the Plan screen's installments section, scroll that card into view
+      // (centred, smooth unless the phone asks for less motion) and outline it in gold for about 2 seconds
+      let instFlashTimer = null;
+      function goToInstallment(id) {
+        openSettingsSection('installments');
+        document.querySelectorAll('.inst-flash').forEach(el => el.classList.remove('inst-flash'));
+        const card = Array.from(document.querySelectorAll('[data-inst-card]')).find(el => el.getAttribute('data-inst-card') === id);
+        if (!card) return;
+        const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+        card.classList.add('inst-flash');
+        clearTimeout(instFlashTimer);
+        instFlashTimer = setTimeout(() => card.classList.remove('inst-flash'), 2000);
+      }
+      window.goToInstallment = goToInstallment;
       function renderInstallmentsHome() {
         const card = document.getElementById('installmentsCard');
         if (!card) return;
@@ -6115,8 +6139,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         box.textContent = '';
         list.slice().sort((a, b) => String(installmentNextDue(a)).localeCompare(String(installmentNextDue(b)))).slice(0, 3).forEach(inst => {
           const info = installmentLine(inst);
+          // 2.0: tapping a line jumps to that installment on the Plan screen (see goToInstallment)
           const wrap = document.createElement('div');
-          wrap.className = 'space-y-1';
+          wrap.className = 'space-y-1 cursor-pointer min-h-[44px] rounded-xl';
+          wrap.setAttribute('role', 'button');
+          wrap.setAttribute('tabindex', '0');
+          wrap.setAttribute('data-inst-go', inst.id);
+          wrap.setAttribute('aria-label', tr('ดูรายการผ่อนในหน้าแผน: ', 'Show in Plan: ') + inst.title);
           const top = document.createElement('div');
           top.className = 'flex items-start justify-between gap-2';
           const name = document.createElement('span');
@@ -6125,8 +6154,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const per = document.createElement('span');
           per.className = 'text-sm font-bold text-obsidian tabular-nums shrink-0';
           per.textContent = formatValueByCurrency(info.per, info.cur) + '/เดือน';
+          const chev = document.createElement('span');
+          chev.className = 'text-gold-deep font-bold shrink-0';
+          chev.setAttribute('aria-hidden', 'true');
+          chev.textContent = '›';
           top.appendChild(name);
           top.appendChild(per);
+          top.appendChild(chev);
           const sub = document.createElement('p');
           sub.className = 'text-xs text-neutral-600';
           sub.textContent = `เหลือ ${formatValueByCurrency(info.left, info.cur)} • งวดถัดไป ${fmtDate(info.next)} • จบ ${fmtMonth(info.end)}` +
@@ -6166,6 +6200,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             const card = installmentCard(inst);
             return planItemCard({
               title: '💳 ' + escapeHtml(inst.title),
+              attrs: 'data-inst-card="' + escapeHtml(inst.id) + '"',
               lines: [
                 `งวด ${inst.paidCount}/${inst.months} • งวดละ ${escapeHtml(formatValueByCurrency(info.per, info.cur))} • ทุกวันที่ ${inst.dayOfMonth}`,
                 `เหลือ ${escapeHtml(formatValueByCurrency(info.left, info.cur))} • งวดถัดไป ${escapeHtml(fmtDate(info.next))} • จบ ${escapeHtml(fmtMonth(info.end))}`
@@ -6393,6 +6428,14 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         });
       }
 
+      const installmentsHomeListEl = document.getElementById('installmentsHomeList');
+      if (installmentsHomeListEl) {
+        installmentsHomeListEl.addEventListener('click', e => { const r = e.target.closest('[data-inst-go]'); if (r) goToInstallment(r.getAttribute('data-inst-go')); });
+        installmentsHomeListEl.addEventListener('keydown', e => {
+          const r = e.target.closest('[data-inst-go]');
+          if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goToInstallment(r.getAttribute('data-inst-go')); }
+        });
+      }
       const installmentsManageBtnEl = document.getElementById('installmentsManageBtn');
       if (installmentsManageBtnEl) installmentsManageBtnEl.addEventListener('click', () => openSettingsSection('installments'));
 
@@ -8274,9 +8317,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const row = a => {
           const k = ACCOUNT_KINDS[accountKindOf(a.id)];
           const bal = accountBalance(a);
-          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
+          // 2.0: the whole row is a button: tap = this wallet's income / spending for this cycle (openWalletCycle)
+          return `<button type="button" data-wallet-row="${escapeHtml(a.id)}" aria-label="${escapeHtml(tr('ดูรับ–จ่ายของ ', 'Show income and spending of ') + walletLabel(a))}" class="w-full text-left flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 min-h-[44px] text-sm cursor-pointer active:scale-[0.99] transition">
             <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr(k.th, k.en))}">${escapeHtml(walletLabel(a))}</span>
-            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
+            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span>
+            <span class="text-gold-deep font-bold shrink-0" aria-hidden="true">›</span></button>`;
         };
         const total = (label, kinds, tone) => {
           const t = kindBalanceTHB(kinds);
@@ -8310,7 +8355,19 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const tg = document.getElementById('accountBalancesToggle');
         if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
         const list = document.getElementById('accountBalancesList');
-        if (list) list.addEventListener('click', e => { const b = e.target.closest('[data-card-pay]'); if (b) openCardPay(b.getAttribute('data-card-pay')); });
+        if (list) {
+          list.addEventListener('click', e => {
+            const b = e.target.closest('[data-card-pay]');
+            if (b) { openCardPay(b.getAttribute('data-card-pay')); return; } // the pay button keeps its own action: no navigation
+            const r = e.target.closest('[data-wallet-row]');
+            if (r) openWalletCycle(r.getAttribute('data-wallet-row'));
+          });
+          list.addEventListener('keydown', e => {
+            const r = e.target.closest('[data-wallet-row]');
+            // a real <button> answers Enter / Space itself; only the card's div[role=button] needs this
+            if (r && r.tagName !== 'BUTTON' && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openWalletCycle(r.getAttribute('data-wallet-row')); }
+          });
+        }
       })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
@@ -10473,12 +10530,14 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         else owedHtml = `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</p>`;
         const due = cardNextDue(a);
         return `<div class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm space-y-1" data-card-row="${id}">
-            <p class="truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p>
+            <div role="button" tabindex="0" data-wallet-row="${id}" aria-label="${escapeHtml(tr('ดูรับ–จ่ายของ ', 'Show income and spending of ') + walletLabel(a))}" class="cursor-pointer min-h-[44px] space-y-1 rounded-lg">
+            <div class="flex items-center justify-between gap-2"><p class="min-w-0 truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p><span class="text-gold-deep font-bold shrink-0" aria-hidden="true">›</span></div>
             ${owedHtml}
             ${i.overpaid > 0 ? `<p class="text-xs text-emerald-700 leading-relaxed">${escapeHtml(tr('(หักกับยอดรูดครั้งถัดไป)', '(taken off your next swipes)'))}</p>` : ''}
             ${i.limit > 0 ? line(tr('วงเงินคงเหลือ', 'Limit left'), f(i.available) + ' / ' + f(i.limit)) : ''}
             ${i.instLeft > 0 ? line(tr('ผ่อนในบัตร', 'Installments on the card'), f(i.instLeft)) : ''}
             ${due ? line(tr('ครบกำหนด', 'Due'), escapeHtml(fmtDate(due))) : ''}
+            </div>
             <button type="button" data-card-pay="${id}" class="w-full bg-white border border-gold-border text-gold-deep text-sm font-bold min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">💳 ${escapeHtml(tr('ชำระบัตร', 'Pay the card'))}</button>
           </div>`;
       }
@@ -10549,11 +10608,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       // ----- 💳 ชำระบัตร: a transfer from a wallet of the same currency into the card -----
       let cardPayId = null;
-      function cardRoundOff(bal, n) {
-        // what is above the last whole n: 1,234.75 with 100 → 34.75 (so 1,200.00 is left)
-        const cents = Math.round(bal * 100), step = n * 100;
-        return bal > 0 ? round2((cents % step) / 100) : 0;
-      }
       function openCardPay(id) {
         const card = (state.accounts || []).find(a => a.id === id);
         const m = document.getElementById('cardPayModal');
@@ -10582,9 +10636,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const info = cardInfo(card);
         const cur = card.currency;
         const f = v => formatValueByCurrency(v, cur);
-        const fromBal = accountBalance(from);
-        const n = [10, 100, 1000].indexOf(Number(state.cardPayRound)) !== -1 ? Number(state.cardPayRound) : 100;
-        const rest = cardRoundOff(fromBal, n);
         const quick = 'w-full text-left bg-neutral-50 hover:bg-gold-tint border border-neutral-200 rounded-xl px-3 py-2 min-h-[44px] cursor-pointer active:scale-[0.98] transition';
         const owedText = info.overpaid > 0 ? tr(`จ่ายเกิน ${f(info.overpaid)} (หักกับยอดรูดครั้งถัดไป)`, `Overpaid ${f(info.overpaid)} (taken off your next swipes)`)
           : (info.owed > 0 ? tr(`ค้างชำระ ${f(info.owed)}`, `Owed ${f(info.owed)}`) : tr('ไม่มียอดค้าง', 'Nothing owed'));
@@ -10598,16 +10649,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           <div class="space-y-2">
             ${info.owed > 0 ? `<button type="button" data-card-quick="full" data-amount="${info.owed}" class="${quick}">
               <span class="block text-sm font-bold text-obsidian">${escapeHtml(tr('จ่ายเต็มยอดค้าง', 'Pay all that is owed'))} ${escapeHtml(f(info.owed))}</span></button>` : ''}
-            ${fromBal > 0 ? `<div id="cardPayRoundBox" class="bg-neutral-50 border border-neutral-200 rounded-xl p-2.5 space-y-2">
-              ${rest > 0 ? `<button type="button" data-card-quick="round" data-amount="${rest}" class="w-full text-left bg-white border border-gold-border rounded-xl px-3 py-2 min-h-[44px] cursor-pointer active:scale-[0.98] transition">
-                <span class="block text-sm font-bold text-obsidian">${escapeHtml(tr('ตกเศษบัญชี', 'Round off'))} ${escapeHtml(walletNameOut(from.name))} ${escapeHtml(f(rest))}</span>
-                <span class="block text-xs text-neutral-600">${escapeHtml(tr('เหลือในบัญชี', 'Leaves'))} ${escapeHtml(f(round2(fromBal - rest)))}</span></button>`
-                : `<p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr(`เงินใน ${walletNameOut(from.name)} ลงตัวทีละ ${n.toLocaleString('en-US')} แล้ว`, `${walletNameOut(from.name)} is already a round ${n.toLocaleString('en-US')}`))}</p>`}
-              <p class="text-xs text-neutral-600">${escapeHtml(tr('ให้เงินที่เหลือลงตัวทีละ', 'Leave a round amount, to the nearest'))}</p>
-              <div class="grid grid-cols-3 gap-2" role="group" aria-label="${escapeHtml(tr('ลงตัวทีละ', 'Round to'))}">
-                ${[10, 100, 1000].map(k => `<button type="button" data-card-round="${k}" aria-pressed="${k === n}" class="min-w-0 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer border ${k === n ? 'bg-obsidian text-gold-satin border-gold/40' : 'bg-white text-obsidian border-neutral-200'}">${k.toLocaleString('en-US')}</button>`).join('')}
-              </div>
-            </div>` : ''}
           </div>
           <div>
             <label class="block text-sm font-bold text-obsidian mb-1" for="cardPayAmount">${escapeHtml(tr('จำนวนเงินที่จ่าย', 'Amount paid'))} (${escapeHtml(cur)})</label>
@@ -10682,13 +10723,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (e.target.closest('#cardPaySaveBtn')) { saveCardPay(); return; }
           const q = e.target.closest('[data-card-quick]');
           if (q) { const inp = document.getElementById('cardPayAmount'); if (inp) { inp.value = q.getAttribute('data-amount'); updateCardPayPreview(); } return; }
-          const r = e.target.closest('[data-card-round]');
-          if (r) {
-            state.cardPayRound = Number(r.getAttribute('data-card-round'));
-            saveState();
-            const sel = document.getElementById('cardPayFrom'), inp = document.getElementById('cardPayAmount');
-            renderCardPay(sel ? sel.value : '', inp ? inp.value : '');
-          }
         });
         m.addEventListener('change', e => {
           if (e.target.id === 'cardPayFrom') { const inp = document.getElementById('cardPayAmount'); renderCardPay(e.target.value, inp ? inp.value : ''); }
@@ -11988,6 +12022,21 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const dt = document.getElementById('historyDrillText');
           if (dt) dt.textContent = k ? tr('กำลังดูเฉพาะ: ' + k.th, 'Showing only: ' + k.en) : '';
         }
+        // 2.0: the wallet chip stays only while its wallet and its cycle range are still what the list shows
+        if (historyWalletView) {
+          const hv = historyWalletView, r = historyRangeNow();
+          if (state.accountFilter !== hv.id || state.activePeriod !== 'custom' || r.start !== hv.start || r.end !== hv.end || !(state.accounts || []).some(a => a.id === hv.id)) historyWalletView = null;
+        }
+        const walletChip = document.getElementById('historyWalletChip');
+        if (walletChip) {
+          walletChip.style.display = historyWalletView ? 'flex' : 'none';
+          if (historyWalletView) {
+            const wa = state.accounts.find(a => a.id === historyWalletView.id);
+            const rng = fmtDate(historyWalletView.start) + ' – ' + fmtDate(historyWalletView.end);
+            document.getElementById('historyWalletText').textContent = tr(`กำลังดู: ${walletLabel(wa)} • รอบนี้ ${rng}`, `Showing: ${walletLabel(wa)} • this cycle ${rng}`);
+            document.getElementById('historyWalletClear').textContent = tr('✕ ย้อนกลับ', '✕ Back');
+          }
+        }
         const filteredHistory = filterTransactionsByPeriod();
         renderTable(filteredHistory);
         renderHistorySummary(filteredHistory);
@@ -13114,7 +13163,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       window.mergeDebtLists = mergeDebtLists; // for the tests
 
       // 2.0: settings of this phone that an older file does not have stay as they are on "replace"
-      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates', 'cardPayRound'];
+      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates'];
       // 2.0: entries that name a wallet the file does not have get that wallet back (name and currency from the entry)
       function addMissingWallets() {
         const have = new Set(state.accounts.map(a => a.id));
@@ -17368,6 +17417,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           const id = btn.getAttribute('data-screen');
           if (id === 'screen-list') {
             if (historyDrill) { historyDrill = null; state.typeFilter = 'all'; }
+            if (historyWalletView) clearWalletCycle(false);
             // 1.64: coming into "รายงาน" from another tab, the list starts on this pay cycle again
             // (a period picked inside Reports stays while the user stays there)
             const inReports = ['screen-list', 'screen-reports'].some(s => { const el = document.getElementById(s); return el && el.classList.contains('active'); });
@@ -17455,9 +17505,59 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         savings: { th: '🐷 เงินออม', en: '🐷 Savings', test: t => isCycleSavingsIn(t) || isSavingsWithdraw(t) },
         living: { th: '🎨 ไลฟ์สไตล์', en: '🎨 Lifestyle', test: t => isLivingExpense(t) }
       };
+      // 2.0: Home → a wallet in 💼 ยอดรวมบัญชี: the list filtered to that wallet for this pay cycle. The view before is kept
+      // in historyWalletView.prev so the chip's ✕ can put it back (a view opened from another wallet keeps the first prev).
+      var historyWalletView = null; // { id, start, end, prev }
+      function openWalletCycle(id) {
+        const acc = (state.accounts || []).find(a => a.id === id);
+        if (!acc) return;
+        const win = getBudgetDateWindow();
+        const prev = historyWalletView ? historyWalletView.prev : {
+          activePeriod: state.activePeriod, historySelectedDay: state.historySelectedDay, historySelectedMonth: state.historySelectedMonth,
+          historySelectedYear: state.historySelectedYear, historyCustomStart: state.historyCustomStart, historyCustomEnd: state.historyCustomEnd,
+          typeFilter: state.typeFilter, tagFilter: state.tagFilter, currencyFilter: state.currencyFilter, accountFilter: state.accountFilter
+        };
+        historyDrill = null;
+        state.typeFilter = 'all'; state.tagFilter = 'all'; state.currencyFilter = 'all'; state.accountFilter = id;
+        if (filterTagSelect) filterTagSelect.value = 'all';
+        if (filterAccountSelect) filterAccountSelect.value = id;
+        const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = 'all';
+        if (transactionSearchInput) transactionSearchInput.value = '';
+        state.activePeriod = 'custom'; state.historyCustomStart = win.start; state.historyCustomEnd = win.end;
+        if (historyCustomStart) historyCustomStart.value = win.start;
+        if (historyCustomEnd) historyCustomEnd.value = win.end;
+        historyWalletView = { id: id, start: win.start, end: win.end, prev: prev };
+        syncPeriodButtonsUI();
+        saveState();
+        switchScreen('screen-list');
+      }
+      window.openWalletCycle = openWalletCycle;
+      function clearWalletCycle(render) {
+        const v = historyWalletView;
+        if (!v) return;
+        historyWalletView = null;
+        Object.assign(state, v.prev);
+        if (!(state.accounts || []).some(a => a.id === state.accountFilter)) state.accountFilter = 'all';
+        if (filterAccountSelect) filterAccountSelect.value = state.accountFilter;
+        if (filterTagSelect) filterTagSelect.value = state.tagFilter || 'all';
+        const fc = document.getElementById('filterCurrencySelect'); if (fc) fc.value = state.currencyFilter || 'all';
+        if (historyDayInput) historyDayInput.value = state.historySelectedDay || todayStr;
+        if (historyMonthInput) historyMonthInput.value = state.historySelectedMonth || todayStr.slice(0, 7);
+        if (historyYearInput && state.historySelectedYear) historyYearInput.value = state.historySelectedYear;
+        if (historyCustomStart) historyCustomStart.value = state.historyCustomStart || '';
+        if (historyCustomEnd) historyCustomEnd.value = state.historyCustomEnd || '';
+        syncPeriodButtonsUI();
+        saveState();
+        if (render) renderAnalyticsAndTable();
+      }
+      (function wireWalletCycle() {
+        const clr = document.getElementById('historyWalletClear');
+        if (clr) clr.addEventListener('click', () => clearWalletCycle(true));
+      })();
       function openCycleDrill(kind) {
         if (!DRILL_KINDS[kind]) return;
         const win = getBudgetDateWindow();
+        if (historyWalletView) clearWalletCycle(false);
         historyDrill = kind;
         // 1.46: the type buttons (ทั้งหมด / รายจ่าย / รายรับ / โอน) show the kind that was tapped.
         // Savings can be saved as a transfer or as an expense: only pick one when this cycle's savings are all one kind.
@@ -18365,6 +18465,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           th: { t: 'วางแผน', i: [
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
             `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ • ต้องการจ่ายเอง กดปุ่ม <b>💰 จ่ายเงิน</b> ที่รายการผ่อน แล้วเลือก 3 แบบ: <b>จ่ายงวดนี้</b> (นับงวดถัดไปว่าจ่ายแล้ว ถึงวันตัดแอปจะไม่จดซ้ำ) • <b>โปะปิดยอด</b> (จ่ายส่วนที่เหลือทั้งหมด ผ่อนจบทันที) • <b>กำหนดเอง</b> (จ่ายกี่บาทก็ได้ ไม่เกินยอดคงเหลือ) แอปถามว่า <b>หลังจ่าย อยากให้เป็นแบบไหน?</b> และแสดงผลของแต่ละแบบให้ดูก่อน: <b>🏁 จบเร็วขึ้น</b> (ค่างวดเท่าเดิม จบเร็วขึ้น เลือกไว้ให้ก่อน) เช่น เหลือ 6,048 บาท ต้องจ่ายงวดละ 756 อีก 8 งวด จ่ายเพิ่ม 2,000 เหลือ 4,048 ผ่อนต่อเดือนละ 756 อีก 6 งวด (งวดสุดท้าย 268) จบเร็วขึ้น 2 เดือน • <b>🪶 ผ่อนเบาลง</b> (จบเดือนเดิม ค่างวดลดลง) จากตัวอย่างเดียวกัน งวดนี้นับว่าจ่ายแล้ว เหลือ 4,048 ผ่อนต่อเดือนละ 578.29 อีก 7 งวด จบเดือนเดิม • ถ้าจ่ายน้อยกว่างวดนี้ แอปไม่นับว่าจ่ายครบงวด แต่ลดยอดงวดถัดไปตามที่จ่าย • แอปจดการจ่ายเป็นรายจ่าย 1 รายการ ลบรายการนั้นในประวัติได้ แอปจะคืนรายการผ่อนเป็นก่อนจ่าย (ถ้ายังไม่เปลี่ยนอะไรหลังจ่าย) • <b>แอปคิดแบบไม่มีดอกเบี้ย</b> ถ้าเป็นสินเชื่อที่มีดอกเบี้ย ให้ใช้ <b>กำหนดเอง</b> แล้วใส่ยอดตามใบแจ้งหนี้ของธนาคาร • เงินที่ผ่อนออกจาก<b>กระเป๋าใช้จ่าย</b>เสมอ • ซื้อด้วยบัตรเครดิต เลือก <b>ผ่อนผ่านบัตรเครดิต</b>: ค่างวดแต่ละเดือนเข้า<b>ยอดค้างของบัตร</b> (วงเงินคงเหลือไม่เปลี่ยน เพราะงวดที่เหลือถูกนับไว้แล้ว) เงินออกจากกระเป๋าใช้จ่ายตอน<b>ชำระบัตร</b> • ดูรายการผ่อนของบัตรได้ที่หน้ากระเป๋าของบัตร (ผ่อนในบัตรนี้)`,
+            `💳 ในหน้าแรก แตะรายการในการ์ด <b>รายการผ่อน</b> เพื่อไปดูรายการนั้นในหน้าแผน แอปไฮไลต์ให้ครู่หนึ่ง`,
             `🤝 <b>หนี้ยืม</b>: จดคนที่ยืมเงินเรา (ค้างรับ) หรือที่เรายืมเขา (ค้างจ่าย) ติ๊ก <b>เงินออก/เข้ากระเป๋าแล้ว</b> เพื่อให้แอปจดรายการในหมวด <b>🤝 ยืม/คืนเงิน</b> ยอดกระเป๋าเปลี่ยนตามจริง แต่เงินยืมไม่นับเป็นรายรับ รายจ่าย หรืองบของรอบ กด <b>💰 รับคืน / จ่ายคืน</b> เมื่อมีการคืนเงิน (คืนทีละส่วนได้) พอครบหนี้จะย้ายไป <b>ปิดแล้ว</b> ตอนลบหนี้เลือกได้ว่าจะลบรายการเงินที่เชื่อมอยู่ด้วยหรือไม่ • ถ้าจดการคืนผิด กด <b>✏️ แก้ไข</b> ที่หนี้ แล้วกด 🗑️ ข้างการคืนนั้น (รายการเงินของการคืนจะถูกลบด้วย และเลิกทำได้) • รายการที่เชื่อมกับหนี้ แก้ยอด กระเป๋า และประเภทได้ที่การ์ดหนี้ยืมเท่านั้น • ลบรายการเหล่านั้นใน ประวัติ แล้วหนี้จะปรับตาม`,
             `🧾 <b>หารบิล</b>: เราจ่ายบิลไปก่อน ใส่ยอดบิล หมวดของเรา และชื่อคนอื่น (หารเท่ากันรวมเรา หรือกำหนดยอดแต่ละคนเอง) แอปจดส่วนของเราเป็นรายจ่ายตามหมวด ส่วนของคนอื่นเป็นหนี้ค้างรับรายคน เฉพาะส่วนของเราที่นับเป็นรายจ่าย`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
@@ -18375,6 +18476,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
             `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). To pay yourself, tap <b>💰 Pay</b> on the installment and choose one of 3: <b>Pay this payment</b> (the next payment counts as paid, so the app does not record it again on its due day) • <b>Pay it all off</b> (pays everything left, the installment ends) • <b>Another amount</b> (any amount up to what is left). The app asks <b>After paying, which do you prefer?</b> and shows the result of each way first: <b>🏁 Finish sooner</b> (same payment, ends sooner; picked for you) e.g. 6,048 left at 756 for 8 payments, you pay 2,000: 4,048 left, 756 a month for 6 more periods (last one 268), it ends 2 months sooner • <b>🪶 Smaller payments</b> (ends in the same month, lower payment): with the same example this payment counts as paid and 4,048 is paid as 578.29 a month for 7 more periods, ending in the same month • Paying less than this payment does not count a payment as paid, it lowers the next one by what you paid • The app records the payment as one expense; delete it in History and the installment goes back to before the payment (if nothing changed it since) • <b>The app assumes no interest.</b> For a loan with interest use <b>Another amount</b> with the figure on the bank's statement • the money always leaves a <b>spending wallet</b> • bought with a credit card? Choose <b>On a credit card</b>: each month's payment goes into the card's <b>owed amount</b> (the limit left does not change, because the payments still to come were already counted) and the money leaves the spending wallet when you <b>pay the card</b> • the installments of a card are listed on the card's wallet page (Installments on this card)`,
+            `💳 On Home, tap a line of the <b>💳 Installments</b> card to jump to that installment on the Plan screen; it is highlighted for a moment`,
             `🤝 <b>Debts</b>: note people who borrowed from you (owed to you) or whom you borrowed from (you owe). Tick <b>The money already left / came into the wallet</b> and the app records an entry in the <b>🤝 Lent / borrowed</b> category. The wallet balance changes for real, but borrowed money is not counted as income, spending or the budget of the cycle. Tap <b>💰 Received / Repay</b> when money comes back (in parts if you like). A debt with nothing left moves to <b>Settled</b>. When you delete a debt you choose whether its linked entries go too • If a repayment was recorded by mistake, tap <b>✏️ Edit</b> on the debt and 🗑️ next to that repayment (its entry is deleted too, and Undo works) • An entry linked to a debt can change its amount, wallet and type only on the debt card • Deleting such an entry in History updates the debt`,
             `🧾 <b>Split a bill</b>: you paid the bill first. Enter the total, your category and the names of the others (split equally with you, or set each amount). The app records your share as spending in your category and the others' parts as one debt per person. Only your share counts as spending`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
@@ -18394,11 +18496,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🧭 มีบัญชีที่ 2 เมื่อไร แอปถามสั้น ๆ ทีละข้อ (ข้ามข้อไหนก็ได้): เงินเดือนเข้าบัญชีเดียวกับที่ใช้จ่ายไหม • มีบัญชีเงินออมหรือลงทุนไหม • พักเงินไว้แล้วโอนมาใช้ทีละก้อนไหม • ใช้บัตรเครดิตไหม แล้วสรุปให้ดูก่อน กด <b>บันทึก</b> จึงตั้งทั้งหมดทีเดียว กด <b>ยกเลิก</b> ไม่มีอะไรเปลี่ยน (เปิดใหม่ได้ที่ปุ่ม 🧭 ในหน้าตั้งค่าเดียวกัน)`,
             `💳 <b>บัตรเครดิต</b>: ตั้งประเภทกระเป๋าเป็น 💳 บัตรเครดิต • <b>รูดบัตร</b> = จดรายจ่ายจากกระเป๋าบัตรตามปกติ นับในหมวด งบไลฟ์สไตล์/บิล และการ์ดเงินเดือนในวันที่รูด • <b>จ่ายบัตร</b> = โอนจากบัญชีธนาคารเข้าบัตร ไม่ใช่รายจ่ายและไม่ใช่รายรับ จึงไม่นับซ้ำ`,
             `💳 ในหน้ากระเป๋าของบัตร (ส่วน <b>บัตรเครดิต</b>) ใส่วงเงิน วันตัดรอบบัตร วันครบกำหนดชำระ และบัญชีที่ใช้จ่ายบัตร • แอปบอกรอบบัตรนี้และยอดรูดในรอบ • ในหน้าแรก (💼 ยอดรวมบัญชี) บัตรอยู่กลุ่มของตัวเอง ไม่รวมในยอดใช้ได้: <b>ค้างชำระ</b> หรือ <b>จ่ายเกิน</b> (หักกับยอดรูดครั้งถัดไป) • <b>วงเงินคงเหลือ</b> = วงเงิน − ยอดค้าง − ค่าผ่อนงวดที่เหลือในบัตร + ยอดจ่ายเกิน`,
-            `💳 ปุ่ม <b>ชำระบัตร</b>: เลือกบัญชีที่จ่าย (สกุลเงินเดียวกัน) แล้วเลือก <b>จ่ายเต็มยอดค้าง</b> • <b>ตกเศษบัญชี</b> จ่ายเฉพาะเศษให้เงินที่เหลือลงตัวทีละ 10 / 100 / 1,000 (เช่น มี 1,234.75 เลือก 100 จ่าย 34.75 เหลือ 1,200.00; แอปจำตัวเลือกไว้) • หรือพิมพ์ยอดเอง จ่ายเกินยอดค้างได้ • <b>จำเนียรบอก</b> เตือนก่อนครบกำหนด 3 วัน 1 วัน และวันครบกำหนด เมื่อยังมียอดค้าง (ปิดได้ที่ ตั้งค่า → จำเนียรบอก)`,
+            `💳 ปุ่ม <b>ชำระบัตร</b>: เลือกบัญชีที่จ่าย (สกุลเงินเดียวกัน) แล้วเลือก <b>จ่ายเต็มยอดค้าง</b> • หรือพิมพ์ยอดเอง จ่ายเกินยอดค้างได้ • <b>จำเนียรบอก</b> เตือนก่อนครบกำหนด 3 วัน 1 วัน และวันครบกำหนด เมื่อยังมียอดค้าง (ปิดได้ที่ ตั้งค่า → จำเนียรบอก)`,
             `💳 สวิตช์ <b>ชำระบัตรอัตโนมัติ</b> (หน้ากระเป๋าของบัตร) • <b>เปิด</b>: ทุกวันครบกำหนด แอปโอนเต็มยอดค้างในวันนั้นจากบัญชีที่ใช้จ่ายบัตรเข้าบัตรให้เอง (จดเป็นรายการโอน ไม่ใช่รายจ่าย) ถ้าปิดแอปไว้หลายวันก็ตามจดให้ครบ วันละหนึ่งครั้ง และถ้าไม่มียอดค้างก็ไม่ตัด • เปิดสวิตช์ไม่ได้ตัดย้อนหลัง • จำเนียรบอกไม่เตือนให้จ่าย แต่บอกเมื่อตัดแล้ว และเตือนก่อนหนึ่งวันถ้าเงินในบัญชีอาจไม่พอ • <b>ปิด</b> (ค่าเริ่มต้น): จ่ายเองตามสะดวกด้วยปุ่ม <b>ชำระบัตร</b> จะจ่ายเท่าไรก็ได้ • ต้องตั้ง <b>วันครบกำหนดชำระ</b> และเลือก <b>บัญชีที่ใช้จ่ายบัตร</b> (บัญชีใช้จ่าย) ก่อน`,
             `✏️ <b>แตะกระเป๋าเพื่อดูและตั้งค่า</b>: ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แต่ละกระเป๋าเป็นหนึ่งแถว (ชื่อ ประเภท ยอดตอนนี้) แตะแล้วเปิดหน้ากระเป๋า มี <b>ชื่อ</b> (รายการเดิมเปลี่ยนชื่อตามให้) <b>ประเภท</b> และสวิตช์ <b>⭐ กระเป๋าหลัก</b> • กระเป๋าหลักถูกเลือกไว้ก่อนในช่องจดรายการ ปุ่มลัด สแกนใบเสร็จ และตอนเพิ่มบิล ค่าผ่อน หรือหนี้ยืม • ลบกระเป๋าหลัก แอปใช้บัญชีใช้จ่ายบัญชีแรกเป็นกระเป๋าหลักแทน`,
             `💼 <b>ยอดเงินตอนนี้</b> ตั้งที่ <b>🏦 ยอดเงินตอนนี้</b> ในหน้ากระเป๋า พิมพ์ยอดที่เห็นในแอปธนาคาร แอปเก็บส่วนต่างไว้เป็นเงินเดิมของกระเป๋า ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b>`,
             `💼 <b>ยอดรวมบัญชี</b> ใต้การ์ดเงินเดือน: เงินในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) แยก 2 กลุ่ม • <b>เงินที่ใช้ได้</b> (ใช้จ่ายและพักเงิน) พร้อมยอดรวม • <b>เงินออมและลงทุน</b> แยกต่างหาก ไม่รวมในยอดใช้ได้ และไม่รวมใน <b>เงินเหลือ</b> • เงินจะกลับมาใช้ได้เมื่อโอนกลับมาบัญชีใช้จ่าย`,
+            `💼 แตะกระเป๋าในการ์ดยอดรวมบัญชี เพื่อดูรับ–จ่ายของกระเป๋านั้นในรอบนี้`,
             `🏦 ยอดในแอปไม่ตรงกับธนาคาร? ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แตะกระเป๋า แล้วแตะ <b>🏦 ยอดเงินตอนนี้</b> แล้วพิมพ์ยอดที่เห็นในแอปธนาคาร (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน • <b>บัตรเครดิต</b> แตะ <b>🏦 ปรับยอดให้ตรงกับธนาคาร</b> แล้วเลือกพิมพ์ <b>วงเงินคงเหลือ</b> (แอปหักผ่อนที่ยังไม่ตัดงวดให้ ต้องตั้งวงเงินก่อน) หรือ <b>ยอดค้างชำระ</b> • ถ้าผลดูแปลก ลองตรวจรายการผ่อนในแอป หรือพิมพ์ยอดค้างชำระแทน`,
             `🗑️ ลบกระเป๋า: แตะกระเป๋า แล้วแตะ <b>🗑️ ลบกระเป๋านี้</b> ที่ท้ายหน้า ถ้ามีรายการอยู่ แอปถามว่าจะ <b>ย้ายรายการไปที่กระเป๋าไหน</b> (รายการไม่หาย ยอดยกมาย้ายตามไปด้วย) • ต้องเหลือบัญชีใช้จ่ายอย่างน้อย 1 บัญชี`,
             `📆 ตั้งค่า → <b>งบประมาณและวันตัดรอบ</b> บอก <b>รอบถัดไป</b> ว่าเริ่มและจบวันไหน มีกี่วัน และวันเงินเดือนออกถูกเลื่อนไหม จะได้วางแผนล่วงหน้า 1 เดือน`,
@@ -18417,11 +18520,12 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `🧭 When you add a 2nd wallet, the app asks a few short questions, one at a time (skip any): does your salary go into the wallet you spend from • do you have a savings or investment account • do you park money and move some to spend bit by bit • do you use a credit card. A summary comes first: <b>Save</b> sets it all at once, <b>Cancel</b> changes nothing (open it again with the 🧭 button on the same settings page)`,
             `💳 <b>Credit card</b>: set the wallet type to 💳 Credit card • <b>swiping</b> = an ordinary expense from the card wallet; it counts in categories, lifestyle / bills and the salary card on the day of the swipe • <b>paying the card</b> = a transfer from the bank to the card, neither spending nor income, so nothing is counted twice`,
             `💳 On a card's wallet page (the <b>Credit card</b> section), set the limit, statement day, due day and the wallet you pay it from • the app shows this statement period and what you swiped in it • on Home (💼 All wallets) cards have their own group, not in the total you can use: <b>Owed</b> or <b>Overpaid</b> (taken off your next swipes) • <b>Limit left</b> = limit − owed − installment periods still to come on the card + overpaid`,
-            `💳 The <b>Pay the card</b> button: pick the wallet you pay from (same currency), then <b>Pay all that is owed</b> • <b>Round off</b> pays only the odd part so the wallet keeps a round 10 / 100 / 1,000 (e.g. 1,234.75 with 100 pays 34.75 and leaves 1,200.00; the app remembers your choice) • or type any amount; paying more than owed is fine • <b>JamNian alerts</b> remind you 3 days and 1 day before the due day and on the day, while something is owed (switch off in Settings → Alerts)`,
+            `💳 The <b>Pay the card</b> button: pick the wallet you pay from (same currency), then <b>Pay all that is owed</b> • or type any amount; paying more than owed is fine • <b>JamNian alerts</b> remind you 3 days and 1 day before the due day and on the day, while something is owed (switch off in Settings → Alerts)`,
             `💳 The <b>Pay the card automatically</b> switch (card's wallet page) • <b>On</b>: on each due date the app moves the full amount owed that day from the wallet you pay the card from into the card (recorded as a transfer, not an expense); if the app stayed closed for days it catches up, once per due date, and it pays nothing when nothing is owed • turning it on does not pay past due dates • the alerts no longer ask you to pay, they tell you it was paid, and warn a day before if the wallet may not have enough • <b>Off</b> (default): you pay yourself with <b>Pay the card</b>, any amount you like • it needs the <b>Due day</b> and a <b>Pay the card from</b> wallet (a spending wallet) first`,
             `✏️ <b>Tap a wallet to see and set it up</b>: in Settings → Wallets & currencies each wallet is one row (name, type, balance now); tapping it opens the wallet page with its <b>Name</b> (its entries follow the new name), <b>Type</b> and the <b>⭐ Default wallet</b> switch • the default wallet is picked first in the entry box, the quick-add buttons, receipt scans and new bills, installments and debts • if you delete the default wallet, the first spending wallet becomes the default`,
             `💼 <b>Balance now</b>: set it with <b>🏦 Balance now</b> on the wallet page. Type the balance you see in your bank app; the app keeps the difference as the wallet's earlier money, not as income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b>`,
             `💼 <b>All wallets</b> under the salary card: the money in each wallet now (opening amount + every entry) in two groups • <b>Money you can use</b> (spending and holding) with its total • <b>Savings and investments</b> kept apart: not in that total and not in <b>Money left</b> • the money is usable again once you move it back to a spending wallet`,
+            `💼 Tap a wallet in the <b>All wallets</b> card to see that wallet's income and spending for this cycle (tap ✕ on the chip to go back)`,
             `🏦 The app's balance is not the bank's? In Settings → Wallets & currencies tap the wallet, then <b>🏦 Balance now</b> on its page, and type the balance you see in your bank app (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead • <b>Credit card</b>: tap <b>🏦 Match the bank</b> and choose to type the <b>limit left</b> (the app subtracts installments not posted yet; set the limit first) or the <b>amount owed</b> • if the result looks odd, check the installments in the app or type the amount owed instead`,
             `🗑️ Deleting a wallet: tap the wallet, then <b>🗑️ Delete this wallet</b> at the end of its page. If it has entries, the app asks <b>which wallet to move them to</b> (nothing is lost; the opening amount goes along) • at least one spending wallet must stay`,
             `📆 Settings → <b>Budget & cycle day</b> shows the <b>next cycle</b>: its first and last day, how many days, and whether the payday was moved, so you can plan a month ahead`,

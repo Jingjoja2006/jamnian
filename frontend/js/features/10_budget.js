@@ -192,9 +192,11 @@
         const row = a => {
           const k = ACCOUNT_KINDS[accountKindOf(a.id)];
           const bal = accountBalance(a);
-          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
+          // 2.0: the whole row is a button: tap = this wallet's income / spending for this cycle (openWalletCycle)
+          return `<button type="button" data-wallet-row="${escapeHtml(a.id)}" aria-label="${escapeHtml(tr('ดูรับ–จ่ายของ ', 'Show income and spending of ') + walletLabel(a))}" class="w-full text-left flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 min-h-[44px] text-sm cursor-pointer active:scale-[0.99] transition">
             <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr(k.th, k.en))}">${escapeHtml(walletLabel(a))}</span>
-            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
+            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span>
+            <span class="text-gold-deep font-bold shrink-0" aria-hidden="true">›</span></button>`;
         };
         const total = (label, kinds, tone) => {
           const t = kindBalanceTHB(kinds);
@@ -228,7 +230,19 @@
         const tg = document.getElementById('accountBalancesToggle');
         if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
         const list = document.getElementById('accountBalancesList');
-        if (list) list.addEventListener('click', e => { const b = e.target.closest('[data-card-pay]'); if (b) openCardPay(b.getAttribute('data-card-pay')); });
+        if (list) {
+          list.addEventListener('click', e => {
+            const b = e.target.closest('[data-card-pay]');
+            if (b) { openCardPay(b.getAttribute('data-card-pay')); return; } // the pay button keeps its own action: no navigation
+            const r = e.target.closest('[data-wallet-row]');
+            if (r) openWalletCycle(r.getAttribute('data-wallet-row'));
+          });
+          list.addEventListener('keydown', e => {
+            const r = e.target.closest('[data-wallet-row]');
+            // a real <button> answers Enter / Space itself; only the card's div[role=button] needs this
+            if (r && r.tagName !== 'BUTTON' && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openWalletCycle(r.getAttribute('data-wallet-row')); }
+          });
+        }
       })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {

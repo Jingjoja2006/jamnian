@@ -250,12 +250,14 @@
         else owedHtml = `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</p>`;
         const due = cardNextDue(a);
         return `<div class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm space-y-1" data-card-row="${id}">
-            <p class="truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p>
+            <div role="button" tabindex="0" data-wallet-row="${id}" aria-label="${escapeHtml(tr('ดูรับ–จ่ายของ ', 'Show income and spending of ') + walletLabel(a))}" class="cursor-pointer min-h-[44px] space-y-1 rounded-lg">
+            <div class="flex items-center justify-between gap-2"><p class="min-w-0 truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p><span class="text-gold-deep font-bold shrink-0" aria-hidden="true">›</span></div>
             ${owedHtml}
             ${i.overpaid > 0 ? `<p class="text-xs text-emerald-700 leading-relaxed">${escapeHtml(tr('(หักกับยอดรูดครั้งถัดไป)', '(taken off your next swipes)'))}</p>` : ''}
             ${i.limit > 0 ? line(tr('วงเงินคงเหลือ', 'Limit left'), f(i.available) + ' / ' + f(i.limit)) : ''}
             ${i.instLeft > 0 ? line(tr('ผ่อนในบัตร', 'Installments on the card'), f(i.instLeft)) : ''}
             ${due ? line(tr('ครบกำหนด', 'Due'), escapeHtml(fmtDate(due))) : ''}
+            </div>
             <button type="button" data-card-pay="${id}" class="w-full bg-white border border-gold-border text-gold-deep text-sm font-bold min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">💳 ${escapeHtml(tr('ชำระบัตร', 'Pay the card'))}</button>
           </div>`;
       }
@@ -326,11 +328,6 @@
 
       // ----- 💳 ชำระบัตร: a transfer from a wallet of the same currency into the card -----
       let cardPayId = null;
-      function cardRoundOff(bal, n) {
-        // what is above the last whole n: 1,234.75 with 100 → 34.75 (so 1,200.00 is left)
-        const cents = Math.round(bal * 100), step = n * 100;
-        return bal > 0 ? round2((cents % step) / 100) : 0;
-      }
       function openCardPay(id) {
         const card = (state.accounts || []).find(a => a.id === id);
         const m = document.getElementById('cardPayModal');
@@ -359,9 +356,6 @@
         const info = cardInfo(card);
         const cur = card.currency;
         const f = v => formatValueByCurrency(v, cur);
-        const fromBal = accountBalance(from);
-        const n = [10, 100, 1000].indexOf(Number(state.cardPayRound)) !== -1 ? Number(state.cardPayRound) : 100;
-        const rest = cardRoundOff(fromBal, n);
         const quick = 'w-full text-left bg-neutral-50 hover:bg-gold-tint border border-neutral-200 rounded-xl px-3 py-2 min-h-[44px] cursor-pointer active:scale-[0.98] transition';
         const owedText = info.overpaid > 0 ? tr(`จ่ายเกิน ${f(info.overpaid)} (หักกับยอดรูดครั้งถัดไป)`, `Overpaid ${f(info.overpaid)} (taken off your next swipes)`)
           : (info.owed > 0 ? tr(`ค้างชำระ ${f(info.owed)}`, `Owed ${f(info.owed)}`) : tr('ไม่มียอดค้าง', 'Nothing owed'));
@@ -375,16 +369,6 @@
           <div class="space-y-2">
             ${info.owed > 0 ? `<button type="button" data-card-quick="full" data-amount="${info.owed}" class="${quick}">
               <span class="block text-sm font-bold text-obsidian">${escapeHtml(tr('จ่ายเต็มยอดค้าง', 'Pay all that is owed'))} ${escapeHtml(f(info.owed))}</span></button>` : ''}
-            ${fromBal > 0 ? `<div id="cardPayRoundBox" class="bg-neutral-50 border border-neutral-200 rounded-xl p-2.5 space-y-2">
-              ${rest > 0 ? `<button type="button" data-card-quick="round" data-amount="${rest}" class="w-full text-left bg-white border border-gold-border rounded-xl px-3 py-2 min-h-[44px] cursor-pointer active:scale-[0.98] transition">
-                <span class="block text-sm font-bold text-obsidian">${escapeHtml(tr('ตกเศษบัญชี', 'Round off'))} ${escapeHtml(walletNameOut(from.name))} ${escapeHtml(f(rest))}</span>
-                <span class="block text-xs text-neutral-600">${escapeHtml(tr('เหลือในบัญชี', 'Leaves'))} ${escapeHtml(f(round2(fromBal - rest)))}</span></button>`
-                : `<p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr(`เงินใน ${walletNameOut(from.name)} ลงตัวทีละ ${n.toLocaleString('en-US')} แล้ว`, `${walletNameOut(from.name)} is already a round ${n.toLocaleString('en-US')}`))}</p>`}
-              <p class="text-xs text-neutral-600">${escapeHtml(tr('ให้เงินที่เหลือลงตัวทีละ', 'Leave a round amount, to the nearest'))}</p>
-              <div class="grid grid-cols-3 gap-2" role="group" aria-label="${escapeHtml(tr('ลงตัวทีละ', 'Round to'))}">
-                ${[10, 100, 1000].map(k => `<button type="button" data-card-round="${k}" aria-pressed="${k === n}" class="min-w-0 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer border ${k === n ? 'bg-obsidian text-gold-satin border-gold/40' : 'bg-white text-obsidian border-neutral-200'}">${k.toLocaleString('en-US')}</button>`).join('')}
-              </div>
-            </div>` : ''}
           </div>
           <div>
             <label class="block text-sm font-bold text-obsidian mb-1" for="cardPayAmount">${escapeHtml(tr('จำนวนเงินที่จ่าย', 'Amount paid'))} (${escapeHtml(cur)})</label>
@@ -459,13 +443,6 @@
           if (e.target.closest('#cardPaySaveBtn')) { saveCardPay(); return; }
           const q = e.target.closest('[data-card-quick]');
           if (q) { const inp = document.getElementById('cardPayAmount'); if (inp) { inp.value = q.getAttribute('data-amount'); updateCardPayPreview(); } return; }
-          const r = e.target.closest('[data-card-round]');
-          if (r) {
-            state.cardPayRound = Number(r.getAttribute('data-card-round'));
-            saveState();
-            const sel = document.getElementById('cardPayFrom'), inp = document.getElementById('cardPayAmount');
-            renderCardPay(sel ? sel.value : '', inp ? inp.value : '');
-          }
         });
         m.addEventListener('change', e => {
           if (e.target.id === 'cardPayFrom') { const inp = document.getElementById('cardPayAmount'); renderCardPay(e.target.value, inp ? inp.value : ''); }

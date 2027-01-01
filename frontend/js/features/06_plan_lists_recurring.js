@@ -13,7 +13,7 @@
       function planItemCard(o) {
         const lines = (o.lines || []).filter(Boolean).map((l, i) => `<p class="text-xs ${i === 0 ? 'text-neutral-700' : 'text-neutral-600'} break-words">${l}</p>`).join('');
         return `
-          <div class="plan-item bg-white border border-neutral-200 rounded-2xl p-3 space-y-2">
+          <div class="plan-item bg-white border border-neutral-200 rounded-2xl p-3 space-y-2"${o.attrs ? ' ' + o.attrs : ''}>
             <div class="min-w-0"><p class="text-sm font-bold text-obsidian break-words">${o.title}</p>${lines}</div>
             ${o.bar || ''}
             <div class="grid ${o.buttons.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-2">${o.buttons.join('')}</div>

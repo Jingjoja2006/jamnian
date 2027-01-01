@@ -440,7 +440,7 @@
       window.mergeDebtLists = mergeDebtLists; // for the tests
 
       // 2.0: settings of this phone that an older file does not have stay as they are on "replace"
-      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates', 'cardPayRound'];
+      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates'];
       // 2.0: entries that name a wallet the file does not have get that wallet back (name and currency from the entry)
       function addMissingWallets() {
         const have = new Set(state.accounts.map(a => a.id));

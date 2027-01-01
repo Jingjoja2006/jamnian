@@ -90,6 +90,12 @@
             <button type="button" id="historyDrillClear" class="text-sm font-bold text-gold-satin shrink-0 px-2 cursor-pointer">✕ ดูทั้งหมด</button>
           </div>
 
+          <!-- 2.0: shown after tapping a wallet in the home 💼 ยอดรวมบัญชี card: that wallet for this pay cycle -->
+          <div id="historyWalletChip" class="flex items-center justify-between gap-2 bg-obsidian text-white rounded-2xl px-3.5 py-2 mb-3 border border-gold/40" style="display: none;">
+            <span id="historyWalletText" class="text-sm font-bold min-w-0 break-words leading-relaxed"></span>
+            <button type="button" id="historyWalletClear" class="text-sm font-bold text-gold-satin shrink-0 px-2 min-h-[44px] cursor-pointer"></button>
+          </div>
+
           <!-- Period summary: always visible, not inside the scrolling list -->
           <div id="historySummaryCard" class="bg-gold-tint/50 border border-gold-border rounded-2xl p-3.5 mb-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
