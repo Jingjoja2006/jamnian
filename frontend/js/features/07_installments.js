@@ -241,11 +241,14 @@
               <span class="text-sm font-bold text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('กำหนดเอง', 'Another amount'))}</span></label>
             <input type="number" id="instPayAmount" class="input min-w-0" min="0" step="0.01" inputmode="decimal" aria-label="${escapeHtml(tr('จำนวนเงินที่จ่าย', 'Amount to pay'))}" placeholder="${escapeHtml(tr('พิมพ์ยอดที่จ่าย', 'Type the amount'))}">
           </div>
-          <div id="instPayMethodBox" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5" style="display: none;" role="radiogroup" aria-label="${escapeHtml(tr('ปรับแผนผ่อนอย่างไร', 'How to re-plan'))}">
+          <div id="instPayMethodBox" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5" style="display: none;" role="radiogroup" aria-labelledby="instPayMethodQ">
+            <p id="instPayMethodQ" class="text-sm font-bold text-obsidian leading-relaxed break-words py-1">${escapeHtml(tr('หลังจ่าย อยากให้เป็นแบบไหน?', 'After paying, which do you prefer?'))}</p>
             <label class="${row}"><input type="radio" class="${radio}" name="instPayMethod" value="A" checked>
-              <span class="text-sm text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('ค่างวดเท่าเดิม ลดจำนวนงวด (แนะนำ)', 'Same payment, fewer payments (recommended)'))}</span></label>
+              <span class="min-w-0"><span class="block text-sm font-bold text-obsidian leading-relaxed">${escapeHtml(tr('🏁 จบเร็วขึ้น', '🏁 Finish sooner'))}</span>
+                <span id="instPayLineA" class="block text-sm text-neutral-700 leading-relaxed break-words"></span></span></label>
             <label class="${row}"><input type="radio" class="${radio}" name="instPayMethod" value="B">
-              <span class="text-sm text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('จำนวนงวดเท่าเดิม ลดค่างวด', 'Same number of payments, lower payment'))}</span></label>
+              <span class="min-w-0"><span class="block text-sm font-bold text-obsidian leading-relaxed">${escapeHtml(tr('🪶 ผ่อนเบาลง', '🪶 Smaller payments'))}</span>
+                <span id="instPayLineB" class="block text-sm text-neutral-700 leading-relaxed break-words"></span></span></label>
           </div>
           ${card
             ? `<p id="instPayCardNote" class="text-sm text-neutral-700 leading-relaxed break-words">💳 ${escapeHtml(tr('เข้ายอดค้างบัตร ', 'Goes onto the owed amount of '))}${escapeHtml(walletNameOut(card.name))}</p>`
@@ -274,18 +277,44 @@
         }
         return groups.slice(0, 4).map(g => (g.c > 1 ? g.c + ' × ' : '') + f(g.v)).join(' + ') + (groups.length > 4 ? ' …' : '');
       }
+      // the re-plan choice counts only while it is on screen (custom amount, valid, and the two ways differ); else method A
+      function instPayMethodNow() {
+        const box = instPayEl('instPayMethodBox');
+        return box && box.style.display !== 'none' ? (instPayVal('instPayMethod') || 'A') : 'A';
+      }
+      function instPlanKey(r) { return r.snap.months + '|' + r.snap.paidCount + '|' + (r.snap.schedule || []).join(','); }
+      // "ผ่อนต่อ เดือนละ 756 อีก 6 งวด • จบ มิ.ย. 70 (งวดสุดท้าย 268)" for one way of re-planning
+      // (method A names a smaller last period; method B spreads it evenly, a few cents of rounding are not worth a mention)
+      function instPayLine(r, f, method) {
+        if (r.finished) return tr('ปิดยอดแล้ว 🎉', 'Paid off 🎉');
+        const a = r.after, K = a.months - a.paidCount, reg = a.schedPer > 0 ? a.schedPer : installmentAmount(a, a.paidCount + 1);
+        const first = installmentAmount(a, a.paidCount + 1), last = installmentAmount(a, a.months), end = fmtMonth(installmentEndDate(a));
+        const showLast = method === 'A' && K > 1 && last !== reg;
+        const lastTh = showLast ? ` (งวดสุดท้าย ${f(last)})` : '', lastEn = showLast ? ` (last one ${f(last)})` : '';
+        const nextTh = K > 1 && first !== reg ? `งวดถัดไป ${f(first)} แล้ว` : '', nextEn = K > 1 && first !== reg ? `next ${f(first)}, then ` : '';
+        return tr(`ผ่อนต่อ ${nextTh}เดือนละ ${f(reg)} อีก ${K} งวด • จบ ${end}${lastTh}`,
+          `${nextEn}${f(reg)} a month for ${K} more period${K === 1 ? '' : 's'} • ends ${end}${lastEn}`);
+      }
       function updateInstPay() {
         const inst = (state.installments || []).find(i => i.id === instPayId);
         const out = instPayEl('instPayAfter');
         if (!inst || !out) return;
         const choice = instPayVal('instPayChoice'), custom = choice === 'custom';
-        instPayEl('instPayMethodBox').style.display = custom ? '' : 'none';
         const amtEl = instPayEl('instPayAmount');
         amtEl.style.opacity = custom ? '' : '0.6';
-        const res = instPayPlan(inst, choice, amtEl.value, instPayVal('instPayMethod') || 'A');
+        const f = v => formatValueByCurrency(v, instPayCur(inst));
+        // 2.0: for "กำหนดเอง" the two ways to re-plan are shown with their own result; only when they really differ
+        const resA = custom ? instPayPlan(inst, choice, amtEl.value, 'A') : null, resB = custom ? instPayPlan(inst, choice, amtEl.value, 'B') : null;
+        const twoWays = !!(resA && resB && !resA.err && !resB.err && !resA.finished && instPlanKey(resA) !== instPlanKey(resB));
+        instPayEl('instPayMethodBox').style.display = twoWays ? '' : 'none';
+        if (twoWays) {
+          instPayEl('instPayLineA').textContent = instPayLine(resA, f, 'A');
+          instPayEl('instPayLineB').textContent = instPayLine(resB, f, 'B');
+        }
+        const res = instPayPlan(inst, choice, amtEl.value, instPayMethodNow());
+        if (twoWays) { out.textContent = ''; return; }
         if (res.err) { out.textContent = custom && amtEl.value !== '' ? tr('ใส่ยอดตั้งแต่ 0.01 ถึงยอดคงเหลือ', 'Type an amount from 0.01 up to what is left') : ''; return; }
         if (res.finished) { out.textContent = tr('หลังจ่าย: ปิดยอดแล้ว 🎉', 'After paying: all paid 🎉'); return; }
-        const f = v => formatValueByCurrency(v, instPayCur(inst));
         const a = res.after, K = a.months - a.paidCount;
         out.textContent = tr(`หลังจ่าย: เหลือ ${f(installmentRemaining(a))} • ผ่อนต่ออีก ${K} งวด (${instAmountsText(a, f)}) • จบ ${fmtMonth(installmentEndDate(a))}`,
           `After paying: ${f(installmentRemaining(a))} left • ${K} more payment${K === 1 ? '' : 's'} (${instAmountsText(a, f)}) • ends ${fmtMonth(installmentEndDate(a))}`);
@@ -294,7 +323,7 @@
         const inst = (state.installments || []).find(i => i.id === instPayId);
         if (!inst || inst.finishedDate) { closeInstPay(); return; }
         const choice = instPayVal('instPayChoice') || 'period', amtEl = instPayEl('instPayAmount');
-        const res = instPayPlan(inst, choice, amtEl.value, instPayVal('instPayMethod') || 'A');
+        const res = instPayPlan(inst, choice, amtEl.value, choice === 'custom' ? instPayMethodNow() : 'A');
         if (res.err) { triggerToast(tr('ใส่ยอดตั้งแต่ 0.01 ถึงยอดคงเหลือ', 'Type an amount from 0.01 up to what is left'), '⚠️'); amtEl.focus(); return; }
         const card = installmentCard(inst);
         const sel = instPayEl('instPayFrom');

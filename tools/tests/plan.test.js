@@ -881,12 +881,30 @@ await (async () => {
   ok(/^หลังจ่าย: เหลือ ฿5,292\.00 • ผ่อนต่ออีก 7 งวด \(7 × ฿756\.00\) • จบ Jan-27$/.test(T(d.getElementById('instPayAfter'))), '1: preview of "this period": ' + T(d.getElementById('instPayAfter')));
   await typeAmt(b, 2000);
   ok(d.querySelector('#instPayModal input[name="instPayChoice"]:checked').value === 'custom' && d.getElementById('instPayMethodBox').style.display !== 'none', '1: typing an amount picks "กำหนดเอง" and shows the re-plan choice');
-  ok(/ค่างวดเท่าเดิม ลดจำนวนงวด \(แนะนำ\)/.test(T(d.getElementById('instPayMethodBox'))) && /จำนวนงวดเท่าเดิม ลดค่างวด/.test(T(d.getElementById('instPayMethodBox'))) && d.querySelector('#instPayModal input[name="instPayMethod"]:checked').value === 'A', '1: method A (recommended) is the default');
-  ok(T(d.getElementById('instPayAfter')) === 'หลังจ่าย: เหลือ ฿4,048.00 • ผ่อนต่ออีก 6 งวด (5 × ฿756.00 + ฿268.00) • จบ Dec-26', '1: preview of method A: ' + T(d.getElementById('instPayAfter')));
+  const mbox = () => d.getElementById('instPayMethodBox'), boxOn = () => mbox().style.display !== 'none';
+  const optRow = v => d.querySelector('#instPayModal input[name="instPayMethod"][value="' + v + '"]').closest('label');
+  ok(T(d.getElementById('instPayMethodQ')) === 'หลังจ่าย อยากให้เป็นแบบไหน?' && /^🏁 จบเร็วขึ้น/.test(T(optRow('A'))) && /^🪶 ผ่อนเบาลง/.test(T(optRow('B'))) && !/แนะนำ|ค่างวดเท่าเดิม|จำนวนงวดเท่าเดิม/.test(T(mbox())) && d.querySelector('#instPayModal input[name="instPayMethod"]:checked').value === 'A', '1: the question and the two options, "จบเร็วขึ้น" (A) is the default: ' + T(mbox()));
+  ok(optRow('A').contains(d.getElementById('instPayLineA')) && optRow('B').contains(d.getElementById('instPayLineB')) && /min-h-\[44px\]/.test(optRow('A').className) && /min-h-\[44px\]/.test(optRow('B').className), '1: each option is one tappable row (label, 44 px) with its own result line');
+  ok(T(d.getElementById('instPayLineA')) === 'ผ่อนต่อ เดือนละ ฿756.00 อีก 6 งวด • จบ Dec-26 (งวดสุดท้าย ฿268.00)', '1: line of "จบเร็วขึ้น" (756 x 6, last 268, 2 months earlier): ' + T(d.getElementById('instPayLineA')));
+  ok(T(d.getElementById('instPayLineB')) === 'ผ่อนต่อ เดือนละ ฿578.29 อีก 7 งวด • จบ Jan-27', '1: line of "ผ่อนเบาลง" (578.29 x 7, the original end): ' + T(d.getElementById('instPayLineB')));
+  ok(T(d.getElementById('instPayAfter')) === '', '1: no duplicate "หลังจ่าย:" line while the options show: ' + T(d.getElementById('instPayAfter')));
+  await typeAmt(b, 1000);
+  ok(/^ผ่อนต่อ เดือนละ ฿756\.00 อีก 7 งวด • จบ Jan-27 \(งวดสุดท้าย ฿512\.00\)$/.test(T(d.getElementById('instPayLineA'))) && /^ผ่อนต่อ เดือนละ ฿721\.14 อีก 7 งวด • จบ Jan-27$/.test(T(d.getElementById('instPayLineB'))), '1: both lines follow the typed amount: ' + T(d.getElementById('instPayLineA')) + ' / ' + T(d.getElementById('instPayLineB')));
+  await typeAmt(b, 2000);
   await pick(b, 'instPayMethod', 'B');
-  ok(/เหลือ ฿4,048\.00 • ผ่อนต่ออีก 7 งวด \(6 × ฿578\.29 \+ ฿578\.26\)/.test(T(d.getElementById('instPayAfter'))), '1: preview of method B: ' + T(d.getElementById('instPayAfter')));
+  ok(d.querySelector('#instPayModal input[name="instPayMethod"]:checked').value === 'B' && boxOn(), '1: "ผ่อนเบาลง" can be picked');
+  await typeAmt(b, 6048);
+  ok(!boxOn() && /ปิดยอดแล้ว 🎉/.test(T(d.getElementById('instPayAfter'))), '1: P = what is left: no choice, the preview says paid off: ' + T(d.getElementById('instPayAfter')));
+  await typeAmt(b, 7000);
+  ok(!boxOn(), '1: an amount above what is left: no choice');
+  await typeAmt(b, 0);
+  ok(!boxOn(), '1: zero: no choice');
+  await typeAmt(b, '');
+  ok(!boxOn(), '1: empty amount: no choice');
+  await pick(b, 'instPayChoice', 'period');
+  ok(!boxOn() && /^หลังจ่าย: เหลือ ฿5,292\.00/.test(T(d.getElementById('instPayAfter'))), '1: "จ่ายงวดนี้": no choice, the preview line stays');
   await pick(b, 'instPayChoice', 'payoff');
-  ok(/ปิดยอดแล้ว 🎉/.test(T(d.getElementById('instPayAfter'))), '1: preview of the payoff: ' + T(d.getElementById('instPayAfter')));
+  ok(!boxOn() && /ปิดยอดแล้ว 🎉/.test(T(d.getElementById('instPayAfter'))), '1: "โปะปิดยอด": no choice, preview of the payoff: ' + T(d.getElementById('instPayAfter')));
   // Escape and Back close it; cancel too
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(20);
   ok(!shown(d, 'instPayModal'), '1: Escape closes the pop-up');
@@ -1080,14 +1098,20 @@ await (async () => {
   ok(T(d.getElementById('instPayTitle')) === '💰 Pay the installment Laptop' && T(d.getElementById('instPayHead')) === 'Left to pay ฿6,048.00 • 8 payments left (฿756.00 each)', '9: title and header: ' + T(d.getElementById('instPayTitle')) + ' / ' + T(d.getElementById('instPayHead')));
   await typeAmt(b, 2000);
   const en = T(d.getElementById('instPayModal'));
-  ok(/Pay this payment ฿756\.00/.test(en) && /Pay it all off ฿6,048\.00/.test(en) && /Another amount/.test(en) && /Same payment, fewer payments \(recommended\)/.test(en) && /Same number of payments, lower payment/.test(en) && /Pay from:/.test(en) &&
-    /After paying: ฿4,048\.00 left • 6 more payments \(5 × ฿756\.00 \+ ฿268\.00\) • ends Dec-26/.test(en) && /Cancel/.test(en) && /Pay$/.test(en), '9: the pop-up in English: ' + en);
+  ok(/Pay this payment ฿756\.00/.test(en) && /Pay it all off ฿6,048\.00/.test(en) && /Another amount/.test(en) && /Pay from:/.test(en) && /Cancel/.test(en) && /Pay$/.test(en), '9: the pop-up in English: ' + en);
+  ok(T(d.getElementById('instPayMethodQ')) === 'After paying, which do you prefer?' && /🏁 Finish sooner/.test(en) && /🪶 Smaller payments/.test(en), '9: the question and the options in English');
+  ok(T(d.getElementById('instPayLineA')) === '฿756.00 a month for 6 more periods • ends Dec-26 (last one ฿268.00)' && T(d.getElementById('instPayLineB')) === '฿578.29 a month for 7 more periods • ends Jan-27', '9: the option lines in English: ' + T(d.getElementById('instPayLineA')) + ' / ' + T(d.getElementById('instPayLineB')));
+  await pick(b, 'instPayChoice', 'period');
+  ok(/After paying: ฿5,292\.00 left • 7 more payments \(7 × ฿756\.00\) • ends Jan-27/.test(T(d.getElementById('instPayAfter'))), '9: the preview line of "Pay this payment": ' + T(d.getElementById('instPayAfter')));
+  await typeAmt(b, 2000);
   ok(!TH.test(en), '9: no Thai in the pop-up: ' + (en.match(/.{0,25}[\u0E01-\u0E3A\u0E40-\u0E5B]+.{0,25}/) || [''])[0]);
   await save(b);
   ok(/Paid "Laptop" ฿2,000\.00/.test(T(d.getElementById('toastMessage'))), '9: the toast: ' + T(d.getElementById('toastMessage')));
   ok(!TH.test(T(d.getElementById('toastMessage'))), '9: no Thai in the toast: ' + T(d.getElementById('toastMessage')));
   const man = html.slice(html.indexOf('<b>💰 Pay</b>'), html.indexOf('<b>💰 Pay</b>') + 1500);
-  ok(/Method A/.test(man) && /Method B/.test(man) && /578\.29/.test(man) && /assumes no interest/.test(man) && /<b>💰 จ่ายเงิน<\/b>/.test(html) && /แอปคิดแบบไม่มีดอกเบี้ย/.test(html), '9: the manual (TH and EN) explains the button, the choices, methods A and B and the no-interest note');
+  const manTh = html.slice(html.indexOf('<b>💰 จ่ายเงิน</b>'), html.indexOf('<b>💰 จ่ายเงิน</b>') + 1500);
+  ok(/🏁 Finish sooner/.test(man) && /🪶 Smaller payments/.test(man) && /578\.29/.test(man) && /268/.test(man) && /assumes no interest/.test(man) && !/Method A|Method B/.test(man) &&
+    /🏁 จบเร็วขึ้น<\/b> \(ค่างวดเท่าเดิม จบเร็วขึ้น/.test(manTh) && /🪶 ผ่อนเบาลง<\/b> \(จบเดือนเดิม ค่างวดลดลง\)/.test(manTh) && /578\.29/.test(manTh) && !/แบบ A|แบบ B/.test(manTh) && /แอปคิดแบบไม่มีดอกเบี้ย/.test(html), '9: the manual (TH and EN) explains the button, the choices, the two ways (new words) and the no-interest note');
 
   console.log(`v200x: ${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);
