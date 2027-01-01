@@ -207,7 +207,7 @@
 
         // 3b. Installments: 3 days before the due day, the last one, and a "paid off" note for 30 days
         (state.installments || []).forEach(inst => {
-          const acc = state.accounts.find(a => a.id === inst.accountId) || state.accounts[0];
+          const acc = installmentWallet(inst);
           const cur = acc ? acc.currency : 'THB';
           if (inst.finishedDate) {
             const since = daysBetweenStr(inst.finishedDate, todayStr);
@@ -232,8 +232,8 @@
 
         // 3b2. 2.0: a credit card with money owed: 3 days before, 1 day before and on its due day
         if (notifyEnabled('carddue')) {
-          cardDueNotes().forEach(n => add('carddue', n.days === 0 ? 'urgent' : 'warning', n.key, '💳', n.title, n.desc,
-            { label: tr('💳 ชำระบัตร', '💳 Pay the card'), kind: 'cardpay', arg: n.id }));
+          cardDueNotes().forEach(n => add('carddue', n.level || (n.days === 0 ? 'urgent' : 'warning'), n.key, '💳', n.title, n.desc,
+            n.noPay ? null : { label: tr('💳 ชำระบัตร', '💳 Pay the card'), kind: 'cardpay', arg: n.id }));
         }
 
         // 3c. 2.0: a debt open for more than 30 days: one reminder per week, for the 3 oldest (info only)

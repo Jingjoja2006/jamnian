@@ -177,7 +177,7 @@
           'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. กาแฟ 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. กาแฟ 65 (tap 🎤 to speak)',
           'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • หมวดหมู่ • กระเป๋าเงิน)': '(date • category • wallet)',
           'วันที่ทำรายการ': 'Date', 'หมวดหมู่ / โอนเงิน': 'Category / transfer', '✨ แยกหมวดอัตโนมัติ': '✨ Auto category', '🔄 โอนเงินข้ามบัญชี': '🔄 Transfer between accounts',
-          'กระเป๋าเงิน / บัญชี': 'Wallet / account', 'โอนไปยังบัญชี': 'Transfer to', '⚠️ แจ้งเตือนสำคัญ': '⚠️ Important',
+          'กระเป๋าเงิน / บัญชี': 'Wallet / account', 'จ่ายจาก:': 'Pay from:', 'โอนจาก:': 'Transfer from:', 'โอนไปยังบัญชี': 'Transfer to', '⚠️ แจ้งเตือนสำคัญ': '⚠️ Important',
           '🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)': '🎨 Lifestyle budget (bills not included)', '🗓️ เหลือเวลาในรอบนี้:': '🗓️ Time left in this cycle:',
           '🚨 ใช้เกินงบรอบนี้แล้ว • เหลือเวลา:': '🚨 Over budget this cycle • time left:', 'ระบุวงเงินงบประมาณ (บาท) ในหน้าตั้งค่าเพื่อเริ่มติดตาม': 'Set a budget (THB) in Settings to start tracking',
           'รายการผ่อน': 'Installments', 'จัดการ →': 'Manage →', 'งวดสุดท้าย!': 'last installment!',
@@ -209,7 +209,7 @@
           'เช่น japan, โตเกียว (คั่นด้วยจุลภาค)': 'e.g. japan, tokyo (comma separated)', 'ยังไม่มีรายการผ่อน': 'No installments', 'ผ่อนจบหมดแล้ว 🎉': 'All paid off 🎉',
           '💡 ทุกเดือนพอถึงวันตัด แอปจะจดค่าผ่อนให้เอง เช่น "[ผ่อน] มือถือ งวด 3/10" ในหมวด': '💡 Every month on the due day the app records the payment, e.g. "[ผ่อน] มือถือ งวด 3/10" in',
           '💰 โปะปิดยอด': '💰 Pay off now', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
-          'ผ่อนกี่เดือน': 'Months', 'ตัดทุกวันที่': 'Due day', 'จ่ายไปแล้ว (งวด)': 'Already paid (months)', 'จ่ายจากกระเป๋า': 'Paid from',
+          'ผ่อนกี่เดือน': 'Months', 'ตัดทุกวันที่': 'Due day', 'จ่ายไปแล้ว (งวด)': 'Already paid (months)', 'จ่ายจากกระเป๋า': 'Paid from', 'ผ่อนผ่านบัตรเครดิต': 'On a credit card',
           'กรอกยอดรวมและจำนวนเดือน แล้วแอปจะคำนวณยอดต่องวดให้': 'Enter the total and the months; the app works out each payment', '✅ ผ่อนจบแล้ว (': '✅ Paid off (',
           'เช่น มือถือ, คอมพิวเตอร์': 'e.g. phone, computer', 'เช่น 24000': 'e.g. 24000', 'เช่น 10': 'e.g. 10', '0 = เพิ่งเริ่ม': '0 = just started', 'ลบหรือปิด': 'Delete or pay off',
           // 2.0: debts and split bills (Plan → หนี้ยืม); the lists and pop-ups are written with tr() in js/07b_debts.js

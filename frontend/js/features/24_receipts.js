@@ -397,7 +397,9 @@
         if (!vaultSealed) {
           processMonthlyPaycheckAutomation();
           const billsPosted = processMonthlyRecurringBills();
-          if (processInstallments() + billsPosted > 0) {
+          const instPosted = processInstallments();
+          const cardsPaid = processCardAutoPay(); // 2.0: after the installments, so a period due on the due day counts
+          if (instPosted + billsPosted + cardsPaid > 0) {
             renderBudgetSection();
             renderAnalyticsAndTable();
             updateSettingsSummaries();

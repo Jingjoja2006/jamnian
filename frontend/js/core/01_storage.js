@@ -174,6 +174,9 @@
           if (typeof a.payFrom === 'string' && a.payFrom && a.payFrom.length <= 80) acc.payFrom = a.payFrom;
           // 2.0: what the user types from the bank app when matching a card ('available' limit left | 'owed' amount)
           if (a.reconcileBy === 'available' || a.reconcileBy === 'owed') acc.reconcileBy = a.reconcileBy;
+          // 2.0: automatic card payment on the due day (full amount owed), and the last due date already handled
+          if (a.autoPay === true) acc.autoPay = true;
+          if (isDateStr(a.lastAutoPay)) acc.lastAutoPay = a.lastAutoPay;
         });
         // a card's pay-from wallet must be another wallet that exists
         const ids = new Set(out.map(a => a.id));
@@ -229,7 +232,7 @@
           while (seen.has(id)) id += '_';
           seen.add(id);
           const paid = Math.min(Math.max(parseInt(r.paidCount, 10) || 0, 0), months);
-          out.push({
+          const item = {
             id, title, total: Math.round(total * 100) / 100, months, dayOfMonth: day,
             accountId: String(r.accountId == null ? '' : r.accountId),
             paidCount: paid,
@@ -237,7 +240,10 @@
             lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(r.lastProcessedMonth || '')) ? r.lastProcessedMonth : '',
             finishedDate: isDateStr(r.finishedDate) ? r.finishedDate : (paid >= months ? (isDateStr(r.startDate) ? r.startDate : todayStr) : ''),
             paidOff: r.paidOff === true
-          });
+          };
+          // 2.0: the credit card an installment is posted on (must be an existing card: checked in cleanInstallmentCards)
+          if (typeof r.cardId === 'string' && r.cardId && r.cardId.length <= 80) item.cardId = r.cardId;
+          out.push(item);
         });
         return out.slice(0, 100);
       }
@@ -440,6 +446,7 @@
         ensureCurrenciesInUse();
         if (typeof parsed.privacyMode === 'boolean') state.privacyMode = parsed.privacyMode;
         state.installments = sanitizeInstallments(parsed.installments);
+        cleanInstallmentCards(); // 2.0: a cardId must be an existing card; an old card installment moves to the new shape
         state.debts = sanitizeDebts(parsed.debts);
         cleanDebtLinks();
         state.planTabHintShown = parsed.planTabHintShown === true;

@@ -321,6 +321,44 @@
         const inp = focusId ? document.getElementById(focusId) : null;
         if (inp) { inp.focus(); if (walletPanel.kind === 'rename' && typeof inp.select === 'function') inp.select(); }
       }
+      // 2.0: the wallet picker on the entry card. An ordinary entry is paid from a spending wallet or a credit card
+      // (hold / savings / invest wallets are not offered); a transfer may start from any wallet. The select keeps its id.
+      // Called by renderAccounts (force) and by updateChatPreview (rebuilds only when the mode, wallets or language changed).
+      var entryWalletsKey = '';
+      function entryWalletList() {
+        const accs = state.accounts || [];
+        if (typeof overrideTagSelect !== 'undefined' && overrideTagSelect && overrideTagSelect.value === 'transfer') return accs;
+        const pay = accs.filter(a => { const k = accountKindOf(a.id); return k === 'spend' || k === 'credit'; });
+        return pay.length ? pay : accs;
+      }
+      function refreshEntryWallets(force) {
+        const sel = document.getElementById('transactionAccountSelect');
+        if (!sel || !state || !Array.isArray(state.accounts)) return;
+        const isTransfer = typeof overrideTagSelect !== 'undefined' && overrideTagSelect && overrideTagSelect.value === 'transfer';
+        const list = entryWalletList();
+        const labelTxt = isTransfer ? tr('โอนจาก:', 'Transfer from:') : tr('จ่ายจาก:', 'Pay from:');
+        const opts = list.map(acc => {
+          const cur = normalizeCurrencyCode(acc.currency);
+          return { id: acc.id, text: walletLabel(acc) + (cur && cur !== 'THB' ? ' (' + cur + ')' : '') };
+        });
+        const key = labelTxt + '|' + opts.map(o => o.id + '=' + o.text).join('|');
+        const before = sel.value;
+        if (force || key !== entryWalletsKey || !sel.options.length) {
+          entryWalletsKey = key;
+          sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.text)}</option>`).join('');
+          const lab = document.getElementById('accountSelectLabel');
+          if (lab) lab.textContent = labelTxt;
+          // keep the choice when it is still offered, else the default wallet, else the first offered wallet
+          if (before && opts.some(o => o.id === before)) sel.value = before;
+          else if (opts.some(o => o.id === defaultAccountId())) sel.value = defaultAccountId();
+          else if (opts.length) sel.value = opts[0].id;
+          if (sel.value !== before && typeof transactionCurrencySelect !== 'undefined' && transactionCurrencySelect && !userManuallyChangedCurrency) {
+            transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+          }
+        }
+        const row = document.getElementById('entryWalletRow');
+        if (row) row.style.display = opts.length >= 2 ? 'flex' : 'none';
+      }
       function renderAccounts() {
         renderCurrencyOptions();
         if (walletPanel && !state.accounts.some(a => a.id === walletPanel.id)) walletPanel = null;
@@ -328,10 +366,8 @@
         const walletOpts = withCur => state.accounts.map(acc => `
           <option value="${escapeHtml(acc.id)}"${acc.id === defId ? ' selected' : ''}>${escapeHtml(walletNameOut(acc.name))}${withCur ? ' (' + escapeHtml(acc.currency) + ')' : ''}</option>
         `).join('');
-        const currentSelectedAcc = transactionAccountSelect.value;
-        transactionAccountSelect.innerHTML = walletOpts(true);
-        // 2.0: the default wallet is picked when nothing valid was picked yet (app start, a deleted wallet)
-        keepOrDefaultWallet(transactionAccountSelect, currentSelectedAcc);
+        // 2.0: the entry card's "จ่ายจาก" picker (payable wallets; all wallets for a transfer)
+        refreshEntryWallets(true);
 
         const currentToAcc = transactionToAccountSelect.value;
         transactionToAccountSelect.innerHTML = state.accounts.map(acc => `
@@ -536,9 +572,10 @@
             <h3 class="px-1 pb-1.5 text-xs font-bold text-gold-deep leading-relaxed">${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}</h3>
             <div class="space-y-3">
               ${cardSettingsPanelHtml(acc, okBtn, '')}
+              ${cardAutoPayHtml(acc)}
               <button type="button" data-wallet-card-pay="${id}" class="w-full bg-white border border-gold-border text-gold-deep text-sm font-bold min-h-[48px] rounded-xl cursor-pointer active:scale-95 transition">💳 ${escapeHtml(tr('ชำระบัตร', 'Pay the card'))}</button>
             </div>
-          </section>`;
+          </section>` + cardInstallmentsHtml(acc);
         }
         if (many) html += `<button type="button" data-remove-account="${id}" class="w-full bg-white border border-rose-300 text-rose-600 text-sm font-bold min-h-[48px] rounded-xl cursor-pointer active:scale-95 transition">🗑️ ${escapeHtml(tr('ลบกระเป๋านี้', 'Delete this wallet'))}</button>`;
 
@@ -581,6 +618,8 @@
             if (inp) { inp.value = typed; updateReconcilePreview(); inp.focus(); }
             return;
           }
+          const ap = e.target.closest ? e.target.closest('[data-card-autopay]') : null;
+          if (ap) { setCardAutoPay(ap.getAttribute('data-card-autopay'), ap.checked); return; }
           const sw = e.target.closest ? e.target.closest('[data-wallet-make-default]') : null;
           if (!sw) return;
           const id = sw.getAttribute('data-wallet-make-default');
@@ -614,6 +653,7 @@
         const apply = () => {
           walletPanel = null;
           acc.kind = to;
+          cleanInstallmentCards(); // 2.0: installments of a wallet that became a card move onto it; a card that stopped being one loses its installments' link
           saveState();
           renderAccounts();
           renderAll();
@@ -762,6 +802,8 @@
         const to = state.accounts.find(a => a.id === toId) || state.accounts[0];
         (state.recurring || []).forEach(r => { if (r.accountId === id) r.accountId = to.id; });
         (state.installments || []).forEach(i => { if (i.accountId === id) i.accountId = to.id; });
+        // a card installment follows the entries to another card; otherwise it goes back to its spending wallet
+        (state.installments || []).forEach(i => { if (i.cardId === id) { if (accountKindOf(to.id) === 'credit') i.cardId = to.id; else delete i.cardId; } });
         (state.debts || []).forEach(d => { if (d.accountId === id) d.accountId = to.id; });
         if (state.topup) {
           if (state.topup.from === id) state.topup.from = to.id;

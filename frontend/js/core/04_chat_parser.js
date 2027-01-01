@@ -196,6 +196,7 @@
       })();
 
       function updateChatPreview(showValidationError) {
+        if (typeof refreshEntryWallets === 'function') refreshEntryWallets(false); // 2.0: payable wallets, or all for a transfer
         updateChatPreviewCore(showValidationError);
         renderPeriodChips();
       }

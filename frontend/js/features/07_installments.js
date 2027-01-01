@@ -52,8 +52,39 @@
         return installmentDueIn(inst, monthKeyAdd(next.slice(0, 7), inst.months - inst.paidCount - 1));
       }
 
+      // 2.0: an installment bought with a credit card has cardId: every period is posted ON the card (its owed amount
+      // rises), and accountId is the spending wallet that pays the card later. Without cardId the period is posted
+      // on accountId (a spending wallet) directly.
+      function installmentCard(inst) {
+        if (!inst || !inst.cardId) return null;
+        const c = (state.accounts || []).find(a => a.id === inst.cardId);
+        return c && accountKindOf(c.id) === 'credit' ? c : null;
+      }
+      // the wallet the periods are posted on: the card, else accountId
+      function installmentWallet(inst) {
+        return installmentCard(inst) || (state.accounts || []).find(a => a.id === inst.accountId) || (state.accounts || [])[0];
+      }
+      // the spending wallet kept on a card installment: the card's pay-from wallet, else the default wallet, else the first spending wallet
+      function installmentSpendFor(card) {
+        const accs = state.accounts || [];
+        const spends = accs.filter(a => accountKindOf(a.id) === 'spend');
+        const pick = spends.find(a => a.id === card.payFrom) || spends.find(a => a.id === defaultAccountId()) || spends[0] || accs[0];
+        return pick ? pick.id : '';
+      }
+      // runs on load, after a restore and when a wallet changes type or goes away: a cardId must be an existing card;
+      // an old installment whose accountId is a card becomes a card installment (idempotent)
+      function cleanInstallmentCards() {
+        (state.installments || []).forEach(inst => {
+          if (inst.cardId && !installmentCard(inst)) delete inst.cardId;
+          if (!inst.cardId) {
+            const a = (state.accounts || []).find(x => x.id === inst.accountId);
+            if (a && accountKindOf(a.id) === 'credit') { inst.cardId = a.id; inst.accountId = installmentSpendFor(a); }
+          }
+        });
+      }
+
       function postInstallmentTx(inst, date, amount, note) {
-        const acc = state.accounts.find(a => a.id === inst.accountId) || state.accounts[0];
+        const acc = installmentWallet(inst);
         const tag = ensureInstallmentTag();
         state.transactions.push({
           id: 'tx_inst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -108,7 +139,7 @@
       }
 
       function installmentLine(inst) {
-        const acc = state.accounts.find(a => a.id === inst.accountId) || state.accounts[0];
+        const acc = installmentWallet(inst);
         const cur = acc ? acc.currency : 'THB';
         const next = installmentNextDue(inst);
         return {
@@ -186,12 +217,13 @@
           ? '<p class="text-sm text-neutral-600">ยังไม่มีรายการผ่อน เพิ่มได้ด้านล่าง</p>'
           : active.map(inst => {
             const info = installmentLine(inst);
+            const card = installmentCard(inst);
             return planItemCard({
               title: '💳 ' + escapeHtml(inst.title),
               lines: [
                 `งวด ${inst.paidCount}/${inst.months} • งวดละ ${escapeHtml(formatValueByCurrency(info.per, info.cur))} • ทุกวันที่ ${inst.dayOfMonth}`,
                 `เหลือ ${escapeHtml(formatValueByCurrency(info.left, info.cur))} • งวดถัดไป ${escapeHtml(fmtDate(info.next))} • จบ ${escapeHtml(fmtMonth(info.end))}`
-              ],
+              ].concat(card ? ['💳 ' + escapeHtml(tr('ผ่อนผ่าน ', 'On card ') + walletNameOut(card.name))] : []),
               bar: planBar(info.pct, 'ความคืบหน้าการผ่อน ' + inst.title, 'bg-violet-600'),
               buttons: [
                 planBtn('gold', 'data-inst-payoff', inst.id, '💰 โปะปิดยอด'),
@@ -207,7 +239,7 @@
           doneBox.style.display = done.length > 0 ? '' : 'none';
           document.getElementById('installmentsDoneCount').textContent = String(done.length);
           document.getElementById('installmentsDoneList').innerHTML = done.map(inst => {
-            const acc = state.accounts.find(a => a.id === inst.accountId) || state.accounts[0];
+            const acc = installmentWallet(inst);
             return `
               <div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl p-2.5 text-sm">
                 <div class="min-w-0">
@@ -219,13 +251,42 @@
           }).join('');
         }
 
+        // 2.0: the money always comes from a spending wallet; a card is chosen in the field below
         const accSel = document.getElementById('newInstallmentAccount');
         if (accSel) {
           const cur = accSel.value;
-          accSel.innerHTML = state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(walletNameOut(a.name))} (${escapeHtml(a.currency)})</option>`).join('');
+          accSel.innerHTML = state.accounts.filter(a => accountKindOf(a.id) === 'spend').map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(walletLabel(a))} (${escapeHtml(a.currency)})</option>`).join('');
           keepOrDefaultWallet(accSel, cur); // 2.0: a new installment starts on the default wallet
         }
+        const cardSel = document.getElementById('newInstallmentCard');
+        if (cardSel) {
+          const curCard = cardSel.value;
+          cardSel.innerHTML = `<option value="">${escapeHtml(tr('ไม่ใช่ (ตัดจากบัญชีโดยตรง)', 'No (paid from the wallet directly)'))}</option>` +
+            state.accounts.filter(a => accountKindOf(a.id) === 'credit').map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(walletLabel(a))} (${escapeHtml(a.currency)})</option>`).join('');
+          cardSel.value = [...cardSel.options].some(o => o.value === curCard) ? curCard : '';
+        }
         updateInstallmentPreview();
+      }
+
+      // the card chosen in the form (null = paid from the spending wallet directly)
+      function installmentFormCard() {
+        const sel = document.getElementById('newInstallmentCard');
+        const c = sel && sel.value ? state.accounts.find(a => a.id === sel.value) : null;
+        return c && accountKindOf(c.id) === 'credit' ? c : null;
+      }
+      // the card field is hidden without a card; with a card chosen, the wallet field gives way to a note
+      function syncInstallmentCardUi() {
+        const wrap = document.getElementById('newInstallmentCardWrap'), accWrap = document.getElementById('newInstallmentAccountWrap'), note = document.getElementById('newInstallmentCardNote');
+        if (!wrap) return;
+        wrap.style.display = state.accounts.some(a => accountKindOf(a.id) === 'credit') ? '' : 'none';
+        const card = installmentFormCard();
+        if (accWrap) accWrap.style.display = card ? 'none' : '';
+        if (!note) return;
+        note.style.display = card ? '' : 'none';
+        if (!card) { note.textContent = ''; return; }
+        const from = cardPayDefaultFrom(card);
+        note.textContent = tr('ค่างวดเข้ายอดค้างบัตร ', 'Each payment goes into the owed amount of ') + walletNameOut(card.name) +
+          (from ? tr(' • จ่ายตอนชำระบัตรจาก ', ' • paid when you pay the card, from ') + walletNameOut(from.name) : '');
       }
 
       function readInstallmentForm() {
@@ -236,23 +297,25 @@
           months: parseInt(v('newInstallmentMonths'), 10),
           day: parseInt(v('newInstallmentDay'), 10),
           paid: parseInt(v('newInstallmentPaid'), 10) || 0,
-          accountId: v('newInstallmentAccount')
+          accountId: v('newInstallmentAccount'),
+          cardId: v('newInstallmentCard') || ''
         };
       }
 
       function updateInstallmentPreview() {
         const el = document.getElementById('newInstallmentPreview');
         if (!el) return;
+        syncInstallmentCardUi();
         const f = readInstallmentForm();
         if (!(f.total > 0) || !(f.months >= 1)) { el.textContent = 'กรอกยอดรวมและจำนวนเดือน แล้วแอปจะคำนวณยอดต่องวดให้'; return; }
-        const acc = state.accounts.find(a => a.id === f.accountId) || state.accounts[0];
+        const acc = installmentFormCard() || state.accounts.find(a => a.id === f.accountId) || state.accounts[0];
         const fake = { total: f.total, months: f.months };
         const per = installmentAmount(fake, 1), last = installmentAmount(fake, f.months);
         el.textContent = `งวดละ ${formatMoneyRaw(per, acc.currency)}` + (last !== per ? ` (งวดสุดท้าย ${formatMoneyRaw(last, acc.currency)})` : '') +
           (f.paid > 0 && f.paid < f.months ? ` • จ่ายไปแล้ว ${f.paid} งวด เหลือ ${f.months - f.paid} งวด` : '');
       }
 
-      ['newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentPaid', 'newInstallmentAccount'].forEach(id => {
+      ['newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentPaid', 'newInstallmentAccount', 'newInstallmentCard'].forEach(id => {
         const el = document.getElementById(id);
         if (el) { el.addEventListener('input', updateInstallmentPreview); el.addEventListener('change', updateInstallmentPreview); }
       });
@@ -262,6 +325,8 @@
         installmentEditingId = null;
         ['newInstallmentTitle', 'newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentDay', 'newInstallmentPaid'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         keepOrDefaultWallet(document.getElementById('newInstallmentAccount'), '');
+        const cardSelReset = document.getElementById('newInstallmentCard');
+        if (cardSelReset) cardSelReset.value = '';
         setPlanFormMode('installment', false, '+ เพิ่มรายการผ่อน', 'แก้ไขรายการผ่อน', '+ เพิ่มรายการผ่อน');
         updateInstallmentPreview();
       }
@@ -287,7 +352,12 @@
               inst.months = f.months;
               inst.dayOfMonth = f.day;
               inst.paidCount = f.paid;
-              if (state.accounts.some(a => a.id === f.accountId)) inst.accountId = f.accountId;
+              const editCard = installmentFormCard();
+              if (editCard) { inst.cardId = editCard.id; inst.accountId = installmentSpendFor(editCard); }
+              else {
+                delete inst.cardId;
+                if (state.accounts.some(a => a.id === f.accountId && accountKindOf(a.id) === 'spend')) inst.accountId = f.accountId;
+              }
             }
             resetInstallmentForm();
             markDataModified();
@@ -299,19 +369,22 @@
           if (activeInstallments().length >= 30) { triggerToast('เพิ่มรายการผ่อนได้สูงสุด 30 รายการ', '⚠️'); return; }
           ensureInstallmentTag();
           // An installment added after its day this month starts next month (same rule as monthly bills)
+          const newCard = installmentFormCard();
+          const spendOk = state.accounts.some(a => a.id === f.accountId && accountKindOf(a.id) === 'spend');
           const inst = {
             id: 'inst_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
             title: f.title,
             total: round2(f.total),
             months: f.months,
             dayOfMonth: f.day,
-            accountId: state.accounts.some(a => a.id === f.accountId) ? f.accountId : defaultAccountId(),
+            accountId: newCard ? installmentSpendFor(newCard) : (spendOk ? f.accountId : installmentSpendFor({})),
             paidCount: f.paid,
             startDate: todayStr,
             lastProcessedMonth: '',
             finishedDate: '',
             paidOff: false
           };
+          if (newCard) inst.cardId = newCard.id;
           if (installmentDueIn(inst, todayStr.slice(0, 7)) < todayStr) inst.startDate = monthKeyAdd(todayStr.slice(0, 7), 1) + '-01';
           state.installments.push(inst);
           if (typeof xpOnInstAdded === 'function') xpOnInstAdded(inst); // 2.0
@@ -344,6 +417,8 @@
             set('newInstallmentPaid', inst.paidCount);
             const accSel = document.getElementById('newInstallmentAccount');
             if (accSel && [...accSel.options].some(o => o.value === inst.accountId)) accSel.value = inst.accountId;
+            const cardSelEdit = document.getElementById('newInstallmentCard');
+            if (cardSelEdit) cardSelEdit.value = installmentCard(inst) ? inst.cardId : '';
             setPlanFormMode('installment', true, '+ เพิ่มรายการผ่อน', 'แก้ไขรายการผ่อน', '+ เพิ่มรายการผ่อน');
             updateInstallmentPreview();
             return;
@@ -353,7 +428,8 @@
               tone: 'primary',
               icon: '💰',
               title: 'โปะปิดยอดรายการนี้ใช่หรือไม่?',
-              lines: [inst.title, `จ่ายส่วนที่เหลือ ${formatMoneyRaw(info.left, info.cur)} วันนี้ (งวด ${inst.paidCount + 1}–${inst.months})`, 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที'],
+              lines: [inst.title, `จ่ายส่วนที่เหลือ ${formatMoneyRaw(info.left, info.cur)} วันนี้ (งวด ${inst.paidCount + 1}–${inst.months})`, 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที']
+                .concat(installmentCard(inst) ? [tr('รายจ่ายนี้เข้ายอดค้างของบัตร ', 'This expense goes onto the owed amount of ') + walletNameOut(installmentCard(inst).name)] : []),
               confirmLabel: 'โปะปิดยอด',
               onConfirm: () => {
                 const paidBefore = Number(inst.paidCount) || 0;

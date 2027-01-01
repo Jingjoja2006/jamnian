@@ -27,7 +27,7 @@ txs.push(tx('oth', 5, 'อะไรสักอย่างที่ยาวม
 const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'th', dateEra: 'be', theme: 'light', uiScale: 'normal',
   accounts: [{ id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, { id: 'sav2', name: 'บัญชีเงินออมระยะยาวสำหรับอนาคต', currency: 'THB' }, { id: 'usd', name: 'USD wallet', currency: 'USD' },
     // 2.0: a credit card with a long name, a big limit, money owed, an installment on it and a due day (Home group, pay modal)
-    { id: 'kc', name: 'บัตรเครดิตแพลทินัมรีวอร์ดพลัสยาวมาก', currency: 'THB', kind: 'credit', limit: 999999999.99, statementDay: 25, dueDay: 5, payFrom: 'main', opening: -1234567.89 }],
+    { id: 'kc', name: 'บัตรเครดิตแพลทินัมรีวอร์ดพลัสยาวมาก', currency: 'THB', kind: 'credit', limit: 999999999.99, statementDay: 25, dueDay: 5, payFrom: 'main', autoPay: true, opening: -1234567.89 }],
   currencies: ['THB', 'USD', 'JPY'], botHolidaysLastAttempt: 9e15, planTabHintShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: {},
   // 2.0: the level-up pop-up is always on; seen: 99 keeps it from popping up over the checks (it has its own case below)
   xp: { ledger: [], base: 5650, seen: 99, lb: 0,
@@ -35,7 +35,7 @@ const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'th', dateEra: 'be'
   budget: { amount: 9000, startDay: 25, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: ds(-10), name: 'วันหยุดบริษัทประจำปีแบบยาวมาก' }] },
   goals: [{ id: 'g1', name: 'เที่ยวญี่ปุ่นกับครอบครัวช่วงปีใหม่', target: 1500000, keywords: ['japan'], start: '' }, { id: 'g2', name: 'มือถือ', target: 30000, keywords: [], start: '' }],
   installments: [{ id: 'i1', title: 'โทรทัศน์จอใหญ่ 85 นิ้วสำหรับห้องนั่งเล่น', total: 123456.78, months: 24, dayOfMonth: 20, paidCount: 3, startDate: ds(100), lastProcessedMonth: '', accountId: 'main' },
-    { id: 'i2', title: 'มือถือผ่อนบัตร', total: 45678.9, months: 10, dayOfMonth: 20, paidCount: 0, startDate: ds(-30), lastProcessedMonth: '', accountId: 'kc' }],
+    { id: 'i2', title: 'มือถือผ่อนบัตร', total: 45678.9, months: 10, dayOfMonth: 20, paidCount: 0, startDate: ds(-30), lastProcessedMonth: '', accountId: 'main', cardId: 'kc' }],
   recurring: [{ id: 'r1', title: 'ค่าอินเทอร์เน็ตบ้านความเร็วสูง', amount: 1599, dayOfMonth: 5, accountId: 'sav2', lastProcessedMonth: '' }],
   favorites: [{ id: 'f1', title: 'กาแฟ', amount: 65 }, { id: 'f2', title: 'ข้าวมันไก่พิเศษไข่ต้ม', amount: 1234567 }],
   profile: { name: 'นัทธพงศ์ทรัพย์อมรพันธ์' }, transactions: txs, unsavedChangesCount: 60, everExported: false };

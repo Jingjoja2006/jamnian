@@ -18,7 +18,7 @@
         const overpaid = round2(Math.max(0, balance));
         // installments paid with this card: the periods not posted yet still use up the limit
         const instLeft = round2((state.installments || [])
-          .filter(i => i && i.accountId === acc.id && !i.finishedDate && Number(i.paidCount) < Number(i.months))
+          .filter(i => i && i.cardId === acc.id && !i.finishedDate && Number(i.paidCount) < Number(i.months))
           .reduce((s, i) => s + installmentRemaining(i), 0));
         const limit = Number(acc.limit) > 0 ? round2(acc.limit) : 0;
         const available = limit > 0 ? round2(Math.max(0, limit - owed - instLeft + overpaid)) : 0;
@@ -80,6 +80,134 @@
         const y = parseInt(d.slice(0, 4), 10), m = parseInt(d.slice(5, 7), 10);
         const here = cardDayIn(y, m, acc.dueDay);
         return here >= d ? here : cardDayIn(y, m + 1, acc.dueDay);
+      }
+      // the latest due date on or before the given day (strict: before it); '' without a due day
+      function cardPrevDue(acc, from, strict) {
+        if (!acc || !acc.dueDay) return '';
+        const d = from || todayStr;
+        const y = parseInt(d.slice(0, 4), 10), m = parseInt(d.slice(5, 7), 10);
+        const here = cardDayIn(y, m, acc.dueDay);
+        return (strict ? here < d : here <= d) ? here : cardDayIn(y, m - 1, acc.dueDay);
+      }
+      // the card's balance with the entries up to and including the given day (minus = owed)
+      function cardBalanceAsOf(acc, date) {
+        let s = Number(acc.opening) || 0;
+        (state.transactions || []).forEach(t => { if (t.date <= date) s += txBalanceEffect(t, acc); });
+        return round2(s);
+      }
+      // ----- 2.0: automatic card payment (acc.autoPay, acc.lastAutoPay 'YYYY-MM-DD' = the last due date handled) -----
+      // the spending wallet the card is paid from (same currency); null when the card has none set
+      function cardAutoPayFrom(acc) {
+        const f = acc && acc.payFrom ? (state.accounts || []).find(a => a.id === acc.payFrom) : null;
+        return f && f.id !== acc.id && accountKindOf(f.id) === 'spend' && normalizeCurrencyCode(f.currency) === normalizeCurrencyCode(acc.currency) ? f : null;
+      }
+      // what is missing before the switch can be on: [] = ready
+      function cardAutoPayMissing(acc) {
+        const out = [];
+        if (!cardAutoPayFrom(acc)) out.push(tr('เลือกบัญชีที่ใช้จ่ายบัตรก่อน', 'Choose the wallet to pay the card from first'));
+        if (!(Number(acc.dueDay) >= 1)) out.push(tr('ตั้งวันครบกำหนดชำระก่อน', 'Set the due day first'));
+        return out;
+      }
+      function cardAutoPayOn(acc) {
+        return !!acc && acc.autoPay === true && accountKindOf(acc.id) === 'credit' && cardAutoPayMissing(acc).length === 0;
+      }
+      function setCardAutoPay(id, on) {
+        const acc = state.accounts.find(a => a.id === id);
+        if (!acc || accountKindOf(acc.id) !== 'credit') return;
+        if (on) {
+          if (cardAutoPayMissing(acc).length) { renderAccounts(); return; }
+          acc.autoPay = true;
+          acc.lastAutoPay = cardPrevDue(acc, todayStr, true); // turning it on does not pay past due dates
+        } else delete acc.autoPay;
+        saveState();
+        renderAll();
+        triggerToast(on ? tr('เปิดชำระบัตรอัตโนมัติแล้ว ตัดเต็มยอดค้างทุกวันครบกำหนด', 'Automatic card payment is on: the full amount owed is paid on each due date')
+          : tr('ปิดชำระบัตรอัตโนมัติแล้ว จ่ายเองได้ตามสะดวก', 'Automatic card payment is off: pay whenever you like'), '💳');
+      }
+      // on each due date (also those missed while the app was closed) the full amount owed on that date goes from the
+      // pay-from wallet to the card, once per due date. Returns how many payments were recorded.
+      function processCardAutoPay() {
+        let posted = 0, changed = false;
+        (state.accounts || []).forEach(acc => {
+          if (acc.autoPay !== true || accountKindOf(acc.id) !== 'credit') return;
+          const latest = cardPrevDue(acc, todayStr, false);
+          if (!latest) return;
+          const last = isDateStr(acc.lastAutoPay) ? acc.lastAutoPay : cardPrevDue(acc, todayStr, true);
+          if (last !== acc.lastAutoPay) { acc.lastAutoPay = last; changed = true; }
+          const dues = [];
+          for (let d = latest, n = 0; d > last && n < 36; n++) { dues.unshift(d); d = cardPrevDue(acc, addDaysStr(d, -1), false); }
+          if (!dues.length) return;
+          const from = cardAutoPayFrom(acc);
+          dues.forEach(d => {
+            if (!from) return; // nothing to pay from: these due dates are skipped, not paid late
+            const owed = round2(Math.max(0, -cardBalanceAsOf(acc, d)));
+            if (!(owed > 0)) return;
+            state.transactions.push({
+              id: 'tx_cardauto_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              date: d,
+              note: 'ชำระบัตรอัตโนมัติ ' + acc.name,
+              amount: owed,
+              tagId: 'transfer',
+              tagName: '🔄 โอนเงินข้ามบัญชี',
+              tagColor: '#F59E0B',
+              type: 'transfer',
+              accountId: from.id,
+              accountName: from.name,
+              toAccountId: acc.id,
+              toAccountName: acc.name,
+              currency: normalizeCurrencyCode(from.currency)
+            });
+            posted++;
+          });
+          acc.lastAutoPay = latest;
+          changed = true;
+        });
+        if (posted > 0) {
+          state.transactions.sort((a, b) => b.date.localeCompare(a.date));
+          markDataModified();
+          triggerToast(tr(`ตัดชำระบัตรอัตโนมัติ ${posted} รายการ`, `${posted} automatic card payment${posted > 1 ? 's' : ''} recorded`), '💳');
+        } else if (changed) saveState();
+        return posted;
+      }
+      // the automatic payments recorded on a day for a card: the amount
+      function cardAutoPaidOn(acc, date) {
+        return round2((state.transactions || []).filter(t => t.type === 'transfer' && t.toAccountId === acc.id && t.date === date && String(t.note || '').indexOf('ชำระบัตรอัตโนมัติ') === 0)
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0));
+      }
+      // the part of a card's wallet page with the switch
+      function cardAutoPayHtml(acc) {
+        const id = escapeHtml(acc.id);
+        const missing = cardAutoPayMissing(acc);
+        const on = acc.autoPay === true && !missing.length;
+        const from = cardAutoPayFrom(acc);
+        const next = cardNextDue(acc);
+        const p = 'text-xs text-neutral-600 leading-relaxed';
+        return `<div class="bg-white border border-neutral-200 rounded-xl overflow-hidden" data-card-autopay-box="${id}">
+              <label class="flex items-center gap-3 min-h-[48px] px-3 py-2 cursor-pointer select-none ${missing.length ? 'opacity-60' : ''}">
+                <span class="min-w-0 flex-1 block text-sm text-neutral-800 leading-relaxed">${escapeHtml(tr('ชำระบัตรอัตโนมัติ', 'Pay the card automatically'))}</span>
+                <input type="checkbox" class="sr-only peer" data-card-autopay="${id}" ${on ? 'checked' : ''} ${missing.length ? 'disabled' : ''} aria-label="${escapeHtml(tr('ชำระบัตรอัตโนมัติ', 'Pay the card automatically'))}">
+                <span class="jn-switch" aria-hidden="true"></span>
+              </label>
+              <div class="px-3 pb-3 space-y-1">
+                <p class="text-xs font-bold text-obsidian leading-relaxed" data-card-autopay-amount>${escapeHtml(tr('ยอดที่ตัด: เต็มยอดค้าง', 'Amount paid: all that is owed'))}</p>
+                <p class="${p}" data-card-autopay-hint>${escapeHtml(tr('ปิดไว้ = จ่ายเองตามสะดวก จะจ่ายเท่าไรก็ได้', 'Off = you pay yourself, any amount you like'))}</p>
+                ${missing.map(m => `<p class="text-xs text-amber-700 leading-relaxed" data-card-autopay-missing>${escapeHtml(m)}</p>`).join('')}
+                ${on && from && next ? `<p class="${p}" data-card-autopay-next>${escapeHtml(tr(`ตัดครั้งถัดไป ${fmtDate(next)} จาก ${walletNameOut(from.name)}`, `Next payment ${fmtDate(next)} from ${walletNameOut(from.name)}`))}</p>` : ''}
+              </div>
+            </div>`;
+      }
+      // the installments bought with this card (its wallet page)
+      function cardInstallmentsHtml(acc) {
+        const list = (state.installments || []).filter(i => i.cardId === acc.id && !i.finishedDate);
+        if (!list.length) return '';
+        const f = v => formatValueByCurrency(v, acc.currency);
+        return `<section class="adv-only" data-wallet-card-installments>
+            <h3 class="px-1 pb-1.5 text-xs font-bold text-gold-deep leading-relaxed">${escapeHtml(tr('ผ่อนในบัตรนี้', 'Installments on this card'))}</h3>
+            <div class="bg-white border border-neutral-200 rounded-2xl overflow-hidden">${list.map((i, n) => `<div class="px-3 py-2 ${n ? 'border-t border-neutral-100' : ''}" data-card-inst="${escapeHtml(i.id)}">
+              <p class="min-w-0 truncate text-sm font-bold text-obsidian leading-relaxed">${escapeHtml(i.title)}</p>
+              <p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr(`งวด ${i.paidCount}/${i.months} • เหลือ ${f(installmentRemaining(i))}`, `Payment ${i.paidCount}/${i.months} • ${f(installmentRemaining(i))} left`))}</p>
+            </div>`).join('')}</div>
+          </section>`;
       }
       // the statement period that holds the given day: from the day after the last statement day to the next one
       function cardStatementPeriod(acc, at) {
@@ -189,6 +317,7 @@
         if (dd) acc.dueDay = dd; else delete acc.dueDay;
         const sel = document.getElementById('cardPayFromSelect');
         if (sel && cardPayFromWallets(acc).some(a => a.id === sel.value)) acc.payFrom = sel.value;
+        if (acc.autoPay && cardAutoPayMissing(acc).length) delete acc.autoPay; // the due day or the spending wallet is gone: back to paying by hand
         walletPanel = null;
         saveState();
         renderAll();
@@ -351,6 +480,25 @@
         const out = [];
         (state.accounts || []).forEach(a => {
           if (accountKindOf(a.id) !== 'credit' || !a.dueDay) return;
+          // 2.0: automatic payment on: no "please pay" reminders. On the due day a note that it was paid, the day before a
+          // warning when the pay-from wallet may not have enough.
+          if (cardAutoPayOn(a)) {
+            const from = cardAutoPayFrom(a), nm = walletNameOut(a.name), wn = walletNameOut(from.name);
+            const nextDue = cardNextDue(a), dd = daysBetweenStr(todayStr, nextDue);
+            if (dd === 0) {
+              const paid = cardAutoPaidOn(a, todayStr);
+              if (paid > 0) out.push({ id: a.id, days: 0, due: nextDue, key: `carddue_${a.id}_${nextDue}_auto`, level: 'info', noPay: true,
+                title: tr(`ตัดชำระ ${nm} อัตโนมัติแล้ว ${formatValueByCurrency(paid, a.currency)} จาก ${wn}`, `${nm} was paid automatically: ${formatValueByCurrency(paid, a.currency)} from ${wn}`),
+                desc: tr('ชำระเต็มยอดค้างตามที่ตั้งไว้ ไม่ต้องทำอะไร', 'The full amount owed was paid as you set it. Nothing to do') });
+            } else if (dd === 1) {
+              const need = round2(Math.max(0, -cardBalanceAsOf(a, nextDue)));
+              if (need > 0 && round2(accountBalance(from) - need) < 0) out.push({ id: a.id, days: 1, due: nextDue, key: `carddue_${a.id}_${nextDue}_low`, level: 'warning', noPay: true,
+                title: tr(`ยอดใน ${wn} อาจไม่พอตัดบัตรพรุ่งนี้`, `${wn} may not have enough to pay the card tomorrow`),
+                desc: tr(`บัตร ${nm} จะตัดชำระ ${formatValueByCurrency(need, a.currency)} วันที่ ${fmtDate(nextDue)} ตอนนี้ ${wn} มี ${formatValueByCurrency(accountBalance(from), a.currency)} เติมเงินก่อนถึงวันนั้น`,
+                  `${nm} will be paid ${formatValueByCurrency(need, a.currency)} on ${fmtDate(nextDue)}. ${wn} has ${formatValueByCurrency(accountBalance(from), a.currency)} now. Top it up before then`) });
+            }
+            return;
+          }
           const info = cardInfo(a);
           if (!(info.owed > 0)) return;
           const due = cardNextDue(a);
@@ -370,3 +518,5 @@
       window.closeCardPay = closeCardPay;
       window.cardStatementPeriod = cardStatementPeriod;
       window.cardNextDue = cardNextDue;
+      window.processCardAutoPay = processCardAutoPay; // (also read by the tests)
+      window.setCardAutoPay = setCardAutoPay;

@@ -599,7 +599,7 @@ const modalOpen = (d, id) => { const m = d.getElementById(id); return !!m && m.s
 const setVal = (w, el, v, ev) => { el.value = v; fire(w, el, ev || 'change'); };
 const ACCS = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB', opening: 1234.75 },
   { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'b2' }, { id: 'us', name: 'USD', currency: 'USD', opening: 50 }];
-const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'kc' }];
+const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'b2', cardId: 'kc' }];
 const SWIPE = () => [tx('s1', { amount: 113.75, accountId: 'kc', accountName: 'KTC', note: 'ร้านกาแฟ' }), tx('inc', { type: 'income', tagId: 'salary', tagName: 'เงินเดือน', note: 'เงินเดือน', amount: 30000, date: '2026-12-01' })];
 const cardState = o => base(Object.assign({ accounts: ACCS(), installments: INST(), transactions: SWIPE() }, o));
 
@@ -911,7 +911,7 @@ const tx = (id, o) => Object.assign({ id, date: '2026-12-10', note: 'ข้า�
 const ACCS = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB', opening: 1234.75 },
   { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'b2' },
   { id: 'k2', name: 'Visa', currency: 'THB', kind: 'credit', reconcileBy: 'available' }, { id: 'kx', name: 'Mast', currency: 'THB', kind: 'credit', limit: 50000, reconcileBy: 'bogus' }];
-const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'kc' }];
+const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'b2', cardId: 'kc' }];
 const SWIPE = () => [tx('s1', { amount: 113.75, accountId: 'kc', accountName: 'KTC', note: 'ร้านกาแฟ' }), tx('inc', { type: 'income', tagId: 'salary', tagName: 'เงินเดือน', note: 'เงินเดือน', amount: 30000, date: '2026-12-01' })];
 const state0 = o => base(Object.assign({ accounts: ACCS(), installments: INST(), transactions: SWIPE() }, o));
 
@@ -1246,10 +1246,355 @@ await (async () => {
 })();
 }
 
+// ==================== part: v200p (Home entry card: the "จ่ายจาก" wallet picker) ====================
+async function part_v200p() {
+// The wallet select moved onto the card (same id): shown with 2+ payable wallets (simple mode too), only spending wallets and
+// credit cards for an ordinary entry, every wallet for a transfer, a non-payable choice falls back, the default wallet is pre-selected.
+const { boot, sleep } = require('./harness');
+const fs = require('fs'), path = require('path');
+const FILE = path.join(__dirname, '..', '..', 'JamNian.html');
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, cancelable: true }));
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const base = o => Object.assign({ schemaVersion: 7, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, budget: { amount: 5000, startDay: 10, mode: 'cycleDay', weekendRollback: true } }, o);
+async function open(state) {
+  const b = boot(FILE, { beforeParse: freeze('2026-12-15'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) } });
+  await sleep(450);
+  b.d.getElementById('paycheckPromptModal').style.display = 'none';
+  return b;
+}
+const WAL = () => [
+  { id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB', opening: 5000 },
+  { id: 'sv', name: 'ออม', currency: 'THB', kind: 'savings', opening: 12000 },
+  { id: 'hd', name: 'เก็บไว้', currency: 'THB', kind: 'hold' },
+  { id: 'iv', name: 'หุ้น', currency: 'THB', kind: 'invest' },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'main' }];
+const opts = d => [...d.getElementById('transactionAccountSelect').options].map(o => o.value);
+const sel = d => d.getElementById('transactionAccountSelect');
+const row = d => d.getElementById('entryWalletRow');
+const setType = (w, d, v) => { const ov = d.getElementById('overrideTagSelect'); ov.value = v; fire(w, ov, 'change'); };
+
+await (async () => {
+  // ---------- 1. payable wallets only, shown with 2 or more ----------
+  let b = await open(base({ accounts: WAL(), transactions: [] }));
+  let { w, d } = b;
+  ok(JSON.stringify(opts(d)) === JSON.stringify(['main', 'kc']), 'ordinary entry: only the spending wallet and the card are listed: ' + opts(d));
+  ok(row(d).style.display === 'flex' && row(d).contains(sel(d)) && !row(d).closest('.adv-only') && !row(d).closest('details'), 'picker is on the card (not inside the advanced block) and shown');
+  ok(T(d.getElementById('accountSelectLabel')) === 'จ่ายจาก:' && T(sel(d)) === '💵 บัญชีหลัก (เงินสด)💳 KTC', 'Thai label "จ่ายจาก:" and wallet labels: ' + T(d.getElementById('accountSelectLabel')) + ' | ' + T(sel(d)));
+  ok(/min-h-\[44px\]/.test(sel(d).className) && d.querySelectorAll('#transactionAccountSelect').length === 1, 'the select is ≥ 44 px and there is one select with that id');
+  ok(sel(d).value === 'main', 'the default wallet is pre-selected: ' + sel(d).value);
+
+  // ---------- 2. transfer mode lists every wallet, and back ----------
+  setType(w, d, 'transfer');
+  ok(JSON.stringify(opts(d)) === JSON.stringify(['main', 'sv', 'hd', 'iv', 'kc']) && T(d.getElementById('accountSelectLabel')) === 'โอนจาก:', 'transfer: every wallet is a source, label "โอนจาก:": ' + opts(d));
+  sel(d).value = 'sv'; fire(w, sel(d), 'change');
+  ok(sel(d).value === 'sv', 'transfer: a savings wallet can be the source');
+  setType(w, d, 'auto');
+  ok(JSON.stringify(opts(d)) === JSON.stringify(['main', 'kc']) && sel(d).value === 'main' && T(d.getElementById('accountSelectLabel')) === 'จ่ายจาก:', 'back to an ordinary entry: payable only, the non-payable choice falls back to the default wallet: ' + opts(d) + ' ' + sel(d).value);
+  // a payable choice survives a round trip through transfer mode
+  sel(d).value = 'kc'; fire(w, sel(d), 'change'); setType(w, d, 'transfer'); setType(w, d, 'auto');
+  ok(sel(d).value === 'kc', 'a payable choice is kept after a transfer round trip');
+
+  // ---------- 3. an entry goes to the chosen card ----------
+  const chat = text => { const i = d.getElementById('chatInput'); i.value = text; fire(w, i, 'input'); fire(w, d.getElementById('chatEntryForm'), 'submit'); };
+  sel(d).value = 'kc'; fire(w, sel(d), 'change');
+  chat('ข้าว 100'); await sleep(150);
+  const t0 = (st(w).transactions || [])[0];
+  ok(t0 && t0.accountId === 'kc' && t0.amount === 100, 'the entry is saved to the chosen card wallet: ' + JSON.stringify(t0 && [t0.accountId, t0.amount]));
+  ok(/ค้างชำระ ฿100\.00/.test(T(d.querySelector('[data-wallet-sub="kc"]'))), 'the card owed went up: ' + T(d.querySelector('[data-wallet-sub="kc"]')));
+  ok(b.errors.length === 0, 'no errors (payable list): ' + JSON.stringify(b.errors));
+
+  // ---------- 4. fallbacks at start ----------
+  b = await open(base({ accounts: WAL(), defaultAccountId: 'sv' })); ({ w, d } = b);
+  ok(sel(d).value === 'main', 'a non-payable default wallet: the first payable wallet is picked: ' + sel(d).value);
+  b = await open(base({ accounts: WAL(), defaultAccountId: 'kc' })); ({ w, d } = b);
+  ok(sel(d).value === 'kc', 'a card as the default wallet is pre-selected: ' + sel(d).value);
+
+  // ---------- 5. hidden with one payable wallet ----------
+  b = await open(base({ accounts: WAL().slice(0, 2) })); ({ w, d } = b);
+  ok(row(d).style.display === 'none' && sel(d).value === 'main', 'one payable wallet (+ a savings wallet): no picker');
+  b = await open(base({})); ({ w, d } = b);
+  ok(row(d).style.display === 'none', 'a single wallet: no picker');
+
+  // ---------- 6. simple mode ----------
+  b = await open(base({ accounts: WAL(), simpleMode: true })); ({ w, d } = b);
+  ok(d.body.classList.contains('simple-mode') && row(d).style.display === 'flex' && !row(d).closest('.adv-only'), 'simple mode: the picker stays on the card');
+  ok(!d.getElementById('chatAdvancedDetails').contains(sel(d)), 'the advanced block no longer holds the wallet select');
+
+  // ---------- 7. English and the manual ----------
+  b = await open(base({ accounts: WAL(), lang: 'en' })); ({ w, d } = b);
+  ok(T(d.getElementById('accountSelectLabel')) === 'Pay from:', 'English label: ' + T(d.getElementById('accountSelectLabel')));
+  setType(w, d, 'transfer');
+  ok(T(d.getElementById('accountSelectLabel')) === 'Transfer from:', 'English transfer label: ' + T(d.getElementById('accountSelectLabel')));
+  w.openManual(); await sleep(30);
+  ok(/Pay from/.test(T(d.getElementById('manualBody'))) && /spending wallets and credit cards/.test(T(d.getElementById('manualBody'))), 'English manual mentions "Pay from"');
+  w.closeManual();
+  b = await open(base({ accounts: WAL() })); ({ w, d } = b);
+  w.openManual(); await sleep(30);
+  ok(/จ่ายจาก/.test(T(d.getElementById('manualBody'))) && /กระเป๋าใช้จ่ายและบัตรเครดิต/.test(T(d.getElementById('manualBody'))), 'Thai manual mentions "จ่ายจาก"');
+  ok(b.errors.length === 0, 'no errors (English): ' + JSON.stringify(b.errors));
+
+  console.log(`v200p: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
+// ==================== part: v200i ====================
+async function part_v200i() {
+// 2.0: installments bought with a credit card (cardId: each period goes onto the card, the spending wallet pays when the card is
+// paid) and the card's automatic payment (acc.autoPay / acc.lastAutoPay: the full amount owed on each due date).
+const fs = require('fs');
+const path = require('path');
+const { boot, sleep } = require('./harness');
+const ROOT = fs.existsSync(path.join(__dirname, '..', '..', 'JamNian.html')) ? path.join(__dirname, '..', '..') : 'd:/JamNian';
+const FILE = path.join(ROOT, 'JamNian.html');
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const TH = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const base = o => Object.assign({ schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', simpleMode: false, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15,
+  vaultInitialized: true, planTabHintShown: true, firstBackupTipShown: true, moneyStyleAsked: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false },
+  budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [], favorites: [] }, o);
+async function open(state, iso) {
+  const b = boot(FILE, { beforeParse: freeze(iso || '2026-12-15'),
+    storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, state.lang === 'en' ? { jamnian_lang_v1: 'en' } : {}) });
+  await sleep(550);
+  const pp = b.d.getElementById('paycheckPromptModal'); if (pp) pp.style.display = 'none';
+  return b;
+}
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const fire = (w, el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true, cancelable: true }));
+const tx = (id, o) => Object.assign({ id, date: '2026-12-10', note: 'ข้าว', amount: 100, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+const modalOpen = (d, id) => { const m = d.getElementById(id); return !!m && m.style.display === 'flex'; };
+const setVal = (w, el, v, ev) => { el.value = v; fire(w, el, ev || 'change'); };
+const WAL = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB', opening: 5000 }, { id: 'h1', name: 'Safe', currency: 'THB', kind: 'hold' },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 100000, statementDay: 25, dueDay: 18, payFrom: 'b2' }, { id: 'kn', name: 'Nopay', currency: 'THB', kind: 'credit' }];
+const I = o => Object.assign({ id: 'in1', title: 'TV', total: 6000, months: 6, dayOfMonth: 10, paidCount: 0, startDate: '2026-12-01', lastProcessedMonth: '', accountId: 'b2', cardId: 'kc' }, o);
+const S = o => base(Object.assign({ accounts: WAL(), installments: [I()] }, o));
+const card = (o, id) => WAL().map(a => a.id === (id || 'kc') ? Object.assign(a, o) : a);
+const swipe = (id, date, amount) => tx(id, { date, amount, accountId: 'kc', accountName: 'KTC', note: 'รูดบัตร' });
+const transfers = w => st(w).transactions.filter(t => t.type === 'transfer');
+const force = w => w.setCardAutoPay('kn', false); // saves the state the app holds now
+const cardNotes = bb => bb.w.buildNotifications().filter(n => n.type === 'carddue');
+
+await (async () => {
+  let b, w, d;
+  // ---------- 1. a period goes onto the card: owed up, installments left down, the limit left unchanged ----------
+  const b0 = await open(S({}), '2026-12-09'); // before the first due day (the 10th)
+  const kcOf = bb => st(bb.w).accounts.find(a => a.id === 'kc');
+  const ci0 = b0.w.cardInfo(kcOf(b0));
+  ok(ci0.owed === 0 && ci0.instLeft === 6000 && ci0.available === 94000, '1: before the period: owed 0, 6,000 to come, 94,000 left: ' + JSON.stringify(ci0));
+  b = await open(S({}), '2026-12-15'); ({ w, d } = b);
+  const ci1 = w.cardInfo(kcOf(b));
+  const posted = st(w).transactions.filter(t => t.installmentId === 'in1');
+  ok(posted.length === 1 && posted[0].accountId === 'kc' && posted[0].amount === 1000 && posted[0].date === '2026-12-10' && posted[0].type === 'expense', '1: the period is an expense ON the card: ' + JSON.stringify(posted));
+  ok(ci1.owed === 1000 && ci1.instLeft === 5000 && ci1.available === ci0.available, '1: owed 1,000 up, installments left 5,000 down, limit left unchanged: ' + JSON.stringify(ci1));
+  ok(st(w).transactions.every(t => t.accountId !== 'b2' && t.toAccountId !== 'b2'), '1: the spending wallet has no entry yet (it pays when the card is paid)');
+  ok(st(w).installments[0].accountId === 'b2' && st(w).installments[0].cardId === 'kc', '1: the installment keeps cardId + the spending wallet');
+  w.openCardPay('kc'); await sleep(30);
+  setVal(w, d.getElementById('cardPayAmount'), '1000', 'input');
+  d.getElementById('cardPaySaveBtn').click(); await sleep(60);
+  const tr1 = transfers(w);
+  ok(tr1.length === 1 && tr1[0].accountId === 'b2' && tr1[0].toAccountId === 'kc' && tr1[0].amount === 1000, '1: paying the card moves the money from the spending wallet: ' + JSON.stringify(tr1.map(t => [t.accountId, t.toAccountId, t.amount])));
+  const ci2 = w.cardInfo(kcOf(b));
+  ok(ci2.owed === 0 && ci2.instLeft === 5000, '1: after paying: owed 0, 5,000 still to come: ' + JSON.stringify(ci2));
+  const h = T(d.getElementById('accountBalancesList'));
+  ok(/ผ่อนในบัตร ฿5,000\.00/.test(h), '1: Home shows the installments on the card: ' + h);
+  ok(b.errors.length === 0, '1: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 2. old data moves over (and stays the same the second time) ----------
+  const legacy = S({ installments: [I({ id: 'l1', accountId: 'kc', cardId: undefined, paidCount: 1, lastProcessedMonth: '2026-12' }),
+    I({ id: 'l2', title: 'Fan', accountId: 'kn', cardId: undefined, dayOfMonth: 28 }), I({ id: 'l3', title: 'Bad', accountId: 'main', cardId: 'nope', dayOfMonth: 28 }),
+    I({ id: 'l4', title: 'NotCard', accountId: 'b2', cardId: 'b2', dayOfMonth: 28 }), I({ id: 'l5', title: 'Hold', accountId: 'h1', cardId: undefined, dayOfMonth: 28 })],
+    transactions: [tx('old', { accountId: 'kc', accountName: 'KTC', amount: 1000, installmentId: 'l1' })] });
+  b = await open(legacy); ({ w, d } = b);
+  force(w);
+  const pick = (bb, id) => st(bb.w).installments.find(i => i.id === id);
+  ok(pick(b, 'l1').cardId === 'kc' && pick(b, 'l1').accountId === 'b2', '2: an old card installment: cardId = the card, accountId = the card\'s pay-from wallet: ' + JSON.stringify(pick(b, 'l1')));
+  ok(pick(b, 'l2').cardId === 'kn' && pick(b, 'l2').accountId === 'main', '2: a card without a pay-from wallet: the default spending wallet: ' + JSON.stringify(pick(b, 'l2')));
+  ok(!('cardId' in pick(b, 'l3')) && pick(b, 'l3').accountId === 'main', '2: a cardId that is no wallet is dropped: ' + JSON.stringify(pick(b, 'l3')));
+  ok(!('cardId' in pick(b, 'l4')) && pick(b, 'l4').accountId === 'b2', '2: a cardId that is not a card is dropped: ' + JSON.stringify(pick(b, 'l4')));
+  ok(!('cardId' in pick(b, 'l5')) && pick(b, 'l5').accountId === 'h1', '2: a hold-wallet installment is left alone: ' + JSON.stringify(pick(b, 'l5')));
+  ok(st(w).transactions.find(t => t.id === 'old').accountId === 'kc', '2: entries posted before stay on the card');
+  const once = JSON.stringify(st(w).installments);
+  b = await open(st(w)); ({ w, d } = b);
+  force(w);
+  ok(JSON.stringify(st(w).installments) === once, '2: a second load changes nothing (idempotent)');
+  ok(w.cardInfo(kcOf(b)).instLeft === 5000, '2: the migrated installment counts on the card: ' + w.cardInfo(kcOf(b)).instLeft);
+
+  // ---------- 3. the form, the list, the card page, the early payoff ----------
+  b = await open(S({ installments: [] })); ({ w, d } = b);
+  const opts = id => [...d.getElementById(id).options].map(o => o.value);
+  ok(opts('newInstallmentAccount').join() === 'main,b2', '3: "จ่ายจากกระเป๋า" lists spending wallets only: ' + opts('newInstallmentAccount').join());
+  ok(opts('newInstallmentCard').join() === ',kc,kn' && d.getElementById('newInstallmentCardWrap').style.display !== 'none', '3: "ผ่อนผ่านบัตรเครดิต" offers "no" + each card: ' + opts('newInstallmentCard').join());
+  ok(/ไม่ใช่ \(ตัดจากบัญชีโดยตรง\)/.test(T(d.getElementById('newInstallmentCard').options[0])), '3: the first choice is "ไม่ใช่ (ตัดจากบัญชีโดยตรง)"');
+  ok(d.getElementById('newInstallmentAccountWrap').style.display !== 'none' && d.getElementById('newInstallmentCardNote').style.display === 'none', '3: no card: the wallet field shows, no note');
+  setVal(w, d.getElementById('newInstallmentCard'), 'kc');
+  ok(d.getElementById('newInstallmentAccountWrap').style.display === 'none' && /ค่างวดเข้ายอดค้างบัตร KTC • จ่ายตอนชำระบัตรจาก Bank/.test(T(d.getElementById('newInstallmentCardNote'))),
+    '3: a card: the wallet field gives way to the note: ' + T(d.getElementById('newInstallmentCardNote')));
+  const fill = (title, total, months, day) => { setVal(w, d.getElementById('newInstallmentTitle'), title, 'input'); setVal(w, d.getElementById('newInstallmentTotal'), total, 'input'); setVal(w, d.getElementById('newInstallmentMonths'), months, 'input'); setVal(w, d.getElementById('newInstallmentDay'), day, 'input'); };
+  fill('Phone', '3000', '3', '20');
+  fire(w, d.getElementById('addInstallmentForm'), 'submit'); await sleep(80);
+  let ph = st(w).installments.find(i => i.title === 'Phone');
+  ok(ph && ph.cardId === 'kc' && ph.accountId === 'b2', '3: saved with cardId and the card\'s pay-from wallet: ' + JSON.stringify(ph));
+  ok(/💳 ผ่อนผ่าน KTC/.test(T(d.getElementById('installmentsList'))), '3: the plan list shows "💳 ผ่อนผ่าน KTC": ' + T(d.getElementById('installmentsList')));
+  ok(d.getElementById('newInstallmentCard').value === '', '3: the form is reset after saving');
+  d.querySelector('[data-inst-edit="' + ph.id + '"]').click(); await sleep(30);
+  ok(d.getElementById('newInstallmentCard').value === 'kc', '3: edit: the card is chosen in the form');
+  setVal(w, d.getElementById('newInstallmentCard'), ''); setVal(w, d.getElementById('newInstallmentAccount'), 'main');
+  fire(w, d.getElementById('addInstallmentForm'), 'submit'); await sleep(80);
+  ph = st(w).installments.find(i => i.title === 'Phone');
+  ok(ph && !('cardId' in ph) && ph.accountId === 'main' && !/ผ่อนผ่าน/.test(T(d.getElementById('installmentsList'))), '3: edit to "no card": paid from the chosen spending wallet: ' + JSON.stringify(ph));
+  d.querySelector('[data-inst-edit="' + ph.id + '"]').click(); await sleep(30);
+  setVal(w, d.getElementById('newInstallmentCard'), 'kc');
+  fire(w, d.getElementById('addInstallmentForm'), 'submit'); await sleep(80);
+  ph = st(w).installments.find(i => i.title === 'Phone');
+  ok(ph && ph.cardId === 'kc' && ph.accountId === 'b2', '3: edit back onto the card');
+  w.openWalletScreen('kc'); await sleep(40);
+  let body = T(d.getElementById('walletScreenBody'));
+  ok(/ผ่อนในบัตรนี้/.test(body) && /Phone/.test(body) && /งวด 0\/3 • เหลือ ฿3,000\.00/.test(body), '3: the card page lists "ผ่อนในบัตรนี้" with period n/m and what is left: ' + body.slice(-260));
+  w.closeWalletScreen(); w.openWalletScreen('b2'); await sleep(30);
+  ok(!/ผ่อนในบัตรนี้/.test(T(d.getElementById('walletScreenBody'))), '3: a bank wallet page has no such list');
+  w.closeWalletScreen();
+  d.querySelector('[data-inst-payoff="' + ph.id + '"]').click(); await sleep(40);
+  ok(/รายจ่ายนี้เข้ายอดค้างของบัตร KTC/.test(T(d.getElementById('actionConfirmModal'))), '3: the payoff question says it goes onto the card');
+  d.getElementById('actionConfirmOkBtn').click(); await sleep(80);
+  const off = st(w).transactions.filter(t => t.installmentId === ph.id);
+  ok(off.length === 1 && off[0].accountId === 'kc' && off[0].amount === 3000 && /โปะปิดยอด/.test(off[0].note) && st(w).installments.find(i => i.id === ph.id).finishedDate, '3: early payoff posts the rest ON the card: ' + JSON.stringify(off));
+  ok(w.cardInfo(kcOf(b)).owed === 3000 && w.cardInfo(kcOf(b)).instLeft === 0, '3: the card owes 3,000, nothing left to come: ' + JSON.stringify(w.cardInfo(kcOf(b))));
+  setVal(w, d.getElementById('newInstallmentCard'), '');
+  ok(b.errors.length === 0, '3: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 4. the switch on the card page ----------
+  const extra = [{ id: 'k3', name: 'NoDue', currency: 'THB', kind: 'credit', payFrom: 'b2' }, { id: 'k4', name: 'NoFrom', currency: 'THB', kind: 'credit', dueDay: 5 },
+    { id: 'k5', name: 'HoldFrom', currency: 'THB', kind: 'credit', dueDay: 5, payFrom: 'h1' }];
+  b = await open(S({ accounts: WAL().concat(extra), transactions: [swipe('a1', '2026-11-05', 500)] })); ({ w, d } = b);
+  const sw = id => d.querySelector('[data-card-autopay="' + id + '"]');
+  const wp = async id => { w.closeWalletScreen(); w.openWalletScreen(id); await sleep(40); return T(d.getElementById('walletScreenBody')); };
+  body = await wp('kn');
+  ok(sw('kn') && sw('kn').disabled && /เลือกบัญชีที่ใช้จ่ายบัตรก่อน/.test(body) && /ตั้งวันครบกำหนดชำระก่อน/.test(body), '4: no due day and no pay-from wallet: disabled with both reasons: ' + body.slice(-300));
+  body = await wp('k3');
+  ok(sw('k3').disabled && /ตั้งวันครบกำหนดชำระก่อน/.test(body) && !/เลือกบัญชีที่ใช้จ่ายบัตรก่อน/.test(body), '4: no due day: disabled, only the due-day reason');
+  body = await wp('k4');
+  ok(sw('k4').disabled && /เลือกบัญชีที่ใช้จ่ายบัตรก่อน/.test(body) && !/ตั้งวันครบกำหนดชำระก่อน/.test(body), '4: no pay-from wallet: disabled, only that reason');
+  body = await wp('k5');
+  ok(sw('k5').disabled && /เลือกบัญชีที่ใช้จ่ายบัตรก่อน/.test(body), '4: a pay-from wallet that is not a spending wallet: disabled');
+  body = await wp('kc');
+  ok(sw('kc') && !sw('kc').disabled && !sw('kc').checked && /ชำระบัตรอัตโนมัติ/.test(body) && /ยอดที่ตัด: เต็มยอดค้าง/.test(body) && /ปิดไว้ = จ่ายเองตามสะดวก จะจ่ายเท่าไรก็ได้/.test(body),
+    '4: default off, labels and the hint: ' + body.slice(-320));
+  const swBox = d.querySelector('[data-card-autopay-box="kc"]');
+  ok(swBox && swBox.querySelector('label').className.includes('min-h-[48px]'), '4: the switch row is at least 44 px tall');
+  sw('kc').checked = true; fire(w, sw('kc'), 'change'); await sleep(90);
+  ok(kcOf(b).autoPay === true && kcOf(b).lastAutoPay === '2026-11-18' && transfers(w).length === 0, '4: on: lastAutoPay = the latest past due date, nothing paid for the past (owed 500): ' + JSON.stringify(kcOf(b)));
+  ok(sw('kc').checked && /ตัดครั้งถัดไป/.test(T(d.getElementById('walletScreenBody'))), '4: the page shows it is on and the next payment');
+  sw('kc').checked = false; fire(w, sw('kc'), 'change'); await sleep(90);
+  ok(!kcOf(b).autoPay && !sw('kc').checked, '4: off again');
+  // saving a card without a due day turns a switch that was on back off
+  b = await open(S({ accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }) })); ({ w, d } = b);
+  w.openWalletScreen('kc'); await sleep(40);
+  ok(sw('kc').checked, '4: a stored autoPay shows as on');
+  setVal(w, d.getElementById('cardDueDayInput'), '', 'input');
+  d.querySelector('[data-card-save="kc"]').click(); await sleep(90);
+  ok(!kcOf(b).autoPay && !kcOf(b).dueDay, '4: the due day was removed: the switch goes back off: ' + JSON.stringify(kcOf(b)));
+  ok(b.errors.length === 0, '4: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 5. paying on the due date ----------
+  const AP = o => S(Object.assign({ accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }), installments: [I({ dayOfMonth: 18 })],
+    transactions: [swipe('a1', '2026-11-05', 500), swipe('a2', '2026-12-10', 300), swipe('a3', '2026-12-19', 200)] }, o));
+  b = await open(AP({}), '2026-12-17'); ({ w, d } = b);
+  ok(transfers(w).length === 0, '5: the day before the due date: nothing paid');
+  b = await open(AP({}), '2026-12-18'); ({ w, d } = b);
+  let tf = transfers(w);
+  ok(tf.length === 1 && tf[0].amount === 1800 && tf[0].date === '2026-12-18' && tf[0].accountId === 'b2' && tf[0].toAccountId === 'kc' && tf[0].tagId === 'transfer' && tf[0].note === 'ชำระบัตรอัตโนมัติ KTC' && tf[0].type === 'transfer',
+    '5: on the due date the full owed that day (500 + 300 + the period due that day 1,000; not the 19th) goes bank → card: ' + JSON.stringify(tf));
+  ok(kcOf(b).lastAutoPay === '2026-12-18', '5: lastAutoPay is the due date');
+  const ciA = w.cardInfo(kcOf(b));
+  ok(ciA.owed === 0, '5: the card owes nothing after it: ' + JSON.stringify(ciA));
+  ok(w.processCardAutoPay() === 0 && transfers(w).length === 1, '5: once per due date: another pass pays nothing');
+  const again = await open(st(w), '2026-12-18');
+  ok(transfers(again.w).length === 1, '5: a reload the same day pays nothing more');
+  // manual payment still works with the switch on
+  w.openCardPay('kc'); await sleep(30);
+  setVal(w, d.getElementById('cardPayAmount'), '50', 'input');
+  d.getElementById('cardPaySaveBtn').click(); await sleep(60);
+  tf = transfers(w);
+  ok(tf.length === 2 && tf.some(t => t.note === 'ชำระบัตร KTC' && t.amount === 50), '5: a manual payment of any amount still works: ' + JSON.stringify(tf.map(t => [t.note, t.amount])));
+  // notifications on the due day
+  let ns = cardNotes(b);
+  ok(ns.length === 1 && /ตัดชำระ KTC อัตโนมัติแล้ว ฿1,800\.00 จาก Bank/.test(ns[0].title) && ns[0].severity === 'info' && !ns[0].action, '5: the due-day note says it was paid and from which wallet, no "pay" button: ' + JSON.stringify(ns.map(n => n.title)));
+  // the same day with the switch off: no payment, the normal reminder
+  b = await open(AP({ accounts: card({ lastAutoPay: '2026-11-18' }) }), '2026-12-18'); ({ w, d } = b);
+  ns = cardNotes(b);
+  ok(transfers(w).length === 0 && ns.length === 1 && /ครบกำหนดชำระ/.test(ns[0].title) && ns[0].action && ns[0].action.kind === 'cardpay', '5: switch off: nothing paid, the reminder asks you to pay: ' + JSON.stringify(ns.map(n => n.title)));
+  // nothing owed: no payment, the due date is still counted as handled
+  b = await open(AP({ transactions: [], installments: [] }), '2026-12-18'); ({ w, d } = b);
+  force(w);
+  ok(transfers(w).length === 0 && kcOf(b).lastAutoPay === '2026-12-18' && cardNotes(b).length === 0, '5: nothing owed: no payment, no note: ' + JSON.stringify(kcOf(b)));
+  // the app was closed over two due dates
+  b = await open(S({ accounts: card({ autoPay: true, lastAutoPay: '2026-09-18' }), installments: [], transactions: [swipe('c1', '2026-09-20', 400), swipe('c2', '2026-10-25', 600)] }), '2026-12-15'); ({ w, d } = b);
+  tf = transfers(w).sort((x, y) => x.date.localeCompare(y.date));
+  ok(tf.length === 2 && tf[0].date === '2026-10-18' && tf[0].amount === 400 && tf[1].date === '2026-11-18' && tf[1].amount === 600 && kcOf(b).lastAutoPay === '2026-11-18',
+    '5: catching up: one payment per missed due date, each for what was owed that day: ' + JSON.stringify(tf.map(t => [t.date, t.amount])));
+  // a switch that is on without its settings pays nothing
+  b = await open(S({ accounts: card({ autoPay: true, lastAutoPay: '2026-11-18', payFrom: 'h1' }), installments: [], transactions: [swipe('d1', '2026-11-05', 500)] }), '2026-12-18'); ({ w, d } = b);
+  ok(transfers(w).length === 0 && cardNotes(b).every(n => n.action), '5: a pay-from wallet that is not a spending wallet: nothing paid, the normal reminders stay');
+  ok(b.errors.length === 0, '5: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 6. the day before: is there enough in the wallet? ----------
+  const LOW = bank => S({ accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }).map(a => a.id === 'b2' ? Object.assign(a, { opening: bank }) : a), installments: [], transactions: [swipe('e1', '2026-12-10', 500)] });
+  b = await open(LOW(100), '2026-12-17'); ({ w, d } = b);
+  ns = cardNotes(b);
+  ok(ns.length === 1 && /ยอดใน Bank อาจไม่พอตัดบัตรพรุ่งนี้/.test(ns[0].title) && ns[0].severity === 'warning' && !ns[0].action && !/ครบกำหนดชำระ/.test(ns[0].title), '6: not enough: a warning, no "please pay": ' + JSON.stringify(ns.map(n => n.title)));
+  b = await open(LOW(5000), '2026-12-17'); ({ w, d } = b);
+  ok(cardNotes(b).length === 0, '6: enough: no note, no reminder');
+  for (const iso of ['2026-12-15', '2026-12-16']) { b = await open(LOW(100), iso); ok(cardNotes(b).length === 0, '6: ' + iso + ': no reminder while the switch is on'); }
+
+  // ---------- 7. backup / restore / English / manual ----------
+  const file = S({ accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }), installments: [I({ paidCount: 1, lastProcessedMonth: '2026-12' }), I({ id: 'bad', title: 'Bad', cardId: 'nope', dayOfMonth: 28 })] });
+  b = await open(base({})); ({ w, d } = b);
+  w.applyRestore(JSON.parse(JSON.stringify(file)), 'replace', 'test'); await sleep(250);
+  ok(kcOf(b).autoPay === true && kcOf(b).lastAutoPay === '2026-11-18', '7: restore keeps autoPay and lastAutoPay: ' + JSON.stringify(kcOf(b)));
+  ok(pick(b, 'in1').cardId === 'kc' && !('cardId' in pick(b, 'bad')), '7: restore keeps cardId and drops one that is no card: ' + JSON.stringify(st(w).installments.map(i => [i.id, i.cardId])));
+  b = await open(S({ installments: [] })); ({ w, d } = b);
+  w.applyRestore(JSON.parse(JSON.stringify(file)), 'merge', 'test'); await sleep(250);
+  ok(pick(b, 'in1') && pick(b, 'in1').cardId === 'kc', '7: a merge keeps the card installment: ' + JSON.stringify(st(w).installments.map(i => [i.id, i.cardId])));
+
+  b = await open(S({ lang: 'en', accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }), installments: [I({ paidCount: 1, lastProcessedMonth: '2026-12' })], transactions: [swipe('f1', '2026-12-10', 500)] }), '2026-12-18'); ({ w, d } = b);
+  w.openWalletScreen('kc'); await sleep(40);
+  body = T(d.getElementById('walletScreenBody'));
+  ok(/Pay the card automatically/.test(body) && /Amount paid: all that is owed/.test(body) && /Off = you pay yourself, any amount you like/.test(body) && /Installments on this card/.test(body) && /Payment 1\/6/.test(body) && !TH.test(body),
+    'English: the card page: ' + body.slice(-360));
+  ok(/On card KTC/.test(T(d.getElementById('installmentsList'))) && T(d.querySelector('label[for="newInstallmentCard"]')) === 'On a credit card' && /No \(paid from the wallet directly\)/.test(T(d.getElementById('newInstallmentCard').options[0])), 'English: the form and the list label');
+  setVal(w, d.getElementById('newInstallmentCard'), 'kc');
+  ok(/Each payment goes into the owed amount of KTC • paid when you pay the card, from Bank/.test(T(d.getElementById('newInstallmentCardNote'))), 'English: the note: ' + T(d.getElementById('newInstallmentCardNote')));
+  ns = cardNotes(b);
+  ok(ns.length === 1 && /KTC was paid automatically: ฿500\.00 from Bank/.test(ns[0].title), 'English: the due-day note: ' + JSON.stringify(ns.map(n => n.title)));
+  b = await open(S({ lang: 'en', accounts: card({ autoPay: true, lastAutoPay: '2026-11-18' }).map(a => a.id === 'b2' ? Object.assign(a, { opening: 100 }) : a), installments: [], transactions: [swipe('f1', '2026-12-10', 500)] }), '2026-12-17');
+  ns = cardNotes(b);
+  ok(ns.length === 1 && /Bank may not have enough to pay the card tomorrow/.test(ns[0].title) && !TH.test(ns[0].title + ns[0].desc), 'English: the low-balance warning: ' + JSON.stringify(ns.map(n => n.title + ' / ' + n.desc)));
+  b.w.openManual(); await sleep(30);
+  ok(/Pay the card automatically/.test(T(b.d.getElementById('manualBody'))) && /On a credit card/.test(T(b.d.getElementById('manualBody'))), 'English manual explains both');
+  b.w.closeManual();
+  b = await open(S({})); ({ w, d } = b);
+  w.openManual(); await sleep(30);
+  ok(/ชำระบัตรอัตโนมัติ/.test(T(d.getElementById('manualBody'))) && /ผ่อนผ่านบัตรเครดิต/.test(T(d.getElementById('manualBody'))) && !/ไม่มีการตัดชำระอัตโนมัติ/.test(T(d.getElementById('manualBody'))), 'Thai manual explains both');
+  ok(b.errors.length === 0, '7: no errors: ' + JSON.stringify(b.errors));
+
+  console.log(`v200i: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
 require('./suite').runSuite('wallets', [
   { name: 'currency', run: part_currency, weight: 11 },
   { name: 'v200r', run: part_v200r, weight: 37 },
   { name: 'v200c', run: part_v200c, weight: 20 },
   { name: 'v200b', run: part_v200b, weight: 10 },
-  { name: 'v200w', run: part_v200w, weight: 10 }
+  { name: 'v200w', run: part_v200w, weight: 10 },
+  { name: 'v200p', run: part_v200p, weight: 8 },
+  { name: 'v200i', run: part_v200i, weight: 20 }
 ]);

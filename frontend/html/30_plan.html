@@ -110,9 +110,14 @@
                   <input type="number" inputmode="numeric" id="newInstallmentPaid" class="input" placeholder="0 = เพิ่งเริ่ม" min="0">
                 </div>
               </div>
-              <div>
+              <div id="newInstallmentAccountWrap">
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentAccount">จ่ายจากกระเป๋า</label>
                 <select id="newInstallmentAccount" class="select"></select>
+              </div>
+              <div id="newInstallmentCardWrap" style="display: none;">
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newInstallmentCard">ผ่อนผ่านบัตรเครดิต</label>
+                <select id="newInstallmentCard" class="select"></select>
+                <p id="newInstallmentCardNote" class="text-xs text-neutral-700 leading-relaxed mt-1.5" style="display: none;"></p>
               </div>
               <p id="newInstallmentPreview" class="text-sm font-semibold text-gold-deep" aria-live="polite"></p>
               <div class="flex gap-2.5">

@@ -596,8 +596,9 @@ await (async () => {
     { id: 'us', name: 'Dollar', currency: 'USD', opening: 1000 }, { id: 'us2', name: 'Dollar2', currency: 'USD' }];
   const chat = (b2, text) => { const i = b2.d.getElementById('chatInput'); i.value = text; fire(b2.w, i, 'input'); fire(b2.w, b2.d.getElementById('chatEntryForm'), 'submit'); };
   const fxSetup = (b2, from, to) => {
-    const a = b2.d.getElementById('transactionAccountSelect'); a.value = from; fire(b2.w, a, 'change');
+    // 2.0: the transfer mode comes first: only then the source list holds every wallet (a savings wallet can be the source)
     const ov = b2.d.getElementById('overrideTagSelect'); ov.value = 'transfer'; fire(b2.w, ov, 'change');
+    const a = b2.d.getElementById('transactionAccountSelect'); a.value = from; fire(b2.w, a, 'change');
     b2.d.getElementById('transactionToAccountSelect').value = to;
   };
   const txCount = w2 => ((st(w2) || {}).transactions || []).length;

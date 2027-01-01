@@ -120,6 +120,12 @@
               </button>
             </div>
 
+            <!-- 2.0: "จ่ายจาก" wallet picker on the card: the same select as before, moved here (payable wallets only; every wallet for a transfer). js hides the row with fewer than 2 wallets -->
+            <div id="entryWalletRow" class="flex items-center gap-2 mt-3 pt-3 border-t border-neutral-100 min-w-0" style="display: none;">
+              <label class="text-sm font-bold text-obsidian whitespace-nowrap shrink-0" id="accountSelectLabel" for="transactionAccountSelect">จ่ายจาก:</label>
+              <select id="transactionAccountSelect" class="select flex-1 min-w-0 min-h-[44px] truncate"></select>
+            </div>
+
             <!-- Auto-Categorization Real-Time Preview inside Input Box -->
             <div class="chat-preview mt-3 pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-sm" id="chatPreview">
               <span id="previewText" class="text-neutral-600">พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65</span>
@@ -164,10 +170,6 @@
 
           <!-- Multi-Account / Multi-Currency Selectors / To-Account Transfer Options -->
           <div id="accountSelectorGrid" class="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-200/80">
-            <div>
-              <label class="block text-sm font-bold text-obsidian mb-1.5" id="accountSelectLabel" for="transactionAccountSelect">กระเป๋าเงิน / บัญชี</label>
-              <select id="transactionAccountSelect" class="select"></select>
-            </div>
             <div id="transferToAccountGroup" style="display: none;">
               <label class="block text-sm font-bold text-obsidian mb-1.5" for="transactionToAccountSelect">โอนไปยังบัญชี</label>
               <select id="transactionToAccountSelect" class="select"></select>

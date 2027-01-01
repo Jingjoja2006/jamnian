@@ -493,6 +493,7 @@
           state.transactions = tx.list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
           added = tx.added;
           ['goals', 'installments', 'recurring', 'favorites', 'tags', 'accounts'].forEach(k => { if (Array.isArray(state[k]) || Array.isArray(fromFile[k])) state[k] = mergeById(state[k], fromFile[k]).list; });
+          cleanInstallmentCards(); // 2.0: an installment's card must be in the joined wallet list
           // 2.0: a debt found in both: the repayments of both are joined by id (the entries came with the merge above), then the numbers are checked again
           state.debts = sanitizeDebts(mergeDebtLists(state.debts, fromFile.debts));
           cleanDebtLinks();

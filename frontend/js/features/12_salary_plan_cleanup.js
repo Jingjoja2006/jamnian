@@ -14,7 +14,7 @@
         const isThbAcc = id => { const a = state.accounts.find(x => x.id === id) || state.accounts[0]; return !a || normalizeCurrencyCode(a.currency) === 'THB'; };
         const bills = state.recurring.filter(r => r.type !== 'income' && isThbAcc(r.accountId));
         const billsTotal = round2(bills.reduce((s, r) => s + r.amount, 0));
-        const inst = (state.installments || []).filter(i => !i.finishedDate && isThbAcc(i.accountId));
+        const inst = (state.installments || []).filter(i => !i.finishedDate && isThbAcc((installmentWallet(i) || {}).id));
         const instTotal = round2(inst.reduce((s, i) => s + installmentAmount(i, Math.min(i.paidCount + 1, i.months)), 0));
         const commit = round2(billsTotal + instTotal);
         totalEl.textContent = thb(commit);
