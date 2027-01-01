@@ -69,7 +69,7 @@ function report(r) { console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${r.t}  (${r
     }
     console.log(`::notice title=JamNian tests::${summary}`);
     if (process.env.GITHUB_STEP_SUMMARY) {
-      const rows = all.map(r => { const bad = stillBad.some(x => x.first.t === r.t); const fl = flaky.includes(r.t); return `| ${bad ? 'โ' : (fl ? 'โ ๏ธ' : 'โ…')} | ${r.t} | ${lastLine(r.out).replace(/\|/g, '/')} |`; });
+      const rows = all.map(r => { const bad = stillBad.some(x => x.first.t === r.t); const fl = flaky.includes(r.t); return `| ${bad ? '\u274C' : (fl ? '\u26A0\uFE0F' : '\u2705')} | ${r.t} | ${lastLine(r.out).replace(/\|/g, '/')} |`; });
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## JamNian tests\n\n${summary}\n\n| | test | result |\n|---|---|---|\n${rows.join('\n')}\n`);
     }
   }

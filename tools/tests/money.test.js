@@ -1479,7 +1479,8 @@ await (async () => {
   // ---------- 2 + 9. notes ----------
   const dev = fs.readFileSync(path.join(ROOT, 'docs', 'DEVELOPING.md'), 'utf8');
   ok(/## Never roll back the data format/.test(dev) && /git revert/.test(dev) && /01_storage\.js/.test(dev), 'DEVELOPING.md explains why the data format is never rolled back');
-  const vend = fs.readFileSync(path.join(ROOT, 'frontend', 'vendor', 'VENDOR.md'), 'utf8');
+  // the PC keeps the third-party files in frontend/vendor; the GitHub copy only has vendor/
+  const vend = fs.readFileSync(path.join(fs.existsSync(path.join(ROOT, 'frontend', 'vendor')) ? path.join(ROOT, 'frontend') : ROOT, 'vendor', 'VENDOR.md'), 'utf8');
   const vf = fs.readFileSync(path.join(ROOT, 'tools', 'build', 'vendor_fetch.js'), 'utf8');
   ok(!/tools\/v159\.js|`src\\|src\/js\/|tools\/build_css|node tools\/vendor_fetch/.test(vend + vf) && /tools\/tests\/build\.test\.js/.test(vend), 'VENDOR.md and vendor_fetch.js name the new paths');
 
