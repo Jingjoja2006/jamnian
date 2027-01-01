@@ -85,6 +85,55 @@
         el.textContent = t;
         box.style.display = '';
       }
+      // 2.0: "💼 ยอดรวมบัญชี" under the salary card: every wallet's money now (opening amount + entries), in two groups:
+      // the money you can use (spending + holding) with its total, and savings / investment, kept apart and never added in.
+      // Wallets in other currencies are listed but not added to the baht totals.
+      var accountBalancesOpen = true;
+      function renderAccountBalances() {
+        const box = document.getElementById('accountBalancesBox');
+        const list = document.getElementById('accountBalancesList');
+        if (!box || !list) return;
+        const accs = state.accounts || [];
+        box.style.display = accs.length >= 2 ? '' : 'none';
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.setAttribute('aria-expanded', String(accountBalancesOpen));
+        const ch = document.getElementById('accountBalancesChevron');
+        if (ch) ch.textContent = accountBalancesOpen ? '▴' : '▾';
+        list.style.display = accountBalancesOpen ? '' : 'none';
+        if (!accountBalancesOpen) return;
+        const row = a => {
+          const k = ACCOUNT_KINDS[accountKindOf(a.id)];
+          const bal = accountBalance(a);
+          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
+            <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr(k.th, k.en))}">${k.icon} ${escapeHtml(walletNameOut(a.name))}</span>
+            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
+        };
+        const total = (label, kinds, tone) => {
+          const t = kindBalanceTHB(kinds);
+          return `<div class="flex items-center justify-between gap-2 ${tone} rounded-xl px-3 py-2 text-sm font-bold">
+            <span class="min-w-0">${escapeHtml(label)}</span><span class="fit-amt shrink-0 tabular-nums">${escapeHtml(formatValueByCurrency(t, 'THB'))}</span></div>`;
+        };
+        const usable = accs.filter(a => { const k = accountKindOf(a.id); return k === 'spend' || k === 'hold'; });
+        const kept = accs.filter(a => { const k = accountKindOf(a.id); return k === 'savings' || k === 'invest'; });
+        const hasTHBusable = usable.some(a => normalizeCurrencyCode(a.currency) === 'THB');
+        const hasTHBkept = kept.some(a => normalizeCurrencyCode(a.currency) === 'THB');
+        let h = '';
+        if (usable.length) {
+          h += usable.map(row).join('');
+          if (hasTHBusable && usable.length > 1) h += total(tr('💵 รวมเงินที่ใช้ได้ (บาท)', '💵 Total you can use (THB)'), ['spend', 'hold'], 'bg-gold-tint border border-gold-border text-obsidian');
+        }
+        if (kept.length) {
+          h += `<p class="text-xs font-bold text-neutral-600 pt-1">${escapeHtml(tr('แยกต่างหาก ไม่รวมในยอดใช้ได้', 'Kept apart, not in the total you can use'))}</p>`;
+          h += kept.map(row).join('');
+          if (hasTHBkept && kept.length > 1) h += total(tr('🐷 รวมเงินออมและลงทุน (บาท)', '🐷 Total savings and investments (THB)'), ['savings', 'invest'], 'bg-neutral-100 border border-neutral-200 text-obsidian');
+        }
+        h += `<button type="button" data-action="openSettingsSection" data-arg="accounts" class="w-full text-left text-xs text-gold-deep font-bold min-h-[44px] cursor-pointer">${escapeHtml(tr('ยอดไม่ตรงกับธนาคาร? 🏦 ปรับยอดให้ตรงที่ ตั้งค่า ›', 'Not the same as the bank? 🏦 Match it in Settings ›'))}</button>`;
+        list.innerHTML = h;
+      }
+      (function wireAccountBalances() {
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
+      })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
         return t.type === 'income' && !isSavingsAccount(t.accountId);
@@ -430,7 +479,7 @@
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          // (no wallet balances on this card: a wallet's money is not this cycle's figure, and it confused people)
+          renderAccountBalances();
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;

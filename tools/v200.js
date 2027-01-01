@@ -483,14 +483,60 @@ const addEntry = async (b, text) => {
     w.openEditModal('e1'); await sleep(30);
     ok(d.getElementById('editToOpeningBtn').style.display === 'none', 'no opening-amount button on an expense');
     w.closeEditModal();
-    // no per-wallet balance card on Home, and no "match the bank balance" in Settings (both confused people)
-    ok(!d.getElementById('accountBalancesBox') && !d.getElementById('accountBalancesList') && !d.querySelector('[data-reconcile]') && !/ปรับยอดให้ตรงธนาคาร/.test(T(d.querySelector('details[data-section="accounts"]'))), 'no wallet-balance card on Home and no "match the bank balance" in Settings');
-    ok(!/function renderAccountBalances|reconcileInput/.test(html), 'their code is gone');
+    // 💼 ยอดรวมบัญชี: every wallet's money now; the money you can use and the savings are two separate groups
+    const bl = () => T(d.getElementById('accountBalancesList'));
+    ok(d.getElementById('accountBalancesBox').style.display !== 'none' && /ยอดรวมบัญชี/.test(T(d.getElementById('accountBalancesToggle'))), 'the wallet totals card is back on Home');
+    ok(/Cash.*฿27,500\.00/.test(bl()) && /แยกต่างหาก ไม่รวมในยอดใช้ได้.*พักเงิน.*฿11,200\.00/.test(bl()), 'Cash 30,000 − 2,000 + 500 − 1,000 = 27,500; the savings wallet 11,200 sits under "kept apart": ' + bl().slice(0, 170));
+    ok(!/รวมเงินที่ใช้ได้/.test(bl()), 'one usable wallet: no total row (it would repeat the same number)');
+    // match the bank balance: the real balance is typed, the difference becomes the opening amount
+    const net0 = tx('cashflowNetRemainingText');
+    d.querySelector('[data-reconcile="main"]').click(); await sleep(40);
+    ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'match box shows the app\'s balance: ' + T(d.querySelector('label[for="reconcileInput"]')));
+    d.getElementById('reconcileInput').value = '28670.51';
+    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
+    ok(st(w).accounts.find(a => a.id === 'main').opening === 1170.51 && !d.getElementById('reconcileInput'), 'difference 1,170.51 saved as the opening amount');
+    ok(tx('cashflowNetRemainingText') === net0 && tx('cashflowIncomeText') === '฿30,000.00', 'money left and income do not change: ' + tx('cashflowNetRemainingText'));
+    ok(/Cash.*฿28,670\.51/.test(bl()), 'the card now matches the bank: ' + bl().slice(0, 90));
+    d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+    d.getElementById('reconcileInput').value = '28000';
+    d.querySelector('[data-reconcile-save="main"]').click(); await sleep(60);
+    ok(st(w).accounts.find(a => a.id === 'main').opening === 500, 'matching again: the opening amount follows (1,170.51 − 670.51 = 500)');
+    // the link on the card goes to Settings → wallets
+    d.querySelector('#accountBalancesList [data-action="openSettingsSection"]').click(); await sleep(60);
+    ok(d.getElementById('screen-settings').classList.contains('active') && d.querySelector('details[data-section="accounts"]').open, 'the card links to the wallet settings (where the bank balance is matched)');
+    w.switchScreen('screen-chat'); await sleep(30);
     // add a wallet with a type and an opening amount
     d.getElementById('newAccountName').value = 'ออมฉุกเฉิน'; d.getElementById('newAccountKind').value = 'savings'; d.getElementById('newAccountOpening').value = '5000';
     d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
     ok(st(w).accounts.some(a => a.name === 'ออมฉุกเฉิน' && a.kind === 'savings' && a.opening === 5000) && d.getElementById('newAccountKind').value === 'spend', 'new wallet with a type and an opening amount');
     ok(tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿16,200.00' && tx('cashflowIncomeText') === '฿30,000.00', 'opening amount counts in the savings line, not in income');
+    ok(/รวมเงินออมและลงทุน \(บาท\)\s*฿16,200\.00/.test(bl()) && !/รวมเงินที่ใช้ได้/.test(bl()) && tx('cashflowNetRemainingText') === net0, 'two savings wallets: their own total; money left still excludes all of it: ' + bl().slice(0, 200));
+    // a second spending wallet: the usable total appears and adds only the usable wallets
+    d.getElementById('newAccountName').value = 'C'; d.getElementById('newAccountKind').value = 'spend'; d.getElementById('newAccountOpening').value = '300';
+    d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await sleep(60);
+    ok(/รวมเงินที่ใช้ได้ \(บาท\)\s*฿28,300\.00/.test(bl()), 'usable total = Cash 28,000 + C 300 = 28,300, no savings in it: ' + bl().slice(0, 200));
+    // deleting a wallet that has entries: ask where they go (nothing is lost)
+    d.querySelector('[data-remove-account="main"]').click(); await sleep(60);
+    const wm = d.getElementById('walletMoveModal');
+    ok(wm.style.display === 'flex' && /ย้ายไปที่กระเป๋าไหน/.test(T(wm)) && d.getElementById('walletMoveTarget').value === st(w).accounts.find(a => a.name === 'C').id, 'wallet with entries: asks where to move them, same type first: ' + T(wm).slice(0, 120));
+    ok(/ยอดยกมา/.test(T(d.getElementById('walletMoveNotes'))), 'tells that the opening amount goes with them');
+    const idC = st(w).accounts.find(a => a.name === 'C').id;
+    const nMain = st(w).transactions.filter(t => t.accountId === 'main' || t.toAccountId === 'main').length;
+    d.getElementById('walletMoveOkBtn').click(); await sleep(80);
+    const s2 = st(w);
+    ok(!s2.accounts.some(a => a.id === 'main') && !s2.transactions.some(t => t.accountId === 'main' || t.toAccountId === 'main') && s2.transactions.filter(t => t.accountId === idC || t.toAccountId === idC).length >= nMain, 'wallet deleted, its ' + nMain + ' entries moved to C, none lost');
+    ok(s2.transactions.some(t => t.id === 'i1' && t.accountId === idC && t.accountName === 'C') && s2.accounts.find(a => a.id === idC).opening === 800, 'entries renamed to the new wallet; opening 500 + 300 = 800: ' + s2.accounts.find(a => a.id === idC).opening);
+    ok(wm.style.display !== 'flex' && tx('cashflowIncomeText') === '฿30,000.00' && tx('cashflowNetRemainingText') === net0, 'the salary card is the same after the move (same type): ' + tx('cashflowNetRemainingText'));
+    // the last spending wallet stays
+    d.querySelector(`[data-remove-account="${idC}"]`).click(); await sleep(60);
+    ok(wm.style.display !== 'flex' && st(w).accounts.some(a => a.id === idC), 'the last spending wallet cannot be deleted');
+    // a wallet with no entries: asks first, then goes (its opening amount goes with it)
+    const idE = st(w).accounts.find(a => a.name === 'ออมฉุกเฉิน').id;
+    d.querySelector(`[data-remove-account="${idE}"]`).click(); await sleep(60);
+    const delBtn = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /ลบกระเป๋า/.test(T(x)));
+    ok(!!delBtn && /ยอดยกมา/.test(T(d.getElementById('actionConfirmModal'))), 'empty wallet: asks first and says its opening amount goes too');
+    if (delBtn) delBtn.click(); await sleep(60);
+    ok(!st(w).accounts.some(a => a.id === idE), 'empty wallet deleted');
     // English
     b = await open(base({ lang: 'en', accounts: accs, transactions: txs }));
     ok(/In savings ฿11,200\.00/.test(T(b.d.getElementById('cashflowSavingsBalance'))), 'English savings line: ' + T(b.d.getElementById('cashflowSavingsBalance')));

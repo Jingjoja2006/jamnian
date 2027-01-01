@@ -268,6 +268,7 @@
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
+      var reconcileOpenId = null; // 2.0: the wallet whose "match the bank balance" box is open
       function renderAccounts() {
         renderCurrencyOptions();
         const currentSelectedAcc = transactionAccountSelect.value;
@@ -309,6 +310,15 @@
               <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
               ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-h-[36px] cursor-pointer shrink-0" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
             </div>
+            ${reconcileOpenId === acc.id ? `
+            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(formatValueByCurrency(accountBalance(acc), acc.currency))})</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
+                <button type="button" data-reconcile-save="${escapeHtml(acc.id)}" class="min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
+              </div>
+            </div>` : ''}
+            <button type="button" data-reconcile="${escapeHtml(acc.id)}" class="adv-only w-full text-xs font-bold text-gold-deep min-h-[36px] cursor-pointer" aria-expanded="${reconcileOpenId === acc.id}">🏦 ${escapeHtml(reconcileOpenId === acc.id ? tr('ยกเลิก', 'Cancel') : tr('ปรับยอดให้ตรงธนาคาร', 'Match the bank balance'))}</button>
             <div class="adv-only grid grid-cols-2 gap-2">
               <select class="select min-w-0" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + acc.name)}">${kindOpts(accountKindOf(acc.id))}</select>
               <input type="number" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${escapeHtml(acc.id)}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + acc.name)}">
@@ -346,41 +356,155 @@
         renderTopupSettings();
         renderNewAccountKindHint();
 
-        accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
+        // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
+        // (the entries stay as they are; this cycle's income and money left do not change)
+        accountListContainer.querySelectorAll('[data-reconcile]').forEach(btn => {
           btn.addEventListener('click', () => {
-            if (state.accounts.length <= 1) return;
-            const id = btn.getAttribute('data-remove-account');
-            const usedBy = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
-            if (usedBy > 0) {
-              triggerToast(`ลบไม่ได้: กระเป๋านี้มี ${usedBy} รายการ`, '⚠️');
-              return;
-            }
-            // 1.70: ask first, as for categories and bills
-            const acc = state.accounts.find(a => a.id === id);
-            if (!acc) return;
-            const other = state.accounts.find(a => a.id !== id);
-            const billsHere = state.recurring.filter(r => r.accountId === id).length;
-            openActionConfirm({
-              tone: 'danger',
-              icon: '🗑️',
-              title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
-              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
-                .concat(billsHere > 0 && other ? [tr('บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Monthly bills from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
-              confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
-              onConfirm: () => {
-                if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
-                state.accounts = state.accounts.filter(a => a.id !== id);
-                state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
-                if (state.accountFilter === id) state.accountFilter = 'all';
-                saveState();
-                renderAccounts();
-                transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
-                renderAll();
-              }
-            });
+            const id = btn.getAttribute('data-reconcile');
+            reconcileOpenId = reconcileOpenId === id ? null : id;
+            renderAccounts();
+            const inp = document.getElementById('reconcileInput'); if (inp) inp.focus();
           });
         });
+        accountListContainer.querySelectorAll('[data-reconcile-save]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-reconcile-save'));
+            const inp = document.getElementById('reconcileInput');
+            const real = inp ? parseFloat(inp.value) : NaN;
+            if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
+            const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
+            const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+            if (op) acc.opening = op; else delete acc.opening;
+            reconcileOpenId = null;
+            saveState();
+            renderAccounts();
+            renderAll();
+            triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
+              : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
+          });
+        });
+        renderTopupSettings();
+        renderNewAccountKindHint();
+
+        accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
+          btn.addEventListener('click', () => removeWalletFlow(btn.getAttribute('data-remove-account')));
+        });
       }
+
+      // ----- 2.0: delete a wallet. With entries in it, the user chooses the wallet they move to; nothing is lost -----
+      let walletMoveId = null;
+      function walletNeedsSpendLeft(id) {
+        // a spending wallet is always kept: deleting the last one is not allowed
+        return accountKindOf(id) === 'spend' && state.accounts.filter(a => a.id !== id && accountKindOf(a.id) === 'spend').length === 0;
+      }
+      function removeWalletFlow(id) {
+        if (state.accounts.length <= 1) return;
+        const acc = state.accounts.find(a => a.id === id);
+        if (!acc) return;
+        if (walletNeedsSpendLeft(id)) {
+          triggerToast(tr('ต้องเหลือบัญชีใช้จ่ายอย่างน้อย 1 บัญชี เปลี่ยนประเภทของบัญชีอื่นเป็น "ใช้จ่าย" ก่อน แล้วลบอีกครั้ง', 'Keep at least one spending wallet: change another wallet to "Spending" first, then delete this one'), '⚠️', { duration: 7000 });
+          return;
+        }
+        const usedBy = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
+        if (usedBy > 0) { openWalletMove(id, usedBy); return; }
+        // no entries: ask first (1.70), bills and installments paid from it move to the first other wallet
+        const other = state.accounts.find(a => a.id !== id);
+        const billsHere = (state.recurring || []).filter(r => r.accountId === id).length + (state.installments || []).filter(i => i.accountId === id).length;
+        const op = Number(acc.opening) || 0;
+        openActionConfirm({
+          tone: 'danger',
+          icon: '🗑️',
+          title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
+          lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
+            .concat(op ? [tr('ยอดยกมา ', 'Its opening amount ') + formatValueByCurrency(op, acc.currency) + tr(' จะหายไปด้วย', ' goes with it')] : [])
+            .concat(billsHere > 0 && other ? [tr('บิลและค่าผ่อนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Bills and installments paid from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
+          confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
+          onConfirm: () => { finishWalletRemoval(id, other ? other.id : null); }
+        });
+      }
+      // takes the wallet out; whatever pointed at it (bills, installments, the top-up button, the filter) goes to toId
+      function finishWalletRemoval(id, toId) {
+        if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
+        state.accounts = state.accounts.filter(a => a.id !== id);
+        const to = state.accounts.find(a => a.id === toId) || state.accounts[0];
+        (state.recurring || []).forEach(r => { if (r.accountId === id) r.accountId = to.id; });
+        (state.installments || []).forEach(i => { if (i.accountId === id) i.accountId = to.id; });
+        if (state.topup) {
+          if (state.topup.from === id) state.topup.from = to.id;
+          if (state.topup.to === id) state.topup.to = to.id;
+          if (state.topup.from === state.topup.to) state.topup = null;
+        }
+        if (state.accountFilter === id) state.accountFilter = 'all';
+        markDataModified();
+        renderAccounts();
+        transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+        renderAll();
+      }
+      function openWalletMove(id, usedBy) {
+        const acc = state.accounts.find(a => a.id === id);
+        const m = document.getElementById('walletMoveModal'), body = document.getElementById('walletMoveBody');
+        if (!acc || !m || !body) return;
+        const cur = normalizeCurrencyCode(acc.currency);
+        const targets = state.accounts.filter(a => a.id !== id && normalizeCurrencyCode(a.currency) === cur);
+        if (!targets.length) {
+          triggerToast(tr(`ไม่มีกระเป๋าสกุล ${cur} อื่นให้ย้ายรายการไป สร้างกระเป๋าสกุล ${cur} อีกใบก่อน แล้วลบอีกครั้ง`, `No other ${cur} wallet to move the entries to. Add another ${cur} wallet first, then delete this one`), '⚠️', { duration: 7000 });
+          return;
+        }
+        walletMoveId = id;
+        // the same type first: the entries then count as before
+        const first = targets.find(a => accountKindOf(a.id) === accountKindOf(id)) || targets[0];
+        body.innerHTML = `
+          <h2 id="walletMoveTitle" class="text-lg font-bold text-obsidian">🗑️ ${escapeHtml(tr('ลบกระเป๋า', 'Delete wallet'))} "${escapeHtml(walletNameOut(acc.name))}"</h2>
+          <p class="text-sm text-neutral-700 leading-relaxed">${escapeHtml(tr(`กระเป๋านี้มี ${usedBy} รายการ จะให้ย้ายไปที่กระเป๋าไหน? รายการทั้งหมดอยู่ครบ ไม่หาย`, `This wallet has ${usedBy} entries. Which wallet should they move to? Nothing is lost`))}</p>
+          <label class="block text-sm font-bold text-obsidian" for="walletMoveTarget">${escapeHtml(tr('ย้ายรายการไปที่', 'Move the entries to'))}</label>
+          <select id="walletMoveTarget" class="select">${targets.map(a => `<option value="${escapeHtml(a.id)}"${a.id === first.id ? ' selected' : ''}>${ACCOUNT_KINDS[accountKindOf(a.id)].icon} ${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('')}</select>
+          <div id="walletMoveNotes" class="space-y-1.5 text-xs text-neutral-700 leading-relaxed"></div>
+          <button type="button" id="walletMoveOkBtn" class="w-full bg-rose-600 text-white text-sm font-bold py-3 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">${escapeHtml(tr('ย้ายรายการแล้วลบกระเป๋า', 'Move the entries and delete the wallet'))}</button>
+          <button type="button" id="walletMoveCancelBtn" class="w-full bg-neutral-100 text-obsidian text-sm font-bold py-3 min-h-[44px] rounded-xl cursor-pointer">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>`;
+        const notes = () => {
+          const toId = document.getElementById('walletMoveTarget').value;
+          const to = state.accounts.find(a => a.id === toId);
+          const out = [];
+          const between = state.transactions.filter(t => (t.accountId === id && t.toAccountId === toId) || (t.accountId === toId && t.toAccountId === id)).length;
+          const bills = (state.recurring || []).filter(r => r.accountId === id).length + (state.installments || []).filter(i => i.accountId === id).length;
+          const op = Number(acc.opening) || 0;
+          if (accountKindOf(id) !== accountKindOf(toId)) out.push('⚠️ ' + tr(`กระเป๋านี้เป็น "${ACCOUNT_KINDS[accountKindOf(id)].th}" แต่ปลายทางเป็น "${ACCOUNT_KINDS[accountKindOf(toId)].th}" รายการที่ย้ายไปจะนับตามประเภทของปลายทาง ตัวเลขรอบนี้อาจเปลี่ยน`, `This wallet is "${ACCOUNT_KINDS[accountKindOf(id)].en}" but the target is "${ACCOUNT_KINDS[accountKindOf(toId)].en}". The entries count by the target's type, so this cycle's figures may change`));
+          if (op) out.push('💼 ' + tr('ยอดยกมา ', 'Opening amount ') + formatValueByCurrency(op, acc.currency) + tr(' จะรวมเข้ากับยอดยกมาของปลายทาง ยอดเงินรวมไม่เปลี่ยน', ' is added to the target\'s opening amount, so the total money stays the same'));
+          if (bills) out.push('📅 ' + tr(`บิลและค่าผ่อน ${bills} รายการที่ตัดจากกระเป๋านี้ จะตัดจากปลายทางแทน`, `${bills} bills / installments paid from this wallet will be paid from the target`));
+          if (between) out.push('🔄 ' + tr(`รายการโอนระหว่างสองกระเป๋านี้ ${between} รายการ จะกลายเป็นโอนในกระเป๋าเดียวกัน (ยอดรวมไม่เปลี่ยน) ลบทิ้งได้ที่หน้ารายการ`, `${between} transfers between these two wallets become transfers inside one wallet (totals do not change). You can delete them in the entries list`));
+          document.getElementById('walletMoveNotes').innerHTML = out.map(s => `<p>${escapeHtml(s)}</p>`).join('');
+        };
+        notes();
+        document.getElementById('walletMoveTarget').addEventListener('change', notes);
+        document.getElementById('walletMoveCancelBtn').addEventListener('click', closeWalletMove);
+        document.getElementById('walletMoveOkBtn').addEventListener('click', () => {
+          const toId = document.getElementById('walletMoveTarget').value;
+          applyWalletMove(id, toId);
+        });
+        m.style.display = 'flex';
+      }
+      function closeWalletMove() {
+        const m = document.getElementById('walletMoveModal');
+        if (m) m.style.display = 'none';
+        walletMoveId = null;
+      }
+      function applyWalletMove(id, toId) {
+        const from = state.accounts.find(a => a.id === id), to = state.accounts.find(a => a.id === toId);
+        if (!from || !to || from.id === to.id || normalizeCurrencyCode(from.currency) !== normalizeCurrencyCode(to.currency)) return;
+        const n = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
+        state.transactions.forEach(t => {
+          if (t.accountId === id) { t.accountId = to.id; t.accountName = to.name; }
+          if (t.toAccountId === id) { t.toAccountId = to.id; t.toAccountName = to.name; }
+        });
+        const op = Number(from.opening) || 0;
+        if (op) { const sum = Math.round(((Number(to.opening) || 0) + op) * 100) / 100; if (sum) to.opening = sum; else delete to.opening; }
+        closeWalletMove();
+        finishWalletRemoval(id, to.id);
+        triggerToast(tr(`ลบกระเป๋าแล้ว ย้าย ${n} รายการไป ${walletNameOut(to.name)}`, `Wallet deleted. ${n} entries moved to ${walletNameOut(to.name)}`), '🗑️', { duration: 6000 });
+      }
+      (function wireWalletMove() {
+        if (typeof closeOnOutsideTap === 'function') closeOnOutsideTap('walletMoveModal', closeWalletMove);
+      })();
 
       addAccountForm.addEventListener('submit', (e) => {
         e.preventDefault();

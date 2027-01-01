@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-qxsPbTeVpRs7z+E2yzKfBUveCSPmm/YUe9qX3SKeN3I=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqozHs1XJTU7xHqrnuDpzgQREmBOWT9l6bdRCPPozqo=' 'sha256-S0ccvrtEpXfRNKeqRPiwnK0j1zuMjAnhL+MGtAsdRb0=' 'sha256-qRD0lVZVXeStBSsxkmXD1ZhUHWrIj2xlkRJLQkO1xfI=' 'sha256-EyoIcoolT1yNbkna+/spnr0L/aupNz41iPYWiYc8h1c=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-lstm.wasm.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://bot-holidays.kawin.dev https://cdn.jsdelivr.net/npm/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script>try { var jt = localStorage.getItem('jamnian_theme_v1'); if (jt === 'dark' || (jt === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('theme-dark'); } catch (e) {}</script>
   <script>(function () { var h = document.documentElement; try { if (localStorage.getItem('jamnian_pin_v1')) { h.classList.add('pin-locked'); return; } } catch (e) {} h.classList.add('pin-pending'); setTimeout(function () { h.classList.remove('pin-pending'); }, 2500); })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1102,6 +1102,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               </div>
               <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
             </div>
+          </div>
+          <!-- 2.0: the money in each wallet now (opening amount + entries), with the total you can use; savings are listed apart -->
+          <div id="accountBalancesBox" class="adv-only pt-1" style="display: none;">
+            <button type="button" id="accountBalancesToggle" class="w-full flex items-center justify-between gap-2 min-h-[44px] text-sm font-bold text-obsidian cursor-pointer" aria-expanded="true" aria-controls="accountBalancesList">
+              <span class="min-w-0 truncate">💼 ยอดรวมบัญชี</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▴</span>
+            </button>
+            <div id="accountBalancesList" class="space-y-1.5"></div>
           </div>
           </div>
         </div>
@@ -2534,6 +2541,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       <p class="text-sm text-neutral-700 leading-relaxed">แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ</p>
       <div id="moneyStyleChoices" class="space-y-2"></div>
       <button type="button" id="moneyStyleSkipBtn" class="w-full bg-neutral-100 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer">ไว้ทีหลัง</button>
+    </div>
+  </div>
+
+  <!-- 2.0: deleting a wallet that has entries: choose the wallet they move to (the text is drawn by js/11_tags_accounts.js) -->
+  <div id="walletMoveModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 108;" role="dialog" aria-modal="true" aria-labelledby="walletMoveTitle">
+    <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="walletMoveBody" class="space-y-3"></div>
     </div>
   </div>
   <script>
@@ -6642,6 +6656,55 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         el.textContent = t;
         box.style.display = '';
       }
+      // 2.0: "💼 ยอดรวมบัญชี" under the salary card: every wallet's money now (opening amount + entries), in two groups:
+      // the money you can use (spending + holding) with its total, and savings / investment, kept apart and never added in.
+      // Wallets in other currencies are listed but not added to the baht totals.
+      var accountBalancesOpen = true;
+      function renderAccountBalances() {
+        const box = document.getElementById('accountBalancesBox');
+        const list = document.getElementById('accountBalancesList');
+        if (!box || !list) return;
+        const accs = state.accounts || [];
+        box.style.display = accs.length >= 2 ? '' : 'none';
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.setAttribute('aria-expanded', String(accountBalancesOpen));
+        const ch = document.getElementById('accountBalancesChevron');
+        if (ch) ch.textContent = accountBalancesOpen ? '▴' : '▾';
+        list.style.display = accountBalancesOpen ? '' : 'none';
+        if (!accountBalancesOpen) return;
+        const row = a => {
+          const k = ACCOUNT_KINDS[accountKindOf(a.id)];
+          const bal = accountBalance(a);
+          return `<div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm">
+            <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr(k.th, k.en))}">${k.icon} ${escapeHtml(walletNameOut(a.name))}</span>
+            <span class="fit-amt shrink-0 font-bold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-obsidian'}">${escapeHtml(formatValueByCurrency(bal, a.currency))}</span></div>`;
+        };
+        const total = (label, kinds, tone) => {
+          const t = kindBalanceTHB(kinds);
+          return `<div class="flex items-center justify-between gap-2 ${tone} rounded-xl px-3 py-2 text-sm font-bold">
+            <span class="min-w-0">${escapeHtml(label)}</span><span class="fit-amt shrink-0 tabular-nums">${escapeHtml(formatValueByCurrency(t, 'THB'))}</span></div>`;
+        };
+        const usable = accs.filter(a => { const k = accountKindOf(a.id); return k === 'spend' || k === 'hold'; });
+        const kept = accs.filter(a => { const k = accountKindOf(a.id); return k === 'savings' || k === 'invest'; });
+        const hasTHBusable = usable.some(a => normalizeCurrencyCode(a.currency) === 'THB');
+        const hasTHBkept = kept.some(a => normalizeCurrencyCode(a.currency) === 'THB');
+        let h = '';
+        if (usable.length) {
+          h += usable.map(row).join('');
+          if (hasTHBusable && usable.length > 1) h += total(tr('💵 รวมเงินที่ใช้ได้ (บาท)', '💵 Total you can use (THB)'), ['spend', 'hold'], 'bg-gold-tint border border-gold-border text-obsidian');
+        }
+        if (kept.length) {
+          h += `<p class="text-xs font-bold text-neutral-600 pt-1">${escapeHtml(tr('แยกต่างหาก ไม่รวมในยอดใช้ได้', 'Kept apart, not in the total you can use'))}</p>`;
+          h += kept.map(row).join('');
+          if (hasTHBkept && kept.length > 1) h += total(tr('🐷 รวมเงินออมและลงทุน (บาท)', '🐷 Total savings and investments (THB)'), ['savings', 'invest'], 'bg-neutral-100 border border-neutral-200 text-obsidian');
+        }
+        h += `<button type="button" data-action="openSettingsSection" data-arg="accounts" class="w-full text-left text-xs text-gold-deep font-bold min-h-[44px] cursor-pointer">${escapeHtml(tr('ยอดไม่ตรงกับธนาคาร? 🏦 ปรับยอดให้ตรงที่ ตั้งค่า ›', 'Not the same as the bank? 🏦 Match it in Settings ›'))}</button>`;
+        list.innerHTML = h;
+      }
+      (function wireAccountBalances() {
+        const tg = document.getElementById('accountBalancesToggle');
+        if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
+      })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {
         return t.type === 'income' && !isSavingsAccount(t.accountId);
@@ -6987,7 +7050,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             savBalEl.style.display = parts.length ? '' : 'none';
             savBalEl.textContent = parts.join(' • ');
           }
-          // (no wallet balances on this card: a wallet's money is not this cycle's figure, and it confused people)
+          renderAccountBalances();
           cashflowLivingEl.textContent = `-${formatValueByCurrency(totalLiving, 'THB')}`;
           if (cashflowLivingBudgetSub) {
             cashflowLivingBudgetSub.textContent = `จากงบที่ตั้งไว้ ${formatValueByCurrency(budgetAmt, 'THB')}`;
@@ -7368,6 +7431,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
+      var reconcileOpenId = null; // 2.0: the wallet whose "match the bank balance" box is open
       function renderAccounts() {
         renderCurrencyOptions();
         const currentSelectedAcc = transactionAccountSelect.value;
@@ -7409,6 +7473,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
               ${state.accounts.length > 1 ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-h-[36px] cursor-pointer shrink-0" data-remove-account="${escapeHtml(acc.id)}" aria-label="ลบบัญชี">×</button>` : ''}
             </div>
+            ${reconcileOpenId === acc.id ? `
+            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(formatValueByCurrency(accountBalance(acc), acc.currency))})</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
+                <button type="button" data-reconcile-save="${escapeHtml(acc.id)}" class="min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
+              </div>
+            </div>` : ''}
+            <button type="button" data-reconcile="${escapeHtml(acc.id)}" class="adv-only w-full text-xs font-bold text-gold-deep min-h-[36px] cursor-pointer" aria-expanded="${reconcileOpenId === acc.id}">🏦 ${escapeHtml(reconcileOpenId === acc.id ? tr('ยกเลิก', 'Cancel') : tr('ปรับยอดให้ตรงธนาคาร', 'Match the bank balance'))}</button>
             <div class="adv-only grid grid-cols-2 gap-2">
               <select class="select min-w-0" data-account-kind="${escapeHtml(acc.id)}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + acc.name)}">${kindOpts(accountKindOf(acc.id))}</select>
               <input type="number" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${escapeHtml(acc.id)}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + acc.name)}">
@@ -7446,41 +7519,155 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         renderTopupSettings();
         renderNewAccountKindHint();
 
-        accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
+        // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
+        // (the entries stay as they are; this cycle's income and money left do not change)
+        accountListContainer.querySelectorAll('[data-reconcile]').forEach(btn => {
           btn.addEventListener('click', () => {
-            if (state.accounts.length <= 1) return;
-            const id = btn.getAttribute('data-remove-account');
-            const usedBy = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
-            if (usedBy > 0) {
-              triggerToast(`ลบไม่ได้: กระเป๋านี้มี ${usedBy} รายการ`, '⚠️');
-              return;
-            }
-            // 1.70: ask first, as for categories and bills
-            const acc = state.accounts.find(a => a.id === id);
-            if (!acc) return;
-            const other = state.accounts.find(a => a.id !== id);
-            const billsHere = state.recurring.filter(r => r.accountId === id).length;
-            openActionConfirm({
-              tone: 'danger',
-              icon: '🗑️',
-              title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
-              lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
-                .concat(billsHere > 0 && other ? [tr('บิลรายเดือนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Monthly bills from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
-              confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
-              onConfirm: () => {
-                if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
-                state.accounts = state.accounts.filter(a => a.id !== id);
-                state.recurring.forEach(r => { if (r.accountId === id) r.accountId = state.accounts[0].id; });
-                if (state.accountFilter === id) state.accountFilter = 'all';
-                saveState();
-                renderAccounts();
-                transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
-                renderAll();
-              }
-            });
+            const id = btn.getAttribute('data-reconcile');
+            reconcileOpenId = reconcileOpenId === id ? null : id;
+            renderAccounts();
+            const inp = document.getElementById('reconcileInput'); if (inp) inp.focus();
           });
         });
+        accountListContainer.querySelectorAll('[data-reconcile-save]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-reconcile-save'));
+            const inp = document.getElementById('reconcileInput');
+            const real = inp ? parseFloat(inp.value) : NaN;
+            if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
+            const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
+            const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+            if (op) acc.opening = op; else delete acc.opening;
+            reconcileOpenId = null;
+            saveState();
+            renderAccounts();
+            renderAll();
+            triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
+              : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
+          });
+        });
+        renderTopupSettings();
+        renderNewAccountKindHint();
+
+        accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
+          btn.addEventListener('click', () => removeWalletFlow(btn.getAttribute('data-remove-account')));
+        });
       }
+
+      // ----- 2.0: delete a wallet. With entries in it, the user chooses the wallet they move to; nothing is lost -----
+      let walletMoveId = null;
+      function walletNeedsSpendLeft(id) {
+        // a spending wallet is always kept: deleting the last one is not allowed
+        return accountKindOf(id) === 'spend' && state.accounts.filter(a => a.id !== id && accountKindOf(a.id) === 'spend').length === 0;
+      }
+      function removeWalletFlow(id) {
+        if (state.accounts.length <= 1) return;
+        const acc = state.accounts.find(a => a.id === id);
+        if (!acc) return;
+        if (walletNeedsSpendLeft(id)) {
+          triggerToast(tr('ต้องเหลือบัญชีใช้จ่ายอย่างน้อย 1 บัญชี เปลี่ยนประเภทของบัญชีอื่นเป็น "ใช้จ่าย" ก่อน แล้วลบอีกครั้ง', 'Keep at least one spending wallet: change another wallet to "Spending" first, then delete this one'), '⚠️', { duration: 7000 });
+          return;
+        }
+        const usedBy = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
+        if (usedBy > 0) { openWalletMove(id, usedBy); return; }
+        // no entries: ask first (1.70), bills and installments paid from it move to the first other wallet
+        const other = state.accounts.find(a => a.id !== id);
+        const billsHere = (state.recurring || []).filter(r => r.accountId === id).length + (state.installments || []).filter(i => i.accountId === id).length;
+        const op = Number(acc.opening) || 0;
+        openActionConfirm({
+          tone: 'danger',
+          icon: '🗑️',
+          title: tr('ลบกระเป๋าเงินนี้ใช่หรือไม่?', 'Delete this wallet?'),
+          lines: [walletNameOut(acc.name) + ' (' + acc.currency + ')', tr('ยังไม่มีรายการในกระเป๋านี้ ลบแล้วสร้างใหม่ได้ทุกเมื่อ', 'It has no entries. You can add it again any time')]
+            .concat(op ? [tr('ยอดยกมา ', 'Its opening amount ') + formatValueByCurrency(op, acc.currency) + tr(' จะหายไปด้วย', ' goes with it')] : [])
+            .concat(billsHere > 0 && other ? [tr('บิลและค่าผ่อนที่ตัดจากกระเป๋านี้จะย้ายไปตัดจาก', 'Bills and installments paid from this wallet will be paid from') + ' ' + walletNameOut(other.name)] : []),
+          confirmLabel: tr('ลบกระเป๋า', 'Delete wallet'),
+          onConfirm: () => { finishWalletRemoval(id, other ? other.id : null); }
+        });
+      }
+      // takes the wallet out; whatever pointed at it (bills, installments, the top-up button, the filter) goes to toId
+      function finishWalletRemoval(id, toId) {
+        if (!state.accounts.some(a => a.id === id) || state.accounts.length <= 1) return;
+        state.accounts = state.accounts.filter(a => a.id !== id);
+        const to = state.accounts.find(a => a.id === toId) || state.accounts[0];
+        (state.recurring || []).forEach(r => { if (r.accountId === id) r.accountId = to.id; });
+        (state.installments || []).forEach(i => { if (i.accountId === id) i.accountId = to.id; });
+        if (state.topup) {
+          if (state.topup.from === id) state.topup.from = to.id;
+          if (state.topup.to === id) state.topup.to = to.id;
+          if (state.topup.from === state.topup.to) state.topup = null;
+        }
+        if (state.accountFilter === id) state.accountFilter = 'all';
+        markDataModified();
+        renderAccounts();
+        transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
+        renderAll();
+      }
+      function openWalletMove(id, usedBy) {
+        const acc = state.accounts.find(a => a.id === id);
+        const m = document.getElementById('walletMoveModal'), body = document.getElementById('walletMoveBody');
+        if (!acc || !m || !body) return;
+        const cur = normalizeCurrencyCode(acc.currency);
+        const targets = state.accounts.filter(a => a.id !== id && normalizeCurrencyCode(a.currency) === cur);
+        if (!targets.length) {
+          triggerToast(tr(`ไม่มีกระเป๋าสกุล ${cur} อื่นให้ย้ายรายการไป สร้างกระเป๋าสกุล ${cur} อีกใบก่อน แล้วลบอีกครั้ง`, `No other ${cur} wallet to move the entries to. Add another ${cur} wallet first, then delete this one`), '⚠️', { duration: 7000 });
+          return;
+        }
+        walletMoveId = id;
+        // the same type first: the entries then count as before
+        const first = targets.find(a => accountKindOf(a.id) === accountKindOf(id)) || targets[0];
+        body.innerHTML = `
+          <h2 id="walletMoveTitle" class="text-lg font-bold text-obsidian">🗑️ ${escapeHtml(tr('ลบกระเป๋า', 'Delete wallet'))} "${escapeHtml(walletNameOut(acc.name))}"</h2>
+          <p class="text-sm text-neutral-700 leading-relaxed">${escapeHtml(tr(`กระเป๋านี้มี ${usedBy} รายการ จะให้ย้ายไปที่กระเป๋าไหน? รายการทั้งหมดอยู่ครบ ไม่หาย`, `This wallet has ${usedBy} entries. Which wallet should they move to? Nothing is lost`))}</p>
+          <label class="block text-sm font-bold text-obsidian" for="walletMoveTarget">${escapeHtml(tr('ย้ายรายการไปที่', 'Move the entries to'))}</label>
+          <select id="walletMoveTarget" class="select">${targets.map(a => `<option value="${escapeHtml(a.id)}"${a.id === first.id ? ' selected' : ''}>${ACCOUNT_KINDS[accountKindOf(a.id)].icon} ${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('')}</select>
+          <div id="walletMoveNotes" class="space-y-1.5 text-xs text-neutral-700 leading-relaxed"></div>
+          <button type="button" id="walletMoveOkBtn" class="w-full bg-rose-600 text-white text-sm font-bold py-3 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">${escapeHtml(tr('ย้ายรายการแล้วลบกระเป๋า', 'Move the entries and delete the wallet'))}</button>
+          <button type="button" id="walletMoveCancelBtn" class="w-full bg-neutral-100 text-obsidian text-sm font-bold py-3 min-h-[44px] rounded-xl cursor-pointer">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>`;
+        const notes = () => {
+          const toId = document.getElementById('walletMoveTarget').value;
+          const to = state.accounts.find(a => a.id === toId);
+          const out = [];
+          const between = state.transactions.filter(t => (t.accountId === id && t.toAccountId === toId) || (t.accountId === toId && t.toAccountId === id)).length;
+          const bills = (state.recurring || []).filter(r => r.accountId === id).length + (state.installments || []).filter(i => i.accountId === id).length;
+          const op = Number(acc.opening) || 0;
+          if (accountKindOf(id) !== accountKindOf(toId)) out.push('⚠️ ' + tr(`กระเป๋านี้เป็น "${ACCOUNT_KINDS[accountKindOf(id)].th}" แต่ปลายทางเป็น "${ACCOUNT_KINDS[accountKindOf(toId)].th}" รายการที่ย้ายไปจะนับตามประเภทของปลายทาง ตัวเลขรอบนี้อาจเปลี่ยน`, `This wallet is "${ACCOUNT_KINDS[accountKindOf(id)].en}" but the target is "${ACCOUNT_KINDS[accountKindOf(toId)].en}". The entries count by the target's type, so this cycle's figures may change`));
+          if (op) out.push('💼 ' + tr('ยอดยกมา ', 'Opening amount ') + formatValueByCurrency(op, acc.currency) + tr(' จะรวมเข้ากับยอดยกมาของปลายทาง ยอดเงินรวมไม่เปลี่ยน', ' is added to the target\'s opening amount, so the total money stays the same'));
+          if (bills) out.push('📅 ' + tr(`บิลและค่าผ่อน ${bills} รายการที่ตัดจากกระเป๋านี้ จะตัดจากปลายทางแทน`, `${bills} bills / installments paid from this wallet will be paid from the target`));
+          if (between) out.push('🔄 ' + tr(`รายการโอนระหว่างสองกระเป๋านี้ ${between} รายการ จะกลายเป็นโอนในกระเป๋าเดียวกัน (ยอดรวมไม่เปลี่ยน) ลบทิ้งได้ที่หน้ารายการ`, `${between} transfers between these two wallets become transfers inside one wallet (totals do not change). You can delete them in the entries list`));
+          document.getElementById('walletMoveNotes').innerHTML = out.map(s => `<p>${escapeHtml(s)}</p>`).join('');
+        };
+        notes();
+        document.getElementById('walletMoveTarget').addEventListener('change', notes);
+        document.getElementById('walletMoveCancelBtn').addEventListener('click', closeWalletMove);
+        document.getElementById('walletMoveOkBtn').addEventListener('click', () => {
+          const toId = document.getElementById('walletMoveTarget').value;
+          applyWalletMove(id, toId);
+        });
+        m.style.display = 'flex';
+      }
+      function closeWalletMove() {
+        const m = document.getElementById('walletMoveModal');
+        if (m) m.style.display = 'none';
+        walletMoveId = null;
+      }
+      function applyWalletMove(id, toId) {
+        const from = state.accounts.find(a => a.id === id), to = state.accounts.find(a => a.id === toId);
+        if (!from || !to || from.id === to.id || normalizeCurrencyCode(from.currency) !== normalizeCurrencyCode(to.currency)) return;
+        const n = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
+        state.transactions.forEach(t => {
+          if (t.accountId === id) { t.accountId = to.id; t.accountName = to.name; }
+          if (t.toAccountId === id) { t.toAccountId = to.id; t.toAccountName = to.name; }
+        });
+        const op = Number(from.opening) || 0;
+        if (op) { const sum = Math.round(((Number(to.opening) || 0) + op) * 100) / 100; if (sum) to.opening = sum; else delete to.opening; }
+        closeWalletMove();
+        finishWalletRemoval(id, to.id);
+        triggerToast(tr(`ลบกระเป๋าแล้ว ย้าย ${n} รายการไป ${walletNameOut(to.name)}`, `Wallet deleted. ${n} entries moved to ${walletNameOut(to.name)}`), '🗑️', { duration: 6000 });
+      }
+      (function wireWalletMove() {
+        if (typeof closeOnOutsideTap === 'function') closeOnOutsideTap('walletMoveModal', closeWalletMove);
+      })();
 
       addAccountForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -7992,7 +8179,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
         'แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ': 'The app sets the wallet types so "money left" matches how you really use money. You can change them any time',
         'ไว้ทีหลัง': 'Later', '🔁 ปุ่มเติมเงิน (หน้าแรก)': '🔁 Top-up button (Home)', 'แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม': 'One tap saves a transfer of the set amount from one wallet to another • enter 0 to turn it off',
-        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '📆 วางแผนล่วงหน้า': '📆 Plan ahead', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
+        'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '📆 วางแผนล่วงหน้า': '📆 Plan ahead', '💼 ยอดรวมบัญชี': '💼 All wallets', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
           '+ เพิ่มบัญชี': '+ Add account', '💱 สกุลเงิน': '💱 Currencies', '💡 ใช้ได้ทันที:': '💡 Ready to use:', 'และ': 'and',
           'ถ้าใช้สกุลอื่น เช่น ไปเที่ยวญี่ปุ่น ให้เพิ่มที่นี่ก่อน แล้วพิมพ์ "ราเมง 800 เยน" หรือ "ราเมง 800 JPY" ได้เลย • งบไลฟ์สไตล์ เป้าหมายออม และการ์ดเงินเดือน นับเฉพาะเงินบาท (THB) ส่วนประวัติและสถิติแยกยอดตามสกุลเงินให้':
             'For another currency (e.g. a trip to Japan) add it here first, then type "ราเมง 800 JPY" • The lifestyle budget, savings goals and salary card count THB only; history and stats show each currency separately',
@@ -13117,7 +13304,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       // other dialogs that must not be covered by a celebration (the user is in the middle of something)
       function xpBusyDialog() {
         return ['editModal', 'actionConfirmModal', 'savingsPickerModal', 'goalPickerModal', 'receiptModal', 'resetConfirmModal', 'backupPinModal', 'restoreChoiceModal',
-          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
+          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'walletMoveModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
           .some(id => { const m = xpEl(id); return !!m && m.style.display && m.style.display !== 'none'; });
       }
 
@@ -14482,6 +14669,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💼 <b>ประเภทบัญชี</b> (ตั้งค่า → กระเป๋าเงินและสกุลเงิน): 💵 <b>ใช้จ่าย</b> นับตามปกติ • 🅿️ <b>พักเงิน</b> เงินเดือนที่พักไว้ก่อนโอนมาใช้ โอนไปมาไม่นับอะไร ยังเป็นเงินเหลือ • 🐷 <b>เงินออม</b> และ 📈 <b>ลงทุน</b> ไม่นับเป็นเงินเหลือ โอนเข้า = ออม โอนออกมาใช้ = ถอนออม`,
             `🧭 มีบัญชีที่ 2 เมื่อไร แอปถามว่า <b>คุณใช้เงินแบบไหน</b> แล้วตั้งประเภทให้ (เปิดใหม่ได้ที่ปุ่ม 🧭 ในหน้าตั้งค่าเดียวกัน)`,
             `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b>`,
+            `💼 <b>ยอดรวมบัญชี</b> ใต้การ์ดเงินเดือน: เงินในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) แยก 2 กลุ่ม • <b>เงินที่ใช้ได้</b> (ใช้จ่ายและพักเงิน) พร้อมยอดรวม • <b>เงินออมและลงทุน</b> แยกต่างหาก ไม่รวมในยอดใช้ได้ และไม่รวมใน <b>เงินเหลือ</b> • เงินจะกลับมาใช้ได้เมื่อโอนกลับมาบัญชีใช้จ่าย`,
+            `🏦 ยอดในแอปไม่ตรงกับธนาคาร? ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แตะ <b>ปรับยอดให้ตรงธนาคาร</b> ใต้ชื่อบัญชี แล้วพิมพ์ยอดจริง แอปใส่ส่วนต่างเป็นยอดยกมาให้ (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน`,
+            `🗑️ ลบกระเป๋า: แตะ × ที่ชื่อบัญชี ถ้ามีรายการอยู่ แอปถามว่าจะ <b>ย้ายรายการไปที่กระเป๋าไหน</b> (รายการไม่หาย ยอดยกมาย้ายตามไปด้วย) • ต้องเหลือบัญชีใช้จ่ายอย่างน้อย 1 บัญชี`,
             `📆 ตั้งค่า → <b>งบประมาณและวันตัดรอบ</b> บอก <b>รอบถัดไป</b> ว่าเริ่มและจบวันไหน มีกี่วัน และวันเงินเดือนออกถูกเลื่อนไหม จะได้วางแผนล่วงหน้า 1 เดือน`,
             `🟡 ตั้งค่า → <b>วันหยุด</b>: วันหยุดที่ตรงกับ <b>วันเงินเดือนออก</b> (วันเริ่มรอบ) แสดงเป็นตัวอักษรสีเหลือง ให้รู้ล่วงหน้าว่าวันนั้นเงินจะออกวันเดิมหรือเลื่อน`,
             `🔁 <b>ปุ่มเติมเงิน</b>: ตั้งที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน (จากบัญชีไหน ไปบัญชีไหน ครั้งละเท่าไร) แล้วแตะในปุ่มลัดหน้าแรกเพื่อบันทึกการโอนทันที • โหมดง่ายซ่อนเรื่องเหล่านี้ไว้`,
@@ -14496,6 +14686,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💼 <b>Wallet types</b> (Settings → Wallets & currencies): 💵 <b>Spending</b> counts as usual • 🅿️ <b>Holding</b> salary parked before you move it to spend; moving money back and forth changes nothing, it is still money left • 🐷 <b>Savings</b> and 📈 <b>Investment</b> are not money left; moving money in = saving, taking it out = using savings`,
             `🧭 When you add a 2nd wallet, the app asks <b>how you use your money</b> and sets the types (open it again with the 🧭 button on the same settings page)`,
             `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b>`,
+            `💼 <b>All wallets</b> under the salary card: the money in each wallet now (opening amount + every entry) in two groups • <b>Money you can use</b> (spending and holding) with its total • <b>Savings and investments</b> kept apart: not in that total and not in <b>Money left</b> • the money is usable again once you move it back to a spending wallet`,
+            `🏦 The app's balance is not the bank's? In Settings → Wallets & currencies tap <b>Match the bank balance</b> under the wallet's name and type the real balance; the app puts the difference into the opening amount (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead`,
+            `🗑️ Deleting a wallet: tap × by its name. If it has entries, the app asks <b>which wallet to move them to</b> (nothing is lost; the opening amount goes along) • at least one spending wallet must stay`,
             `📆 Settings → <b>Budget & cycle day</b> shows the <b>next cycle</b>: its first and last day, how many days, and whether the payday was moved, so you can plan a month ahead`,
             `🟡 Settings → <b>Holidays</b>: a holiday that falls on your <b>payday</b> (the first day of the cycle) is shown in yellow, so you know ahead whether the money comes on the usual day or moves`,
             `🔁 <b>Top-up button</b>: set it in Settings → Wallets & currencies (from which wallet, to which, how much) and tap it in the Home shortcuts to save the transfer at once • simple mode hides all this`,

@@ -314,6 +314,13 @@
               <span id="cashflowUsedText" class="block text-xs text-neutral-300"></span>
             </div>
           </div>
+          <!-- 2.0: the money in each wallet now (opening amount + entries), with the total you can use; savings are listed apart -->
+          <div id="accountBalancesBox" class="adv-only pt-1" style="display: none;">
+            <button type="button" id="accountBalancesToggle" class="w-full flex items-center justify-between gap-2 min-h-[44px] text-sm font-bold text-obsidian cursor-pointer" aria-expanded="true" aria-controls="accountBalancesList">
+              <span class="min-w-0 truncate">💼 ยอดรวมบัญชี</span><span id="accountBalancesChevron" class="text-neutral-500 shrink-0" aria-hidden="true">▴</span>
+            </button>
+            <div id="accountBalancesList" class="space-y-1.5"></div>
+          </div>
           </div>
         </div>
 
