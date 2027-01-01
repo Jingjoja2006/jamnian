@@ -21,7 +21,7 @@ const STATE = { schemaVersion: 8, savedAt: Date.now(), accounts: [{ id: 'main', 
   const dismiss = async () => {
     const p = page.locator('#paycheckPromptModal');
     // by its action, not its text: after the switch to English the button no longer says "ไว้กรอกทีหลัง"
-    if (await p.isVisible().catch(() => false)) { await p.locator('[data-action="closePaycheckPromptModal"]').click(); await page.waitForTimeout(300); }
+    if (await p.isVisible().catch(() => false)) { await p.locator('button.w-full[data-action="closePaycheckPromptModal"]').click(); await page.waitForTimeout(300); }
   };
   await dismiss();
   await page.evaluate(() => window.openSettingsSection('display'));

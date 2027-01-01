@@ -1065,7 +1065,7 @@ await (async () => {
     const net0 = tx('cashflowNetRemainingText');
     d.querySelector('[data-wallet-open="main"]').click();
     d.querySelector('[data-reconcile="main"]').click(); await sleep(40);
-    ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'match box shows the app\'s balance: ' + T(d.querySelector('label[for="reconcileInput"]')));
+    ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('[data-reconcile="main"]'))), 'the row shows the app\'s balance: ' + T(d.querySelector('[data-reconcile="main"]')));
     d.getElementById('reconcileInput').value = '28670.51';
     d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
     ok(st(w).accounts.find(a => a.id === 'main').opening === 1170.51 && !d.getElementById('reconcileInput'), 'difference 1,170.51 saved as the opening amount');

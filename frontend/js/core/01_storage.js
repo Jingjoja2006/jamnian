@@ -172,6 +172,8 @@
           if (day(a.statementDay)) acc.statementDay = day(a.statementDay);
           if (day(a.dueDay)) acc.dueDay = day(a.dueDay);
           if (typeof a.payFrom === 'string' && a.payFrom && a.payFrom.length <= 80) acc.payFrom = a.payFrom;
+          // 2.0: what the user types from the bank app when matching a card ('available' limit left | 'owed' amount)
+          if (a.reconcileBy === 'available' || a.reconcileBy === 'owed') acc.reconcileBy = a.reconcileBy;
         });
         // a card's pay-from wallet must be another wallet that exists
         const ids = new Set(out.map(a => a.id));

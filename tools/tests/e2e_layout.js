@@ -226,7 +226,7 @@ const SETTINGS_165 = () => {
       ['wallet page panels', () => { window.openWalletScreen('main'); const b = document.querySelector('[data-wallet-rename="main"]'); if (b) b.click(); },
         () => window.closeWalletScreen()],
       ['wallet page bank', () => { window.openWalletScreen('kc'); const b = document.querySelector('[data-reconcile="kc"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
-      ['wallet page opening', () => { window.openWalletScreen('kc'); const b = document.querySelector('[data-opening-open="kc"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
+      ['wallet page balance now', () => { window.openWalletScreen('main'); const b = document.querySelector('[data-reconcile="main"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
       // 2.0: the money-style questions: each step with its answer fields open, and the summary
       ...[1, 2, 3, 4, 5].map(n => ['money style ' + n, () => {
         window.openMoneyStyle();

@@ -309,20 +309,17 @@
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
-      // 2.0: one small panel per wallet row can be open at a time: { id, kind: 'rename' | 'reconcile' | 'opening' }
+      // 2.0: one small panel per wallet row can be open at a time: { id, kind: 'rename' | 'reconcile' | 'kind' }
       var walletPanel = null;
+      var walletReconPick = null; // { id, by }: the card's "type the limit left / the amount owed" choice while its panel is open
       function walletPanelOpen(id, kind) { return !!walletPanel && walletPanel.id === id && walletPanel.kind === kind; }
       function setWalletPanel(id, kind) {
         walletPanel = walletPanelOpen(id, kind) ? null : { id, kind };
+        walletReconPick = null;
         renderAccounts();
-        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', opening: 'walletOpeningInput', card: 'cardLimitInput' })[walletPanel.kind] : '';
+        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', card: 'cardLimitInput' })[walletPanel.kind] : '';
         const inp = focusId ? document.getElementById(focusId) : null;
         if (inp) { inp.focus(); if (walletPanel.kind === 'rename' && typeof inp.select === 'function') inp.select(); }
-      }
-      function walletOpeningText(acc) {
-        const op = Number(acc.opening) || 0;
-        if (!op) return '';
-        return isPrivacyOn() ? '•••' : op.toLocaleString('en-US', { maximumFractionDigits: 2 });
       }
       function renderAccounts() {
         renderCurrencyOptions();
@@ -510,30 +507,29 @@
           </div>`;
 
         // --- ยอดเงิน
-        const opText = walletOpeningText(acc);
-        const reconItem = row(`data-reconcile="${id}"`, '🏦 ' + escapeHtml(tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank')), '', walletPanelOpen(acc.id, 'reconcile')) + (walletPanelOpen(acc.id, 'reconcile') ? `
+        // 2.0: ONE row for the money now: typing what the bank app shows sets the opening amount (never income)
+        let reconLabel = tr('ยอดเงินตอนนี้', 'Balance now'), reconValue = walletMoney(acc, accountBalance(acc)), reconPanel = '';
+        if (isCard) {
+          const i = cardInfo(acc);
+          reconLabel = tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank');
+          reconValue = i.overpaid > 0 ? tr('จ่ายเกิน ', 'Overpaid ') + walletMoney(acc, i.overpaid) : i.owed > 0 ? tr('ค้างชำระ ', 'Owed ') + walletMoney(acc, i.owed) : tr('ไม่มียอดค้าง', 'Nothing owed');
+        }
+        if (walletPanelOpen(acc.id, 'reconcile')) {
+          reconPanel = isCard ? cardReconcilePanelHtml(acc, (walletReconPick && walletReconPick.id === acc.id) ? walletReconPick.by : cardReconcileBy(acc), okBtn, noBtn, panelBox) : `
             <div class="px-3 pb-3"><div class="${panelBox}">
-              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(walletMoney(acc, accountBalance(acc)))})</label>
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ใส่ยอดที่เห็นในแอปธนาคาร', 'Type the balance you see in your bank app'))}</label>
               <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
                 <button type="button" data-reconcile-save="${id}" class="${okBtn}">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
               </div>
-            </div></div>` : '');
-        const openItem = row(`data-opening-open="${id}"`, '💼 ' + escapeHtml(tr('ยอดยกมา', 'Opening amount')), escapeHtml(opText), walletPanelOpen(acc.id, 'opening')) + (walletPanelOpen(acc.id, 'opening') ? `
-            <div class="px-3 pb-3"><div class="${panelBox}">
-              <label class="block text-xs font-bold text-obsidian" for="walletOpeningInput">💼 ${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}</label>
-              <p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr('เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ', 'Money you had before you started using the app; not counted as income'))}</p>
-              <input type="number" id="walletOpeningInput" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${id}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="0" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + walletNameOut(acc.name))}">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
-                <button type="button" data-opening-save="${id}" class="${okBtn}">${escapeHtml(tr('บันทึก', 'Save'))}</button>
-              </div>
-            </div></div>` : '');
+            </div></div>`;
+        }
+        const reconItem = row(`data-reconcile="${id}"`, '🏦 ' + escapeHtml(reconLabel), escapeHtml(reconValue), walletPanelOpen(acc.id, 'reconcile')) + reconPanel;
 
         let html = hero;
         html += section(tr('ข้อมูล', 'Details'), [renameItem, kindItem, defItem, curItem]);
-        html += section(tr('ยอดเงิน', 'Balance'), [reconItem, openItem], 'adv-only');
+        html += section(tr('ยอดเงิน', 'Balance'), [reconItem], 'adv-only');
         if (isCard) {
           // the card's own settings: the form is always open (inputs, statement-cycle line, save) and "💳 ชำระบัตร" (the pay pop-up)
           html += `<section class="adv-only" data-wallet-card-section>
@@ -564,11 +560,9 @@
           if (act(e, 'data-wallet-rename', id => setWalletPanel(id, 'rename'))) return;
           if (act(e, 'data-kind-open', id => setWalletPanel(id, 'kind'))) return;
           if (act(e, 'data-reconcile', id => setWalletPanel(id, 'reconcile'))) return;
-          if (act(e, 'data-opening-open', id => setWalletPanel(id, 'opening'))) return;
           if (act(e, 'data-wallet-panel-close', () => { walletPanel = null; renderAccounts(); })) return;
           if (act(e, 'data-wallet-rename-save', saveWalletRename)) return;
           if (act(e, 'data-reconcile-save', saveWalletReconcile)) return;
-          if (act(e, 'data-opening-save', saveWalletOpening)) return;
           if (act(e, 'data-card-save', saveCardSettings)) return;
           if (act(e, 'data-wallet-card-pay', openCardPay)) return;
           if (act(e, 'data-remove-account', removeWalletFlow)) return;
@@ -577,6 +571,16 @@
         });
         // the default switch: on = this wallet becomes the default; the default itself cannot be switched off
         scr.addEventListener('change', e => {
+          const rb = e.target.closest ? e.target.closest('[data-reconcile-by]') : null;
+          if (rb && walletPanel && walletPanel.kind === 'reconcile') {
+            // a card: switch between typing the limit left and the amount owed; what was typed stays
+            const old = document.getElementById('reconcileInput'), typed = old ? old.value : '';
+            walletReconPick = { id: walletPanel.id, by: rb.getAttribute('data-reconcile-by') === 'owed' ? 'owed' : 'available' };
+            renderAccounts();
+            const inp = document.getElementById('reconcileInput');
+            if (inp) { inp.value = typed; updateReconcilePreview(); inp.focus(); }
+            return;
+          }
           const sw = e.target.closest ? e.target.closest('[data-wallet-make-default]') : null;
           if (!sw) return;
           const id = sw.getAttribute('data-wallet-make-default');
@@ -586,9 +590,10 @@
             triggerToast(tr('เลือกกระเป๋าอื่นเป็นหลักแทน', 'Choose another wallet as the default instead'), '⭐');
           }
         });
+        scr.addEventListener('input', e => { if (e.target && e.target.id === 'reconcileInput') updateReconcilePreview(); });
         // Enter saves, Escape closes the open panel (and not the page)
         scr.addEventListener('keydown', e => {
-          const saveSel = ({ walletRenameInput: '[data-wallet-rename-save]', reconcileInput: '[data-reconcile-save]', walletOpeningInput: '[data-opening-save]' })[e.target && e.target.id];
+          const saveSel = ({ walletRenameInput: '[data-wallet-rename-save]', reconcileInput: '[data-reconcile-save]' })[e.target && e.target.id];
           if (!saveSel) return;
           if (e.key === 'Enter') { e.preventDefault(); const b = scr.querySelector(saveSel); if (b) b.click(); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); walletPanel = null; renderAccounts(); }
@@ -632,10 +637,41 @@
 
       // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
       // (the entries stay as they are; this cycle's income and money left do not change)
+      function updateReconcilePreview() {
+        const acc = walletPanel && walletPanel.kind === 'reconcile' ? state.accounts.find(a => a.id === walletPanel.id) : null;
+        const inp = document.getElementById('reconcileInput'), pv = document.querySelector('[data-reconcile-preview]');
+        if (!acc || !inp || !pv) return;
+        const rb = document.querySelector('[data-reconcile-by]:checked');
+        pv.textContent = cardReconcileCalc(acc, rb ? rb.getAttribute('data-reconcile-by') : cardReconcileBy(acc), inp.value).text;
+      }
+      // a credit card: the typed limit left or amount owed gives what is owed; the balance becomes minus that
+      function saveCardReconcile(acc) {
+        const inp = document.getElementById('reconcileInput');
+        const rb = document.querySelector('[data-reconcile-by]:checked');
+        const by = rb && rb.getAttribute('data-reconcile-by') === 'owed' ? 'owed' : 'available';
+        const r = cardReconcileCalc(acc, by, inp ? inp.value : '');
+        if (!r.ok) {
+          triggerToast(by === 'available' ? tr('ใส่วงเงินคงเหลือเป็นตัวเลข (0 ถึง 2 เท่าของวงเงิน)', 'Type the limit left as a number (0 to twice the limit)')
+            : tr('ใส่ยอดค้างชำระเป็นตัวเลข (ไม่ติดลบ)', 'Type the amount owed as a number (not negative)'), '⚠️');
+          if (inp) inp.focus();
+          return;
+        }
+        const diff = Math.round((-r.owed - accountBalance(acc)) * 100) / 100;
+        const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+        if (op) acc.opening = op; else delete acc.opening;
+        acc.reconcileBy = by;
+        walletPanel = null; walletReconPick = null;
+        saveState();
+        renderAccounts();
+        renderAll();
+        triggerToast(tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' • ' + (r.owed < 0 ? tr('จ่ายเกิน ', 'Overpaid ') + formatValueByCurrency(-r.owed, acc.currency)
+          : r.owed > 0 ? tr('ค้างชำระ ', 'Owed ') + formatValueByCurrency(r.owed, acc.currency) : tr('ไม่มียอดค้าง', 'Nothing owed')) + tr(' (ไม่นับเป็นรายรับ)', ' (not income)'), '🏦', { duration: 7000 });
+      }
       function saveWalletReconcile(id) {
         const acc = state.accounts.find(a => a.id === id);
+        if (acc && accountKindOf(acc.id) === 'credit') { saveCardReconcile(acc); return; }
         const inp = document.getElementById('reconcileInput');
-        const real = inp ? parseFloat(inp.value) : NaN;
+        const real = inp && inp.value.trim() !== '' ? Number(inp.value) : NaN;
         if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
         const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
         const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
@@ -645,7 +681,7 @@
         renderAccounts();
         renderAll();
         triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
-          : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
+          : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' (ไม่นับเป็นรายรับ)', ' (not income)'), '🏦', { duration: 7000 });
       }
 
       // 2.0: rename a wallet (1-60 characters). Entries keep the wallet's name with them, so they follow the new name;
@@ -669,21 +705,6 @@
         renderAccounts();
         renderAll();
         triggerToast(tr(`เปลี่ยนชื่อกระเป๋าแล้ว: ${walletNameOut(old)} → ${name}`, `Wallet renamed: ${walletNameOut(old)} → ${name}`), '✏️');
-      }
-      // 2.0: the opening amount ("ยอดยกมา"): money the wallet had before the first entry (not income)
-      function saveWalletOpening(id) {
-        const acc = state.accounts.find(a => a.id === id);
-        const inp = document.getElementById('walletOpeningInput');
-        if (!acc || !inp) return;
-        const raw = inp.value.trim();
-        const v = raw === '' ? 0 : parseFloat(raw);
-        if (!Number.isFinite(v) || Math.abs(v) > 1e12) { triggerToast(tr('ใส่ยอดยกมาเป็นตัวเลข', 'Type the opening amount as a number'), '⚠️'); inp.focus(); return; }
-        if (v !== 0) acc.opening = Math.round(v * 100) / 100; else delete acc.opening;
-        walletPanel = null;
-        saveState();
-        renderAccounts();
-        renderAll();
-        triggerToast(tr('บันทึกยอดยกมาแล้ว (ไม่นับเป็นรายรับ)', 'Opening amount saved (not counted as income)'), '💼');
       }
       // 2.0: the default wallet: picked first in the entry box, quick-add, receipts and the new bill / installment / debt forms
       function makeDefaultWallet(id) {

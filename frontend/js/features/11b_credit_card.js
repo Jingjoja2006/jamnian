@@ -24,6 +24,55 @@
         const available = limit > 0 ? round2(Math.max(0, limit - owed - instLeft + overpaid)) : 0;
         return { balance, owed, overpaid, instLeft, limit, available, currency: normalizeCurrencyCode(acc.currency) };
       }
+      // 2.0: "match the bank" for a card. The user types what the bank app shows: the limit left ('available') or the
+      // amount owed ('owed'). Returns { ok, owed, text } where owed < 0 means overpaid and text is the live preview.
+      // From available A: used = limit - A; owed = used - instLeft (installments not posted yet still use up the limit).
+      function cardReconcileBy(acc) {
+        const has = Number(acc.limit) > 0;
+        if (acc.reconcileBy === 'owed') return 'owed';
+        if (acc.reconcileBy === 'available' && has) return 'available';
+        return has ? 'available' : 'owed';
+      }
+      function cardReconcileCalc(acc, by, raw) {
+        const i = cardInfo(acc);
+        const s = String(raw == null ? '' : raw).trim();
+        const v = s === '' ? NaN : Number(s);
+        const fmtN = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        const m = n => formatValueByCurrency(n, acc.currency);
+        if (!Number.isFinite(v)) return { ok: false, owed: 0, text: '' };
+        if (by === 'available') {
+          if (!(i.limit > 0) || v < 0 || v > i.limit * 2) return { ok: false, owed: 0, text: '' };
+          const used = round2(i.limit - v);
+          const owed = round2(used - i.instLeft);
+          const res = owed < 0 ? tr('จ่ายเกิน ', 'overpaid ') + m(-owed) : owed > 0 ? tr('ค้างชำระ ', 'owed ') + m(owed) : tr('ไม่มียอดค้าง', 'nothing owed');
+          const text = tr('ใช้วงเงินไปแล้ว ', 'Limit used ') + fmtN(used) + ' (' + fmtN(i.limit) + ' − ' + fmtN(v) + ')' +
+            (i.instLeft > 0 ? ' − ' + tr('ผ่อนที่ยังไม่ตัดงวด ', 'installments not posted yet ') + fmtN(i.instLeft) : '') + ' = ' + res;
+          return { ok: true, owed, text };
+        }
+        if (v < 0 || v > 999999999.99) return { ok: false, owed: 0, text: '' };
+        const owed = round2(v);
+        return { ok: true, owed, text: '= ' + (owed > 0 ? tr('ค้างชำระ ', 'owed ') + m(owed) : tr('ไม่มียอดค้าง', 'nothing owed')) };
+      }
+      // the panel under the card's "🏦 ปรับยอดให้ตรงกับธนาคาร" row
+      function cardReconcilePanelHtml(acc, by, okBtn, noBtn, panelBox) {
+        const id = escapeHtml(acc.id);
+        const has = Number(acc.limit) > 0;
+        const opt = (val, label, disabled, note) => `<label class="flex items-center gap-2 min-h-[44px] cursor-pointer select-none ${disabled ? 'opacity-60' : ''}">
+              <input type="radio" name="cardReconcileBy" value="${val}" data-reconcile-by="${val}" class="shrink-0" ${by === val ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+              <span class="min-w-0 flex-1 text-sm text-obsidian leading-relaxed">${escapeHtml(label)}${note ? ` <span class="text-xs text-neutral-600" data-reconcile-note>(${escapeHtml(note)})</span>` : ''}</span></label>`;
+        return `<div class="px-3 pb-3"><div class="${panelBox}" data-reconcile-card-panel>
+              <p class="text-xs font-bold text-obsidian leading-relaxed">${escapeHtml(tr('ใส่ยอดที่เห็นในแอปธนาคาร', 'Type what you see in your bank app'))}</p>
+              ${opt('available', tr('วงเงินคงเหลือ', 'Limit left'), !has, has ? '' : tr('ตั้งวงเงินก่อน', 'Set the limit first'))}
+              ${opt('owed', tr('ยอดค้างชำระ', 'Amount owed'), false, '')}
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(by === 'available' ? tr('วงเงินคงเหลือ', 'Limit left') : tr('ยอดค้างชำระ', 'Amount owed'))} (${escapeHtml(acc.currency)})</label>
+              <input type="number" id="reconcileInput" class="input min-w-0" min="0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 113988', 'e.g. 113988'))}">
+              <p class="text-xs text-neutral-700 leading-relaxed min-h-[1.6em]" data-reconcile-preview></p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
+                <button type="button" data-reconcile-save="${id}" class="${okBtn}">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
+              </div>
+            </div></div>`;
+      }
       // the next due date on or after the given day ('' without a due day)
       function cardNextDue(acc, from) {
         const d = from || todayStr;
@@ -65,16 +114,16 @@
         const f = v => escapeHtml(formatValueByCurrency(v, a.currency));
         const id = escapeHtml(a.id);
         const line = (label, value, tone) => `<div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${tone || 'text-neutral-600'}"><span class="min-w-0">${escapeHtml(label)}</span> <span class="fit-amt shrink-0 tabular-nums font-semibold">${value}</span></div>`;
+        // the amount owed has its own line under the name: a long card name and a big amount never share one line
+        // (at 320 px with large text they did not fit side by side)
         let owedHtml;
-        if (i.overpaid > 0) owedHtml = `<span class="text-xs font-semibold text-emerald-700">${escapeHtml(tr('จ่ายเกิน', 'Overpaid'))}</span> <span class="fit-amt font-bold tabular-nums text-emerald-700">${f(i.overpaid)}</span>`;
-        else if (i.owed > 0) owedHtml = `<span class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ค้างชำระ', 'Owed'))}</span> <span class="fit-amt font-bold tabular-nums text-rose-600">${f(i.owed)}</span>`;
-        else owedHtml = `<span class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</span>`;
+        if (i.overpaid > 0) owedHtml = `<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="min-w-0 text-xs font-semibold text-emerald-700">${escapeHtml(tr('จ่ายเกิน', 'Overpaid'))}</span> <span class="fit-amt shrink-0 font-bold tabular-nums text-emerald-700">${f(i.overpaid)}</span></div>`;
+        else if (i.owed > 0) owedHtml = `<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="min-w-0 text-xs font-semibold text-neutral-600">${escapeHtml(tr('ค้างชำระ', 'Owed'))}</span> <span class="fit-amt shrink-0 font-bold tabular-nums text-rose-600">${f(i.owed)}</span></div>`;
+        else owedHtml = `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</p>`;
         const due = cardNextDue(a);
         return `<div class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm space-y-1" data-card-row="${id}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</span>
-              <span class="shrink-0 flex items-baseline gap-1 min-w-0">${owedHtml}</span>
-            </div>
+            <p class="truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p>
+            ${owedHtml}
             ${i.overpaid > 0 ? `<p class="text-xs text-emerald-700 leading-relaxed">${escapeHtml(tr('(หักกับยอดรูดครั้งถัดไป)', '(taken off your next swipes)'))}</p>` : ''}
             ${i.limit > 0 ? line(tr('วงเงินคงเหลือ', 'Limit left'), f(i.available) + ' / ' + f(i.limit)) : ''}
             ${i.instLeft > 0 ? line(tr('ผ่อนในบัตร', 'Installments on the card'), f(i.instLeft)) : ''}

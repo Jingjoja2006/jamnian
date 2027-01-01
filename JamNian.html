@@ -1783,7 +1783,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
                 </select>
               </div>
               <div class="min-w-0">
-                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountOpening">ยอดยกมา (ถ้ามี)</label>
+                <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountOpening">ยอดเงินตอนนี้ (ไม่ใส่ก็ได้)</label>
                 <input type="number" id="newAccountOpening" class="input min-w-0" min="0" step="0.01" inputmode="decimal" placeholder="0">
               </div>
             </div>
@@ -3887,6 +3887,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (day(a.statementDay)) acc.statementDay = day(a.statementDay);
           if (day(a.dueDay)) acc.dueDay = day(a.dueDay);
           if (typeof a.payFrom === 'string' && a.payFrom && a.payFrom.length <= 80) acc.payFrom = a.payFrom;
+          // 2.0: what the user types from the bank app when matching a card ('available' limit left | 'owed' amount)
+          if (a.reconcileBy === 'available' || a.reconcileBy === 'owed') acc.reconcileBy = a.reconcileBy;
         });
         // a card's pay-from wallet must be another wallet that exists
         const ids = new Set(out.map(a => a.id));
@@ -8707,20 +8709,17 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       }
 
       // --- 💼 MULTI-ACCOUNT ENGINE ---
-      // 2.0: one small panel per wallet row can be open at a time: { id, kind: 'rename' | 'reconcile' | 'opening' }
+      // 2.0: one small panel per wallet row can be open at a time: { id, kind: 'rename' | 'reconcile' | 'kind' }
       var walletPanel = null;
+      var walletReconPick = null; // { id, by }: the card's "type the limit left / the amount owed" choice while its panel is open
       function walletPanelOpen(id, kind) { return !!walletPanel && walletPanel.id === id && walletPanel.kind === kind; }
       function setWalletPanel(id, kind) {
         walletPanel = walletPanelOpen(id, kind) ? null : { id, kind };
+        walletReconPick = null;
         renderAccounts();
-        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', opening: 'walletOpeningInput', card: 'cardLimitInput' })[walletPanel.kind] : '';
+        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', card: 'cardLimitInput' })[walletPanel.kind] : '';
         const inp = focusId ? document.getElementById(focusId) : null;
         if (inp) { inp.focus(); if (walletPanel.kind === 'rename' && typeof inp.select === 'function') inp.select(); }
-      }
-      function walletOpeningText(acc) {
-        const op = Number(acc.opening) || 0;
-        if (!op) return '';
-        return isPrivacyOn() ? '•••' : op.toLocaleString('en-US', { maximumFractionDigits: 2 });
       }
       function renderAccounts() {
         renderCurrencyOptions();
@@ -8908,30 +8907,29 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           </div>`;
 
         // --- ยอดเงิน
-        const opText = walletOpeningText(acc);
-        const reconItem = row(`data-reconcile="${id}"`, '🏦 ' + escapeHtml(tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank')), '', walletPanelOpen(acc.id, 'reconcile')) + (walletPanelOpen(acc.id, 'reconcile') ? `
+        // 2.0: ONE row for the money now: typing what the bank app shows sets the opening amount (never income)
+        let reconLabel = tr('ยอดเงินตอนนี้', 'Balance now'), reconValue = walletMoney(acc, accountBalance(acc)), reconPanel = '';
+        if (isCard) {
+          const i = cardInfo(acc);
+          reconLabel = tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank');
+          reconValue = i.overpaid > 0 ? tr('จ่ายเกิน ', 'Overpaid ') + walletMoney(acc, i.overpaid) : i.owed > 0 ? tr('ค้างชำระ ', 'Owed ') + walletMoney(acc, i.owed) : tr('ไม่มียอดค้าง', 'Nothing owed');
+        }
+        if (walletPanelOpen(acc.id, 'reconcile')) {
+          reconPanel = isCard ? cardReconcilePanelHtml(acc, (walletReconPick && walletReconPick.id === acc.id) ? walletReconPick.by : cardReconcileBy(acc), okBtn, noBtn, panelBox) : `
             <div class="px-3 pb-3"><div class="${panelBox}">
-              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(walletMoney(acc, accountBalance(acc)))})</label>
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ใส่ยอดที่เห็นในแอปธนาคาร', 'Type the balance you see in your bank app'))}</label>
               <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
                 <button type="button" data-reconcile-save="${id}" class="${okBtn}">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
               </div>
-            </div></div>` : '');
-        const openItem = row(`data-opening-open="${id}"`, '💼 ' + escapeHtml(tr('ยอดยกมา', 'Opening amount')), escapeHtml(opText), walletPanelOpen(acc.id, 'opening')) + (walletPanelOpen(acc.id, 'opening') ? `
-            <div class="px-3 pb-3"><div class="${panelBox}">
-              <label class="block text-xs font-bold text-obsidian" for="walletOpeningInput">💼 ${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}</label>
-              <p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr('เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ', 'Money you had before you started using the app; not counted as income'))}</p>
-              <input type="number" id="walletOpeningInput" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${id}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="0" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + walletNameOut(acc.name))}">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
-                <button type="button" data-opening-save="${id}" class="${okBtn}">${escapeHtml(tr('บันทึก', 'Save'))}</button>
-              </div>
-            </div></div>` : '');
+            </div></div>`;
+        }
+        const reconItem = row(`data-reconcile="${id}"`, '🏦 ' + escapeHtml(reconLabel), escapeHtml(reconValue), walletPanelOpen(acc.id, 'reconcile')) + reconPanel;
 
         let html = hero;
         html += section(tr('ข้อมูล', 'Details'), [renameItem, kindItem, defItem, curItem]);
-        html += section(tr('ยอดเงิน', 'Balance'), [reconItem, openItem], 'adv-only');
+        html += section(tr('ยอดเงิน', 'Balance'), [reconItem], 'adv-only');
         if (isCard) {
           // the card's own settings: the form is always open (inputs, statement-cycle line, save) and "💳 ชำระบัตร" (the pay pop-up)
           html += `<section class="adv-only" data-wallet-card-section>
@@ -8962,11 +8960,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           if (act(e, 'data-wallet-rename', id => setWalletPanel(id, 'rename'))) return;
           if (act(e, 'data-kind-open', id => setWalletPanel(id, 'kind'))) return;
           if (act(e, 'data-reconcile', id => setWalletPanel(id, 'reconcile'))) return;
-          if (act(e, 'data-opening-open', id => setWalletPanel(id, 'opening'))) return;
           if (act(e, 'data-wallet-panel-close', () => { walletPanel = null; renderAccounts(); })) return;
           if (act(e, 'data-wallet-rename-save', saveWalletRename)) return;
           if (act(e, 'data-reconcile-save', saveWalletReconcile)) return;
-          if (act(e, 'data-opening-save', saveWalletOpening)) return;
           if (act(e, 'data-card-save', saveCardSettings)) return;
           if (act(e, 'data-wallet-card-pay', openCardPay)) return;
           if (act(e, 'data-remove-account', removeWalletFlow)) return;
@@ -8975,6 +8971,16 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         });
         // the default switch: on = this wallet becomes the default; the default itself cannot be switched off
         scr.addEventListener('change', e => {
+          const rb = e.target.closest ? e.target.closest('[data-reconcile-by]') : null;
+          if (rb && walletPanel && walletPanel.kind === 'reconcile') {
+            // a card: switch between typing the limit left and the amount owed; what was typed stays
+            const old = document.getElementById('reconcileInput'), typed = old ? old.value : '';
+            walletReconPick = { id: walletPanel.id, by: rb.getAttribute('data-reconcile-by') === 'owed' ? 'owed' : 'available' };
+            renderAccounts();
+            const inp = document.getElementById('reconcileInput');
+            if (inp) { inp.value = typed; updateReconcilePreview(); inp.focus(); }
+            return;
+          }
           const sw = e.target.closest ? e.target.closest('[data-wallet-make-default]') : null;
           if (!sw) return;
           const id = sw.getAttribute('data-wallet-make-default');
@@ -8984,9 +8990,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             triggerToast(tr('เลือกกระเป๋าอื่นเป็นหลักแทน', 'Choose another wallet as the default instead'), '⭐');
           }
         });
+        scr.addEventListener('input', e => { if (e.target && e.target.id === 'reconcileInput') updateReconcilePreview(); });
         // Enter saves, Escape closes the open panel (and not the page)
         scr.addEventListener('keydown', e => {
-          const saveSel = ({ walletRenameInput: '[data-wallet-rename-save]', reconcileInput: '[data-reconcile-save]', walletOpeningInput: '[data-opening-save]' })[e.target && e.target.id];
+          const saveSel = ({ walletRenameInput: '[data-wallet-rename-save]', reconcileInput: '[data-reconcile-save]' })[e.target && e.target.id];
           if (!saveSel) return;
           if (e.key === 'Enter') { e.preventDefault(); const b = scr.querySelector(saveSel); if (b) b.click(); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); walletPanel = null; renderAccounts(); }
@@ -9030,10 +9037,41 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
       // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
       // (the entries stay as they are; this cycle's income and money left do not change)
+      function updateReconcilePreview() {
+        const acc = walletPanel && walletPanel.kind === 'reconcile' ? state.accounts.find(a => a.id === walletPanel.id) : null;
+        const inp = document.getElementById('reconcileInput'), pv = document.querySelector('[data-reconcile-preview]');
+        if (!acc || !inp || !pv) return;
+        const rb = document.querySelector('[data-reconcile-by]:checked');
+        pv.textContent = cardReconcileCalc(acc, rb ? rb.getAttribute('data-reconcile-by') : cardReconcileBy(acc), inp.value).text;
+      }
+      // a credit card: the typed limit left or amount owed gives what is owed; the balance becomes minus that
+      function saveCardReconcile(acc) {
+        const inp = document.getElementById('reconcileInput');
+        const rb = document.querySelector('[data-reconcile-by]:checked');
+        const by = rb && rb.getAttribute('data-reconcile-by') === 'owed' ? 'owed' : 'available';
+        const r = cardReconcileCalc(acc, by, inp ? inp.value : '');
+        if (!r.ok) {
+          triggerToast(by === 'available' ? tr('ใส่วงเงินคงเหลือเป็นตัวเลข (0 ถึง 2 เท่าของวงเงิน)', 'Type the limit left as a number (0 to twice the limit)')
+            : tr('ใส่ยอดค้างชำระเป็นตัวเลข (ไม่ติดลบ)', 'Type the amount owed as a number (not negative)'), '⚠️');
+          if (inp) inp.focus();
+          return;
+        }
+        const diff = Math.round((-r.owed - accountBalance(acc)) * 100) / 100;
+        const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+        if (op) acc.opening = op; else delete acc.opening;
+        acc.reconcileBy = by;
+        walletPanel = null; walletReconPick = null;
+        saveState();
+        renderAccounts();
+        renderAll();
+        triggerToast(tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' • ' + (r.owed < 0 ? tr('จ่ายเกิน ', 'Overpaid ') + formatValueByCurrency(-r.owed, acc.currency)
+          : r.owed > 0 ? tr('ค้างชำระ ', 'Owed ') + formatValueByCurrency(r.owed, acc.currency) : tr('ไม่มียอดค้าง', 'Nothing owed')) + tr(' (ไม่นับเป็นรายรับ)', ' (not income)'), '🏦', { duration: 7000 });
+      }
       function saveWalletReconcile(id) {
         const acc = state.accounts.find(a => a.id === id);
+        if (acc && accountKindOf(acc.id) === 'credit') { saveCardReconcile(acc); return; }
         const inp = document.getElementById('reconcileInput');
-        const real = inp ? parseFloat(inp.value) : NaN;
+        const real = inp && inp.value.trim() !== '' ? Number(inp.value) : NaN;
         if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
         const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
         const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
@@ -9043,7 +9081,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         renderAccounts();
         renderAll();
         triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
-          : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
+          : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' (ไม่นับเป็นรายรับ)', ' (not income)'), '🏦', { duration: 7000 });
       }
 
       // 2.0: rename a wallet (1-60 characters). Entries keep the wallet's name with them, so they follow the new name;
@@ -9067,21 +9105,6 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         renderAccounts();
         renderAll();
         triggerToast(tr(`เปลี่ยนชื่อกระเป๋าแล้ว: ${walletNameOut(old)} → ${name}`, `Wallet renamed: ${walletNameOut(old)} → ${name}`), '✏️');
-      }
-      // 2.0: the opening amount ("ยอดยกมา"): money the wallet had before the first entry (not income)
-      function saveWalletOpening(id) {
-        const acc = state.accounts.find(a => a.id === id);
-        const inp = document.getElementById('walletOpeningInput');
-        if (!acc || !inp) return;
-        const raw = inp.value.trim();
-        const v = raw === '' ? 0 : parseFloat(raw);
-        if (!Number.isFinite(v) || Math.abs(v) > 1e12) { triggerToast(tr('ใส่ยอดยกมาเป็นตัวเลข', 'Type the opening amount as a number'), '⚠️'); inp.focus(); return; }
-        if (v !== 0) acc.opening = Math.round(v * 100) / 100; else delete acc.opening;
-        walletPanel = null;
-        saveState();
-        renderAccounts();
-        renderAll();
-        triggerToast(tr('บันทึกยอดยกมาแล้ว (ไม่นับเป็นรายรับ)', 'Opening amount saved (not counted as income)'), '💼');
       }
       // 2.0: the default wallet: picked first in the entry box, quick-add, receipts and the new bill / installment / debt forms
       function makeDefaultWallet(id) {
@@ -9790,6 +9813,55 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const available = limit > 0 ? round2(Math.max(0, limit - owed - instLeft + overpaid)) : 0;
         return { balance, owed, overpaid, instLeft, limit, available, currency: normalizeCurrencyCode(acc.currency) };
       }
+      // 2.0: "match the bank" for a card. The user types what the bank app shows: the limit left ('available') or the
+      // amount owed ('owed'). Returns { ok, owed, text } where owed < 0 means overpaid and text is the live preview.
+      // From available A: used = limit - A; owed = used - instLeft (installments not posted yet still use up the limit).
+      function cardReconcileBy(acc) {
+        const has = Number(acc.limit) > 0;
+        if (acc.reconcileBy === 'owed') return 'owed';
+        if (acc.reconcileBy === 'available' && has) return 'available';
+        return has ? 'available' : 'owed';
+      }
+      function cardReconcileCalc(acc, by, raw) {
+        const i = cardInfo(acc);
+        const s = String(raw == null ? '' : raw).trim();
+        const v = s === '' ? NaN : Number(s);
+        const fmtN = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        const m = n => formatValueByCurrency(n, acc.currency);
+        if (!Number.isFinite(v)) return { ok: false, owed: 0, text: '' };
+        if (by === 'available') {
+          if (!(i.limit > 0) || v < 0 || v > i.limit * 2) return { ok: false, owed: 0, text: '' };
+          const used = round2(i.limit - v);
+          const owed = round2(used - i.instLeft);
+          const res = owed < 0 ? tr('จ่ายเกิน ', 'overpaid ') + m(-owed) : owed > 0 ? tr('ค้างชำระ ', 'owed ') + m(owed) : tr('ไม่มียอดค้าง', 'nothing owed');
+          const text = tr('ใช้วงเงินไปแล้ว ', 'Limit used ') + fmtN(used) + ' (' + fmtN(i.limit) + ' − ' + fmtN(v) + ')' +
+            (i.instLeft > 0 ? ' − ' + tr('ผ่อนที่ยังไม่ตัดงวด ', 'installments not posted yet ') + fmtN(i.instLeft) : '') + ' = ' + res;
+          return { ok: true, owed, text };
+        }
+        if (v < 0 || v > 999999999.99) return { ok: false, owed: 0, text: '' };
+        const owed = round2(v);
+        return { ok: true, owed, text: '= ' + (owed > 0 ? tr('ค้างชำระ ', 'owed ') + m(owed) : tr('ไม่มียอดค้าง', 'nothing owed')) };
+      }
+      // the panel under the card's "🏦 ปรับยอดให้ตรงกับธนาคาร" row
+      function cardReconcilePanelHtml(acc, by, okBtn, noBtn, panelBox) {
+        const id = escapeHtml(acc.id);
+        const has = Number(acc.limit) > 0;
+        const opt = (val, label, disabled, note) => `<label class="flex items-center gap-2 min-h-[44px] cursor-pointer select-none ${disabled ? 'opacity-60' : ''}">
+              <input type="radio" name="cardReconcileBy" value="${val}" data-reconcile-by="${val}" class="shrink-0" ${by === val ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+              <span class="min-w-0 flex-1 text-sm text-obsidian leading-relaxed">${escapeHtml(label)}${note ? ` <span class="text-xs text-neutral-600" data-reconcile-note>(${escapeHtml(note)})</span>` : ''}</span></label>`;
+        return `<div class="px-3 pb-3"><div class="${panelBox}" data-reconcile-card-panel>
+              <p class="text-xs font-bold text-obsidian leading-relaxed">${escapeHtml(tr('ใส่ยอดที่เห็นในแอปธนาคาร', 'Type what you see in your bank app'))}</p>
+              ${opt('available', tr('วงเงินคงเหลือ', 'Limit left'), !has, has ? '' : tr('ตั้งวงเงินก่อน', 'Set the limit first'))}
+              ${opt('owed', tr('ยอดค้างชำระ', 'Amount owed'), false, '')}
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(by === 'available' ? tr('วงเงินคงเหลือ', 'Limit left') : tr('ยอดค้างชำระ', 'Amount owed'))} (${escapeHtml(acc.currency)})</label>
+              <input type="number" id="reconcileInput" class="input min-w-0" min="0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 113988', 'e.g. 113988'))}">
+              <p class="text-xs text-neutral-700 leading-relaxed min-h-[1.6em]" data-reconcile-preview></p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
+                <button type="button" data-reconcile-save="${id}" class="${okBtn}">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
+              </div>
+            </div></div>`;
+      }
       // the next due date on or after the given day ('' without a due day)
       function cardNextDue(acc, from) {
         const d = from || todayStr;
@@ -9831,16 +9903,16 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         const f = v => escapeHtml(formatValueByCurrency(v, a.currency));
         const id = escapeHtml(a.id);
         const line = (label, value, tone) => `<div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs ${tone || 'text-neutral-600'}"><span class="min-w-0">${escapeHtml(label)}</span> <span class="fit-amt shrink-0 tabular-nums font-semibold">${value}</span></div>`;
+        // the amount owed has its own line under the name: a long card name and a big amount never share one line
+        // (at 320 px with large text they did not fit side by side)
         let owedHtml;
-        if (i.overpaid > 0) owedHtml = `<span class="text-xs font-semibold text-emerald-700">${escapeHtml(tr('จ่ายเกิน', 'Overpaid'))}</span> <span class="fit-amt font-bold tabular-nums text-emerald-700">${f(i.overpaid)}</span>`;
-        else if (i.owed > 0) owedHtml = `<span class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ค้างชำระ', 'Owed'))}</span> <span class="fit-amt font-bold tabular-nums text-rose-600">${f(i.owed)}</span>`;
-        else owedHtml = `<span class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</span>`;
+        if (i.overpaid > 0) owedHtml = `<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="min-w-0 text-xs font-semibold text-emerald-700">${escapeHtml(tr('จ่ายเกิน', 'Overpaid'))}</span> <span class="fit-amt shrink-0 font-bold tabular-nums text-emerald-700">${f(i.overpaid)}</span></div>`;
+        else if (i.owed > 0) owedHtml = `<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="min-w-0 text-xs font-semibold text-neutral-600">${escapeHtml(tr('ค้างชำระ', 'Owed'))}</span> <span class="fit-amt shrink-0 font-bold tabular-nums text-rose-600">${f(i.owed)}</span></div>`;
+        else owedHtml = `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(tr('ไม่มียอดค้าง', 'Nothing owed'))}</p>`;
         const due = cardNextDue(a);
         return `<div class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm space-y-1" data-card-row="${id}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="min-w-0 flex-1 truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</span>
-              <span class="shrink-0 flex items-baseline gap-1 min-w-0">${owedHtml}</span>
-            </div>
+            <p class="truncate font-bold text-obsidian" title="${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}">${escapeHtml(walletLabel(a))}</p>
+            ${owedHtml}
             ${i.overpaid > 0 ? `<p class="text-xs text-emerald-700 leading-relaxed">${escapeHtml(tr('(หักกับยอดรูดครั้งถัดไป)', '(taken off your next swipes)'))}</p>` : ''}
             ${i.limit > 0 ? line(tr('วงเงินคงเหลือ', 'Limit left'), f(i.available) + ' / ' + f(i.limit)) : ''}
             ${i.instLeft > 0 ? line(tr('ผ่อนในบัตร', 'Installments on the card'), f(i.instLeft)) : ''}
@@ -10351,7 +10423,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           '(เพิ่มเอง)': '(yours)',
           // wallets and currencies
           'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'ประเภทบัญชี': 'Account type', '💵 ใช้จ่าย': '💵 Spending', '🅿️ พักเงิน': '🅿️ Holding', '🐷 เงินออม': '🐷 Savings', '📈 ลงทุน': '📈 Investment',
-        'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 ตั้งค่าตามการใช้เงินของฉัน': '🧭 Set up by how I use my money', '+ เพิ่มกระเป๋า': '+ Add wallet', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
+        'ยอดเงินตอนนี้ (ไม่ใส่ก็ได้)': 'Balance now (optional)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 ตั้งค่าตามการใช้เงินของฉัน': '🧭 Set up by how I use my money', '+ เพิ่มกระเป๋า': '+ Add wallet', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
         'แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ': 'The app sets the wallet types so "money left" matches how you really use money. You can change them any time',
         'ไว้ทีหลัง': 'Later', '🔁 ปุ่มเติมเงิน (หน้าแรก)': '🔁 Top-up button (Home)', 'แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม': 'One tap saves a transfer of the set amount from one wallet to another • enter 0 to turn it off',
         'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '📆 วางแผนล่วงหน้า': '📆 Plan ahead', '💼 ยอดรวมบัญชี': '💼 All wallets', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
@@ -17727,9 +17799,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💳 ในหน้ากระเป๋าของบัตร (ส่วน <b>บัตรเครดิต</b>) ใส่วงเงิน วันตัดรอบบัตร วันครบกำหนดชำระ และบัญชีที่ใช้จ่ายบัตร • แอปบอกรอบบัตรนี้และยอดรูดในรอบ • ในหน้าแรก (💼 ยอดรวมบัญชี) บัตรอยู่กลุ่มของตัวเอง ไม่รวมในยอดใช้ได้: <b>ค้างชำระ</b> หรือ <b>จ่ายเกิน</b> (หักกับยอดรูดครั้งถัดไป) • <b>วงเงินคงเหลือ</b> = วงเงิน − ยอดค้าง − ค่าผ่อนงวดที่เหลือในบัตร + ยอดจ่ายเกิน`,
             `💳 ปุ่ม <b>ชำระบัตร</b>: เลือกบัญชีที่จ่าย (สกุลเงินเดียวกัน) แล้วเลือก <b>จ่ายเต็มยอดค้าง</b> • <b>ตกเศษบัญชี</b> จ่ายเฉพาะเศษให้เงินที่เหลือลงตัวทีละ 10 / 100 / 1,000 (เช่น มี 1,234.75 เลือก 100 จ่าย 34.75 เหลือ 1,200.00; แอปจำตัวเลือกไว้) • หรือพิมพ์ยอดเอง จ่ายเกินยอดค้างได้ • <b>จำเนียรบอก</b> เตือนก่อนครบกำหนด 3 วัน 1 วัน และวันครบกำหนด เมื่อยังมียอดค้าง (ปิดได้ที่ ตั้งค่า → จำเนียรบอก)`,
             `✏️ <b>แตะกระเป๋าเพื่อดูและตั้งค่า</b>: ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แต่ละกระเป๋าเป็นหนึ่งแถว (ชื่อ ประเภท ยอดตอนนี้) แตะแล้วเปิดหน้ากระเป๋า มี <b>ชื่อ</b> (รายการเดิมเปลี่ยนชื่อตามให้) <b>ประเภท</b> และสวิตช์ <b>⭐ กระเป๋าหลัก</b> • กระเป๋าหลักถูกเลือกไว้ก่อนในช่องจดรายการ ปุ่มลัด สแกนใบเสร็จ และตอนเพิ่มบิล ค่าผ่อน หรือหนี้ยืม • ลบกระเป๋าหลัก แอปใช้บัญชีใช้จ่ายบัญชีแรกเป็นกระเป๋าหลักแทน`,
-            `💼 <b>ยอดยกมา</b> = เงินที่มีในบัญชีก่อนเริ่มจด ไม่นับเป็นรายรับ ตั้งได้ที่ <b>💼 ยอดยกมา</b> ในหน้ากระเป๋า • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b>`,
+            `💼 <b>ยอดเงินตอนนี้</b> ตั้งที่ <b>🏦 ยอดเงินตอนนี้</b> ในหน้ากระเป๋า พิมพ์ยอดที่เห็นในแอปธนาคาร แอปเก็บส่วนต่างไว้เป็นเงินเดิมของกระเป๋า ไม่นับเป็นรายรับ • รายรับที่จดไปแล้วแต่จริงๆ เป็นเงินเดิม แตะรายการแล้วเลือก <b>เปลี่ยนเป็นยอดยกมา</b>`,
             `💼 <b>ยอดรวมบัญชี</b> ใต้การ์ดเงินเดือน: เงินในแต่ละบัญชีตอนนี้ (ยอดยกมา + ทุกรายการ) แยก 2 กลุ่ม • <b>เงินที่ใช้ได้</b> (ใช้จ่ายและพักเงิน) พร้อมยอดรวม • <b>เงินออมและลงทุน</b> แยกต่างหาก ไม่รวมในยอดใช้ได้ และไม่รวมใน <b>เงินเหลือ</b> • เงินจะกลับมาใช้ได้เมื่อโอนกลับมาบัญชีใช้จ่าย`,
-            `🏦 ยอดในแอปไม่ตรงกับธนาคาร? ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แตะกระเป๋า แล้วแตะ <b>🏦 ปรับยอดให้ตรงกับธนาคาร</b> ในหน้ากระเป๋า แล้วพิมพ์ยอดจริง แอปใส่ส่วนต่างเป็นยอดยกมาให้ (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน`,
+            `🏦 ยอดในแอปไม่ตรงกับธนาคาร? ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน แตะกระเป๋า แล้วแตะ <b>🏦 ยอดเงินตอนนี้</b> แล้วพิมพ์ยอดที่เห็นในแอปธนาคาร (รายการเดิมไม่เปลี่ยน เงินเหลือของรอบไม่เปลี่ยน) • ถ้าต่างกันเพราะลืมจด ควรจดรายการที่ขาดแทน • <b>บัตรเครดิต</b> แตะ <b>🏦 ปรับยอดให้ตรงกับธนาคาร</b> แล้วเลือกพิมพ์ <b>วงเงินคงเหลือ</b> (แอปหักผ่อนที่ยังไม่ตัดงวดให้ ต้องตั้งวงเงินก่อน) หรือ <b>ยอดค้างชำระ</b> • ถ้าผลดูแปลก ลองตรวจรายการผ่อนในแอป หรือพิมพ์ยอดค้างชำระแทน`,
             `🗑️ ลบกระเป๋า: แตะกระเป๋า แล้วแตะ <b>🗑️ ลบกระเป๋านี้</b> ที่ท้ายหน้า ถ้ามีรายการอยู่ แอปถามว่าจะ <b>ย้ายรายการไปที่กระเป๋าไหน</b> (รายการไม่หาย ยอดยกมาย้ายตามไปด้วย) • ต้องเหลือบัญชีใช้จ่ายอย่างน้อย 1 บัญชี`,
             `📆 ตั้งค่า → <b>งบประมาณและวันตัดรอบ</b> บอก <b>รอบถัดไป</b> ว่าเริ่มและจบวันไหน มีกี่วัน และวันเงินเดือนออกถูกเลื่อนไหม จะได้วางแผนล่วงหน้า 1 เดือน`,
             `🟡 ตั้งค่า → <b>วันหยุด</b>: วันหยุดที่ตรงกับ <b>วันเงินเดือนออก</b> (วันเริ่มรอบ) แสดงเป็นตัวอักษรสีเหลือง ให้รู้ล่วงหน้าว่าวันนั้นเงินจะออกวันเดิมหรือเลื่อน`,
@@ -17749,9 +17821,9 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `💳 On a card's wallet page (the <b>Credit card</b> section), set the limit, statement day, due day and the wallet you pay it from • the app shows this statement period and what you swiped in it • on Home (💼 All wallets) cards have their own group, not in the total you can use: <b>Owed</b> or <b>Overpaid</b> (taken off your next swipes) • <b>Limit left</b> = limit − owed − installment periods still to come on the card + overpaid`,
             `💳 The <b>Pay the card</b> button: pick the wallet you pay from (same currency), then <b>Pay all that is owed</b> • <b>Round off</b> pays only the odd part so the wallet keeps a round 10 / 100 / 1,000 (e.g. 1,234.75 with 100 pays 34.75 and leaves 1,200.00; the app remembers your choice) • or type any amount; paying more than owed is fine • <b>JamNian alerts</b> remind you 3 days and 1 day before the due day and on the day, while something is owed (switch off in Settings → Alerts)`,
             `✏️ <b>Tap a wallet to see and set it up</b>: in Settings → Wallets & currencies each wallet is one row (name, type, balance now); tapping it opens the wallet page with its <b>Name</b> (its entries follow the new name), <b>Type</b> and the <b>⭐ Default wallet</b> switch • the default wallet is picked first in the entry box, the quick-add buttons, receipt scans and new bills, installments and debts • if you delete the default wallet, the first spending wallet becomes the default`,
-            `💼 <b>Opening amount</b> = money the wallet had before you started; it is not income. Set it with <b>💼 Opening amount</b> on the wallet page • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b>`,
+            `💼 <b>Balance now</b>: set it with <b>🏦 Balance now</b> on the wallet page. Type the balance you see in your bank app; the app keeps the difference as the wallet's earlier money, not as income • an income entry that was really old money: tap it and choose <b>Make it the opening amount</b>`,
             `💼 <b>All wallets</b> under the salary card: the money in each wallet now (opening amount + every entry) in two groups • <b>Money you can use</b> (spending and holding) with its total • <b>Savings and investments</b> kept apart: not in that total and not in <b>Money left</b> • the money is usable again once you move it back to a spending wallet`,
-            `🏦 The app's balance is not the bank's? In Settings → Wallets & currencies tap the wallet, then <b>🏦 Match the bank</b> on its page, and type the real balance; the app puts the difference into the opening amount (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead`,
+            `🏦 The app's balance is not the bank's? In Settings → Wallets & currencies tap the wallet, then <b>🏦 Balance now</b> on its page, and type the balance you see in your bank app (the entries and this cycle's money left stay the same) • if the gap is a forgotten entry, add that entry instead • <b>Credit card</b>: tap <b>🏦 Match the bank</b> and choose to type the <b>limit left</b> (the app subtracts installments not posted yet; set the limit first) or the <b>amount owed</b> • if the result looks odd, check the installments in the app or type the amount owed instead`,
             `🗑️ Deleting a wallet: tap the wallet, then <b>🗑️ Delete this wallet</b> at the end of its page. If it has entries, the app asks <b>which wallet to move them to</b> (nothing is lost; the opening amount goes along) • at least one spending wallet must stay`,
             `📆 Settings → <b>Budget & cycle day</b> shows the <b>next cycle</b>: its first and last day, how many days, and whether the payday was moved, so you can plan a month ahead`,
             `🟡 Settings → <b>Holidays</b>: a holiday that falls on your <b>payday</b> (the first day of the cycle) is shown in yellow, so you know ahead whether the money comes on the usual day or moves`,

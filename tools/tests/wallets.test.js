@@ -461,18 +461,14 @@ await (async () => {
   ok(!pageOpen() && !d.querySelector('[data-wallet-open="b2"]'), 'B: after deleting, the wallet page closes back to the list');
   // I. the opening amount and the bank match are buttons; one panel at a time
   d.querySelector('[data-wallet-open="main"]').click();
-  ok(!d.querySelector('[data-account-opening]') && /^💼 ยอดยกมา ›$/.test(T(d.querySelector('[data-opening-open="main"]'))) && /ปรับยอดให้ตรงกับธนาคาร/.test(T(d.querySelector('[data-reconcile="main"]'))), 'I: no opening-amount box on the wallet page, two rows instead: ' + T(d.querySelector('[data-opening-open="main"]')));
+  ok(!d.querySelector('[data-account-opening]') && !d.querySelector('[data-opening-open]') && /^🏦 ยอดเงินตอนนี้ .* ›$/.test(T(d.querySelector('[data-reconcile="main"]'))), 'I: one row "ยอดเงินตอนนี้", no opening-amount row: ' + T(d.querySelector('[data-reconcile="main"]')));
   d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
-  d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
-  ok(!d.getElementById('reconcileInput') && !!d.getElementById('walletOpeningInput') && /เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ/.test(T(d.getElementById('walletScreenBody'))), 'I: opening the opening-amount panel closes the bank panel; it explains the amount');
-  d.getElementById('walletOpeningInput').value = '5000'; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
-  ok(st(w).accounts.find(a => a.id === 'main').opening === 5000 && !d.getElementById('walletOpeningInput') && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา 5,000 ›', 'I: saved; the row shows the amount: ' + T(d.querySelector('[data-opening-open="main"]')));
-  d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
+  ok(!!d.getElementById('reconcileInput') && /ใส่ยอดที่เห็นในแอปธนาคาร/.test(T(d.getElementById('walletScreenBody'))), 'I: the row opens the input');
   d.querySelector('[data-wallet-panel-close="main"]').click(); await sleep(30);
-  ok(!d.getElementById('walletOpeningInput') && st(w).accounts.find(a => a.id === 'main').opening === 5000, 'I: cancel closes the panel, nothing changes');
-  d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
-  d.getElementById('walletOpeningInput').value = ''; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
-  ok(!('opening' in st(w).accounts.find(a => a.id === 'main')) && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา ›', 'I: an empty amount removes the opening amount');
+  ok(!d.getElementById('reconcileInput'), 'I: cancel closes the panel');
+  d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+  d.getElementById('reconcileInput').value = ''; d.querySelector('[data-reconcile-save="main"]').click(); await sleep(40);
+  ok(!!d.getElementById('reconcileInput'), 'I: an empty amount is refused, the panel stays');
   ok(b.errors.length === 0, 'no errors (11b): ' + JSON.stringify(b.errors));
 
   // C. holiday reminders: Thu 15 + Fri 16 Apr 2027 are bank holidays → Thu–Sun = 4 days off; Mon 3 May is the user's own
@@ -889,6 +885,151 @@ await (async () => {
 })();
 }
 
+// ==================== part: v200b (one "ยอดเงินตอนนี้" row per wallet; the card's two ways to match the bank) ====================
+async function part_v200b() {
+const { boot, sleep } = require('./harness');
+const fs = require('fs'), path = require('path');
+const FILE = path.join(__dirname, '..', '..', 'JamNian.html');
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const TH = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const base = o => Object.assign({ schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', simpleMode: false, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15,
+  vaultInitialized: true, planTabHintShown: true, firstBackupTipShown: true, moneyStyleAsked: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false },
+  budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [], favorites: [] }, o);
+async function open(state, iso) {
+  const b = boot(FILE, { beforeParse: freeze(iso || '2026-12-15'),
+    storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, state.lang === 'en' ? { jamnian_lang_v1: 'en' } : {}) });
+  await sleep(550);
+  const pp = b.d.getElementById('paycheckPromptModal'); if (pp) pp.style.display = 'none';
+  return b;
+}
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const fire = (w, el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true, cancelable: true }));
+const tx = (id, o) => Object.assign({ id, date: '2026-12-10', note: 'ข้าว', amount: 100, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+const ACCS = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB', opening: 1234.75 },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'b2' },
+  { id: 'k2', name: 'Visa', currency: 'THB', kind: 'credit', reconcileBy: 'available' }, { id: 'kx', name: 'Mast', currency: 'THB', kind: 'credit', limit: 50000, reconcileBy: 'bogus' }];
+const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'kc' }];
+const SWIPE = () => [tx('s1', { amount: 113.75, accountId: 'kc', accountName: 'KTC', note: 'ร้านกาแฟ' }), tx('inc', { type: 'income', tagId: 'salary', tagName: 'เงินเดือน', note: 'เงินเดือน', amount: 30000, date: '2026-12-01' })];
+const state0 = o => base(Object.assign({ accounts: ACCS(), installments: INST(), transactions: SWIPE() }, o));
+
+await (async () => {
+  let b = await open(state0({}));
+  let { w, d } = b;
+  const acc = id => st(w).accounts.find(a => a.id === id);
+  const body = () => T(d.getElementById('walletScreenBody'));
+  const kick = async (id, v, by) => {
+    d.querySelector('[data-reconcile="' + id + '"]').click(); await sleep(30);
+    if (by) { const r = d.querySelector('[data-reconcile-by="' + by + '"]'); r.checked = true; fire(w, r, 'change'); await sleep(30); }
+    const inp = d.getElementById('reconcileInput'); inp.value = v; fire(w, inp, 'input');
+  };
+  const save = async id => { d.querySelector('[data-reconcile-save="' + id + '"]').click(); await sleep(70); };
+
+  // ---------- 1. a spending wallet: one row, balance now ----------
+  w.openWalletScreen('b2');
+  ok(!d.querySelector('[data-opening-open]') && !d.querySelector('[data-account-opening]') && !d.getElementById('walletOpeningInput') && !/ยอดยกมา/.test(body()), 'spend: the opening-amount row is gone');
+  ok(/^🏦 ยอดเงินตอนนี้ ฿1,234\.75 ›$/.test(T(d.querySelector('[data-reconcile="b2"]'))), 'spend: one row "🏦 ยอดเงินตอนนี้ ฿1,234.75 ›": ' + T(d.querySelector('[data-reconcile="b2"]')));
+  d.querySelector('[data-reconcile="b2"]').click(); await sleep(30);
+  ok(!!d.getElementById('reconcileInput') && /ใส่ยอดที่เห็นในแอปธนาคาร/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'spend: the row opens the input "ใส่ยอดที่เห็นในแอปธนาคาร"');
+  const nTx = st(w).transactions.length, nInc = st(w).transactions.filter(t => t.type === 'income').length;
+  d.getElementById('reconcileInput').value = '2000'; await save('b2');
+  ok(acc('b2').opening === 2000 && st(w).transactions.length === nTx && st(w).transactions.filter(t => t.type === 'income').length === nInc, 'spend: the balance now 2,000 sets the opening amount (no entry, no income): ' + acc('b2').opening);
+  ok(/฿2,000\.00/.test(T(d.querySelector('[data-reconcile="b2"]'))) && T(d.querySelector('[data-wallet-big]')) === '฿2,000.00', 'spend: the row and the big number show 2,000');
+  w.closeWalletScreen(); w.openWalletScreen('main');
+  d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+  d.getElementById('reconcileInput').value = '30100'; await save('main');
+  ok(acc('main').opening === 100 && T(d.querySelector('[data-wallet-big]')) === '฿30,100.00', 'spend: with entries (+30,000) typing 30,100 sets opening 100: ' + acc('main').opening);
+  d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+  d.getElementById('reconcileInput').value = 'abc'; await save('main');
+  ok(!!d.getElementById('reconcileInput') && acc('main').opening === 100, 'spend: a non-number is refused');
+
+  // ---------- 2. the add-wallet form ----------
+  const lab = d.querySelector('label[for="newAccountOpening"]');
+  ok(T(lab) === 'ยอดเงินตอนนี้ (ไม่ใส่ก็ได้)' && !/ยอดยกมา/.test(T(d.getElementById('addAccountForm'))), 'add form: the field reads "ยอดเงินตอนนี้ (ไม่ใส่ก็ได้)": ' + T(lab));
+  d.getElementById('newAccountName').value = 'ใหม่'; d.getElementById('newAccountOpening').value = '750';
+  fire(w, d.getElementById('addAccountForm'), 'submit'); await sleep(70);
+  const made = st(w).accounts.find(a => a.name === 'ใหม่');
+  ok(made && made.opening === 750 && /฿750\.00/.test(T(d.querySelector('[data-wallet-sub="' + made.id + '"]'))), 'add form: a new wallet starts with that balance now: ' + JSON.stringify(made));
+  d.getElementById('newAccountName').value = 'ว่าง'; fire(w, d.getElementById('addAccountForm'), 'submit'); await sleep(70);
+  ok(st(w).accounts.find(a => a.name === 'ว่าง') && !('opening' in st(w).accounts.find(a => a.name === 'ว่าง')), 'add form: left empty, no opening amount');
+  const ms = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'js', 'features', '11_tags_accounts.js'), 'utf8');
+  ok(!/msOpening|ถามยอดยกมา/.test(ms), 'money-style questions do not ask an opening amount');
+
+  // ---------- 3. a credit card with a limit: by limit left ----------
+  w.closeWalletScreen(); w.openWalletScreen('kc');
+  ok(/^🏦 ปรับยอดให้ตรงกับธนาคาร ค้างชำระ ฿113\.75 ›$/.test(T(d.querySelector('[data-reconcile="kc"]'))), 'card: the row reads "🏦 ปรับยอดให้ตรงกับธนาคาร" with the owed amount: ' + T(d.querySelector('[data-reconcile="kc"]')));
+  d.querySelector('[data-reconcile="kc"]').click(); await sleep(30);
+  const rA = d.querySelector('[data-reconcile-by="available"]'), rO = d.querySelector('[data-reconcile-by="owed"]');
+  ok(rA && rO && rA.checked && !rO.checked && !rA.disabled && /วงเงินคงเหลือ/.test(T(rA.parentElement)) && /ยอดค้างชำระ/.test(T(rO.parentElement)), 'card: two choices, "วงเงินคงเหลือ" is the default when a limit is set');
+  const inp = d.getElementById('reconcileInput'); inp.value = '113988'; fire(w, inp, 'input');
+  const pv = () => T(d.querySelector('[data-reconcile-preview]'));
+  ok(/^ใช้วงเงินไปแล้ว 6,012 \(120,000 − 113,988\) − ผ่อนที่ยังไม่ตัดงวด 6,048 = จ่ายเกิน ฿36\.00$/.test(pv()), 'card: live preview: ' + pv());
+  const n1 = st(w).transactions.length;
+  await save('kc');
+  ok(acc('kc').opening === 149.75 && acc('kc').reconcileBy === 'available' && st(w).transactions.length === n1, 'card: available 113,988 → overpaid 36.00: opening 149.75: ' + JSON.stringify(acc('kc')));
+  ok(T(d.querySelector('[data-wallet-hero-label]')) === 'จ่ายเกิน' && T(d.querySelector('[data-wallet-big]')) === '฿36.00' && /จ่ายเกิน ฿36\.00/.test(T(d.querySelector('[data-reconcile="kc"]'))) && /จ่ายเกิน ฿36\.00/.test(T(d.getElementById('toastMessage'))), 'card: the page and the toast say overpaid 36.00: ' + T(d.getElementById('toastMessage')));
+
+  // ---------- 4. by amount owed, remembered choice ----------
+  await kick('kc', '113.75', 'owed');
+  ok(/^= ค้างชำระ ฿113\.75$/.test(pv()) && /ยอดค้างชำระ/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'card: owed preview: ' + pv());
+  await save('kc');
+  ok(!('opening' in acc('kc')) && acc('kc').reconcileBy === 'owed' && T(d.querySelector('[data-wallet-big]')) === '฿113.75' && T(d.querySelector('[data-wallet-hero-label]')) === 'ค้างชำระ', 'card: owed 113.75 → balance −113.75 (opening back to none), choice "owed" kept: ' + JSON.stringify(acc('kc')));
+  d.querySelector('[data-reconcile="kc"]').click(); await sleep(30);
+  ok(d.querySelector('[data-reconcile-by="owed"]').checked && !d.querySelector('[data-reconcile-by="available"]').checked, 'card: the next time the last choice is selected');
+  w.closeWalletScreen();
+  // invalid input is refused and nothing changes
+  b = await open(state0({})); ({ w, d } = b);
+  w.openWalletScreen('kc');
+  for (const [by, v] of [['owed', '-5'], ['owed', '1000000000'], ['owed', ''], ['owed', 'abc'], ['available', '240001'], ['available', '-1'], ['available', '']]) {
+    await kick('kc', v, by); await save('kc');
+    ok(!!d.getElementById('reconcileInput') && !('opening' in acc('kc')) && !('reconcileBy' in acc('kc')), 'card: ' + by + ' "' + v + '" is refused, nothing saved: ' + JSON.stringify(acc('kc')));
+    ok(pv() === '', 'card: no preview for "' + v + '"');
+    d.querySelector('[data-wallet-panel-close="kc"]').click(); await sleep(20);
+  }
+  await kick('kc', '240000', 'available'); await save('kc');
+  ok(acc('kc').reconcileBy === 'available' && !d.getElementById('reconcileInput'), 'card: limit left = 2 × limit is accepted');
+
+  // ---------- 5. a card without a limit ----------
+  w.closeWalletScreen(); w.openWalletScreen('k2');
+  d.querySelector('[data-reconcile="k2"]').click(); await sleep(30);
+  const nA = d.querySelector('[data-reconcile-by="available"]');
+  ok(nA.disabled && !nA.checked && d.querySelector('[data-reconcile-by="owed"]').checked && /ตั้งวงเงินก่อน/.test(T(nA.parentElement)), 'no limit: "วงเงินคงเหลือ" is disabled with "ตั้งวงเงินก่อน", "ยอดค้างชำระ" is chosen (even if "available" was saved)');
+  d.getElementById('reconcileInput').value = '300'; fire(w, d.getElementById('reconcileInput'), 'input'); await save('k2');
+  ok(acc('k2').opening === -300 && acc('k2').reconcileBy === 'owed' && T(d.querySelector('[data-wallet-big]')) === '฿300.00', 'no limit: owed 300 → opening −300');
+  w.closeWalletScreen(); w.openWalletScreen('kx');
+  d.querySelector('[data-reconcile="kx"]').click(); await sleep(30);
+  ok(d.querySelector('[data-reconcile-by="available"]').checked && !('reconcileBy' in acc('kx')), 'a bad saved choice is dropped: the default applies');
+  ok(b.errors.length === 0, 'no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 6. English ----------
+  b = await open(state0({ lang: 'en' })); ({ w, d } = b);
+  w.openWalletScreen('b2');
+  ok(/^🏦 Balance now ฿1,234\.75 ›$/.test(T(d.querySelector('[data-reconcile="b2"]'))), 'English: the row reads "Balance now": ' + T(d.querySelector('[data-reconcile="b2"]')));
+  d.querySelector('[data-reconcile="b2"]').click(); await sleep(30);
+  ok(/Type the balance you see in your bank app/.test(body()) && !TH.test(body()), 'English: spend panel has no Thai');
+  w.closeWalletScreen(); w.openWalletScreen('kc');
+  d.querySelector('[data-reconcile="kc"]').click(); await sleep(30);
+  d.getElementById('reconcileInput').value = '113988'; fire(w, d.getElementById('reconcileInput'), 'input');
+  ok(!TH.test(body()) && /Limit left/.test(body()) && /Amount owed/.test(body()) && /Limit used 6,012 \(120,000 − 113,988\) − installments not posted yet 6,048 = overpaid ฿36\.00/.test(body()), 'English: card panel and preview: ' + body().slice(0, 300));
+  w.closeWalletScreen(); w.openWalletScreen('k2');
+  d.querySelector('[data-reconcile="k2"]').click(); await sleep(30);
+  ok(!TH.test(body()) && /Set the limit first/.test(body()), 'English: "Set the limit first"');
+  ok(!!d.getElementById('addAccountForm') && T(d.querySelector('label[for="newAccountOpening"]')) === 'Balance now (optional)', 'English: the add-wallet field reads "Balance now (optional)": ' + T(d.querySelector('label[for="newAccountOpening"]')));
+  w.openManual(); await sleep(30);
+  ok(/Balance now/.test(T(d.getElementById('manualBody'))) && /limit left/.test(T(d.getElementById('manualBody'))) && /check the installments/.test(T(d.getElementById('manualBody'))), 'English manual explains balance now and the card\'s two ways');
+  w.closeManual();
+  b = await open(state0({})); ({ w, d } = b);
+  w.openManual(); await sleep(30);
+  ok(/ยอดเงินตอนนี้/.test(T(d.getElementById('manualBody'))) && /วงเงินคงเหลือ/.test(T(d.getElementById('manualBody'))) && /ตรวจรายการผ่อนในแอป/.test(T(d.getElementById('manualBody'))), 'Thai manual explains ยอดเงินตอนนี้ and the card\'s two ways');
+  ok(b.errors.length === 0, 'no errors (manual): ' + JSON.stringify(b.errors));
+
+  console.log(`v200b: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
 // ==================== part: v200w (Settings → wallets: one row per wallet + the wallet page) ====================
 async function part_v200w() {
 // The list (label, ⭐ badge, type • balance, card owed / overpaid, other currency, privacy), a tap opens the wallet page, and every
@@ -969,7 +1110,7 @@ await (async () => {
   ok(pageShown(d) && T(d.getElementById('walletScreenTitle')) === '💵 บัญชีหลัก (เงินสด)' && T(d.getElementById('walletScreenBackBtn')) === '‹ กลับ', 'page: opens full screen, "‹ กลับ" + the wallet label: ' + T(d.getElementById('walletScreenTitle')));
   ok(T(d.querySelector('[data-wallet-hero-label]')) === 'ยอดตอนนี้' && T(d.querySelector('[data-wallet-big]')) === '฿4,934.51', 'page: big "ยอดตอนนี้ ฿4,934.51": ' + T(d.querySelector('[data-wallet-hero]')));
   ok(/ข้อมูล/.test(body()) && /ยอดเงิน/.test(body()) && /ชื่อ/.test(T(d.querySelector('[data-wallet-rename="main"]'))) && /ประเภท/.test(T(d.querySelector('[data-kind-open="main"]'))) && /กระเป๋าหลัก/.test(body()) && /สกุลเงิน/.test(body()) && T(d.querySelector('[data-wallet-currency]')) === 'THB', 'page: sections ข้อมูล / ยอดเงิน with name, type, default, currency (read-only)');
-  ok(!!d.querySelector('[data-reconcile="main"]') && /🏦 ปรับยอดให้ตรงกับธนาคาร/.test(T(d.querySelector('[data-reconcile="main"]'))) && /^💼 ยอดยกมา 5,000 ›$/.test(T(d.querySelector('[data-opening-open="main"]'))), 'page: 🏦 and 💼 rows (the opening amount shown): ' + T(d.querySelector('[data-opening-open="main"]')));
+  ok(/^🏦 ยอดเงินตอนนี้ ฿4,934\.51 ›$/.test(T(d.querySelector('[data-reconcile="main"]'))) && !d.querySelector('[data-opening-open]') && !d.querySelector('[data-account-opening]') && !/💼|ยอดยกมา/.test(body()), 'page: one 🏦 row shows the current balance, no 💼 opening row: ' + T(d.querySelector('[data-reconcile="main"]')));
   ok(!d.querySelector('[data-wallet-card-section]') && /🗑️ ลบกระเป๋านี้/.test(T(d.querySelector('[data-remove-account="main"]'))) && /rose/.test(d.querySelector('[data-remove-account="main"]').className), 'page: a spend wallet has no card section; the red delete button is at the end');
   ok(w.xpBusyDialog() === true, 'page: the level-up pop-up waits while the page is open');
   ok(/\['walletScreen'/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'js', 'features', '26_manual.js'), 'utf8')) && /'walletScreen'/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'js', 'features', '22b_xp_ui.js'), 'utf8')), 'page: listed in BACK_LAYERS and in the level-up busy list');
@@ -1016,14 +1157,12 @@ await (async () => {
   // bank match
   openRow(d, 'main');
   d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
-  ok(!!d.getElementById('reconcileInput') && /฿4,934\.51/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'bank: the row opens the input with the app\'s balance');
+  ok(!!d.getElementById('reconcileInput') && /ใส่ยอดที่เห็นในแอปธนาคาร/.test(T(d.querySelector('label[for="reconcileInput"]'))) && /฿4,934\.51/.test(T(d.querySelector('[data-reconcile="main"]'))), 'bank: the row shows the balance now and opens the input');
   d.getElementById('reconcileInput').value = '6000'; d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
-  ok(st(w).accounts[0].opening === 6065.49 && !d.getElementById('reconcileInput') && T(d.querySelector('[data-wallet-big]')) === '฿6,000.00' && sub('main') === 'ใช้จ่าย • ฿6,000.00' && /6,065\.49/.test(T(d.querySelector('[data-opening-open="main"]'))), 'bank: the difference goes into the opening amount; the page and the list show 6,000: ' + T(d.querySelector('[data-wallet-big]')));
-  // opening amount
-  d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
-  ok(!!d.getElementById('walletOpeningInput') && /ไม่นับเป็นรายรับ/.test(body()) && !d.getElementById('reconcileInput'), 'opening: the row opens the input with its explanation');
-  d.getElementById('walletOpeningInput').value = '1000'; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
-  ok(st(w).accounts[0].opening === 1000 && /^💼 ยอดยกมา 1,000 ›$/.test(T(d.querySelector('[data-opening-open="main"]'))) && T(d.querySelector('[data-wallet-big]')) === '฿934.51', 'opening: saved; the row and the big balance follow (1,000 − 65.49): ' + T(d.querySelector('[data-wallet-big]')));
+  ok(st(w).accounts[0].opening === 6065.49 && !d.getElementById('reconcileInput') && T(d.querySelector('[data-wallet-big]')) === '฿6,000.00' && sub('main') === 'ใช้จ่าย • ฿6,000.00' && /฿6,000\.00/.test(T(d.querySelector('[data-reconcile="main"]'))) && !d.querySelector('[data-opening-open]'), 'bank: the difference goes into the opening amount; the page and the list show 6,000: ' + T(d.querySelector('[data-wallet-big]')));
+  d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+  d.getElementById('reconcileInput').value = '934.51'; d.querySelector('[data-reconcile-save="main"]').click(); await sleep(60);
+  ok(st(w).accounts[0].opening === 1000 && T(d.querySelector('[data-wallet-big]')) === '฿934.51', 'bank: typing again sets the opening amount again (1,000 − 65.49): ' + T(d.querySelector('[data-wallet-big]')));
   // card settings
   openRow(d, 'kc');
   setVal(w, d.getElementById('cardDueDayInput'), '32'); d.querySelector('[data-card-save="kc"]').click(); await sleep(30);
@@ -1086,12 +1225,11 @@ await (async () => {
   openRow(d, 'kc');
   d.querySelector('[data-kind-open="kc"]').click(); await sleep(20);
   const enPage = T(d.getElementById('walletScreenBody')) + ' | ' + T(d.getElementById('walletScreenBackBtn')) + ' | ' + T(d.getElementById('walletScreenTitle'));
-  ok(!TH.test(enPage) && /Owed/.test(enPage) && /Limit left/.test(enPage) && /Details/.test(enPage) && /Balance/.test(enPage) && /Credit card/.test(enPage) && /Pay the card/.test(enPage) && /Delete this wallet/.test(enPage) && /‹ Back/.test(enPage) && /Default wallet/.test(enPage) && /Match the bank/.test(enPage) && /Opening amount/.test(enPage), 'English wallet page has no Thai: ' + ((enPage.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0] || enPage.slice(0, 120)));
+  ok(!TH.test(enPage) && /Owed/.test(enPage) && /Limit left/.test(enPage) && /Details/.test(enPage) && /Balance/.test(enPage) && /Credit card/.test(enPage) && /Pay the card/.test(enPage) && /Delete this wallet/.test(enPage) && /‹ Back/.test(enPage) && /Default wallet/.test(enPage) && /Match the bank/.test(enPage) && !/Opening amount/.test(enPage), 'English wallet page has no Thai: ' + ((enPage.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0] || enPage.slice(0, 120)));
   openRow(d, 'main');
   d.querySelector('[data-wallet-rename="main"]').click(); d.querySelector('[data-reconcile="main"]').click(); await sleep(20);
   ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the reconcile panel has no Thai');
-  d.querySelector('[data-opening-open="main"]').click(); await sleep(20);
-  ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the opening panel has no Thai');
+  ok(/Balance now/.test(T(d.querySelector('[data-reconcile="main"]'))) && /Type the balance you see in your bank app/.test(T(d.getElementById('walletScreenBody'))), 'English: the row reads "Balance now", the panel asks for the bank app balance');
   d.querySelector('[data-wallet-rename="main"]').click(); await sleep(20);
   ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the rename panel has no Thai');
   w.openManual(); await sleep(30);
@@ -1112,5 +1250,6 @@ require('./suite').runSuite('wallets', [
   { name: 'currency', run: part_currency, weight: 11 },
   { name: 'v200r', run: part_v200r, weight: 37 },
   { name: 'v200c', run: part_v200c, weight: 20 },
+  { name: 'v200b', run: part_v200b, weight: 10 },
   { name: 'v200w', run: part_v200w, weight: 10 }
 ]);
