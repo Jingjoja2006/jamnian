@@ -22,7 +22,7 @@
           set('display', `ตัวอักษร${({ normal: 'ปกติ', large: 'ใหญ่', xlarge: 'ใหญ่มาก' })[state.uiScale] || 'ปกติ'} • ปี ${dateEra() === 'ce' ? 'ค.ศ.' : 'พ.ศ.'} • ธีม${({ light: 'สว่าง', dark: 'มืด', system: 'ตามเครื่อง' })[themeChoice()]} • โหมดง่าย${state.simpleMode ? 'เปิด' : 'ปิด'}${isEn() ? ' • English' : ''}`);
           const goalsSummary = getGoalsProgress();
           set('goal', goalsSummary.length > 0 ? `${goalsSummary.length} เป้าหมาย • ${goalsSummary[0].name} ${goalsSummary[0].pct}%` : 'ยังไม่ได้ตั้งเป้าหมาย');
-          const notifyTypeKeys = ['budget', 'daily', 'pace', 'bills', 'summary', 'goal', 'uncategorized', 'backup', 'paycheck', 'holiday', 'holidaysoon', 'installment', 'catbudget', 'debt'];
+          const notifyTypeKeys = ['budget', 'daily', 'pace', 'bills', 'summary', 'goal', 'uncategorized', 'backup', 'paycheck', 'holiday', 'holidaysoon', 'installment', 'catbudget', 'debt', 'carddue'];
           set('notify', `เปิด ${notifyTypeKeys.filter(k => !(state.notifyPrefs && state.notifyPrefs[k] === false)).length} จาก ${notifyTypeKeys.length} เรื่อง`);
           set('about', tr('ผู้จัดทำ • เวอร์ชัน • QR สำหรับแชร์แอป', 'Maker • version • QR to share the app'));
           const unsaved = Number(state.unsavedChangesCount) || 0;

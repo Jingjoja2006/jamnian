@@ -418,8 +418,16 @@
     <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto space-y-3">
       <h2 id="moneyStyleTitle" class="text-lg font-bold text-obsidian">🧭 คุณใช้เงินแบบไหน?</h2>
       <p class="text-sm text-neutral-700 leading-relaxed">แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ</p>
-      <div id="moneyStyleChoices" class="space-y-2"></div>
-      <button type="button" id="moneyStyleSkipBtn" class="w-full bg-neutral-100 text-obsidian text-sm font-bold py-3 rounded-xl cursor-pointer">ไว้ทีหลัง</button>
+      <!-- 2.0: short questions, one at a time (drawn by js/features/11_tags_accounts.js), then a summary and one save -->
+      <div id="moneyStyleChoices" class="space-y-3"></div>
+      <button type="button" id="moneyStyleSkipBtn" class="w-full bg-neutral-100 text-obsidian text-sm font-bold py-3 min-h-[44px] rounded-xl cursor-pointer">ยกเลิก</button>
+    </div>
+  </div>
+
+  <!-- 2.0: "💳 ชำระบัตร": pay a credit card from a wallet of the same currency (drawn by js/features/11b_credit_card.js) -->
+  <div id="cardPayModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 106;" role="dialog" aria-modal="true" aria-labelledby="cardPayTitle">
+    <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="cardPayBody" class="space-y-3"></div>
     </div>
   </div>
 
@@ -427,6 +435,16 @@
   <div id="csvImportModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 108;" role="dialog" aria-modal="true" aria-labelledby="csvImportTitle">
     <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
       <div id="csvImportBody" class="space-y-3"></div>
+    </div>
+  </div>
+  <!-- 2.0: the wallet page (tap a wallet in Settings): name, type, default, balance, card and delete (drawn by js/features/11_tags_accounts.js) -->
+  <div id="walletScreen" class="fixed inset-0 bg-canvas overflow-y-auto" style="display: none; z-index: 105;" role="dialog" aria-modal="true" aria-labelledby="walletScreenTitle">
+    <div class="max-w-md mx-auto min-h-full">
+      <div class="sticky top-0 bg-obsidian text-gold-satin flex items-center gap-2 px-3 py-2.5 shadow-card" style="z-index: 1;">
+        <button type="button" id="walletScreenBackBtn" data-action="closeWalletScreen" class="font-bold text-base px-2 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition whitespace-nowrap">‹ กลับ</button>
+        <h2 id="walletScreenTitle" class="flex-1 min-w-0 text-base font-bold truncate leading-relaxed"></h2>
+      </div>
+      <div id="walletScreenBody" class="p-4 space-y-4 pb-10"></div>
     </div>
   </div>
   <!-- 2.0: deleting a wallet that has entries: choose the wallet they move to (the text is drawn by js/11_tags_accounts.js) -->

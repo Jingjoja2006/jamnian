@@ -437,6 +437,7 @@ await (async () => {
   const inc = w.pickableTags('income').map(t => t.id).join(), exp = w.pickableTags().map(t => t.id).join();
   ok(/salary/.test(inc) && !/food/.test(inc) && /food/.test(exp) && !/salary|savings|other/.test(exp), 'picker: income categories for income, expense ones otherwise: ' + inc + ' | ' + exp);
   // wallet delete asks first
+  d.querySelector('[data-wallet-open="w2"]').click(); // 2.0: delete is on the wallet's page
   const rm = d.querySelector('[data-remove-account="w2"]');
   rm.click(); await sleep(30);
   ok(d.getElementById('actionConfirmModal').style.display === 'flex' && st(w).accounts.length === 2 && /กระเป๋าสำรอง/.test(T(d.getElementById('actionConfirmMessage'))), 'delete wallet: asks first, nothing deleted yet');
@@ -445,6 +446,7 @@ await (async () => {
   d.querySelector('[data-remove-account="w2"]').click(); await sleep(20);
   d.getElementById('actionConfirmOkBtn').click(); await sleep(40);
   ok(st(w).accounts.length === 1 && st(w).accounts[0].id === 'main', 'confirm deletes it');
+  ok(d.getElementById('walletScreen').style.display === 'none', 'the wallet page closes after the wallet is deleted');
   // paste total in Thai
   const chatTh = d.getElementById('chatInput');
   chatTh.value = 'ข้าว 100\nโบนัส +5000'; fire(w, chatTh, 'input'); await sleep(60);
@@ -1024,11 +1026,17 @@ await (async () => {
     ok(tx('cashflowNetRemainingText') === '฿27,500.00', 'money left = 30,000 − 1,500 − 1,000: ' + tx('cashflowNetRemainingText'));
     ok(tx('cashflowSavingsBalance') === 'ในบัญชีออม ฿11,200.00' && d.getElementById('cashflowSavingsBalance').style.display !== 'none', 'savings box shows what the savings accounts hold (10,000 + 2,000 − 500 − 300): ' + tx('cashflowSavingsBalance'));
     ok(st(w).accounts.find(a => a.id === 'sav').kind === 'savings' && st(w).accounts.find(a => a.id === 'main').kind === 'spend', 'account type is saved');
-    ok(d.querySelector('[data-account-kind="sav"]').value === 'savings' && d.querySelectorAll('[data-account-kind="sav"] option').length === 4, 'wallet row: type list with 4 types, savings chosen');
-    const pick = async (id, v) => { const s = d.querySelector(`[data-account-kind="${id}"]`); s.value = v; s.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(60); };
+    d.querySelector('[data-wallet-open="sav"]').click(); d.querySelector('[data-kind-open="sav"]').click();
+    const kindNow = id => { const p = d.querySelector(`[data-kind-panel="${id}"] [aria-pressed="true"]`); return p ? p.getAttribute('data-kind-set') : ''; };
+    ok(kindNow('sav') === 'savings' && d.querySelectorAll('[data-kind-panel="sav"] [data-kind-set]').length === 5, 'wallet page: type list with 5 types (2.0: + 💳 บัตรเครดิต), savings chosen');
+    const pick = async (id, v) => {
+      if (!d.querySelector(`[data-kind-open="${id}"]`)) d.querySelector(`[data-wallet-open="${id}"]`).click();
+      if (!d.querySelector(`[data-kind-panel="${id}"]`)) d.querySelector(`[data-kind-open="${id}"]`).click();
+      d.querySelector(`[data-kind-panel="${id}"] [data-kind-set="${v}"]`).click(); await sleep(60);
+    };
     // the only spending account keeps its type
     await pick('main', 'savings');
-    ok(st(w).accounts.find(a => a.id === 'main').kind === 'spend' && d.querySelector('[data-account-kind="main"]').value === 'spend', 'at least one spending account is kept');
+    ok(st(w).accounts.find(a => a.id === 'main').kind === 'spend' && kindNow('main') === 'spend', 'at least one spending account is kept');
     // holding: counted like spending (its income counts, moving money is nothing), shown on its own line
     await pick('sav', 'hold');
     ok(st(w).accounts.find(a => a.id === 'sav').kind === 'hold' && tx('cashflowIncomeText') === '฿40,000.00' && tx('cashflowSavingsText') === '-฿0.00' && d.getElementById('cashflowSavingsBalance').style.display === 'none', 'holding account: income counts, transfers are not savings: ' + tx('cashflowIncomeText') + ' ' + tx('cashflowSavingsText'));
@@ -1055,6 +1063,7 @@ await (async () => {
     ok(!/รวมเงินที่ใช้ได้/.test(bl()), 'one usable wallet: no total row (it would repeat the same number)');
     // match the bank balance: the real balance is typed, the difference becomes the opening amount
     const net0 = tx('cashflowNetRemainingText');
+    d.querySelector('[data-wallet-open="main"]').click();
     d.querySelector('[data-reconcile="main"]').click(); await sleep(40);
     ok(!!d.getElementById('reconcileInput') && /฿27,500\.00/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'match box shows the app\'s balance: ' + T(d.querySelector('label[for="reconcileInput"]')));
     d.getElementById('reconcileInput').value = '28670.51';
@@ -1093,10 +1102,12 @@ await (async () => {
     ok(s2.transactions.some(t => t.id === 'i1' && t.accountId === idC && t.accountName === 'C') && s2.accounts.find(a => a.id === idC).opening === 800, 'entries renamed to the new wallet; opening 500 + 300 = 800: ' + s2.accounts.find(a => a.id === idC).opening);
     ok(wm.style.display !== 'flex' && tx('cashflowIncomeText') === '฿30,000.00' && tx('cashflowNetRemainingText') === net0, 'the salary card is the same after the move (same type): ' + tx('cashflowNetRemainingText'));
     // the last spending wallet stays
+    d.querySelector(`[data-wallet-open="${idC}"]`).click();
     d.querySelector(`[data-remove-account="${idC}"]`).click(); await sleep(60);
     ok(wm.style.display !== 'flex' && st(w).accounts.some(a => a.id === idC), 'the last spending wallet cannot be deleted');
     // a wallet with no entries: asks first, then goes (its opening amount goes with it)
     const idE = st(w).accounts.find(a => a.name === 'ออมฉุกเฉิน').id;
+    d.querySelector(`[data-wallet-open="${idE}"]`).click();
     d.querySelector(`[data-remove-account="${idE}"]`).click(); await sleep(60);
     const delBtn = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /ลบกระเป๋า/.test(T(x)));
     ok(!!delBtn && /ยอดยกมา/.test(T(d.getElementById('actionConfirmModal'))), 'empty wallet: asks first and says its opening amount goes too');
@@ -1107,15 +1118,26 @@ await (async () => {
     ok(/In savings ฿11,200\.00/.test(T(b.d.getElementById('cashflowSavingsBalance'))), 'English savings line: ' + T(b.d.getElementById('cashflowSavingsBalance')));
     // the new parts only (the rest of the section has its own English checks; wallet names are the user's)
     const enAcc = ['topupSettingsBox', 'newAccountKindHint', 'moneyStyleOpenBtn'].map(id => T(b.d.getElementById(id))).join(' | ')
-      + ' | ' + T(b.d.querySelector('label[for="newAccountKind"]').parentElement.parentElement) + ' | ' + [...b.d.querySelectorAll('[data-account-kind] option')].map(T).join(' ');
-    ok(!TH.test(enAcc.replace(/พักเงิน/g, '')), 'English wallet types, opening amount and top-up have no Thai: ' + (enAcc.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0]);
+      + ' | ' + T(b.d.querySelector('label[for="newAccountKind"]').parentElement.parentElement)
+      + ' | ' + [...b.d.querySelectorAll('[data-wallet-row]')].map(T).join(' ');
+    b.d.querySelector('[data-wallet-open="sav"]').click(); b.d.querySelector('[data-kind-open="sav"]').click();
+    const enPage = T(b.d.getElementById('walletScreenBody')) + ' | ' + T(b.d.getElementById('walletScreenBackBtn'));
+    const enAll = (enAcc + ' | ' + enPage).replace(/พักเงิน|฿/g, ''); // (the wallet's own name; the baht sign is not Thai text)
+    ok(!TH.test(enAll), 'English wallet list, wallet page, types, opening amount and top-up have no Thai: ' + (enAll.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0]);
     // the money-style question when the 2nd wallet is added; "park it" sets holding + the top-up button
     b = await open(base({}));
     ({ w, d } = b);
     d.getElementById('newAccountName').value = 'B'; d.getElementById('addAccountForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     await until(() => d.getElementById('moneyStyleModal').style.display === 'flex', 3000);
-    ok(d.getElementById('moneyStyleModal').style.display === 'flex' && d.querySelectorAll('[data-money-style]').length === 3, 'second wallet: "how do you use your money?" with 3 ways');
-    d.querySelector('[data-money-style="hold"]').click(); await sleep(60);
+    // 2.0: the 3 fixed ways became short questions (wallets.test.js v200c has the full checks): skip Q1 and Q2,
+    // "park it, then move some bit by bit" = yes (B parks the money, top-up 1,000), skip Q4, save
+    ok(d.getElementById('moneyStyleModal').style.display === 'flex' && /ข้อ 1\/4/.test(T(d.getElementById('msProgress'))), 'second wallet: the money-style questions open at question 1');
+    d.getElementById('msSkipQBtn').click(); await sleep(20);
+    d.getElementById('msSkipQBtn').click(); await sleep(20);
+    d.querySelector('[data-ms-q="q3"][data-ms-v="yes"]').click(); await sleep(20);
+    d.getElementById('msNextBtn').click(); await sleep(20);
+    d.getElementById('msSkipQBtn').click(); await sleep(20);
+    d.getElementById('msApplyBtn').click(); await sleep(60);
     const sb = st(w);
     const bAcc = sb.accounts.find(a => a.name === 'B');
     ok(bAcc.kind === 'hold' && sb.accounts[0].kind === 'spend' && sb.topup && sb.topup.from === bAcc.id && sb.topup.to === sb.accounts[0].id && sb.topup.amount === 1000 && sb.moneyStyleAsked === true, 'park-it way: B is holding, top-up B → main 1,000: ' + JSON.stringify(sb.topup));
@@ -1126,7 +1148,7 @@ await (async () => {
     ok(tt && tt.amount === 1000 && tt.toAccountId === sb.accounts[0].id && tt.date === '2026-12-15', 'one tap: a 1,000 transfer from B to the main wallet');
     ok(T(d.getElementById('cashflowSavingsText')) === '-฿0.00', 'top-up between holding and spending is not savings');
     // simple mode hides the types, the opening amounts and the top-up settings
-    ok(/adv-only/.test(d.getElementById('topupSettingsBox').className) && /adv-only/.test(d.querySelector('[data-account-kind]').parentElement.className), 'simple mode hides wallet types, opening amounts and top-up');
+    ok(/adv-only/.test(d.getElementById('topupSettingsBox').className) && /adv-only/.test((d.querySelector('[data-wallet-open]').click(), d.querySelector('[data-kind-open]').parentElement.className)) && /adv-only/.test(d.querySelector('[data-reconcile]').closest('section').className), 'simple mode hides wallet types, opening amounts and top-up');
   }
 
   // ---------- 12. holidays on the pay day (yellow) and the next cycle in Settings ----------

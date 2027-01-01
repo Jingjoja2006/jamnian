@@ -158,12 +158,24 @@
             id,
             name: String(a.name == null ? '' : a.name).trim().slice(0, 60) || ('บัญชี ' + (out.length + 1)),
             currency: normalizeCurrencyCode(a.currency),
-            kind: ['hold', 'savings', 'invest'].indexOf(a.kind) !== -1 ? a.kind : 'spend' // 2.0: account type
+            kind: ['hold', 'savings', 'invest', 'credit'].indexOf(a.kind) !== -1 ? a.kind : 'spend' // 2.0: account type
           });
+          const acc = out[out.length - 1];
           // 2.0: money that was in the account before the first entry ("ยอดยกมา"; not income of any cycle)
           const op = Number(a.opening);
-          if (Number.isFinite(op) && op !== 0) out[out.length - 1].opening = Math.round(Math.max(-1e12, Math.min(1e12, op)) * 100) / 100;
+          if (Number.isFinite(op) && op !== 0) acc.opening = Math.round(Math.max(-1e12, Math.min(1e12, op)) * 100) / 100;
+          // 2.0: credit card settings: limit (> 0, at most one entry's maximum), statement day and due day (1-31),
+          // the wallet it is paid from (checked against the wallet list in hydrateParsedState)
+          const lim = Number(a.limit);
+          if (Number.isFinite(lim) && lim > 0 && lim <= 999999999.99) acc.limit = Math.round(lim * 100) / 100;
+          const day = v => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 31 ? n : 0; };
+          if (day(a.statementDay)) acc.statementDay = day(a.statementDay);
+          if (day(a.dueDay)) acc.dueDay = day(a.dueDay);
+          if (typeof a.payFrom === 'string' && a.payFrom && a.payFrom.length <= 80) acc.payFrom = a.payFrom;
         });
+        // a card's pay-from wallet must be another wallet that exists
+        const ids = new Set(out.map(a => a.id));
+        out.forEach(a => { if (a.payFrom && (a.payFrom === a.id || !ids.has(a.payFrom))) delete a.payFrom; });
         return out;
       }
 
@@ -373,7 +385,7 @@
         if (typeof parsed.botHolidaysFailSince === 'number' && parsed.botHolidaysFailSince >= 0) state.botHolidaysFailSince = parsed.botHolidaysFailSince;
         if (parsed.notifyPrefs && typeof parsed.notifyPrefs === 'object' && !Array.isArray(parsed.notifyPrefs)) {
           const prefs = {};
-          ['budget', 'daily', 'pace', 'bills', 'summary', 'goal', 'uncategorized', 'backup', 'paycheck', 'holiday', 'holidaysoon', 'installment', 'catbudget', 'debt'].forEach(k => {
+          ['budget', 'daily', 'pace', 'bills', 'summary', 'goal', 'uncategorized', 'backup', 'paycheck', 'holiday', 'holidaysoon', 'installment', 'catbudget', 'debt', 'carddue'].forEach(k => {
             if (typeof parsed.notifyPrefs[k] === 'boolean') prefs[k] = parsed.notifyPrefs[k];
           });
           state.notifyPrefs = prefs;
@@ -398,6 +410,8 @@
           if (from && to && from !== to && Number.isFinite(amt) && amt > 0 && amt <= 1e9) state.topup = { from, to, amount: Math.round(amt * 100) / 100 };
         }
         state.moneyStyleAsked = parsed.moneyStyleAsked === true;
+        // 2.0: the last round-off choice in "💳 ชำระบัตร" (pay what is above the nearest 10 / 100 / 1,000)
+        state.cardPayRound = [10, 100, 1000].indexOf(Number(parsed.cardPayRound)) !== -1 ? Number(parsed.cardPayRound) : 100;
         // 2.0: the default wallet and the last salary wallet: ids of wallets that exist, else '' (= the first wallet)
         const walletIds = new Set((state.accounts || []).map(a => a.id));
         state.defaultAccountId = typeof parsed.defaultAccountId === 'string' && walletIds.has(parsed.defaultAccountId) ? parsed.defaultAccountId : '';

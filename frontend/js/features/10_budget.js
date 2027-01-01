@@ -26,12 +26,15 @@
         spend: { icon: '💵', th: 'ใช้จ่าย', en: 'Spending', thLong: 'บัญชีใช้จ่าย', enLong: 'Spending account' },
         hold: { icon: '🅿️', th: 'พักเงิน', en: 'Holding', thLong: 'บัญชีพักเงิน', enLong: 'Holding account' },
         savings: { icon: '🐷', th: 'เงินออม', en: 'Savings', thLong: 'บัญชีเงินออม', enLong: 'Savings account' },
-        invest: { icon: '📈', th: 'ลงทุน', en: 'Investment', thLong: 'บัญชีลงทุน', enLong: 'Investment account' }
+        invest: { icon: '📈', th: 'ลงทุน', en: 'Investment', thLong: 'บัญชีลงทุน', enLong: 'Investment account' },
+        // 2.0: a credit card: swiping = an ordinary expense from the card (counts like a spending wallet);
+        // paying the card = a transfer bank → card (not income, not spending, not savings). Its balance is minus what is owed.
+        credit: { icon: '💳', th: 'บัตรเครดิต', en: 'Credit card', thLong: 'บัตรเครดิต', enLong: 'Credit card' }
       };
       // (no use of ACCOUNT_KINDS here: this can run while the data loads, before that table exists)
       function accountKindOf(id) {
         const a = (state.accounts || []).find(x => x.id === id);
-        return a && (a.kind === 'hold' || a.kind === 'savings' || a.kind === 'invest') ? a.kind : 'spend';
+        return a && (a.kind === 'hold' || a.kind === 'savings' || a.kind === 'invest' || a.kind === 'credit') ? a.kind : 'spend';
       }
       function isSavingsAccount(id) {
         const k = accountKindOf(id);
@@ -212,12 +215,20 @@
           h += kept.map(row).join('');
           if (hasTHBkept && kept.length > 1) h += total(tr('🐷 รวมเงินออมและลงทุน (บาท)', '🐷 Total savings and investments (THB)'), ['savings', 'invest'], 'bg-neutral-100 border border-neutral-200 text-obsidian');
         }
+        // 2.0: credit cards in their own group (what is owed, the limit left), in no total
+        const cards = accs.filter(a => accountKindOf(a.id) === 'credit');
+        if (cards.length) {
+          h += `<p class="text-xs font-bold text-neutral-600 pt-1">${escapeHtml(tr('💳 บัตรเครดิต (ไม่รวมในยอดใช้ได้)', '💳 Credit cards (not in the total you can use)'))}</p>`;
+          h += cards.map(cardBalanceRowHtml).join('');
+        }
         h += `<button type="button" data-action="openSettingsSection" data-arg="accounts" class="w-full text-left text-xs text-gold-deep font-bold min-h-[44px] cursor-pointer">${escapeHtml(tr('ยอดไม่ตรงกับธนาคาร? 🏦 ปรับยอดให้ตรงที่ ตั้งค่า ›', 'Not the same as the bank? 🏦 Match it in Settings ›'))}</button>`;
         list.innerHTML = h;
       }
       (function wireAccountBalances() {
         const tg = document.getElementById('accountBalancesToggle');
         if (tg) tg.addEventListener('click', () => { accountBalancesOpen = !accountBalancesOpen; renderAccountBalances(); });
+        const list = document.getElementById('accountBalancesList');
+        if (list) list.addEventListener('click', e => { const b = e.target.closest('[data-card-pay]'); if (b) openCardPay(b.getAttribute('data-card-pay')); });
       })();
       // the parts of the pay cycle (salary card): income and savings without the savings accounts' own money
       function isCycleIncome(t) {

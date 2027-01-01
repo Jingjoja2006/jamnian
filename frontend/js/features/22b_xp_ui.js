@@ -67,7 +67,7 @@
       window.xpBusyDialog = xpBusyDialog; // for the tests
       function xpBusyDialog() {
         return ['editModal', 'actionConfirmModal', 'savingsPickerModal', 'goalPickerModal', 'receiptModal', 'resetConfirmModal', 'backupPinModal', 'restoreChoiceModal',
-          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'walletMoveModal', 'csvImportModal', 'fxTransferModal', 'debtModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
+          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'cardPayModal', 'walletMoveModal', 'walletScreen', 'csvImportModal', 'fxTransferModal', 'debtModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
           .some(id => { const m = xpEl(id); return !!m && m.style.display && m.style.display !== 'none'; });
       }
 

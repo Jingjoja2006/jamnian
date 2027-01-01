@@ -25,14 +25,17 @@ txs.push(tx('usd', 2, 'Hotel Tokyo', 98765.43, { currency: 'USD' }));
 txs.push(tx('sav', 4, 'ออม', 25000, { tagId: 'savings', tagName: '🐷 เงินออมและเงินเก็บ', goalId: 'g1' }));
 txs.push(tx('oth', 5, 'อะไรสักอย่างที่ยาวมากมากมากมากมากมาก', 120, { tagId: 'other', tagName: 'อื่นๆ' }));
 const STATE = { schemaVersion: 9, savedAt: Date.now(), lang: 'th', dateEra: 'be', theme: 'light', uiScale: 'normal',
-  accounts: [{ id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, { id: 'sav2', name: 'บัญชีเงินออมระยะยาวสำหรับอนาคต', currency: 'THB' }, { id: 'usd', name: 'USD wallet', currency: 'USD' }],
+  accounts: [{ id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB' }, { id: 'sav2', name: 'บัญชีเงินออมระยะยาวสำหรับอนาคต', currency: 'THB' }, { id: 'usd', name: 'USD wallet', currency: 'USD' },
+    // 2.0: a credit card with a long name, a big limit, money owed, an installment on it and a due day (Home group, pay modal)
+    { id: 'kc', name: 'บัตรเครดิตแพลทินัมรีวอร์ดพลัสยาวมาก', currency: 'THB', kind: 'credit', limit: 999999999.99, statementDay: 25, dueDay: 5, payFrom: 'main', opening: -1234567.89 }],
   currencies: ['THB', 'USD', 'JPY'], botHolidaysLastAttempt: 9e15, planTabHintShown: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: {},
   // 2.0: the level-up pop-up is always on; seen: 99 keeps it from popping up over the checks (it has its own case below)
   xp: { ledger: [], base: 5650, seen: 99, lb: 0,
     path: { 11: ds(-60), 21: ds(-40), 31: ds(-25), 41: ds(-9), 42: ds(-7), 43: ds(-5), 44: ds(-3), 45: ds(-1) } },
   budget: { amount: 9000, startDay: 25, mode: 'cycleDay', weekendRollback: true, customHolidays: [{ date: ds(-10), name: 'วันหยุดบริษัทประจำปีแบบยาวมาก' }] },
   goals: [{ id: 'g1', name: 'เที่ยวญี่ปุ่นกับครอบครัวช่วงปีใหม่', target: 1500000, keywords: ['japan'], start: '' }, { id: 'g2', name: 'มือถือ', target: 30000, keywords: [], start: '' }],
-  installments: [{ id: 'i1', title: 'โทรทัศน์จอใหญ่ 85 นิ้วสำหรับห้องนั่งเล่น', total: 123456.78, months: 24, dayOfMonth: 20, paidCount: 3, startDate: ds(100), lastProcessedMonth: '', accountId: 'main' }],
+  installments: [{ id: 'i1', title: 'โทรทัศน์จอใหญ่ 85 นิ้วสำหรับห้องนั่งเล่น', total: 123456.78, months: 24, dayOfMonth: 20, paidCount: 3, startDate: ds(100), lastProcessedMonth: '', accountId: 'main' },
+    { id: 'i2', title: 'มือถือผ่อนบัตร', total: 45678.9, months: 10, dayOfMonth: 20, paidCount: 0, startDate: ds(-30), lastProcessedMonth: '', accountId: 'kc' }],
   recurring: [{ id: 'r1', title: 'ค่าอินเทอร์เน็ตบ้านความเร็วสูง', amount: 1599, dayOfMonth: 5, accountId: 'sav2', lastProcessedMonth: '' }],
   favorites: [{ id: 'f1', title: 'กาแฟ', amount: 65 }, { id: 'f2', title: 'ข้าวมันไก่พิเศษไข่ต้ม', amount: 1234567 }],
   profile: { name: 'นัทธพงศ์ทรัพย์อมรพันธ์' }, transactions: txs, unsavedChangesCount: 60, everExported: false };
@@ -210,6 +213,28 @@ const SETTINGS_165 = () => {
       ['level up', () => window.showLevelUp(41, 47), () => window.closeLevelUp ? window.closeLevelUp() : (document.getElementById('levelUpModal').style.display = 'none')],
       ['share card', () => window.openShareCard({ kind: 'level', level: 47 }), () => window.closeShareCard()],
       ['paycheck', () => window.openPaycheckPromptModal(), () => window.closePaycheckPromptModal()],
+      // 2.0: the credit card pay modal (with an amount typed: the "after paying" line and the overpay note) and the card's settings panel
+      ['card pay', () => { window.openCardPay('kc'); const i = document.getElementById('cardPayAmount'); if (i) { i.value = '9999999.99'; i.dispatchEvent(new Event('input', { bubbles: true })); } }, () => window.closeCardPay()],
+      // 2.0: Settings → wallets: the list (one row per wallet, the "+ เพิ่มกระเป๋า" form open) and the wallet page (spend wallet,
+      // another currency, credit card with its form, the type chooser, and the rename / bank / opening panels open)
+      ['wallet list', () => { window.switchScreen('screen-settings'); document.querySelectorAll('.screen.active details').forEach(d => { d.open = true; }); if (document.getElementById('addAccountForm').style.display === 'none') window.toggleAddAccountForm(); },
+        () => { if (document.getElementById('addAccountForm').style.display !== 'none') window.toggleAddAccountForm(); window.switchScreen('screen-chat'); }],
+      ['wallet page spend', () => window.openWalletScreen('main'), () => window.closeWalletScreen()],
+      ['wallet page USD', () => window.openWalletScreen('usd'), () => window.closeWalletScreen()],
+      ['wallet page card', () => window.openWalletScreen('kc'), () => window.closeWalletScreen()],
+      ['wallet page types', () => { window.openWalletScreen('sav2'); const b = document.querySelector('[data-kind-open="sav2"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
+      ['wallet page panels', () => { window.openWalletScreen('main'); const b = document.querySelector('[data-wallet-rename="main"]'); if (b) b.click(); },
+        () => window.closeWalletScreen()],
+      ['wallet page bank', () => { window.openWalletScreen('kc'); const b = document.querySelector('[data-reconcile="kc"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
+      ['wallet page opening', () => { window.openWalletScreen('kc'); const b = document.querySelector('[data-opening-open="kc"]'); if (b) b.click(); }, () => window.closeWalletScreen()],
+      // 2.0: the money-style questions: each step with its answer fields open, and the summary
+      ...[1, 2, 3, 4, 5].map(n => ['money style ' + n, () => {
+        window.openMoneyStyle();
+        const q = (s, v) => { const b = document.querySelector(`[data-ms-q="${s}"][data-ms-v="${v}"]`); if (b) b.click(); };
+        const next = () => { const b = document.getElementById('msNextBtn'); if (b) b.click(); };
+        const steps = [() => q('q1', 'no'), () => q('q2', 'yes'), () => q('q3', 'yes'), () => { q('q4', 'yes'); const s = document.getElementById('msCardSel'); if (s) { s.value = '__new'; s.dispatchEvent(new Event('change', { bubbles: true })); } }];
+        for (let i = 0; i < n && i < 4; i++) { steps[i](); if (i < n - 1) next(); }
+      }, () => { const b = document.getElementById('moneyStyleSkipBtn'); if (b) b.click(); }]),
       ['wizard', () => window.openSetupWizard(), () => window.closeSetupWizard()],
       ...['month', 'year', 'cycle', 'custom'].map(k => ['excel ' + k, `(() => { window.openExcelExport(); const b = document.querySelector('#xpModeBtns [data-xp-mode="${k}"]'); if (b) b.click(); })()`, () => { const m = document.getElementById('excelExportModal'); if (m) m.style.display = 'none'; }]),
       ['reset', () => window.triggerFactoryResetModal(), () => { const m = document.getElementById('resetConfirmModal'); if (m) m.style.display = 'none'; }]

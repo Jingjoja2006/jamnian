@@ -315,7 +315,7 @@
       function setWalletPanel(id, kind) {
         walletPanel = walletPanelOpen(id, kind) ? null : { id, kind };
         renderAccounts();
-        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', opening: 'walletOpeningInput' })[walletPanel.kind] : '';
+        const focusId = walletPanel ? ({ rename: 'walletRenameInput', reconcile: 'reconcileInput', opening: 'walletOpeningInput', card: 'cardLimitInput' })[walletPanel.kind] : '';
         const inp = focusId ? document.getElementById(focusId) : null;
         if (inp) { inp.focus(); if (walletPanel.kind === 'rename' && typeof inp.select === 'function') inp.select(); }
       }
@@ -357,51 +357,171 @@
         newRecurringAccount.innerHTML = walletOpts(false);
         keepOrDefaultWallet(newRecurringAccount, currentRecAcc);
 
-        // 2.0: one row per wallet: name (⭐ หลัก for the default wallet), rename, make default, and in full mode
-        // the type (💵 / 🅿️ / 🐷 / 📈), "match the bank" and the opening amount. One small panel opens at a time.
-        const kindOpts = sel => Object.keys(ACCOUNT_KINDS).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${ACCOUNT_KINDS[k].icon} ${escapeHtml(tr(ACCOUNT_KINDS[k].th, ACCOUNT_KINDS[k].en))}</option>`).join('');
+        // 2.0: the list in Settings is ONE clean row per wallet (the whole row is a button): line 1 = name (⭐ Default badge),
+        // line 2 = type • balance now. Tapping a row opens the wallet page (renderWalletScreen) with every setting of that wallet.
         const many = state.accounts.length > 1;
-        const rowBtn = 'wallet-act-btn min-w-0 max-w-full bg-white border border-gold-border text-gold-deep text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition';
-        const okBtn = 'min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition';
-        const noBtn = 'min-w-0 bg-neutral-100 text-obsidian text-sm font-bold rounded-xl min-h-[44px] cursor-pointer';
         accountListContainer.innerHTML = state.accounts.map(acc => {
           const id = escapeHtml(acc.id);
           const isDef = acc.id === defId;
-          const opText = walletOpeningText(acc);
+          const kind = ACCOUNT_KINDS[accountKindOf(acc.id)] || ACCOUNT_KINDS.spend;
+          const sub = (state.simpleMode ? '' : tr(kind.th, kind.en) + ' • ') + walletBalanceText(acc);
           return `
-          <div class="acc-row bg-gold-tint/60 border border-gold-border rounded-2xl p-3 space-y-2" data-wallet-row="${id}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="min-w-0 flex-1 truncate text-sm font-bold text-obsidian" data-wallet-name="${id}">${escapeHtml(walletLabel(acc))}</span>
-              <span class="shrink-0 text-xs font-semibold text-neutral-600">${escapeHtml(acc.currency)}</span>
-              ${many ? `<button type="button" class="text-gold-deep hover:text-rose-600 font-bold text-lg leading-none px-2 min-w-[44px] min-h-[44px] cursor-pointer shrink-0" data-remove-account="${id}" aria-label="${escapeHtml(tr('ลบบัญชี', 'Delete wallet') + ' ' + walletNameOut(acc.name))}">×</button>` : ''}
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="${rowBtn}" data-wallet-rename="${id}" aria-expanded="${walletPanelOpen(acc.id, 'rename')}">✏️ ${escapeHtml(tr('เปลี่ยนชื่อ', 'Rename'))}</button>
-              ${many && isDef ? `<span class="wallet-default-badge inline-flex items-center min-h-[44px] text-xs font-bold text-gold-deep bg-white border border-gold-border rounded-xl px-3" data-wallet-default="${id}">⭐ ${escapeHtml(tr('หลัก', 'Default'))}</span>` : ''}
-              ${many && !isDef ? `<button type="button" class="${rowBtn}" data-wallet-make-default="${id}">⭐ ${escapeHtml(tr('ตั้งเป็นกระเป๋าหลัก', 'Make default'))}</button>` : ''}
-              <button type="button" class="adv-only ${rowBtn}" data-reconcile="${id}" aria-expanded="${walletPanelOpen(acc.id, 'reconcile')}">🏦 ${escapeHtml(tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank'))}</button>
-              <button type="button" class="adv-only ${rowBtn}" data-opening-open="${id}" aria-expanded="${walletPanelOpen(acc.id, 'opening')}">💼 ${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}${opText ? ' ' + escapeHtml(opText) : ''}</button>
-            </div>
-            ${walletPanelOpen(acc.id, 'rename') ? `
-            <div class="bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
+          <button type="button" class="acc-row w-full flex items-center gap-2 text-left bg-gold-tint/60 border border-gold-border rounded-2xl px-3 py-2 min-h-[56px] cursor-pointer active:scale-[0.99] transition" data-wallet-row="${id}" data-wallet-open="${id}">
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="min-w-0 truncate text-sm font-bold text-obsidian leading-relaxed" data-wallet-name="${id}">${escapeHtml(walletLabel(acc))}</span>
+                ${many && isDef ? `<span class="wallet-default-badge shrink-0 whitespace-nowrap text-xs font-bold text-gold-deep bg-white border border-gold-border rounded-full px-2 py-0.5 leading-relaxed" data-wallet-default="${id}">⭐ ${escapeHtml(tr('หลัก', 'Default'))}</span>` : ''}
+              </span>
+              <span class="block truncate text-xs text-neutral-600 leading-relaxed" data-wallet-sub="${id}">${escapeHtml(sub)}</span>
+            </span>
+            <span class="shrink-0 text-gold-deep text-xl font-bold" aria-hidden="true">›</span>
+          </button>`;
+        }).join('');
+
+        renderTopupSettings();
+        renderNewAccountKindHint();
+        renderWalletScreen();
+      }
+
+      // ----- 2.0: money shown on a wallet row / page (privacy mode hides it) -----
+      function walletMoney(acc, v) { return isPrivacyOn() ? '•••' : formatValueByCurrency(v, acc.currency); }
+      // one short text: the balance; a credit card says what is owed or overpaid
+      function walletBalanceText(acc) {
+        if (accountKindOf(acc.id) === 'credit') {
+          const i = cardInfo(acc);
+          if (i.overpaid > 0) return tr('จ่ายเกิน ', 'Overpaid ') + walletMoney(acc, i.overpaid);
+          if (i.owed > 0) return tr('ค้างชำระ ', 'Owed ') + walletMoney(acc, i.owed);
+          return tr('ไม่มียอดค้าง', 'Nothing owed');
+        }
+        return walletMoney(acc, accountBalance(acc));
+      }
+      // a one-line hint for each account type (the page's type chooser)
+      function accountKindShort(kind) {
+        return ({
+          spend: tr('รายรับ รายจ่าย และบิลนับตามปกติ', 'Income, spending and bills count as usual'),
+          hold: tr('เงินเดือนที่พักไว้ก่อน โอนไปมากับบัญชีใช้จ่ายไม่นับอะไร', 'Salary parked before use; moving it to and from spending counts as nothing'),
+          savings: tr('เงินที่กันไว้ ไม่นับเป็นเงินเหลือ', 'Money kept aside, not counted as money left'),
+          invest: tr('เหมือนเงินออม แต่แยกยอดเป็น 📈', 'Like savings, shown on its own as 📈'),
+          credit: tr('รูดบัตรเป็นรายจ่าย จ่ายบัตรคือโอนเข้าบัตร', 'Swiping is an expense; paying the card is a transfer in')
+        })[kind] || '';
+      }
+
+      // ----- 2.0: the wallet page: a full screen over Settings (fixed, scrolls by itself, Back / Escape close it) -----
+      var walletDetailId = '';
+      var walletScreenOpener = null;
+      window.openWalletScreen = function (id) {
+        const scr = document.getElementById('walletScreen');
+        if (!scr || !state.accounts.some(a => a.id === id)) return;
+        walletScreenOpener = document.activeElement;
+        walletDetailId = id;
+        walletPanel = null;
+        renderWalletScreen();
+        scr.style.display = 'block';
+        scr.scrollTop = 0;
+        const back = document.getElementById('walletScreenBackBtn');
+        if (back && typeof back.focus === 'function') back.focus();
+      };
+      window.closeWalletScreen = function () { closeWalletScreen(); };
+      function closeWalletScreen() {
+        const scr = document.getElementById('walletScreen');
+        walletDetailId = '';
+        walletPanel = null;
+        if (!scr || scr.style.display === 'none') return;
+        scr.style.display = 'none';
+        if (walletScreenOpener && document.contains(walletScreenOpener) && typeof walletScreenOpener.focus === 'function') walletScreenOpener.focus();
+        walletScreenOpener = null;
+      }
+      window.toggleAddAccountForm = function () {
+        const b = document.getElementById('addAccountToggleBtn');
+        const open = addAccountForm.style.display === 'none';
+        addAccountForm.style.display = open ? '' : 'none';
+        if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) newAccountName.focus();
+      };
+      function renderWalletScreen() {
+        const scr = document.getElementById('walletScreen'), body = document.getElementById('walletScreenBody');
+        if (!scr || !body || !walletDetailId) return;
+        const acc = state.accounts.find(a => a.id === walletDetailId);
+        if (!acc) { closeWalletScreen(); return; }
+        const id = escapeHtml(acc.id);
+        const kindNow = accountKindOf(acc.id);
+        const isCard = kindNow === 'credit';
+        const isDef = acc.id === defaultAccountId();
+        const many = state.accounts.length > 1;
+        const okBtn = 'min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition';
+        const noBtn = 'min-w-0 bg-neutral-100 text-obsidian text-sm font-bold rounded-xl min-h-[44px] cursor-pointer';
+        const panelBox = 'bg-neutral-50 border border-gold-border rounded-xl p-2.5 space-y-2';
+        const set = (elId, text) => { const el = document.getElementById(elId); if (el) el.textContent = text; };
+        set('walletScreenTitle', walletLabel(acc));
+        set('walletScreenBackBtn', tr('‹ กลับ', '‹ Back'));
+        // one tappable row: label on the left (wraps), value on the right (one line, cut with …), ›
+        const row = (attrs, label, value, open) => `<button type="button" ${attrs} aria-expanded="${open ? 'true' : 'false'}" class="w-full flex items-center gap-2 text-left min-h-[48px] px-3 py-2 cursor-pointer active:bg-gold-tint transition">
+            <span class="min-w-0 ${value ? 'shrink-0 max-w-[55%]' : 'flex-1'} text-sm text-neutral-800 leading-relaxed break-words">${label}</span>
+            ${value ? `<span class="min-w-0 flex-1 truncate text-right text-sm font-bold text-obsidian leading-relaxed">${value}</span>` : ''}
+            <span class="shrink-0 text-gold-deep text-lg font-bold" aria-hidden="true">›</span></button>`;
+        const section = (title, items, extra) => `<section class="${extra || ''}">
+            <h3 class="px-1 pb-1.5 text-xs font-bold text-gold-deep leading-relaxed">${escapeHtml(title)}</h3>
+            <div class="bg-white border border-neutral-200 rounded-2xl overflow-hidden">${items.map((h, n) => `<div class="${n ? 'border-t border-neutral-100' : ''}">${h}</div>`).join('')}</div>
+          </section>`;
+
+        // --- the big balance
+        let heroLabel = tr('ยอดตอนนี้', 'Balance now'), heroVal = walletMoney(acc, accountBalance(acc)), heroExtra = '';
+        if (isCard) {
+          const i = cardInfo(acc);
+          if (i.overpaid > 0) { heroLabel = tr('จ่ายเกิน', 'Overpaid'); heroVal = walletMoney(acc, i.overpaid); }
+          else if (i.owed > 0) { heroLabel = tr('ค้างชำระ', 'Owed'); heroVal = walletMoney(acc, i.owed); }
+          else { heroLabel = tr('ยอดตอนนี้', 'Balance now'); heroVal = tr('ไม่มียอดค้าง', 'Nothing owed'); }
+          if (i.limit > 0) heroExtra = `<p class="text-xs leading-relaxed" data-wallet-limit-left>${escapeHtml(tr('วงเงินคงเหลือ', 'Limit left'))} ${escapeHtml(walletMoney(acc, i.available))} / ${escapeHtml(walletMoney(acc, i.limit))}</p>`;
+        }
+        const hero = `<div class="bg-obsidian text-gold-satin rounded-2xl p-4 text-center space-y-0.5" data-wallet-hero>
+            <p class="text-xs font-semibold leading-relaxed" data-wallet-hero-label>${escapeHtml(heroLabel)}</p>
+            <p class="fit-amt text-2xl font-bold tabular-nums leading-relaxed" data-wallet-big>${escapeHtml(heroVal)}</p>
+            ${heroExtra}
+          </div>`;
+
+        // --- ข้อมูล
+        const renameItem = row(`data-wallet-rename="${id}"`, escapeHtml(tr('ชื่อ', 'Name')), escapeHtml(walletNameOut(acc.name)), walletPanelOpen(acc.id, 'rename')) + (walletPanelOpen(acc.id, 'rename') ? `
+            <div class="px-3 pb-3"><div class="${panelBox}">
               <label class="block text-xs font-bold text-obsidian" for="walletRenameInput">${escapeHtml(tr('ชื่อใหม่ของกระเป๋า', 'New wallet name'))}</label>
               <input type="text" id="walletRenameInput" class="input min-w-0" maxlength="60" autocomplete="off" value="${escapeHtml(acc.name)}">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
                 <button type="button" data-wallet-rename-save="${id}" class="${okBtn}">${escapeHtml(tr('บันทึก', 'Save'))}</button>
               </div>
-            </div>` : ''}
-            ${walletPanelOpen(acc.id, 'reconcile') ? `
-            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
-              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(formatValueByCurrency(accountBalance(acc), acc.currency))})</label>
+            </div></div>` : '');
+        const kindK = ACCOUNT_KINDS[kindNow] || ACCOUNT_KINDS.spend;
+        const kindItem = `<div class="adv-only">` + row(`data-kind-open="${id}"`, escapeHtml(tr('ประเภท', 'Type')), escapeHtml(kindK.icon + ' ' + tr(kindK.th, kindK.en)), walletPanelOpen(acc.id, 'kind')) + (walletPanelOpen(acc.id, 'kind') ? `
+            <div class="px-3 pb-3 space-y-2" data-kind-panel="${id}">
+              ${Object.keys(ACCOUNT_KINDS).map(k => { const K = ACCOUNT_KINDS[k], cur = k === kindNow; return `<button type="button" data-kind-set="${k}" aria-pressed="${cur}" class="w-full text-left rounded-xl border px-3 py-2 min-h-[48px] cursor-pointer active:scale-[0.99] transition ${cur ? 'bg-obsidian text-gold-satin border-gold/40' : 'bg-white text-obsidian border-neutral-200'}">
+                <span class="block text-sm font-bold leading-relaxed">${K.icon} ${escapeHtml(tr(K.th, K.en))}${cur ? ' ✓' : ''}</span>
+                <span class="block text-xs leading-relaxed ${cur ? 'text-gold-satin' : 'text-neutral-600'}">${escapeHtml(accountKindShort(k))}</span></button>`; }).join('')}
+            </div>` : '') + `</div>`;
+        const defItem = `<label class="flex items-center gap-3 min-h-[48px] px-3 py-2 cursor-pointer select-none">
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm text-neutral-800 leading-relaxed">⭐ ${escapeHtml(tr('กระเป๋าหลัก', 'Default wallet'))}</span>
+              ${isDef ? `<span class="block text-xs text-neutral-600 leading-relaxed" data-wallet-default-note>${escapeHtml(tr('เลือกกระเป๋าอื่นเป็นหลักแทน', 'Choose another wallet as the default instead'))}</span>` : ''}
+            </span>
+            <input type="checkbox" class="sr-only peer" data-wallet-make-default="${id}" ${isDef ? 'checked' : ''} aria-label="${escapeHtml(tr('ตั้งเป็นกระเป๋าหลัก', 'Make default') + ' ' + walletNameOut(acc.name))}">
+            <span class="jn-switch" aria-hidden="true"></span>
+          </label>`;
+        const curItem = `<div class="flex items-center gap-2 min-h-[48px] px-3 py-2">
+            <span class="shrink-0 text-sm text-neutral-800 leading-relaxed">${escapeHtml(tr('สกุลเงิน', 'Currency'))}</span>
+            <span class="min-w-0 flex-1 truncate text-right text-sm font-bold text-obsidian leading-relaxed" data-wallet-currency>${escapeHtml(acc.currency)}</span>
+          </div>`;
+
+        // --- ยอดเงิน
+        const opText = walletOpeningText(acc);
+        const reconItem = row(`data-reconcile="${id}"`, '🏦 ' + escapeHtml(tr('ปรับยอดให้ตรงกับธนาคาร', 'Match the bank')), '', walletPanelOpen(acc.id, 'reconcile')) + (walletPanelOpen(acc.id, 'reconcile') ? `
+            <div class="px-3 pb-3"><div class="${panelBox}">
+              <label class="block text-xs font-bold text-obsidian" for="reconcileInput">${escapeHtml(tr('ยอดจริงในธนาคารตอนนี้', 'Real balance at the bank now'))} (${escapeHtml(tr('ในแอป', 'in the app'))} ${escapeHtml(walletMoney(acc, accountBalance(acc)))})</label>
               <input type="number" id="reconcileInput" class="input min-w-0" step="0.01" inputmode="decimal" placeholder="${escapeHtml(tr('เช่น 1952', 'e.g. 1952'))}">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
                 <button type="button" data-reconcile-save="${id}" class="${okBtn}">${escapeHtml(tr('ปรับยอด', 'Match'))}</button>
               </div>
-            </div>` : ''}
-            ${walletPanelOpen(acc.id, 'opening') ? `
-            <div class="adv-only bg-white border border-gold-border rounded-xl p-2.5 space-y-2">
+            </div></div>` : '');
+        const openItem = row(`data-opening-open="${id}"`, '💼 ' + escapeHtml(tr('ยอดยกมา', 'Opening amount')), escapeHtml(opText), walletPanelOpen(acc.id, 'opening')) + (walletPanelOpen(acc.id, 'opening') ? `
+            <div class="px-3 pb-3"><div class="${panelBox}">
               <label class="block text-xs font-bold text-obsidian" for="walletOpeningInput">💼 ${escapeHtml(tr('ยอดยกมา', 'Opening amount'))}</label>
               <p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(tr('เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ', 'Money you had before you started using the app; not counted as income'))}</p>
               <input type="number" id="walletOpeningInput" class="input min-w-0" step="0.01" inputmode="decimal" data-account-opening="${id}" value="${Number(acc.opening) ? escapeHtml(String(acc.opening)) : ''}" placeholder="0" aria-label="${escapeHtml(tr('ยอดยกมา', 'Opening amount') + ' ' + walletNameOut(acc.name))}">
@@ -409,94 +529,123 @@
                 <button type="button" data-wallet-panel-close="${id}" class="${noBtn}">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
                 <button type="button" data-opening-save="${id}" class="${okBtn}">${escapeHtml(tr('บันทึก', 'Save'))}</button>
               </div>
-            </div>` : ''}
-            <div class="adv-only">
-              <select class="select min-w-0" data-account-kind="${id}" aria-label="${escapeHtml(tr('ประเภทบัญชี', 'Account type') + ' ' + walletNameOut(acc.name))}">${kindOpts(accountKindOf(acc.id))}</select>
+            </div></div>` : '');
+
+        let html = hero;
+        html += section(tr('ข้อมูล', 'Details'), [renameItem, kindItem, defItem, curItem]);
+        html += section(tr('ยอดเงิน', 'Balance'), [reconItem, openItem], 'adv-only');
+        if (isCard) {
+          // the card's own settings: the form is always open (inputs, statement-cycle line, save) and "💳 ชำระบัตร" (the pay pop-up)
+          html += `<section class="adv-only" data-wallet-card-section>
+            <h3 class="px-1 pb-1.5 text-xs font-bold text-gold-deep leading-relaxed">${escapeHtml(tr('บัตรเครดิต', 'Credit card'))}</h3>
+            <div class="space-y-3">
+              ${cardSettingsPanelHtml(acc, okBtn, '')}
+              <button type="button" data-wallet-card-pay="${id}" class="w-full bg-white border border-gold-border text-gold-deep text-sm font-bold min-h-[48px] rounded-xl cursor-pointer active:scale-95 transition">💳 ${escapeHtml(tr('ชำระบัตร', 'Pay the card'))}</button>
             </div>
-          </div>`;
-        }).join('');
+          </section>`;
+        }
+        if (many) html += `<button type="button" data-remove-account="${id}" class="w-full bg-white border border-rose-300 text-rose-600 text-sm font-bold min-h-[48px] rounded-xl cursor-pointer active:scale-95 transition">🗑️ ${escapeHtml(tr('ลบกระเป๋านี้', 'Delete this wallet'))}</button>`;
 
-        accountListContainer.querySelectorAll('[data-account-kind]').forEach(sel => {
-          sel.addEventListener('change', () => {
-            const acc = state.accounts.find(a => a.id === sel.getAttribute('data-account-kind'));
-            if (!acc || !ACCOUNT_KINDS[sel.value]) return;
-            const before = accountKindOf(acc.id);
-            if (before === 'spend' && sel.value !== 'spend' && state.accounts.filter(a => accountKindOf(a.id) === 'spend').length <= 1) {
-              sel.value = before;
-              triggerToast(tr('ต้องมีบัญชีใช้จ่ายอย่างน้อย 1 บัญชี', 'Keep at least one spending account'), '⚠️');
-              return;
-            }
-            const to = sel.value;
-            const apply = () => {
-            acc.kind = to;
-            saveState();
+        const top = scr.scrollTop;
+        body.innerHTML = html;
+        scr.scrollTop = top;
+        if (typeof scheduleFitAmounts === 'function') scheduleFitAmounts();
+      }
+      (function wireWalletScreen() {
+        // the list: a tap on a row opens the wallet page
+        accountListContainer.addEventListener('click', e => {
+          const b = e.target.closest('[data-wallet-open]');
+          if (b) window.openWalletScreen(b.getAttribute('data-wallet-open'));
+        });
+        const scr = document.getElementById('walletScreen');
+        if (!scr) return;
+        const act = (e, attr, fn) => { const b = e.target.closest('[' + attr + ']'); if (!b) return false; fn(b.getAttribute(attr)); return true; };
+        scr.addEventListener('click', e => {
+          if (act(e, 'data-wallet-rename', id => setWalletPanel(id, 'rename'))) return;
+          if (act(e, 'data-kind-open', id => setWalletPanel(id, 'kind'))) return;
+          if (act(e, 'data-reconcile', id => setWalletPanel(id, 'reconcile'))) return;
+          if (act(e, 'data-opening-open', id => setWalletPanel(id, 'opening'))) return;
+          if (act(e, 'data-wallet-panel-close', () => { walletPanel = null; renderAccounts(); })) return;
+          if (act(e, 'data-wallet-rename-save', saveWalletRename)) return;
+          if (act(e, 'data-reconcile-save', saveWalletReconcile)) return;
+          if (act(e, 'data-opening-save', saveWalletOpening)) return;
+          if (act(e, 'data-card-save', saveCardSettings)) return;
+          if (act(e, 'data-wallet-card-pay', openCardPay)) return;
+          if (act(e, 'data-remove-account', removeWalletFlow)) return;
+          const k = e.target.closest('[data-kind-set]');
+          if (k) changeWalletKind(walletDetailId, k.getAttribute('data-kind-set'));
+        });
+        // the default switch: on = this wallet becomes the default; the default itself cannot be switched off
+        scr.addEventListener('change', e => {
+          const sw = e.target.closest ? e.target.closest('[data-wallet-make-default]') : null;
+          if (!sw) return;
+          const id = sw.getAttribute('data-wallet-make-default');
+          if (sw.checked) makeDefaultWallet(id);
+          else {
             renderAccounts();
-            renderAll();
-            triggerToast(walletLabel(acc) + tr(' เป็น', ' is now a ') + tr(ACCOUNT_KINDS[acc.kind].thLong, ACCOUNT_KINDS[acc.kind].enLong.toLowerCase()) + tr('แล้ว • ', ' • ') + accountKindHint(acc.kind), ACCOUNT_KINDS[acc.kind].icon, { duration: 6000 });
-            };
-            // 2.0: moving a wallet between "money you use" (spend / hold) and "kept apart" (savings / invest) changes how
-            // its past entries count, so older cycles' numbers change too: ask first when it has entries before this cycle
-            const kept = k => k === 'savings' || k === 'invest';
-            const cycleStart = getBudgetDateWindow().start;
-            const older = state.transactions.filter(t => (t.accountId === acc.id || t.toAccountId === acc.id) && t.date < cycleStart).length;
-            if (kept(before) === kept(to) || older === 0) { apply(); return; }
-            renderAccounts(); // the list shows the old type until the user says yes
-            openActionConfirm({
-              tone: 'primary',
-              icon: ACCOUNT_KINDS[to].icon,
-              title: tr('เปลี่ยนประเภทบัญชีใช่หรือไม่?', 'Change the account type?'),
-              lines: [walletNameOut(acc.name) + ': ' + tr(ACCOUNT_KINDS[before].thLong, ACCOUNT_KINDS[before].enLong) + ' → ' + tr(ACCOUNT_KINDS[to].thLong, ACCOUNT_KINDS[to].enLong),
-                tr(`บัญชีนี้มี ${older} รายการในรอบก่อน ๆ ตัวเลขของรอบเหล่านั้น (รายรับ เงินออม เงินเหลือ) จะคิดใหม่ตามประเภทใหม่`, `It has ${older} entries in earlier cycles. Their numbers (income, savings, money left) will be worked out again by the new type`),
-                tr('เปลี่ยนกลับได้ทุกเมื่อ รายการไม่หาย', 'You can change it back any time; no entry is lost')],
-              confirmLabel: tr('เปลี่ยนประเภท', 'Change type'),
-              onConfirm: apply
-            });
-          });
+            triggerToast(tr('เลือกกระเป๋าอื่นเป็นหลักแทน', 'Choose another wallet as the default instead'), '⭐');
+          }
         });
-        renderTopupSettings();
-        renderNewAccountKindHint();
+        // Enter saves, Escape closes the open panel (and not the page)
+        scr.addEventListener('keydown', e => {
+          const saveSel = ({ walletRenameInput: '[data-wallet-rename-save]', reconcileInput: '[data-reconcile-save]', walletOpeningInput: '[data-opening-save]' })[e.target && e.target.id];
+          if (!saveSel) return;
+          if (e.key === 'Enter') { e.preventDefault(); const b = scr.querySelector(saveSel); if (b) b.click(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); walletPanel = null; renderAccounts(); }
+        });
+      })();
 
-        const on = (attr, fn) => accountListContainer.querySelectorAll('[' + attr + ']').forEach(btn => btn.addEventListener('click', () => fn(btn.getAttribute(attr))));
-        on('data-wallet-rename', id => setWalletPanel(id, 'rename'));
-        on('data-reconcile', id => setWalletPanel(id, 'reconcile'));
-        on('data-opening-open', id => setWalletPanel(id, 'opening'));
-        on('data-wallet-panel-close', () => { walletPanel = null; renderAccounts(); });
-        on('data-wallet-rename-save', saveWalletRename);
-        on('data-opening-save', saveWalletOpening);
-        on('data-wallet-make-default', makeDefaultWallet);
-        // Enter saves, Escape closes the open panel
-        [['walletRenameInput', '[data-wallet-rename-save]'], ['reconcileInput', '[data-reconcile-save]'], ['walletOpeningInput', '[data-opening-save]']].forEach(([inpId, saveSel]) => {
-          const inp = document.getElementById(inpId);
-          if (!inp) return;
-          inp.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); const b = accountListContainer.querySelector(saveSel); if (b) b.click(); }
-            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); walletPanel = null; renderAccounts(); }
-          });
+      // 2.0: change a wallet's type (from the wallet page). At least one spending wallet stays; moving between "money you use"
+      // and "kept apart" with older entries asks first, because the older cycles' numbers are worked out again
+      function changeWalletKind(id, to) {
+        const acc = state.accounts.find(a => a.id === id);
+        if (!acc || !ACCOUNT_KINDS[to]) return;
+        const before = accountKindOf(acc.id);
+        if (to === before) { walletPanel = null; renderAccounts(); return; }
+        if (before === 'spend' && state.accounts.filter(a => accountKindOf(a.id) === 'spend').length <= 1) {
+          triggerToast(tr('ต้องมีบัญชีใช้จ่ายอย่างน้อย 1 บัญชี', 'Keep at least one spending account'), '⚠️');
+          return;
+        }
+        const apply = () => {
+          walletPanel = null;
+          acc.kind = to;
+          saveState();
+          renderAccounts();
+          renderAll();
+          triggerToast(walletLabel(acc) + tr(' เป็น', ' is now a ') + tr(ACCOUNT_KINDS[acc.kind].thLong, ACCOUNT_KINDS[acc.kind].enLong.toLowerCase()) + tr('แล้ว • ', ' • ') + accountKindHint(acc.kind), ACCOUNT_KINDS[acc.kind].icon, { duration: 6000 });
+        };
+        const kept = k => k === 'savings' || k === 'invest';
+        const cycleStart = getBudgetDateWindow().start;
+        const older = state.transactions.filter(t => (t.accountId === acc.id || t.toAccountId === acc.id) && t.date < cycleStart).length;
+        if (kept(before) === kept(to) || older === 0) { apply(); return; }
+        openActionConfirm({
+          tone: 'primary',
+          icon: ACCOUNT_KINDS[to].icon,
+          title: tr('เปลี่ยนประเภทบัญชีใช่หรือไม่?', 'Change the account type?'),
+          lines: [walletNameOut(acc.name) + ': ' + tr(ACCOUNT_KINDS[before].thLong, ACCOUNT_KINDS[before].enLong) + ' → ' + tr(ACCOUNT_KINDS[to].thLong, ACCOUNT_KINDS[to].enLong),
+            tr(`บัญชีนี้มี ${older} รายการในรอบก่อน ๆ ตัวเลขของรอบเหล่านั้น (รายรับ เงินออม เงินเหลือ) จะคิดใหม่ตามประเภทใหม่`, `It has ${older} entries in earlier cycles. Their numbers (income, savings, money left) will be worked out again by the new type`),
+            tr('เปลี่ยนกลับได้ทุกเมื่อ รายการไม่หาย', 'You can change it back any time; no entry is lost')],
+          confirmLabel: tr('เปลี่ยนประเภท', 'Change type'),
+          onConfirm: apply
         });
+      }
 
-        // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
-        // (the entries stay as they are; this cycle's income and money left do not change)
-        accountListContainer.querySelectorAll('[data-reconcile-save]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const acc = state.accounts.find(a => a.id === btn.getAttribute('data-reconcile-save'));
-            const inp = document.getElementById('reconcileInput');
-            const real = inp ? parseFloat(inp.value) : NaN;
-            if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
-            const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
-            const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
-            if (op) acc.opening = op; else delete acc.opening;
-            walletPanel = null;
-            saveState();
-            renderAccounts();
-            renderAll();
-            triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
-              : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
-          });
-        });
-
-        accountListContainer.querySelectorAll('[data-remove-account]').forEach(btn => {
-          btn.addEventListener('click', () => removeWalletFlow(btn.getAttribute('data-remove-account')));
-        });
+      // 2.0: "match the bank balance": the user types the real balance, the difference goes into the opening amount
+      // (the entries stay as they are; this cycle's income and money left do not change)
+      function saveWalletReconcile(id) {
+        const acc = state.accounts.find(a => a.id === id);
+        const inp = document.getElementById('reconcileInput');
+        const real = inp ? parseFloat(inp.value) : NaN;
+        if (!acc || !Number.isFinite(real) || Math.abs(real) > 1e12) { triggerToast(tr('ใส่ยอดจริงในธนาคารก่อน', 'Type the real bank balance first'), '⚠️'); return; }
+        const diff = Math.round((real - accountBalance(acc)) * 100) / 100;
+        const op = Math.round(((Number(acc.opening) || 0) + diff) * 100) / 100;
+        if (op) acc.opening = op; else delete acc.opening;
+        walletPanel = null;
+        saveState();
+        renderAccounts();
+        renderAll();
+        triggerToast(diff === 0 ? tr('ยอดตรงกับธนาคารอยู่แล้ว', 'Already matches the bank')
+          : tr('ปรับยอดแล้ว ', 'Balance matched ') + walletNameOut(acc.name) + ' = ' + formatValueByCurrency(real, acc.currency) + tr(' • ส่วนต่าง ', ' • difference ') + (diff > 0 ? '+' : '−') + formatValueByCurrency(Math.abs(diff), acc.currency) + tr(' ใส่เป็นยอดยกมา (ไม่นับเป็นรายรับ)', ' added to the opening amount (not income)'), '🏦', { duration: 7000 });
       }
 
       // 2.0: rename a wallet (1-60 characters). Entries keep the wallet's name with them, so they follow the new name;
@@ -602,6 +751,7 @@
         // 2.0: the default wallet is gone: the first spending wallet takes over; a salary wallet choice is forgotten
         if (state.defaultAccountId === id) { const sp = state.accounts.find(a => accountKindOf(a.id) === 'spend'); state.defaultAccountId = sp ? sp.id : ''; }
         if (state.salaryAccountId === id) state.salaryAccountId = '';
+        state.accounts.forEach(a => { if (a.payFrom === id) delete a.payFrom; }); // 2.0: a card paid from the deleted wallet: back to the default
         markDataModified();
         renderAccounts();
         transactionCurrencySelect.value = getSelectedAccountDefaultCurrency();
@@ -701,6 +851,10 @@
         renderAccounts();
         renderAll();
         triggerToast('เพิ่มกระเป๋าเงินสำเร็จ');
+        // 2.0: the form folds back behind "+ เพิ่มกระเป๋า"
+        addAccountForm.style.display = 'none';
+        const addBtn = document.getElementById('addAccountToggleBtn');
+        if (addBtn) addBtn.setAttribute('aria-expanded', 'false');
         // 2.0: the second wallet: ask once how the user moves their money (sets the types; can be skipped)
         if (state.accounts.length === 2 && !state.moneyStyleAsked && !state.simpleMode) setTimeout(openMoneyStyle, 400);
       });
@@ -711,7 +865,8 @@
           spend: tr('รายรับ รายจ่าย และบิลในบัญชีนี้นับในการ์ดเงินเดือนตามปกติ', 'Income, spending and bills here count on the salary card as usual'),
           hold: tr('เงินเดือนที่ย้ายไปพักก่อนใช้ เช่น โอนเก็บไว้แล้วค่อยโอนมาใช้ทีละก้อน • โอนไปมากับบัญชีใช้จ่ายไม่นับอะไร • ยังเป็น "เงินเหลือ" ของรอบนี้', 'Salary parked before you use it, e.g. moved there and then moved back bit by bit • moving money to and from spending accounts changes nothing • it is still "money left" of this cycle'),
           savings: tr('เงินที่กันไว้ไม่ใช้ ไม่นับเป็น "เงินเหลือ" • โอนเข้า = ออมเงิน • โอนออกมาใช้ = ถอนเงินออม', 'Money kept aside, not counted as "money left" • moving money in = saving • taking it out = using savings'),
-          invest: tr('เหมือนเงินออม (ไม่นับเป็นเงินเหลือ) แต่แยกยอดให้เห็นเป็น 📈', 'Like savings (not money left), shown on its own as 📈')
+          invest: tr('เหมือนเงินออม (ไม่นับเป็นเงินเหลือ) แต่แยกยอดให้เห็นเป็น 📈', 'Like savings (not money left), shown on its own as 📈'),
+          credit: tr('รูดบัตร = รายจ่ายตามปกติ • จ่ายบัตร = โอนจากบัญชีธนาคารเข้าบัตร ไม่นับเป็นรายจ่ายซ้ำ • ตั้งวงเงินและวันครบกำหนดในหน้ากระเป๋านี้ (ส่วนบัตรเครดิต)', 'Swiping = an ordinary expense • paying the card = a transfer from the bank to the card, not spent twice • set the limit and due day on this wallet\'s page (Credit card section)')
         })[kind] || '';
       }
       function renderNewAccountKindHint() {
@@ -724,47 +879,280 @@
       })();
 
       // "which way do you use your money?" 3 ways; each sets the wallets' types
-      const MONEY_STYLES = [
-        { id: 'one', icon: '💵', th: 'บัญชีเดียว ใช้ทุกอย่าง', en: 'One wallet for everything', thSub: 'ทุกบัญชีเป็นบัญชีใช้จ่าย', enSub: 'Every wallet is a spending one' },
-        { id: 'save', icon: '🐷', th: 'บัญชีใช้จ่าย + บัญชีออม', en: 'Spending + savings', thSub: 'บัญชีแรกใช้จ่าย บัญชีใหม่เป็นเงินออม', enSub: 'The first wallet spends, the new one saves' },
-        { id: 'hold', icon: '🅿️', th: 'เงินเดือนเข้า → พักไว้ → โอนมาใช้ทีละก้อน', en: 'Salary in → park it → move some to spend', thSub: 'บัญชีแรกใช้จ่าย บัญชีใหม่เป็นบัญชีพักเงิน พร้อมปุ่มเติมเงิน', enSub: 'The first wallet spends, the new one parks money, with a button to top up the first one' }
-      ];
+      // 2.0: "เลือกแบบการใช้เงินของฉัน": 4 short questions, one at a time (each can be skipped), then a summary of what
+      // will be set. "บันทึก" sets everything at once; "ยกเลิก" changes nothing. Answers pick existing wallets or make new ones.
+      const MS_NEW = '__new';
+      const MS_QUESTIONS = 4; // step 0-3 = the questions, step 4 = the summary
+      let msDraft = null;
+      function msFreshDraft() {
+        const def = defaultAccount();
+        return { step: 0,
+          q1: '', mainId: def ? def.id : MS_NEW, mainName: '', salaryId: '', salaryName: '',
+          q2: '', saveKinds: {}, saveNewName: '', saveNewKind: 'savings',
+          q3: '', holdId: '', holdName: '', topupAmount: '1000',
+          q4: '', cardId: '', cardName: '', cardLimit: '', cardDue: '' };
+      }
+      // the currency of wallets made here: the default wallet's
+      function msNewCurrency() { const d = defaultAccount(); return normalizeCurrencyCode(d ? d.currency : 'THB'); }
+      // what the answers would set: new wallets, each wallet's type, the default / salary wallet, the top-up, the card
+      function msPlan(d) {
+        const news = [];
+        const kinds = {};
+        const ref = (val, name, key) => {
+          if (!val) return '';
+          if (val === MS_NEW) {
+            const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+            if (!n) return '';
+            if (!news.some(x => x.key === key)) news.push({ key, name: n });
+            return key;
+          }
+          if (val.indexOf('new:') === 0) return news.some(x => x.key === val) ? val : '';
+          return state.accounts.some(a => a.id === val) ? val : '';
+        };
+        let mainRef = '', salaryRef = '', holdRef = '', cardRef = '', card = null, topup = null;
+        if (d.q1) {
+          mainRef = ref(d.mainId, d.mainName, 'new:main');
+          if (mainRef) kinds[mainRef] = 'spend';
+          if (d.q1 === 'no') {
+            salaryRef = ref(d.salaryId, d.salaryName, 'new:salary');
+            if (salaryRef === mainRef) salaryRef = '';
+            if (salaryRef) kinds[salaryRef] = 'spend';
+          } else salaryRef = mainRef;
+        }
+        if (d.q2 === 'yes') {
+          state.accounts.forEach(a => { const k = d.saveKinds[a.id]; if (k === 'savings' || k === 'invest') kinds[a.id] = k; });
+          const r = ref(String(d.saveNewName || '').trim() ? MS_NEW : '', d.saveNewName, 'new:save');
+          if (r) kinds[r] = d.saveNewKind === 'invest' ? 'invest' : 'savings';
+        }
+        if (d.q3 === 'yes') {
+          holdRef = ref(d.holdId, d.holdName, 'new:hold');
+          if (holdRef) kinds[holdRef] = 'hold';
+        }
+        if (d.q4 === 'yes') {
+          cardRef = ref(d.cardId, d.cardName, 'new:card');
+          if (cardRef) {
+            kinds[cardRef] = 'credit';
+            const lim = parseFloat(d.cardLimit), due = parseInt(d.cardDue, 10);
+            card = { limit: lim > 0 && lim <= MAX_AMOUNT ? round2(lim) : 0, dueDay: /^\d{1,2}$/.test(String(d.cardDue).trim()) && due >= 1 && due <= 31 ? due : 0 };
+          }
+        }
+        const kindOf = r => kinds[r] || (r.indexOf('new:') === 0 ? 'spend' : accountKindOf(r));
+        const curOf = r => r.indexOf('new:') === 0 ? msNewCurrency() : normalizeCurrencyCode((state.accounts.find(a => a.id === r) || {}).currency);
+        const all = state.accounts.map(a => a.id).concat(news.map(n => n.key));
+        const spendLeft = all.some(r => kindOf(r) === 'spend');
+        let topupNote = '';
+        if (holdRef) {
+          // the top-up goes from the holding wallet to the main spending wallet
+          const def = defaultAccountId();
+          const to = mainRef && kindOf(mainRef) === 'spend' ? mainRef : (def && kindOf(def) === 'spend' ? def : all.find(r => kindOf(r) === 'spend'));
+          const amt = parseFloat(d.topupAmount);
+          if (!(amt > 0 && amt <= 1e9)) topupNote = '';
+          else if (!to || to === holdRef || curOf(to) !== curOf(holdRef)) topupNote = tr('ปุ่มเติมเงินต้องใช้กระเป๋าใช้จ่ายสกุลเงินเดียวกัน จึงยังไม่ได้ตั้ง', 'The Top up button needs a spending wallet of the same currency, so it is not set');
+          else topup = { from: holdRef, to, amount: round2(amt) };
+        }
+        if (salaryRef && kindOf(salaryRef) === 'credit') salaryRef = '';
+        return { news, kinds, mainRef, salaryRef, holdRef, cardRef, card, topup, topupNote, spendLeft, kindOf };
+      }
+      // "💵 บัญชีหลัก = ใช้จ่าย (หลัก)" ... one line per wallet that the answers touch
+      function msSummaryLines(p) {
+        const name = r => { const n = p.news.find(x => x.key === r); return n ? n.name : walletNameOut((state.accounts.find(a => a.id === r) || {}).name); };
+        const order = [];
+        [p.mainRef, p.salaryRef].concat(Object.keys(p.kinds)).forEach(r => { if (r && order.indexOf(r) === -1) order.push(r); });
+        return order.map(r => {
+          const k = ACCOUNT_KINDS[p.kindOf(r)] || ACCOUNT_KINDS.spend;
+          const nm = name(r);
+          let s = (WALLET_EMOJI_START.test(nm) ? '' : k.icon + ' ') + nm + ' = ' + tr(k.th, k.en);
+          if (r === p.mainRef) s += tr(' (หลัก)', ' (default)');
+          if (r === p.salaryRef) s += tr(', เงินเดือนเข้า', ', salary comes in');
+          if (p.topup && r === p.topup.from) s += tr(', ปุ่มเติมเงิน ', ', Top up button ') + formatValueByCurrency(p.topup.amount, msNewCurrency());
+          if (r === p.cardRef && p.card) {
+            if (p.card.limit) s += tr(' วงเงิน ', ' limit ') + formatValueByCurrency(p.card.limit, msNewCurrency());
+            if (p.card.dueDay) s += tr(` ครบกำหนดทุกวันที่ ${p.card.dueDay}`, `, due on day ${p.card.dueDay}`);
+          }
+          if (r.indexOf('new:') === 0) s += tr(' (สร้างใหม่)', ' (new)');
+          return s;
+        });
+      }
       function openMoneyStyle() {
-        const m = document.getElementById('moneyStyleModal'), box = document.getElementById('moneyStyleChoices');
-        if (!m || !box) return;
-        box.innerHTML = MONEY_STYLES.map(s => `<button type="button" data-money-style="${s.id}" class="w-full text-left bg-neutral-50 hover:bg-gold-tint border border-neutral-200 rounded-2xl p-3 cursor-pointer active:scale-[0.98] transition">
-            <span class="block text-sm font-bold text-obsidian">${s.icon} ${escapeHtml(tr(s.th, s.en))}</span>
-            <span class="block text-xs text-neutral-600 mt-0.5">${escapeHtml(tr(s.thSub, s.enSub))}</span></button>`).join('');
+        const m = document.getElementById('moneyStyleModal');
+        if (!m || !document.getElementById('moneyStyleChoices')) return;
+        msDraft = msFreshDraft();
+        renderMoneyStyle();
         m.style.display = 'flex';
       }
       function closeMoneyStyle() {
         const m = document.getElementById('moneyStyleModal');
         if (m) m.style.display = 'none';
+        msDraft = null;
         if (!state.moneyStyleAsked) { state.moneyStyleAsked = true; saveState(); }
       }
-      function applyMoneyStyle(id) {
-        const accs = state.accounts;
-        if (!accs.length) return;
-        const first = accs[0], last = accs.length > 1 ? accs[accs.length - 1] : null;
-        if (id === 'one') accs.forEach(a => { a.kind = 'spend'; });
-        else if (id === 'save') { first.kind = 'spend'; if (last) last.kind = 'savings'; }
-        else if (id === 'hold') {
-          first.kind = 'spend';
-          if (last) {
-            last.kind = 'hold';
-            if (!state.topup) state.topup = { from: last.id, to: first.id, amount: 1000 };
+      // a wallet picker: the wallets, the new ones made in earlier answers, and "➕ สร้างกระเป๋าใหม่" (+ a name box)
+      function msWalletPicker(selId, value, nameId, nameValue, label, upTo) {
+        const d = msDraft;
+        const earlier = [];
+        const p = msPlan(Object.assign({}, d, upTo < 2 ? { q2: '' } : {}, upTo < 3 ? { q3: '' } : {}, upTo < 4 ? { q4: '' } : {}));
+        const ownKey = { msMainSel: 'new:main', msSalarySel: 'new:salary', msHoldSel: 'new:hold', msCardSel: 'new:card' }[selId];
+        p.news.forEach(n => { if (n.key !== ownKey) earlier.push(n); });
+        const opts = state.accounts.map(a => `<option value="${escapeHtml(a.id)}"${a.id === value ? ' selected' : ''}>${escapeHtml(walletLabel(a))}</option>`).join('') +
+          earlier.map(n => `<option value="${escapeHtml(n.key)}"${n.key === value ? ' selected' : ''}>🆕 ${escapeHtml(n.name)}</option>`).join('') +
+          `<option value="${MS_NEW}"${value === MS_NEW ? ' selected' : ''}>➕ ${escapeHtml(tr('สร้างกระเป๋าใหม่', 'Make a new wallet'))}</option>`;
+        return `<div class="space-y-1.5">
+            <label class="block text-sm font-bold text-obsidian" for="${selId}">${escapeHtml(label)}</label>
+            <select id="${selId}" class="select min-w-0" data-ms-field="${selId}">${opts}</select>
+            ${value === MS_NEW ? `<input type="text" id="${nameId}" data-ms-text="${nameId}" class="input min-w-0" maxlength="60" autocomplete="off" placeholder="${escapeHtml(tr('ชื่อกระเป๋าใหม่', 'New wallet name'))}" aria-label="${escapeHtml(tr('ชื่อกระเป๋าใหม่', 'New wallet name'))}" value="${escapeHtml(nameValue || '')}">` : ''}
+          </div>`;
+      }
+      function msYesNo(q, value, yes, no) {
+        const btn = (v, label) => `<button type="button" data-ms-q="${q}" data-ms-v="${v}" aria-pressed="${value === v}" class="min-w-0 text-sm font-bold rounded-xl min-h-[44px] px-2 cursor-pointer border transition active:scale-95 ${value === v ? 'bg-obsidian text-gold-satin border-gold/40' : 'bg-neutral-50 text-obsidian border-neutral-200'}">${escapeHtml(label)}</button>`;
+        return `<div class="grid grid-cols-2 gap-2">${btn('yes', yes || tr('ใช่', 'Yes'))}${btn('no', no || tr('ไม่ใช่', 'No'))}</div>`;
+      }
+      function renderMoneyStyle() {
+        const box = document.getElementById('moneyStyleChoices');
+        const d = msDraft;
+        if (!box || !d) return;
+        const step = d.step;
+        const ask = t => `<p class="text-base font-bold text-obsidian leading-relaxed" id="msQuestion">${escapeHtml(t)}</p>`;
+        const hint = t => `<p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(t)}</p>`;
+        let h = `<p class="text-xs font-bold text-gold-deep" id="msProgress">${escapeHtml(step < MS_QUESTIONS ? tr(`ข้อ ${step + 1}/${MS_QUESTIONS}`, `Question ${step + 1}/${MS_QUESTIONS}`) : tr('สรุป', 'Summary'))}</p>`;
+        if (step === 0) {
+          h += ask(tr('เงินเดือนเข้าบัญชีเดียวกับที่ใช้จ่ายไหม?', 'Does your salary go into the wallet you spend from?'));
+          h += msYesNo('q1', d.q1);
+          if (d.q1) h += msWalletPicker('msMainSel', d.mainId, 'msMainName', d.mainName, tr('กระเป๋าไหนใช้จ่ายเป็นหลัก?', 'Which wallet do you spend from most?'), 1);
+          if (d.q1 === 'no') h += msWalletPicker('msSalarySel', d.salaryId, 'msSalaryName', d.salaryName, tr('เงินเดือนเข้ากระเป๋าไหน?', 'Which wallet gets your salary?'), 1);
+        } else if (step === 1) {
+          h += ask(tr('มีบัญชีเงินออมหรือลงทุนไหม?', 'Do you have a savings or investment account?'));
+          h += msYesNo('q2', d.q2, tr('มี', 'Yes'), tr('ไม่มี', 'No'));
+          if (d.q2 === 'yes') {
+            h += hint(tr('เลือกประเภทให้กระเป๋าที่เป็นเงินออมหรือลงทุน (กระเป๋าอื่นเว้นไว้)', 'Pick a type for each savings or investment wallet (leave the others)'));
+            const kindSel = (attr, id, v, withNone) => `<select class="select min-w-0 w-auto shrink-0" ${attr}="${escapeHtml(id)}" aria-label="${escapeHtml(tr('ประเภท', 'Type'))}">` +
+              (withNone ? `<option value=""${!v ? ' selected' : ''}>—</option>` : '') +
+              `<option value="savings"${v === 'savings' ? ' selected' : ''}>🐷 ${escapeHtml(tr('เงินออม', 'Savings'))}</option><option value="invest"${v === 'invest' ? ' selected' : ''}>📈 ${escapeHtml(tr('ลงทุน', 'Investment'))}</option></select>`;
+            h += state.accounts.map(a => `<div class="flex items-center justify-between gap-2"><span class="min-w-0 flex-1 truncate text-sm font-semibold text-obsidian">${escapeHtml(walletLabel(a))}</span>${kindSel('data-ms-save', a.id, d.saveKinds[a.id], true)}</div>`).join('');
+            h += `<div class="space-y-1.5"><label class="block text-sm font-bold text-obsidian" for="msSaveNewName">➕ ${escapeHtml(tr('สร้างกระเป๋าใหม่', 'Make a new wallet'))}</label>
+              <div class="flex items-center gap-2"><input type="text" id="msSaveNewName" data-ms-text="msSaveNewName" class="input min-w-0 flex-1" maxlength="60" autocomplete="off" placeholder="${escapeHtml(tr('เช่น ออมฉุกเฉิน', 'e.g. Emergency fund'))}" value="${escapeHtml(d.saveNewName)}">${kindSel('data-ms-savenew', 'kind', d.saveNewKind, false)}</div></div>`;
           }
+        } else if (step === 2) {
+          h += ask(tr('พักเงินไว้ แล้วค่อยโอนมาใช้ทีละก้อนไหม?', 'Do you park your money and move some to spend bit by bit?'));
+          h += msYesNo('q3', d.q3);
+          if (d.q3 === 'yes') {
+            h += msWalletPicker('msHoldSel', d.holdId, 'msHoldName', d.holdName, tr('กระเป๋าไหนพักเงินไว้?', 'Which wallet parks the money?'), 2);
+            h += `<div class="space-y-1.5"><label class="block text-sm font-bold text-obsidian" for="msTopupAmount">${escapeHtml(tr('โอนมาใช้ครั้งละ (ปุ่มเติมเงินหน้าแรก)', 'Move each time (Top up button on Home)'))}</label>
+              <input type="number" id="msTopupAmount" data-ms-text="msTopupAmount" class="input min-w-0" min="0" step="1" inputmode="decimal" value="${escapeHtml(d.topupAmount)}"></div>`;
+          }
+        } else if (step === 3) {
+          h += ask(tr('ใช้บัตรเครดิตไหม?', 'Do you use a credit card?'));
+          h += msYesNo('q4', d.q4);
+          if (d.q4 === 'yes') {
+            h += msWalletPicker('msCardSel', d.cardId, 'msCardName', d.cardName, tr('กระเป๋าไหนคือบัตรเครดิต?', 'Which wallet is the card?'), 3);
+            h += `<div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0"><label class="block text-xs font-bold text-obsidian mb-1" for="msCardLimit">${escapeHtml(tr('วงเงิน (ถ้ามี)', 'Limit (if any)'))}</label><input type="number" id="msCardLimit" data-ms-text="msCardLimit" class="input min-w-0" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(d.cardLimit)}"></div>
+              <div class="min-w-0"><label class="block text-xs font-bold text-obsidian mb-1" for="msCardDue">${escapeHtml(tr('วันครบกำหนด (ถ้ามี)', 'Due day (if any)'))}</label><input type="number" id="msCardDue" data-ms-text="msCardDue" class="input min-w-0" min="1" max="31" step="1" inputmode="numeric" placeholder="1–31" value="${escapeHtml(d.cardDue)}"></div></div>`;
+          }
+        } else {
+          const p = msPlan(d);
+          const lines = msSummaryLines(p);
+          h += ask(tr('แอปจะตั้งค่าแบบนี้', 'The app will set'));
+          h += lines.length ? `<ul id="msSummary" class="space-y-1.5">${lines.map(s => `<li class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm text-obsidian leading-relaxed">${escapeHtml(s)}</li>`).join('')}</ul>`
+            : `<p id="msSummary" class="text-sm text-neutral-700 leading-relaxed">${escapeHtml(tr('ไม่มีอะไรเปลี่ยน (ข้ามทุกข้อ)', 'Nothing changes (every question skipped)'))}</p>`;
+          if (p.topupNote) h += `<p class="text-xs text-amber-700 leading-relaxed">⚠️ ${escapeHtml(p.topupNote)}</p>`;
+          if (!p.spendLeft) h += `<p id="msSpendWarn" class="text-sm font-bold text-rose-600 leading-relaxed">⚠️ ${escapeHtml(tr('ต้องเหลือกระเป๋าใช้จ่ายอย่างน้อย 1 ใบ ย้อนกลับไปเลือกกระเป๋าใช้จ่ายหลักก่อน', 'At least one spending wallet must stay: go back and pick your main spending wallet'))}</p>`;
+          h += hint(tr('เปลี่ยนเองได้ทุกเมื่อที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'You can change this any time in Settings → Wallets & currencies'));
+        }
+        const navBtn = 'min-w-0 text-sm font-bold rounded-xl min-h-[44px] px-2 cursor-pointer active:scale-95 transition';
+        const back = step > 0 ? `<button type="button" id="msBackBtn" class="${navBtn} bg-neutral-100 text-obsidian">‹ ${escapeHtml(tr('ย้อน', 'Back'))}</button>` : '<span></span>';
+        if (step < MS_QUESTIONS) {
+          h += `<div class="grid grid-cols-3 gap-2">${back}<button type="button" id="msSkipQBtn" class="${navBtn} bg-white border border-neutral-200 text-neutral-700">${escapeHtml(tr('ข้าม', 'Skip'))}</button><button type="button" id="msNextBtn" class="${navBtn} bg-obsidian text-gold-satin border border-gold/40">${escapeHtml(tr('ถัดไป', 'Next'))} ›</button></div>`;
+        } else {
+          const okNow = msPlan(d).spendLeft;
+          h += `<div class="grid grid-cols-2 gap-2">${back}<button type="button" id="msApplyBtn" class="${navBtn} bg-obsidian text-gold-satin border border-gold/40${okNow ? '' : ' opacity-50'}"${okNow ? '' : ' aria-disabled="true"'}>${escapeHtml(tr('บันทึก', 'Save'))}</button></div>`;
+        }
+        box.innerHTML = h;
+        const skip = document.getElementById('moneyStyleSkipBtn');
+        if (skip) skip.textContent = tr('ยกเลิก', 'Cancel');
+      }
+      // the answer fields → the draft (selects redraw the step; typing only updates the draft)
+      const MS_FIELDS = { msMainSel: 'mainId', msSalarySel: 'salaryId', msHoldSel: 'holdId', msCardSel: 'cardId',
+        msMainName: 'mainName', msSalaryName: 'salaryName', msHoldName: 'holdName', msCardName: 'cardName',
+        msSaveNewName: 'saveNewName', msTopupAmount: 'topupAmount', msCardLimit: 'cardLimit', msCardDue: 'cardDue' };
+      function msGo(step) {
+        msDraft.step = Math.max(0, Math.min(MS_QUESTIONS, step));
+        renderMoneyStyle();
+      }
+      function msAnswer(q, v) {
+        const d = msDraft;
+        d[q] = v;
+        // sensible first picks: the salary wallet parks the money, a wallet that is not the main one is the card
+        const others = state.accounts.filter(a => a.id !== d.mainId);
+        if (q === 'q1' && v === 'no' && !d.salaryId) d.salaryId = (others[0] || {}).id || MS_NEW;
+        if (q === 'q3' && v === 'yes' && !d.holdId) d.holdId = (d.q1 === 'no' && d.salaryId) ? d.salaryId : ((others.find(a => accountKindOf(a.id) === 'hold') || others[0] || {}).id || MS_NEW);
+        if (q === 'q4' && v === 'yes' && !d.cardId) d.cardId = (state.accounts.find(a => accountKindOf(a.id) === 'credit') || {}).id || MS_NEW;
+        if (q === 'q2' && v === 'yes') state.accounts.forEach(a => { const k = accountKindOf(a.id); if ((k === 'savings' || k === 'invest') && !d.saveKinds[a.id]) d.saveKinds[a.id] = k; });
+        renderMoneyStyle();
+        const sel = { q1: 'msMainSel', q3: 'msHoldSel', q4: 'msCardSel' }[q];
+        const nameBox = sel && document.getElementById(sel.replace('Sel', 'Name'));
+        if (nameBox) nameBox.focus();
+      }
+      function applyMoneyStyle() {
+        const d = msDraft;
+        if (!d) return;
+        const p = msPlan(d);
+        if (!p.spendLeft) { triggerToast(tr('ต้องเหลือกระเป๋าใช้จ่ายอย่างน้อย 1 ใบ', 'Keep at least one spending wallet'), '⚠️'); return; }
+        const realId = {};
+        const cur = msNewCurrency();
+        p.news.forEach(n => {
+          const acc = { id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: n.name, currency: cur, kind: 'spend' };
+          state.accounts.push(acc);
+          realId[n.key] = acc.id;
+        });
+        const real = r => realId[r] || r;
+        const accOf = r => state.accounts.find(a => a.id === real(r));
+        Object.keys(p.kinds).forEach(r => { const a = accOf(r); if (a) a.kind = p.kinds[r]; });
+        if (p.mainRef && accOf(p.mainRef)) state.defaultAccountId = real(p.mainRef);
+        if (p.salaryRef && accOf(p.salaryRef)) state.salaryAccountId = real(p.salaryRef);
+        if (p.topup) state.topup = { from: real(p.topup.from), to: real(p.topup.to), amount: p.topup.amount };
+        if (p.cardRef && p.card) {
+          const a = accOf(p.cardRef);
+          if (a && p.card.limit) a.limit = p.card.limit;
+          if (a && p.card.dueDay) a.dueDay = p.card.dueDay;
         }
         state.moneyStyleAsked = true;
         saveState();
         closeMoneyStyle();
-        renderAccounts();
         renderAll();
-        triggerToast(tr('ตั้งประเภทบัญชีแล้ว เปลี่ยนเองได้ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Wallet types set. Change them in Settings → Wallets & currencies'), '🧭', { duration: 6000 });
+        triggerToast(tr('ตั้งค่ากระเป๋าแล้ว เปลี่ยนเองได้ที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน', 'Wallets set. Change them in Settings → Wallets & currencies'), '🧭', { duration: 6000 });
       }
       (function wireMoneyStyle() {
         const box = document.getElementById('moneyStyleChoices');
-        if (box) box.addEventListener('click', e => { const b = e.target.closest('[data-money-style]'); if (b) applyMoneyStyle(b.getAttribute('data-money-style')); });
+        if (box) {
+          box.addEventListener('click', e => {
+            if (!msDraft) return;
+            const a = e.target.closest('[data-ms-q]');
+            if (a) { msAnswer(a.getAttribute('data-ms-q'), a.getAttribute('data-ms-v')); return; }
+            if (e.target.closest('#msBackBtn')) { msGo(msDraft.step - 1); return; }
+            if (e.target.closest('#msNextBtn')) { msGo(msDraft.step + 1); return; }
+            if (e.target.closest('#msSkipQBtn')) { msDraft['q' + (msDraft.step + 1)] = ''; msGo(msDraft.step + 1); return; }
+            if (e.target.closest('#msApplyBtn')) applyMoneyStyle();
+          });
+          box.addEventListener('change', e => {
+            if (!msDraft) return;
+            const t = e.target;
+            if (t.hasAttribute('data-ms-save')) { msDraft.saveKinds[t.getAttribute('data-ms-save')] = t.value; return; }
+            if (t.hasAttribute('data-ms-savenew')) { msDraft.saveNewKind = t.value; return; }
+            const f = MS_FIELDS[t.id];
+            if (!f) return;
+            msDraft[f] = t.value;
+            if (t.tagName === 'SELECT') {
+              renderMoneyStyle();
+              const nb = document.getElementById(t.id.replace('Sel', 'Name'));
+              if (nb && t.value === MS_NEW) nb.focus();
+            }
+          });
+          box.addEventListener('input', e => {
+            if (!msDraft) return;
+            const f = MS_FIELDS[e.target.id];
+            if (f && e.target.tagName === 'INPUT') msDraft[f] = e.target.value;
+          });
+        }
         const skip = document.getElementById('moneyStyleSkipBtn');
         if (skip) skip.addEventListener('click', closeMoneyStyle);
         const open = document.getElementById('moneyStyleOpenBtn');
@@ -772,6 +1160,7 @@
         if (typeof closeOnOutsideTap === 'function') closeOnOutsideTap('moneyStyleModal', closeMoneyStyle);
       })();
       window.openMoneyStyle = openMoneyStyle;
+      window.msPlan = d => msPlan(Object.assign(msFreshDraft(), d)); // (for the tests)
 
       // the top up button: settings (from / to / amount) and the one-tap transfer on Home
       function topupValid() {

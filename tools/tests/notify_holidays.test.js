@@ -110,7 +110,7 @@ await (async () => {
   cb.checked = true; cb.dispatchEvent(new b.w.Event('change', { bubbles: true })); await sleep(60);
   await openModal(b);
   ok(titles(b).some(t => /ใกล้แตะวงเงิน/.test(t)), 'switching back on restores it');
-  ok(/เปิด 14 จาก 14/.test(b.d.getElementById('settingsSummary-notify').textContent) /* 2.0: + เตือนก่อนวันหยุด */, 'settings summary: ' + b.d.getElementById('settingsSummary-notify').textContent);
+  ok(/เปิด 15 จาก 15/.test(b.d.getElementById('settingsSummary-notify').textContent) /* 2.0: + เตือนก่อนวันหยุด, + บัตรเครดิตใกล้ครบกำหนด */, 'settings summary: ' + b.d.getElementById('settingsSummary-notify').textContent);
 
   // 9. cap of 3 + acknowledge flow
   b = await open('2026-06-29', base({

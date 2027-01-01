@@ -43,7 +43,7 @@
       // data-action="functionName" (and optional data-arg="text"). One listener runs window[functionName](arg).
       // 1.70: only these functions can be started this way (never alert, eval or any other global)
       var DATA_ACTIONS = new Set(['acknowledgeAllNotifications', 'closeEditModal', 'closeFactoryResetModal', 'closeGoalPicker', 'closeManual',
-        'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'deleteActiveTransaction', 'dismissVaultBanner',
+        'closeNotificationCenterModal', 'closePaycheckPromptModal', 'closeSavingsPickerModal', 'closeWalletScreen', 'toggleAddAccountForm', 'deleteActiveTransaction', 'dismissVaultBanner',
         'openEditModal', 'openCsvImport', 'openLevelSheet', 'openManual', 'openNotificationCenterModal', 'openPaycheckPromptModal', 'openSettingsSection', 'triggerExportVaultJson',
         'triggerFactoryResetModal', 'triggerImportVaultJson']);
       document.addEventListener('click', e => {

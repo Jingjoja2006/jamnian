@@ -886,7 +886,7 @@ await (async () => {
   ok(/Time: 🌄 09:30 → ☀️ 14:00/.test(T(b.d.getElementById('actionConfirmModal'))), 'English change line: ' + T(b.d.getElementById('actionConfirmModal')).slice(0, 140));
 
   // ---------- 10. automatic entries carry no time ----------
-  ok((html.match(/stampNewTx\(/g) || []).length === 9, 'stampNewTx: 1 definition + 8 user entry points (chat x4 incl. savings x2, quick buttons, receipt, 2.0 top-up button): ' + (html.match(/stampNewTx\(/g) || []).length);
+  ok((html.match(/stampNewTx\(/g) || []).length === 10, 'stampNewTx: 1 definition + 9 user entry points (chat x4 incl. savings x2, quick buttons, receipt, 2.0 top-up button, 2.0 💳 pay the card): ' + (html.match(/stampNewTx\(/g) || []).length);
   b = await open(base({ recurring: [{ id: 'rc1', title: 'ค่าเน็ต', amount: 599, dayOfMonth: 1, accountId: 'main', lastProcessedMonth: '2026-11' }] }), '2026-12-15T09:00:00');
   await sleep(300);
   const rec = (st(b.w).transactions || []).filter(x => /tx_rec_/.test(x.id));

@@ -375,7 +375,7 @@
       // 2.0: this phone has something of its own (not only entries: wallets, goals, bills, installments)
       function phoneHasOwnData() {
         return state.transactions.length > 0 || (state.goals || []).length > 0 || (state.installments || []).length > 0 || (state.debts || []).length > 0 ||
-          (state.recurring || []).length > 0 || (state.accounts || []).length > 1 || (state.accounts || []).some(a => Number(a.opening));
+          (state.recurring || []).length > 0 || (state.accounts || []).length > 1 || (state.accounts || []).some(a => Number(a.opening) || Number(a.limit));
       }
       function restoreCountsText(p) {
         const n = k => Array.isArray(p[k]) ? p[k].length : 0;
@@ -440,7 +440,7 @@
       window.mergeDebtLists = mergeDebtLists; // for the tests
 
       // 2.0: settings of this phone that an older file does not have stay as they are on "replace"
-      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates'];
+      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked', 'fxRates', 'cardPayRound'];
       // 2.0: entries that name a wallet the file does not have get that wallet back (name and currency from the entry)
       function addMissingWallets() {
         const have = new Set(state.accounts.map(a => a.id));

@@ -625,10 +625,10 @@ await (async () => {
 
   // ---------- 5. notification choices in Settings → จำเนียรบอก (2.0) ----------
   w.openSettingsSection('notify'); await sleep(20);
-  ok(active(d) === 'screen-settings' && det('notify').open && d.querySelectorAll('#notifyPrefsList [data-notify-type]').length === 14, 'the "notify" link opens Settings → จำเนียรบอก with the 14 choices (2.0: + เตือนก่อนวันหยุด)');
+  ok(active(d) === 'screen-settings' && det('notify').open && d.querySelectorAll('#notifyPrefsList [data-notify-type]').length === 15, 'the "notify" link opens Settings → จำเนียรบอก with the 15 choices (2.0: + เตือนก่อนวันหยุด, + บัตรเครดิต)');
   ok([...d.querySelectorAll('#notifyPrefsList [data-notify-type]')].every(i => i.classList.contains('sr-only') && i.nextElementSibling && i.nextElementSibling.classList.contains('jn-switch')), '2.0: each choice is an on/off switch like the categories');
   const cb = d.querySelector('[data-notify-type="installment"]'); cb.checked = false; fire(w, cb, 'change'); await sleep(20);
-  ok(st(w).notifyPrefs.installment === false && /เปิด 13 จาก 14/.test(d.getElementById('settingsSummary-notify').textContent), 'switching one off is saved: ' + d.getElementById('settingsSummary-notify').textContent);
+  ok(st(w).notifyPrefs.installment === false && /เปิด 14 จาก 15/.test(d.getElementById('settingsSummary-notify').textContent), 'switching one off is saved: ' + d.getElementById('settingsSummary-notify').textContent);
   det('notify').open = false; await sleep(20);
   w.switchScreen('screen-chat'); await sleep(20);
   w.openNotificationCenterModal(); await sleep(30);

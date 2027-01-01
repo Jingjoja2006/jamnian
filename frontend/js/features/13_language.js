@@ -49,7 +49,7 @@
           '(เพิ่มเอง)': '(yours)',
           // wallets and currencies
           'กระเป๋าเงินและสกุลเงิน': 'Wallets & currencies', 'ชื่อบัญชี': 'Account name', 'ประเภทบัญชี': 'Account type', '💵 ใช้จ่าย': '💵 Spending', '🅿️ พักเงิน': '🅿️ Holding', '🐷 เงินออม': '🐷 Savings', '📈 ลงทุน': '📈 Investment',
-        'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
+        'ยอดยกมา (ถ้ามี)': 'Opening amount (if any)', '🧭 เลือกแบบการใช้เงินของฉัน': '🧭 Choose how I use my money', '🧭 ตั้งค่าตามการใช้เงินของฉัน': '🧭 Set up by how I use my money', '+ เพิ่มกระเป๋า': '+ Add wallet', '🧭 คุณใช้เงินแบบไหน?': '🧭 How do you use your money?',
         'แอปจะตั้งประเภทบัญชีให้ เพื่อให้ "เงินเหลือ" ตรงกับที่คุณใช้จริง เปลี่ยนเองได้ทีหลังทุกเมื่อ': 'The app sets the wallet types so "money left" matches how you really use money. You can change them any time',
         'ไว้ทีหลัง': 'Later', '🔁 ปุ่มเติมเงิน (หน้าแรก)': '🔁 Top-up button (Home)', 'แตะครั้งเดียว บันทึกการโอนจากบัญชีหนึ่งไปอีกบัญชี ตามยอดที่ตั้งไว้ • ใส่ 0 เพื่อปิดปุ่ม': 'One tap saves a transfer of the set amount from one wallet to another • enter 0 to turn it off',
         'จากบัญชี': 'From', 'ไปบัญชี': 'To', 'ครั้งละ (บาท)': 'Amount each time (baht)', 'เช่น 1000': 'e.g. 1000', '📆 วางแผนล่วงหน้า': '📆 Plan ahead', '💼 ยอดรวมบัญชี': '💼 All wallets', 'สกุลเงิน': 'Currency', 'เช่น บัญชีเงินออม': 'e.g. Savings account',
@@ -704,7 +704,9 @@
         });
         // ----- 2.0: wallets (rename / default), the salary wallet, holiday reminders -----
         Object.assign(W, {
-          'เงินเดือนเข้ากระเป๋า': 'Salary goes to', 'เตือนก่อนวันหยุด': 'Before a holiday'
+          'เงินเดือนเข้ากระเป๋า': 'Salary goes to', 'เตือนก่อนวันหยุด': 'Before a holiday',
+          // 2.0: credit cards and the money-style questions
+          'บัตรเครดิตใกล้ครบกำหนดชำระ': 'Credit card payment due', '💳 บัตรเครดิต': '💳 Credit card'
         });
         R.unshift([/^เวลา: (.+) → (.+)$/, m => 'Time: ' + q(m[1]) + ' → ' + q(m[2])]);
         i18nCache = { W, R };

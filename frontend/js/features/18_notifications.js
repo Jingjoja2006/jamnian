@@ -42,7 +42,8 @@
         holiday:       { label: 'วันหยุดธนาคารและการเลื่อนรอบงบ' },
         holidaysoon:   { label: 'เตือนก่อนวันหยุด' },
         installment:   { label: 'รายการผ่อน (ก่อนวันตัด งวดสุดท้าย ผ่อนจบ)' },
-        debt:          { label: 'หนี้ยืมที่ค้างนานเกิน 30 วัน' }
+        debt:          { label: 'หนี้ยืมที่ค้างนานเกิน 30 วัน' },
+        carddue:       { label: 'บัตรเครดิตใกล้ครบกำหนดชำระ' }
       };
       const NOTIFY_SEVERITY_RANK = { urgent: 0, warning: 1, info: 2 };
       const MAX_VISIBLE_NOTIFICATIONS = 3;
@@ -229,6 +230,12 @@
             { label: 'ดูรายการผ่อน', kind: 'settings', arg: 'installments' });
         });
 
+        // 3b2. 2.0: a credit card with money owed: 3 days before, 1 day before and on its due day
+        if (notifyEnabled('carddue')) {
+          cardDueNotes().forEach(n => add('carddue', n.days === 0 ? 'urgent' : 'warning', n.key, '💳', n.title, n.desc,
+            { label: tr('💳 ชำระบัตร', '💳 Pay the card'), kind: 'cardpay', arg: n.id }));
+        }
+
         // 3c. 2.0: a debt open for more than 30 days: one reminder per week, for the 3 oldest (info only)
         if (notifyEnabled('debt')) {
           const weekNo = Math.floor(daysBetweenStr('2024-01-01', todayStr) / 7);
@@ -372,6 +379,8 @@
           triggerExportVaultJson();
         } else if (action.kind === 'paycheck') {
           openPaycheckPromptModal();
+        } else if (action.kind === 'cardpay') {
+          openCardPay(action.arg);
         } else if (action.kind === 'stats') {
           statsRangeKind = ''; statsRangePicked = true;
           if (statsStartDate) statsStartDate.value = action.arg.start;
@@ -566,7 +575,8 @@
       // remembered (state.salaryAccountId), else the default wallet. Savings / investment wallets can be chosen, but
       // salary put there is not this cycle's income (isCycleIncome), and the note under the list says so.
       function paycheckWallets() {
-        return state.accounts.filter(a => normalizeCurrencyCode(a.currency) === 'THB');
+        // 2.0: a salary never goes to a credit card
+        return state.accounts.filter(a => normalizeCurrencyCode(a.currency) === 'THB' && accountKindOf(a.id) !== 'credit');
       }
       function paycheckDefaultWallet() {
         const list = paycheckWallets();

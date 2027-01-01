@@ -46,4 +46,5 @@ The number at the start of a file name is its place in the build order across bo
 - `10_budget.js` sits here although it is mostly rules (account balances, what counts as spending, `isDebtTx`): it also has two small render functions (`renderAccountBalances`, `renderNextCyclePreview`), so it is not pure core.
 - `22b_xp_ui.js`: (2.0) the level screens (header row, level sheet, level-up pop-up, share card).
 - `07b_debts.js`: (2.0) Plan → หนี้ยืม (money lent / borrowed, repayments) and หารบิล (split a bill). Its entries use the built-in category `debt` (`isDebtTx` in `10_budget.js`): they move wallet balances but are in no total.
+- `11b_credit_card.js`: (2.0) credit-card wallets (kind `credit`): `cardInfo` (owed / overpaid, installments left, limit left), the Home card rows, the card settings panel, the "💳 ชำระบัตร" pop-up (a transfer into the card) and the due-day reminders (`carddue`). The money-style questions ("เลือกแบบการใช้เงินของฉัน") are in `11_tags_accounts.js`.
 - `26_manual.js`: (1.81) the user manual shown in the app (Settings → คู่มือการใช้งาน), Thai and English; it is the last part and closes the app scope.

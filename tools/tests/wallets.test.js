@@ -362,24 +362,32 @@ await (async () => {
   b = await open(base({ accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB' }, { id: 'b3', name: 'New', currency: 'THB' }],
     transactions: [tx('o1', { date: '2026-11-05', accountId: 'b2', accountName: 'Bank' }), tx('o2', { date: '2026-12-10', accountId: 'b3', accountName: 'New' })] }));
   ({ w, d } = b);
-  const kindSel = id => d.querySelector('[data-account-kind="' + id + '"]');
+  // 2.0 (wallet page): the type is chosen on the wallet's page: tap the wallet row, tap "ประเภท", tap one of the 5 types
   const kindOf = id => ((st(w) || {}).accounts || []).find(a => a.id === id).kind;
-  ok(!!kindSel('b2') && !!kindSel('b3'), 'the wallet list has a type selector per wallet');
-  kindSel('b2').value = 'savings'; fire(w, kindSel('b2'), 'change'); await sleep(150);
-  ok(modalOpen(d, 'actionConfirmModal') && kindOf('b2') !== 'savings' && kindSel('b2').value === 'spend', 'older entries: the confirm pop-up opens, the type is not changed yet: ' + kindOf('b2') + ' / ' + kindSel('b2').value);
+  const pageOpen = () => { const s = d.getElementById('walletScreen'); return !!s && s.style.display === 'block'; };
+  const setKind = async (id, k) => {
+    if (!pageOpen() || !d.querySelector('[data-kind-open="' + id + '"]')) d.querySelector('[data-wallet-open="' + id + '"]').click();
+    if (!d.querySelector('[data-kind-panel="' + id + '"]')) d.querySelector('[data-kind-open="' + id + '"]').click();
+    d.querySelector('[data-kind-panel="' + id + '"] [data-kind-set="' + k + '"]').click();
+  };
+  const kindShown = id => { const p = d.querySelector('[data-kind-panel="' + id + '"] [aria-pressed="true"]'); return p ? p.getAttribute('data-kind-set') : ''; };
+  d.querySelector('[data-wallet-open="b2"]').click(); d.querySelector('[data-kind-open="b2"]').click();
+  ok(d.querySelectorAll('[data-kind-panel="b2"] [data-kind-set]').length === 5 && kindShown('b2') === 'spend' && [...d.querySelectorAll('[data-kind-panel="b2"] [data-kind-set]')].every(x => T(x).length > 12), 'the wallet page offers the 5 types, each with a hint, the current one marked');
+  await setKind('b2', 'savings'); await sleep(150);
+  ok(modalOpen(d, 'actionConfirmModal') && kindOf('b2') !== 'savings' && kindShown('b2') === 'spend', 'older entries: the confirm pop-up opens, the type is not changed yet: ' + kindOf('b2') + ' / ' + kindShown('b2'));
   d.getElementById('actionConfirmOkBtn').click(); await sleep(200);
-  ok(await until(() => kindOf('b2') === 'savings') && !modalOpen(d, 'actionConfirmModal') && kindSel('b2').value === 'savings', 'after "change type" the wallet is savings: ' + kindOf('b2'));
+  ok(await until(() => kindOf('b2') === 'savings') && !modalOpen(d, 'actionConfirmModal') && /เงินออม/.test(T(d.querySelector('[data-kind-open="b2"]'))), 'after "change type" the wallet is savings: ' + kindOf('b2'));
   // cancel keeps the old type
-  kindSel('b2').value = 'spend'; fire(w, kindSel('b2'), 'change'); await sleep(150);
+  await setKind('b2', 'spend'); await sleep(150);
   ok(modalOpen(d, 'actionConfirmModal') && kindOf('b2') === 'savings', 'savings → spend also asks, type still savings');
   const cancelBtn = d.getElementById('actionConfirmCancelBtn');
   if (cancelBtn) cancelBtn.click(); await sleep(150);
   ok(!modalOpen(d, 'actionConfirmModal') && kindOf('b2') === 'savings', 'cancel keeps the type');
   // no entries before this cycle: changes at once
-  kindSel('b3').value = 'savings'; fire(w, kindSel('b3'), 'change'); await sleep(200);
+  await setKind('b3', 'savings'); await sleep(200);
   ok(!modalOpen(d, 'actionConfirmModal') && await until(() => kindOf('b3') === 'savings'), 'no older entries: the type changes at once, no pop-up: ' + kindOf('b3'));
   // the same group (spend ↔ hold) never asks
-  kindSel('main').value = 'hold'; fire(w, kindSel('main'), 'change'); await sleep(150);
+  await setKind('main', 'hold'); await sleep(150);
   ok(!modalOpen(d, 'actionConfirmModal'), 'spend → hold does not ask');
   ok(b.errors.length === 0, 'no errors (10): ' + JSON.stringify(b.errors));
 
@@ -396,6 +404,7 @@ await (async () => {
   const labels = [].concat(optTexts('topupFromSelect'), optTexts('topupToSelect'), [...d.querySelectorAll('[data-wallet-name]')].map(T), T(d.getElementById('accountBalancesList')));
   ok(labels.length > 8 && !labels.some(x => EMO2.test(x)), 'A: no wallet label has the same emoji twice: ' + labels.filter(x => EMO2.test(x)).join(' | '));
   ok(optTexts('topupToSelect').includes('💵 บัญชีหลัก (เงินสด)') && optTexts('topupToSelect').includes('🐷 ออม') && optTexts('topupToSelect').includes('🅿️ พักเงิน'), 'A: a name without an emoji gets the type icon, one with an emoji keeps its own: ' + optTexts('topupToSelect').join(', '));
+  d.querySelector('[data-wallet-open="hd"]').click();
   d.querySelector('[data-remove-account="hd"]').click(); await sleep(60);
   const mv = optTexts('walletMoveTarget');
   ok(modalOpen(d, 'walletMoveModal') && mv.length === 3 && !mv.some(x => EMO2.test(x)) && !EMO2.test(T(d.getElementById('walletMoveTitle'))), 'A: the delete / move pop-up lists each wallet with one icon: ' + mv.join(', '));
@@ -405,6 +414,7 @@ await (async () => {
   ok(tq2 && T(tq2) === 'เติมเงิน 500' && /\btopup-chip\b/.test(tq2.className) && /rounded-xl/.test(tq2.className) && /px-3\.5 py-2/.test(tq2.className) && !/🔁/.test(T(tq2)) && /บัญชีหลัก/.test(tq2.getAttribute('aria-label')), 'H: top-up chip "เติมเงิน 500", calm colour class, aria-label has the wallet: ' + (tq2 ? T(tq2) + ' | ' + tq2.className + ' | ' + tq2.getAttribute('aria-label') : 'none'));
   ok(/\.topup-chip \{[^}]*background-color/.test(html) && /html\.theme-dark \.topup-chip \{/.test(html), 'H: the chip colour has a light and a dark style');
   // B. rename: the entries follow the new name; empty or too long names are refused
+  d.querySelector('[data-wallet-open="main"]').click();
   d.querySelector('[data-wallet-rename="main"]').click(); await sleep(30);
   let ri = d.getElementById('walletRenameInput');
   ok(!!ri && ri.value === '💵 บัญชีหลัก (เงินสด)' && ri.getAttribute('maxlength') === '60', 'B: rename opens an input with the current name');
@@ -417,7 +427,11 @@ await (async () => {
   ok(s.accounts.find(a => a.id === 'main').name === 'เงินสดติดตัว' && s.transactions.find(t => t.id === 'w1').accountName === 'เงินสดติดตัว' && s.transactions.find(t => t.id === 'w3').toAccountName === 'เงินสดติดตัว' && s.transactions.find(t => t.id === 'w2').accountName === 'พักเงิน' && !d.getElementById('walletRenameInput'), 'B: renamed; its entries (also as a transfer target) follow, others stay');
   ok(T(d.querySelector('[data-wallet-name="main"]')) === '💵 เงินสดติดตัว', 'B: the renamed spending wallet now gets the 💵 icon: ' + T(d.querySelector('[data-wallet-name="main"]')));
   // B. default wallet
-  ok(!!d.querySelector('[data-wallet-default="main"]') && !d.querySelector('[data-wallet-make-default="main"]') && !!d.querySelector('[data-wallet-make-default="b2"]'), 'B: old data: the first wallet carries "⭐ หลัก", the others a "ตั้งเป็นกระเป๋าหลัก" button');
+  ok(!!d.querySelector('[data-wallet-default="main"]') && d.querySelector('[data-wallet-make-default="main"]').checked && /เลือกกระเป๋าอื่นเป็นหลักแทน/.test(T(d.getElementById('walletScreenBody'))), 'B: old data: the first wallet carries "⭐ หลัก" in the list; its page has the switch on with "เลือกกระเป๋าอื่นเป็นหลักแทน"');
+  d.querySelector('[data-wallet-make-default="main"]').click(); await sleep(60);
+  ok(st(w).defaultAccountId !== 'b2' && d.querySelector('[data-wallet-make-default="main"]').checked && /เลือกกระเป๋าอื่นเป็นหลักแทน/.test(T(d.getElementById('toastMessage'))), 'B: the default wallet cannot be switched off: it says to choose another one');
+  d.querySelector('[data-wallet-open="b2"]').click();
+  ok(!d.querySelector('[data-wallet-make-default="b2"]').checked && !!d.querySelector('[data-wallet-open="b2"]'), 'B: another wallet\'s page has the switch off');
   d.querySelector('[data-wallet-make-default="b2"]').click(); await sleep(60);
   ok(st(w).defaultAccountId === 'b2' && d.getElementById('transactionAccountSelect').value === 'b2' && !!d.querySelector('[data-wallet-default="b2"]') && !d.querySelector('[data-wallet-default="main"]'), 'B: ⭐ makes Bank the default and picks it in the entry box');
   ok(b.errors.length === 0, 'no errors (11a): ' + JSON.stringify(b.errors));
@@ -439,23 +453,26 @@ await (async () => {
   ok(!!d.querySelector('[data-wallet-default="main"]') && d.getElementById('transactionAccountSelect').value === 'main', 'B: an unknown default wallet is not kept (the first wallet is used)');
   b = await open(Object.assign(base({ accounts: [{ id: 'sv', name: 'ออม', currency: 'THB', kind: 'savings' }, { id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB' }], defaultAccountId: 'b2' })));
   ({ w, d } = b);
+  d.querySelector('[data-wallet-open="b2"]').click();
   d.querySelector('[data-remove-account="b2"]').click(); await sleep(60);
   const delB = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /ลบกระเป๋า/.test(T(x)));
   if (delB) delB.click(); await sleep(80);
   ok(!st(w).accounts.some(a => a.id === 'b2') && st(w).defaultAccountId === 'main' && d.getElementById('transactionAccountSelect').value === 'main', 'B: deleting the default wallet makes the first spending wallet the default: ' + st(w).defaultAccountId);
+  ok(!pageOpen() && !d.querySelector('[data-wallet-open="b2"]'), 'B: after deleting, the wallet page closes back to the list');
   // I. the opening amount and the bank match are buttons; one panel at a time
-  ok(!d.querySelector('[data-account-opening]') && /^💼 ยอดยกมา$/.test(T(d.querySelector('[data-opening-open="main"]'))) && /ปรับยอดให้ตรงกับธนาคาร/.test(T(d.querySelector('[data-reconcile="main"]'))), 'I: no opening-amount box in the row, two buttons instead');
+  d.querySelector('[data-wallet-open="main"]').click();
+  ok(!d.querySelector('[data-account-opening]') && /^💼 ยอดยกมา ›$/.test(T(d.querySelector('[data-opening-open="main"]'))) && /ปรับยอดให้ตรงกับธนาคาร/.test(T(d.querySelector('[data-reconcile="main"]'))), 'I: no opening-amount box on the wallet page, two rows instead: ' + T(d.querySelector('[data-opening-open="main"]')));
   d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
   d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
-  ok(!d.getElementById('reconcileInput') && !!d.getElementById('walletOpeningInput') && /เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ/.test(T(d.querySelector('[data-wallet-row="main"]'))), 'I: opening the opening-amount panel closes the bank panel; it explains the amount');
+  ok(!d.getElementById('reconcileInput') && !!d.getElementById('walletOpeningInput') && /เงินที่มีอยู่ก่อนเริ่มใช้แอป ไม่นับเป็นรายรับ/.test(T(d.getElementById('walletScreenBody'))), 'I: opening the opening-amount panel closes the bank panel; it explains the amount');
   d.getElementById('walletOpeningInput').value = '5000'; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
-  ok(st(w).accounts.find(a => a.id === 'main').opening === 5000 && !d.getElementById('walletOpeningInput') && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา 5,000', 'I: saved; the button shows the amount: ' + T(d.querySelector('[data-opening-open="main"]')));
+  ok(st(w).accounts.find(a => a.id === 'main').opening === 5000 && !d.getElementById('walletOpeningInput') && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา 5,000 ›', 'I: saved; the row shows the amount: ' + T(d.querySelector('[data-opening-open="main"]')));
   d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
   d.querySelector('[data-wallet-panel-close="main"]').click(); await sleep(30);
   ok(!d.getElementById('walletOpeningInput') && st(w).accounts.find(a => a.id === 'main').opening === 5000, 'I: cancel closes the panel, nothing changes');
   d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
   d.getElementById('walletOpeningInput').value = ''; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
-  ok(!('opening' in st(w).accounts.find(a => a.id === 'main')) && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา', 'I: an empty amount removes the opening amount');
+  ok(!('opening' in st(w).accounts.find(a => a.id === 'main')) && T(d.querySelector('[data-opening-open="main"]')) === '💼 ยอดยกมา ›', 'I: an empty amount removes the opening amount');
   ok(b.errors.length === 0, 'no errors (11b): ' + JSON.stringify(b.errors));
 
   // C. holiday reminders: Thu 15 + Fri 16 Apr 2027 are bank holidays → Thu–Sun = 4 days off; Mon 3 May is the user's own
@@ -553,7 +570,547 @@ await (async () => {
 })();
 }
 
+// ==================== part: v200c ====================
+async function part_v200c() {
+// 2.0: A. the credit-card wallet (💳 บัตรเครดิต): numbers, Home group, pay modal (full / round-off / any amount),
+// reminders, card settings, sanitizer, restore, privacy, English.
+// B. "เลือกแบบการใช้เงินของฉัน" as short questions: each question, skip, new wallets, summary, save, cancel,
+// the at-least-one-spending-wallet rule, English.
+const fs = require('fs');
+const path = require('path');
+const { boot, sleep } = require('./harness');
+const ROOT = fs.existsSync(path.join(__dirname, '..', '..', 'JamNian.html')) ? path.join(__dirname, '..', '..') : 'd:/JamNian';
+const FILE = path.join(ROOT, 'JamNian.html');
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const TH = /[\u0E01-\u0E3A\u0E40-\u0E5B]/; // Thai letters (not the baht sign ฿)
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const base = o => Object.assign({ schemaVersion: 9, savedAt: 1, lang: 'th', dateEra: 'ce', simpleMode: false, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15,
+  vaultInitialized: true, planTabHintShown: true, firstBackupTipShown: true, moneyStyleAsked: true, lastSalaryProcessedCycle: '2099-01-01', notifyPrefs: { paycheck: false },
+  budget: { amount: 9000, limitOn: true, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [], favorites: [] }, o);
+async function open(state, iso) {
+  const b = boot(FILE, { beforeParse: freeze(iso || '2026-12-15'),
+    storage: Object.assign({ jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) }, state.lang === 'en' ? { jamnian_lang_v1: 'en' } : {}) });
+  await sleep(550);
+  const pp = b.d.getElementById('paycheckPromptModal'); if (pp) pp.style.display = 'none';
+  return b;
+}
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const fire = (w, el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true, cancelable: true }));
+const tx = (id, o) => Object.assign({ id, date: '2026-12-10', note: 'ข้าว', amount: 100, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+const modalOpen = (d, id) => { const m = d.getElementById(id); return !!m && m.style.display === 'flex'; };
+const setVal = (w, el, v, ev) => { el.value = v; fire(w, el, ev || 'change'); };
+const ACCS = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank', currency: 'THB', opening: 1234.75 },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'b2' }, { id: 'us', name: 'USD', currency: 'USD', opening: 50 }];
+const INST = () => [{ id: 'in1', title: 'TV', total: 7560, months: 10, dayOfMonth: 20, paidCount: 2, startDate: '2026-10-01', lastProcessedMonth: '2026-11', accountId: 'kc' }];
+const SWIPE = () => [tx('s1', { amount: 113.75, accountId: 'kc', accountName: 'KTC', note: 'ร้านกาแฟ' }), tx('inc', { type: 'income', tagId: 'salary', tagName: 'เงินเดือน', note: 'เงินเดือน', amount: 30000, date: '2026-12-01' })];
+const cardState = o => base(Object.assign({ accounts: ACCS(), installments: INST(), transactions: SWIPE() }, o));
+
+await (async () => {
+  // ---------- A1. the numbers of a card ----------
+  let b = await open(cardState({}));
+  let { w, d } = b;
+  const kc = () => st(w).accounts.find(a => a.id === 'kc');
+  let ci = w.cardInfo(kc());
+  ok(ci.owed === 113.75 && ci.overpaid === 0 && ci.instLeft === 6048 && ci.limit === 120000 && ci.available === 113838.25,
+    'A1: limit 120,000, owed 113.75, installment 7,560 / 10 with 2 paid → 6,048 left → available 113,838.25: ' + JSON.stringify(ci));
+  const homeTxt = () => T(d.getElementById('accountBalancesList'));
+  let h = homeTxt();
+  ok(/💳 บัตรเครดิต \(ไม่รวมในยอดใช้ได้\)/.test(h) && /KTC/.test(h) && /ค้างชำระ ฿113\.75/.test(h), 'A1: Home: own group "บัตรเครดิต", "ค้างชำระ ฿113.75": ' + h);
+  ok(/วงเงินคงเหลือ ฿113,838\.25 \/ ฿120,000\.00/.test(h) && /ผ่อนในบัตร ฿6,048\.00/.test(h) && /ครบกำหนด/.test(h), 'A1: Home: limit left / limit, installments on the card, due date: ' + h);
+  ok(/รวมเงินที่ใช้ได้ \(บาท\) ?฿31,234\.75/.test(h), 'A1: the card is not in "รวมเงินที่ใช้ได้" (Cash 30,000 + Bank 1,234.75, not − 113.75): ' + h);
+  ok(!!d.querySelector('[data-card-pay="kc"]') && d.querySelector('[data-card-pay="kc"]').className.includes('min-h-[44px]'), 'A1: a "💳 ชำระบัตร" button, 44 px');
+  ok(T(d.getElementById('cashflowLivingText')) === '-฿113.75', 'A1: a swipe is ordinary spending (lifestyle) on the salary card: ' + T(d.getElementById('cashflowLivingText')));
+  const cf = () => ['cashflowIncomeText', 'cashflowBillsText', 'cashflowSavingsText', 'cashflowLivingText', 'cashflowNetRemainingText'].map(id => T(d.getElementById(id))).join(' | ');
+  const cf0 = cf();
+
+  // ---------- A2. the pay modal ----------
+  d.querySelector('[data-card-pay="kc"]').click(); await sleep(40);
+  const pm = d.getElementById('cardPayModal');
+  ok(modalOpen(d, 'cardPayModal') && /💳 ชำระบัตร KTC/.test(T(d.getElementById('cardPayTitle'))), 'A2: the pay modal opens: ' + T(d.getElementById('cardPayTitle')));
+  const fromOpts = [...d.getElementById('cardPayFrom').options].map(o => o.value);
+  ok(d.getElementById('cardPayFrom').value === 'b2' && fromOpts.join(',') === 'main,b2', 'A2: pay-from = the card\'s pay-from wallet; same currency only, not the card, not USD: ' + fromOpts.join(','));
+  const full = d.querySelector('[data-card-quick="full"]');
+  ok(full && /จ่ายเต็มยอดค้าง ฿113\.75/.test(T(full)), 'A2: "จ่ายเต็มยอดค้าง ฿113.75": ' + T(full));
+  full.click(); await sleep(20);
+  ok(d.getElementById('cardPayAmount').value === '113.75' && /หลังจ่าย: Bank เหลือ ฿1,121\.00 • บัตร ไม่มียอดค้าง/.test(T(d.getElementById('cardPayAfter'))), 'A2: full: live "หลังจ่าย": ' + T(d.getElementById('cardPayAfter')));
+  let rb = d.querySelector('[data-card-quick="round"]');
+  ok(rb && /ตกเศษบัญชี Bank ฿34\.75/.test(T(rb)) && /เหลือในบัญชี ฿1,200\.00/.test(T(rb)) && d.querySelector('[data-card-round="100"]').getAttribute('aria-pressed') === 'true', 'A2: round-off 100 (default): 1,234.75 → pay 34.75, 1,200.00 left: ' + T(rb));
+  rb.click(); await sleep(20);
+  ok(d.getElementById('cardPayAmount').value === '34.75' && /Bank เหลือ ฿1,200\.00 • บัตร ค้าง ฿79\.00/.test(T(d.getElementById('cardPayAfter'))), 'A2: round-off fills 34.75: ' + T(d.getElementById('cardPayAfter')));
+  d.querySelector('[data-card-round="10"]').click(); await sleep(20);
+  rb = d.querySelector('[data-card-quick="round"]');
+  ok(rb && /฿4\.75/.test(T(rb)) && st(w).cardPayRound === 10 && d.getElementById('cardPayAmount').value === '34.75', 'A2: round to 10 → 4.75, the choice is saved, the typed amount stays: ' + T(rb));
+  d.querySelector('[data-card-round="1000"]').click(); await sleep(20);
+  rb = d.querySelector('[data-card-quick="round"]');
+  ok(rb && /฿234\.75/.test(T(rb)) && st(w).cardPayRound === 1000, 'A2: round to 1,000 → 234.75: ' + T(rb));
+  const amt = d.getElementById('cardPayAmount');
+  setVal(w, amt, '500', 'input'); await sleep(20);
+  ok(/บัตร จ่ายเกิน ฿386\.25/.test(T(d.getElementById('cardPayAfter'))) && d.getElementById('cardPayOverNote').style.display !== 'none' && /จ่ายเกินยอดค้าง ฿386\.25/.test(T(d.getElementById('cardPayOverNote'))), 'A2: paying more than owed is allowed, with a note: ' + T(d.getElementById('cardPayOverNote')));
+  d.getElementById('cardPaySaveBtn').click(); await sleep(60);
+  const pt = st(w).transactions.find(t => t.toAccountId === 'kc');
+  ok(!modalOpen(d, 'cardPayModal') && pt && pt.type === 'transfer' && pt.tagId === 'transfer' && pt.accountId === 'b2' && pt.amount === 500 && pt.note === 'ชำระบัตร KTC' && pt.currency === 'THB' && pt.date === '2026-12-15',
+    'A2: save: a transfer Bank → KTC 500, note "ชำระบัตร KTC": ' + JSON.stringify(pt));
+  ci = w.cardInfo(kc());
+  ok(ci.owed === 0 && ci.overpaid === 386.25 && ci.available === 114338.25, 'A2: after paying: overpaid 386.25, available grows: ' + JSON.stringify(ci));
+  ok(cf() === cf0, 'A2: paying the card is not income, spending or savings (salary card unchanged): ' + cf() + ' vs ' + cf0);
+  h = homeTxt();
+  ok(/จ่ายเกิน ฿386\.25/.test(h) && /\(หักกับยอดรูดครั้งถัดไป\)/.test(h) && !/-฿386/.test(h), 'A2: Home shows "จ่ายเกิน" instead of a minus: ' + h);
+  ok(!/500/.test(T(d.getElementById('historySummaryPills'))), 'A2: History totals do not count the card payment: ' + T(d.getElementById('historySummaryPills')));
+  // the round-off choice is remembered when the modal opens again
+  w.openCardPay('kc'); await sleep(30);
+  ok(d.querySelector('[data-card-round="1000"]').getAttribute('aria-pressed') === 'true' && !d.querySelector('[data-card-quick="full"]'), 'A2: reopened: round 1,000 remembered; no "pay all" when nothing is owed');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(30);
+  ok(!modalOpen(d, 'cardPayModal'), 'A2: Escape closes the pay modal');
+  const html = fs.readFileSync(FILE, 'utf8');
+  ok(/\['cardPayModal', \(\) => closeCardPay\(\)\]/.test(html) && /'cardPayModal'/.test(html.slice(html.indexOf('function xpBusyDialog'), html.indexOf('function xpBusyDialog') + 900)), 'A2: the pay modal is in BACK_LAYERS and the level-up busy list');
+  ok(b.errors.length === 0, 'no errors (A1-A2): ' + JSON.stringify(b.errors));
+
+  // ---------- A3. overpaid 253; an empty round-off; privacy ----------
+  b = await open(base({ accounts: [{ id: 'main', name: 'Cash', currency: 'THB', opening: 1553 }, { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit' }],
+    transactions: [tx('s1', { accountId: 'kc', accountName: 'KTC', amount: 100 }), tx('p1', { type: 'transfer', tagId: 'transfer', tagName: 'โอน', accountId: 'main', toAccountId: 'kc', toAccountName: 'KTC', amount: 353, date: '2026-12-11' })] }));
+  ({ w, d } = b);
+  h = homeTxt();
+  ok(w.cardInfo(st(w).accounts[1]).overpaid === 253 && /จ่ายเกิน ฿253\.00/.test(h) && /\(หักกับยอดรูดครั้งถัดไป\)/.test(h) && !/-฿253/.test(h) && !/วงเงินคงเหลือ/.test(h), 'A3: overpaid 253: "จ่ายเกิน ฿253.00 (หักกับยอดรูดครั้งถัดไป)", no limit line without a limit: ' + h);
+  w.openCardPay('kc'); await sleep(30);
+  ok(!d.querySelector('[data-card-quick="round"]') && /ลงตัวทีละ 100 แล้ว/.test(T(d.getElementById('cardPayRoundBox'))), 'A3: Cash 1,200.00: nothing to round off to 100, so no round-off button: ' + T(d.getElementById('cardPayRoundBox')));
+  w.closeCardPay();
+  b = await open(cardState({ privacyMode: true }));
+  ({ w, d } = b);
+  h = homeTxt();
+  ok(/ค้างชำระ ฿•••••/.test(h) && !/113\.75|113,838|6,048/.test(h), 'A3: privacy mode hides the card amounts: ' + h);
+  ok(b.errors.length === 0, 'no errors (A3): ' + JSON.stringify(b.errors));
+
+  // ---------- A4. reminders: D-3, D-1, D0 only, only when something is owed ----------
+  const cardNotes = bb => bb.w.buildNotifications().filter(n => n.type === 'carddue');
+  for (const [iso, want] of [['2026-12-15', 1], ['2026-12-16', 0], ['2026-12-17', 1], ['2026-12-18', 1], ['2026-12-19', 0]]) {
+    b = await open(cardState({}), iso);
+    const ns = cardNotes(b);
+    ok(ns.length === want && (!want || (/KTC ครบกำหนดชำระ .+ • ยอดค้าง ฿113\.75/.test(ns[0].title) && ns[0].action && ns[0].action.kind === 'cardpay')), 'A4: ' + iso + ': ' + want + ' card reminder(s): ' + JSON.stringify(ns.map(n => n.title + ' / ' + n.severity)));
+    if (iso === '2026-12-18' && ns.length) {
+      ok(ns[0].severity === 'urgent', 'A4: on the due day it is urgent');
+      b.w.openNotificationCenterModal(); await sleep(30);
+      const btn = [...b.d.querySelectorAll('[data-n-act]')].find(x => /ชำระบัตร/.test(T(x)));
+      if (btn) btn.click(); await sleep(40);
+      ok(!!btn && modalOpen(b.d, 'cardPayModal') && !modalOpen(b.d, 'notificationCenterModal'), 'A4: the reminder\'s button opens the pay modal');
+    }
+  }
+  b = await open(cardState({ transactions: [] }), '2026-12-18');
+  ok(cardNotes(b).length === 0, 'A4: nothing owed: no reminder');
+  b = await open(cardState({ notifyPrefs: { paycheck: false, carddue: false } }), '2026-12-18');
+  ok(cardNotes(b).length === 0 && !!b.d.querySelector('[data-notify-type="carddue"]') && !b.d.querySelector('[data-notify-type="carddue"]').checked && /บัตรเครดิตใกล้ครบกำหนดชำระ/.test(T(b.d.getElementById('notifyPrefsList'))), 'A4: its own switch "carddue" (off: no reminder)');
+  ok(b.errors.length === 0, 'no errors (A4): ' + JSON.stringify(b.errors));
+
+  // ---------- A5. settings: the card panel, kinds, default, salary prompt ----------
+  b = await open(cardState({}));
+  ({ w, d } = b);
+  d.querySelector('[data-wallet-open="main"]').click();
+  ok(!d.querySelector('[data-wallet-card-section]') && !d.querySelector('[data-card-save]') && !d.querySelector('[data-wallet-card-pay]'), 'A5: the card section (settings, 💳 ชำระบัตร) is only on a card\'s page');
+  d.querySelector('[data-wallet-open="kc"]').click(); await sleep(30);
+  d.querySelector('[data-kind-open="kc"]').click();
+  ok([...d.querySelectorAll('[data-kind-set="credit"]')].some(o => /💳 บัตรเครดิต/.test(T(o))) && d.querySelector('[data-kind-set="credit"]').getAttribute('aria-pressed') === 'true', 'A5: the type list has 💳 บัตรเครดิต, chosen');
+  d.querySelector('[data-kind-open="kc"]').click();
+  ok(!!d.querySelector('[data-wallet-card-section]') && !!d.querySelector('[data-card-save="kc"]') && !!d.querySelector('[data-wallet-card-pay="kc"]') && /ชำระบัตร/.test(T(d.querySelector('[data-wallet-card-pay="kc"]'))), 'A5: the card\'s page has the card settings form and "💳 ชำระบัตร"');
+  ok(/รอบบัตรนี้: .+ – .+ • รูดในรอบนี้ ฿113\.75/.test(T(d.getElementById('cardCycleText'))) && d.getElementById('cardLimitInput').value === '120000' && d.getElementById('cardDueDayInput').value === '18' && d.getElementById('cardPayFromSelect').value === 'b2',
+    'A5: the card panel: statement period and what was swiped, the saved settings: ' + T(d.getElementById('cardCycleText')));
+  ok(JSON.stringify(w.cardStatementPeriod({ statementDay: 25 }, '2026-12-15')) === '{"start":"2026-11-26","end":"2026-12-25"}' && JSON.stringify(w.cardStatementPeriod({ statementDay: 31 }, '2027-02-10')) === '{"start":"2027-02-01","end":"2027-02-28"}' && w.cardNextDue({ dueDay: 18 }, '2026-12-19') === '2027-01-18',
+    'A5: statement period (25 → 26 Nov – 25 Dec; day 31 in February = the 28th) and the next due date');
+  setVal(w, d.getElementById('cardDueDayInput'), '32');
+  d.querySelector('[data-card-save="kc"]').click(); await sleep(30);
+  ok(kc().dueDay === 18 && /1–31/.test(T(d.getElementById('toastMessage'))), 'A5: a due day of 32 is refused');
+  setVal(w, d.getElementById('cardDueDayInput'), '5'); setVal(w, d.getElementById('cardLimitInput'), '50000'); setVal(w, d.getElementById('cardStatementDayInput'), '');
+  setVal(w, d.getElementById('cardPayFromSelect'), 'main');
+  d.querySelector('[data-card-save="kc"]').click(); await sleep(30);
+  ok(kc().dueDay === 5 && kc().limit === 50000 && kc().statementDay === undefined && kc().payFrom === 'main', 'A5: settings saved (limit 50,000, due 5, no statement day, pay from Cash): ' + JSON.stringify(kc()));
+  d.querySelector('[data-wallet-make-default="kc"]').click(); await sleep(30);
+  ok(st(w).defaultAccountId === 'kc', 'A5: a credit card can be the default wallet');
+  // only one spending wallet: it cannot become a card
+  b = await open(base({ accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit' }] }));
+  ({ w, d } = b);
+  d.querySelector('[data-wallet-open="main"]').click(); d.querySelector('[data-kind-open="main"]').click();
+  d.querySelector('[data-kind-set="credit"]').click(); await sleep(40);
+  ok(st(w).accounts[0].kind !== 'credit' && /อย่างน้อย 1/.test(T(d.getElementById('toastMessage'))), 'A5: the last spending wallet cannot become a card (a card does not count as spending for that rule)');
+  d.querySelector('[data-remove-account="main"]').click(); await sleep(40);
+  ok(st(w).accounts.some(a => a.id === 'main'), 'A5: the last spending wallet cannot be deleted while the other is a card');
+  // the salary prompt does not list cards
+  b = await open(cardState({ transactions: [] }));
+  ({ w, d } = b);
+  w.openPaycheckPromptModal(); await sleep(40);
+  const payOpts = [...d.getElementById('promptPaycheckAccount').options].map(o => o.value);
+  ok(payOpts.length > 0 && !payOpts.includes('kc') && payOpts.includes('b2'), 'A5: the salary prompt lists no credit card: ' + payOpts.join(','));
+  ok(b.errors.length === 0, 'no errors (A5): ' + JSON.stringify(b.errors));
+
+  // ---------- A6. sanitizer, restore ----------
+  b = await open(base({ cardPayRound: 7, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' },
+    { id: 'k1', name: 'A', currency: 'THB', kind: 'credit', limit: -5, statementDay: 0, dueDay: 32, payFrom: 'nope' },
+    { id: 'k2', name: 'B', currency: 'THB', kind: 'credit', limit: 1e12, statementDay: 2.5, dueDay: '7', payFrom: 'k2' },
+    { id: 'k3', name: 'C', currency: 'THB', kind: 'credit', limit: 99999.999, statementDay: 31, dueDay: 1, payFrom: 'main' }] }));
+  ({ w, d } = b);
+  let s = st(w);
+  const k = id => s.accounts.find(a => a.id === id);
+  ok(k('k1').kind === 'credit' && k('k1').limit === undefined && k('k1').statementDay === undefined && k('k1').dueDay === undefined && k('k1').payFrom === undefined, 'A6: bad card fields are dropped: ' + JSON.stringify(k('k1')));
+  ok(k('k2').limit === undefined && k('k2').statementDay === undefined && k('k2').dueDay === 7 && k('k2').payFrom === undefined, 'A6: too big a limit, a half day, paying from itself: dropped; "7" → 7: ' + JSON.stringify(k('k2')));
+  ok(k('k3').limit === 100000 && k('k3').statementDay === 31 && k('k3').dueDay === 1 && k('k3').payFrom === 'main' && s.cardPayRound === 100, 'A6: good fields kept (limit rounded to 2 places), a wrong round-off choice → 100: ' + JSON.stringify(k('k3')));
+  b = await open(base({}));
+  ({ w, d } = b);
+  w.applyRestore(cardState({ cardPayRound: 10 }), 'replace'); await sleep(80);
+  s = st(w);
+  const rk = s.accounts.find(a => a.id === 'kc');
+  ok(rk && rk.kind === 'credit' && rk.limit === 120000 && rk.statementDay === 25 && rk.dueDay === 18 && rk.payFrom === 'b2' && s.cardPayRound === 10, 'A6: restore (replace) keeps the card and its settings: ' + JSON.stringify(rk));
+  b = await open(base({ transactions: [tx('x1')] }));
+  ({ w, d } = b);
+  w.applyRestore(cardState({}), 'merge'); await sleep(80);
+  const mk = st(w).accounts.find(a => a.id === 'kc');
+  ok(mk && mk.kind === 'credit' && mk.limit === 120000 && mk.dueDay === 18, 'A6: restore (merge) adds the card with its settings: ' + JSON.stringify(mk));
+  ok(b.errors.length === 0, 'no errors (A6): ' + JSON.stringify(b.errors));
+
+  // ---------- A7. English ----------
+  b = await open(cardState({ lang: 'en' }));
+  ({ w, d } = b);
+  h = homeTxt();
+  ok(/Credit cards/.test(h) && /Owed ฿113\.75/.test(h) && /Limit left ฿113,838\.25/.test(h) && /Pay the card/.test(h) && !TH.test(h), 'A7: English Home card group, no Thai: ' + h);
+  w.openCardPay('kc'); await sleep(30);
+  ok(!TH.test(T(d.getElementById('cardPayModal'))), 'A7: English pay modal has no Thai: ' + (T(d.getElementById('cardPayModal')).match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0]);
+  w.closeCardPay();
+  b = await open(cardState({ lang: 'en' }), '2026-12-17');
+  const en = cardNotes(b)[0];
+  ok(en && /KTC payment due .+ • owed ฿113\.75/.test(en.title) && !TH.test(en.title + en.desc + en.action.label), 'A7: English reminder: ' + (en ? en.title + ' | ' + en.desc : 'none'));
+  ok(b.errors.length === 0, 'no errors (A7): ' + JSON.stringify(b.errors));
+
+  // ---------- B1. the questions, one at a time ----------
+  const FOUR = () => [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'd1', name: 'Dime', currency: 'THB' }, { id: 's1', name: 'Save', currency: 'THB' }, { id: 'k1', name: 'KTC', currency: 'THB' }];
+  b = await open(base({ accounts: FOUR() }));
+  ({ w, d } = b);
+  const box = () => d.getElementById('moneyStyleChoices');
+  const click = async sel => { const el = d.querySelector(sel); if (el) el.click(); await sleep(20); return !!el; };
+  const prog = () => T(d.getElementById('msProgress'));
+  d.getElementById('moneyStyleOpenBtn').click(); await sleep(30);
+  ok(modalOpen(d, 'moneyStyleModal') && prog() === 'ข้อ 1/4' && /เงินเดือนเข้าบัญชีเดียวกับที่ใช้จ่ายไหม\?/.test(T(box())) && !d.getElementById('msBackBtn') && !!d.getElementById('msSkipQBtn'), 'B1: Q1 first, "ข้อ 1/4", no Back yet: ' + T(box()).slice(0, 90));
+  ok(d.querySelectorAll('[data-money-style]').length === 0 && d.querySelectorAll('[data-ms-q="q1"]').length === 2, 'B1: yes / no buttons replace the 3 fixed choices');
+  await click('[data-ms-q="q1"][data-ms-v="no"]');
+  ok(d.getElementById('msMainSel').value === 'main' && d.getElementById('msSalarySel').value === 'd1' && /กระเป๋าไหนใช้จ่ายเป็นหลัก\?/.test(T(box())) && /เงินเดือนเข้ากระเป๋าไหน\?/.test(T(box())), 'B1: "no": the main wallet and the salary wallet are asked');
+  ok([...d.getElementById('msSalarySel').options].some(o => o.value === '__new' && /➕ สร้างกระเป๋าใหม่/.test(T(o))), 'B1: every wallet list has "➕ สร้างกระเป๋าใหม่"');
+  await click('#msNextBtn');
+  ok(prog() === 'ข้อ 2/4' && /มีบัญชีเงินออมหรือลงทุนไหม\?/.test(T(box())), 'B1: Q2: ' + prog());
+  await click('[data-ms-q="q2"][data-ms-v="yes"]');
+  setVal(w, d.querySelector('[data-ms-save="s1"]'), 'savings');
+  await click('#msNextBtn');
+  ok(prog() === 'ข้อ 3/4' && /พักเงินไว้ แล้วค่อยโอนมาใช้ทีละก้อนไหม\?/.test(T(box())), 'B1: Q3');
+  await click('[data-ms-q="q3"][data-ms-v="yes"]');
+  ok(d.getElementById('msHoldSel').value === 'd1' && d.getElementById('msTopupAmount').value === '1000', 'B1: Q3: the salary wallet parks the money, top-up 1,000 by default');
+  await click('#msNextBtn');
+  ok(prog() === 'ข้อ 4/4' && /ใช้บัตรเครดิตไหม\?/.test(T(box())), 'B1: Q4');
+  await click('[data-ms-q="q4"][data-ms-v="yes"]');
+  setVal(w, d.getElementById('msCardSel'), 'k1'); await sleep(20);
+  setVal(w, d.getElementById('msCardLimit'), '120000', 'input'); setVal(w, d.getElementById('msCardDue'), '18', 'input');
+  await click('#msBackBtn');
+  ok(prog() === 'ข้อ 3/4' && d.getElementById('msHoldSel').value === 'd1', 'B1: Back keeps the answers');
+  await click('#msNextBtn');
+  ok(d.getElementById('msCardSel').value === 'k1' && d.getElementById('msCardLimit').value === '120000', 'B1: ... forward again too');
+  await click('#msNextBtn');
+  const sum = T(d.getElementById('msSummary'));
+  ok(prog() === 'สรุป' && /💵 Cash = ใช้จ่าย \(หลัก\)/.test(sum) && /🅿️ Dime = พักเงิน, เงินเดือนเข้า, ปุ่มเติมเงิน ฿1,000\.00/.test(sum) && /🐷 Save = เงินออม/.test(sum) && /💳 KTC = บัตรเครดิต วงเงิน ฿120,000\.00 ครบกำหนดทุกวันที่ 18/.test(sum),
+    'B1: the summary says what will be set: ' + sum);
+  ok(st(w).accounts.every(a => !a.kind || a.kind === 'spend'), 'B1: nothing is set before "บันทึก"');
+  await click('#msApplyBtn');
+  s = st(w);
+  const kk = id => (s.accounts.find(a => a.id === id) || {}).kind;
+  ok(!modalOpen(d, 'moneyStyleModal') && kk('main') === 'spend' && kk('d1') === 'hold' && kk('s1') === 'savings' && kk('k1') === 'credit', 'B1: saved: the types: ' + s.accounts.map(a => a.id + ':' + a.kind).join(','));
+  ok(s.defaultAccountId === 'main' && s.salaryAccountId === 'd1' && JSON.stringify(s.topup) === '{"from":"d1","to":"main","amount":1000}' && s.accounts.find(a => a.id === 'k1').limit === 120000 && s.accounts.find(a => a.id === 'k1').dueDay === 18 && s.moneyStyleAsked === true,
+    'B1: saved: default, salary wallet, top-up, card limit and due day: ' + JSON.stringify(s.topup));
+  ok(b.errors.length === 0, 'no errors (B1): ' + JSON.stringify(b.errors));
+
+  // ---------- B2. cancel changes nothing; skip every question; a new wallet ----------
+  b = await open(base({ accounts: FOUR() }));
+  ({ w, d } = b);
+  const before = JSON.stringify(st(w).accounts) + JSON.stringify(st(w).topup);
+  w.openMoneyStyle(); await sleep(20);
+  await click('[data-ms-q="q1"][data-ms-v="yes"]'); await click('#msNextBtn');
+  await click('[data-ms-q="q2"][data-ms-v="yes"]'); setVal(w, d.querySelector('[data-ms-save="d1"]'), 'invest'); await click('#msNextBtn');
+  await click('#msNextBtn'); await click('#msNextBtn');
+  ok(/Dime = ลงทุน/.test(T(d.getElementById('msSummary'))), 'B2: summary before cancel: ' + T(d.getElementById('msSummary')));
+  d.getElementById('moneyStyleSkipBtn').click(); await sleep(30);
+  ok(!modalOpen(d, 'moneyStyleModal') && JSON.stringify(st(w).accounts) + JSON.stringify(st(w).topup) === before && T(d.getElementById('moneyStyleSkipBtn')) === 'ยกเลิก', 'B2: "ยกเลิก" changes nothing');
+  w.openMoneyStyle(); await sleep(20);
+  ok(prog() === 'ข้อ 1/4' && !d.querySelector('[data-ms-q][aria-pressed="true"]'), 'B2: opened again: starts fresh at question 1');
+  for (let i = 0; i < 4; i++) await click('#msSkipQBtn');
+  ok(prog() === 'สรุป' && /ไม่มีอะไรเปลี่ยน/.test(T(d.getElementById('msSummary'))), 'B2: every question skipped: "ไม่มีอะไรเปลี่ยน"');
+  await click('#msBackBtn');
+  await click('[data-ms-q="q4"][data-ms-v="yes"]');
+  ok(d.getElementById('msCardSel').value === '__new' && !!d.getElementById('msCardName'), 'B2: no card yet: "สร้างกระเป๋าใหม่" chosen, a name box');
+  setVal(w, d.getElementById('msCardName'), 'KBank Card', 'input');
+  await click('#msNextBtn');
+  ok(/💳 KBank Card = บัตรเครดิต \(สร้างใหม่\)/.test(T(d.getElementById('msSummary'))), 'B2: the new wallet is in the summary: ' + T(d.getElementById('msSummary')));
+  await click('#msApplyBtn');
+  s = st(w);
+  const nk = s.accounts.find(a => a.name === 'KBank Card');
+  ok(nk && nk.kind === 'credit' && nk.currency === 'THB' && s.accounts.length === 5 && s.accounts.filter(a => a.kind === 'spend' || !a.kind).length === 4, 'B2: saved: a new card wallet, the others unchanged: ' + JSON.stringify(nk));
+  ok(b.errors.length === 0, 'no errors (B2): ' + JSON.stringify(b.errors));
+
+  // ---------- B3. at least one spending wallet; shown once after the 2nd wallet ----------
+  b = await open(base({ accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'd1', name: 'Dime', currency: 'THB' }] }));
+  ({ w, d } = b);
+  w.openMoneyStyle(); await sleep(20);
+  await click('#msSkipQBtn');
+  await click('[data-ms-q="q2"][data-ms-v="yes"]');
+  setVal(w, d.querySelector('[data-ms-save="main"]'), 'savings'); setVal(w, d.querySelector('[data-ms-save="d1"]'), 'invest');
+  await click('#msNextBtn'); await click('#msSkipQBtn'); await click('#msSkipQBtn');
+  ok(!!d.getElementById('msSpendWarn') && /อย่างน้อย 1 ใบ/.test(T(d.getElementById('msSpendWarn'))), 'B3: no spending wallet left: a message on the summary');
+  await click('#msApplyBtn');
+  ok(modalOpen(d, 'moneyStyleModal') && st(w).accounts.every(a => !a.kind || a.kind === 'spend'), 'B3: "บันทึก" refuses, nothing changes');
+  d.getElementById('moneyStyleSkipBtn').click(); await sleep(20);
+  b = await open(base({ moneyStyleAsked: false }));
+  ({ w, d } = b);
+  d.getElementById('newAccountName').value = 'B'; fire(w, d.getElementById('addAccountForm'), 'submit');
+  await sleep(700);
+  ok(modalOpen(d, 'moneyStyleModal') && prog() === 'ข้อ 1/4', 'B3: adding the 2nd wallet opens the questions once');
+  d.getElementById('moneyStyleSkipBtn').click(); await sleep(20);
+  ok(st(w).moneyStyleAsked === true, 'B3: ... and not again (moneyStyleAsked)');
+  ok(b.errors.length === 0, 'no errors (B3): ' + JSON.stringify(b.errors));
+
+  // ---------- B4. English ----------
+  b = await open(base({ lang: 'en', accounts: FOUR() }));
+  ({ w, d } = b);
+  w.openMoneyStyle(); await sleep(20);
+  const mtxt = () => T(d.getElementById('moneyStyleModal'));
+  const thaiBits = [];
+  const chk = () => { const m = mtxt().match(/.{0,25}[\u0E01-\u0E3A\u0E40-\u0E5B]+.{0,25}/); if (m) thaiBits.push(prog() + ': ' + m[0]); };
+  await click('[data-ms-q="q1"][data-ms-v="no"]'); chk(); await click('#msNextBtn');
+  await click('[data-ms-q="q2"][data-ms-v="yes"]'); chk(); await click('#msNextBtn');
+  await click('[data-ms-q="q3"][data-ms-v="yes"]'); chk(); await click('#msNextBtn');
+  await click('[data-ms-q="q4"][data-ms-v="yes"]'); chk(); await click('#msNextBtn'); chk();
+  ok(thaiBits.length === 0 && /Question|Summary/.test(mtxt()) && /Cancel/.test(mtxt()), 'B4: English labels on every step: ' + thaiBits.join(' || '));
+  ok(/Cash = Spending \(default\)/.test(T(d.getElementById('msSummary'))), 'B4: English summary: ' + T(d.getElementById('msSummary')));
+  ok(b.errors.length === 0, 'no errors (B4): ' + JSON.stringify(b.errors));
+
+  console.log(`v200c: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
+// ==================== part: v200w (Settings → wallets: one row per wallet + the wallet page) ====================
+async function part_v200w() {
+// The list (label, ⭐ badge, type • balance, card owed / overpaid, other currency, privacy), a tap opens the wallet page, and every
+// setting on the page: name, type, default switch, bank match, opening amount, card settings, delete; Back / Escape / phone Back close it.
+const { boot, sleep } = require('./harness');
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const FILE = path.join(ROOT, 'JamNian.html');
+let pass = 0, failN = 0;
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const TH = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
+const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, cancelable: true }));
+const setVal = (w, el, v) => { el.value = v; fire(w, el, 'input'); fire(w, el, 'change'); };
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const tx = o => Object.assign({ id: 'x' + Math.random().toString(36).slice(2, 8), date: '2026-12-10', note: 'ข้าว', amount: 50, type: 'expense', tagId: 'food', tagName: 'อาหาร', tagColor: '#C59B47', accountId: 'main', accountName: 'Cash', currency: 'THB' }, o);
+const base = o => Object.assign({ schemaVersion: 7, savedAt: 1, accounts: [{ id: 'main', name: 'Cash', currency: 'THB' }], botHolidaysLastAttempt: 9e15, budget: { amount: 5000, startDay: 10, mode: 'cycleDay', weekendRollback: true } }, o);
+async function open(state, day) {
+  const b = boot(FILE, { beforeParse: freeze(day || '2026-12-15'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) } });
+  await sleep(450);
+  b.d.getElementById('paycheckPromptModal').style.display = 'none';
+  return b;
+}
+const WAL = () => [
+  { id: 'main', name: '💵 บัญชีหลัก (เงินสด)', currency: 'THB', opening: 5000 },
+  { id: 'sv', name: 'ออม', currency: 'THB', kind: 'savings', opening: 12000 },
+  { id: 'us', name: 'Dollar', currency: 'USD', opening: 100 },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'main' },
+  { id: 'k2', name: 'Visa', currency: 'THB', kind: 'credit', opening: 200 }];
+const TXS = () => [tx({ id: 'e1', amount: 65.49 }), tx({ id: 'e2', amount: 113.75, accountId: 'kc', accountName: 'KTC' })];
+const pageShown = d => d.getElementById('walletScreen').style.display === 'block';
+const openRow = (d, id) => d.querySelector('[data-wallet-open="' + id + '"]').click();
+
+await (async () => {
+  // ---------- 1. the list: one row per wallet ----------
+  let b = await open(base({ accounts: WAL(), transactions: TXS() }));
+  let { w, d } = b;
+  const rows = [...d.querySelectorAll('#accountListContainer [data-wallet-row]')];
+  ok(rows.length === 5 && rows.every(r => r.tagName === 'BUTTON' && /min-h-\[56px\]/.test(r.className) && /›/.test(T(r))), 'list: 5 wallets, each one button row (≥ 56 px) with a ›');
+  ok(!d.querySelector('#accountListContainer [data-wallet-rename], #accountListContainer [data-reconcile], #accountListContainer [data-opening-open], #accountListContainer select, #accountListContainer [data-remove-account]'), 'list: no per-wallet buttons or selectors any more');
+  const sub = id => T(d.querySelector('[data-wallet-sub="' + id + '"]'));
+  ok(T(d.querySelector('[data-wallet-name="main"]')) === '💵 บัญชีหลัก (เงินสด)' && !/(\p{Extended_Pictographic})\uFE0F?\s*\1/u.test(T(rows[0])), 'list: line 1 is the label, one emoji only: ' + T(rows[0]));
+  ok(sub('main') === 'ใช้จ่าย • ฿4,934.51', 'list: line 2 = type • balance (5,000 − 65.49): ' + sub('main'));
+  ok(sub('sv') === 'เงินออม • ฿12,000.00' && T(d.querySelector('[data-wallet-name="sv"]')) === '🐷 ออม', 'list: savings wallet: ' + sub('sv'));
+  ok(/^ใช้จ่าย • /.test(sub('us')) && /100\.00/.test(sub('us')) && !/฿/.test(sub('us')), 'list: another currency is shown in its own currency: ' + sub('us'));
+  ok(sub('kc') === 'บัตรเครดิต • ค้างชำระ ฿113.75' && sub('k2') === 'บัตรเครดิต • จ่ายเกิน ฿200.00', 'list: a card says owed / overpaid: ' + sub('kc') + ' | ' + sub('k2'));
+  ok(d.querySelectorAll('.wallet-default-badge').length === 1 && !!d.querySelector('[data-wallet-default="main"]') && /⭐ หลัก/.test(T(d.querySelector('[data-wallet-default="main"]'))), 'list: the ⭐ หลัก badge sits on the default wallet only');
+  ok(!!d.getElementById('addAccountToggleBtn') && /\+ เพิ่มกระเป๋า/.test(T(d.getElementById('addAccountToggleBtn'))) && d.getElementById('addAccountForm').style.display === 'none', 'list: "+ เพิ่มกระเป๋า" with the add form folded');
+  d.getElementById('addAccountToggleBtn').click(); await sleep(20);
+  ok(d.getElementById('addAccountForm').style.display !== 'none' && d.getElementById('addAccountToggleBtn').getAttribute('aria-expanded') === 'true', 'list: the button unfolds the add form');
+  d.getElementById('newAccountName').value = 'ใหม่'; fire(w, d.getElementById('addAccountForm'), 'submit'); await sleep(60);
+  ok(st(w).accounts.length === 6 && d.getElementById('addAccountForm').style.display === 'none' && !!d.querySelector('[data-wallet-open="' + st(w).accounts[5].id + '"]'), 'list: adding a wallet works and folds the form; the new row is there');
+  const order = [...d.querySelectorAll('#settingsSummary-accounts, #moneyStyleOpenBtn, #topupSettingsBox')].length;
+  ok(order === 3 && /ตั้งค่าตามการใช้เงินของฉัน/.test(T(d.getElementById('moneyStyleOpenBtn'))), 'list: top-up settings and "🧭 ตั้งค่าตามการใช้เงินของฉัน" are still there');
+  ok(b.errors.length === 0, 'no errors (list): ' + JSON.stringify(b.errors));
+
+  // privacy and a single wallet
+  b = await open(base({ accounts: WAL(), transactions: TXS(), privacyMode: true }));
+  ({ w, d } = b);
+  const ptxt = [...d.querySelectorAll('[data-wallet-row]')].map(T).join(' | ');
+  ok(/•••/.test(ptxt) && !/\d{2,}\.\d\d/.test(ptxt), 'privacy: the list hides every amount: ' + ptxt);
+  openRow(d, 'kc');
+  ok(T(d.querySelector('[data-wallet-big]')) === '•••' && /•••/.test(T(d.querySelector('[data-wallet-limit-left]'))) && !/\d{2,}\.\d\d/.test(T(d.querySelector('[data-wallet-hero]'))), 'privacy: the big balance and the limit left are hidden: ' + T(d.querySelector('[data-wallet-hero]')));
+  b = await open(base({}));
+  ({ w, d } = b);
+  ok(d.querySelectorAll('[data-wallet-row]').length === 1 && !d.querySelector('.wallet-default-badge'), 'one wallet: a row and no badge');
+  openRow(d, 'main');
+  ok(pageShown(d) && !d.querySelector('[data-remove-account]') && !!d.querySelector('[data-wallet-make-default="main"]').checked, 'one wallet: its page has no delete button; the default switch is on');
+  ok(b.errors.length === 0, 'no errors (single): ' + JSON.stringify(b.errors));
+
+  // ---------- 2. tap opens the page ----------
+  b = await open(base({ accounts: WAL(), transactions: TXS() }));
+  ({ w, d } = b);
+  ok(!pageShown(d), 'page: closed at the start');
+  openRow(d, 'main');
+  const body = () => T(d.getElementById('walletScreenBody'));
+  ok(pageShown(d) && T(d.getElementById('walletScreenTitle')) === '💵 บัญชีหลัก (เงินสด)' && T(d.getElementById('walletScreenBackBtn')) === '‹ กลับ', 'page: opens full screen, "‹ กลับ" + the wallet label: ' + T(d.getElementById('walletScreenTitle')));
+  ok(T(d.querySelector('[data-wallet-hero-label]')) === 'ยอดตอนนี้' && T(d.querySelector('[data-wallet-big]')) === '฿4,934.51', 'page: big "ยอดตอนนี้ ฿4,934.51": ' + T(d.querySelector('[data-wallet-hero]')));
+  ok(/ข้อมูล/.test(body()) && /ยอดเงิน/.test(body()) && /ชื่อ/.test(T(d.querySelector('[data-wallet-rename="main"]'))) && /ประเภท/.test(T(d.querySelector('[data-kind-open="main"]'))) && /กระเป๋าหลัก/.test(body()) && /สกุลเงิน/.test(body()) && T(d.querySelector('[data-wallet-currency]')) === 'THB', 'page: sections ข้อมูล / ยอดเงิน with name, type, default, currency (read-only)');
+  ok(!!d.querySelector('[data-reconcile="main"]') && /🏦 ปรับยอดให้ตรงกับธนาคาร/.test(T(d.querySelector('[data-reconcile="main"]'))) && /^💼 ยอดยกมา 5,000 ›$/.test(T(d.querySelector('[data-opening-open="main"]'))), 'page: 🏦 and 💼 rows (the opening amount shown): ' + T(d.querySelector('[data-opening-open="main"]')));
+  ok(!d.querySelector('[data-wallet-card-section]') && /🗑️ ลบกระเป๋านี้/.test(T(d.querySelector('[data-remove-account="main"]'))) && /rose/.test(d.querySelector('[data-remove-account="main"]').className), 'page: a spend wallet has no card section; the red delete button is at the end');
+  ok(w.xpBusyDialog() === true, 'page: the level-up pop-up waits while the page is open');
+  ok(/\['walletScreen'/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'js', 'features', '26_manual.js'), 'utf8')) && /'walletScreen'/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'js', 'features', '22b_xp_ui.js'), 'utf8')), 'page: listed in BACK_LAYERS and in the level-up busy list');
+  // switch to the card's page (the list stays reachable in jsdom)
+  openRow(d, 'kc');
+  ok(T(d.querySelector('[data-wallet-hero-label]')) === 'ค้างชำระ' && T(d.querySelector('[data-wallet-big]')) === '฿113.75' && /วงเงินคงเหลือ ฿119,886\.25 \/ ฿120,000\.00/.test(T(d.querySelector('[data-wallet-limit-left]'))), 'card page: ค้างชำระ + limit left: ' + T(d.querySelector('[data-wallet-hero]')));
+  ok(!!d.querySelector('[data-wallet-card-section]') && d.getElementById('cardLimitInput').value === '120000' && d.getElementById('cardStatementDayInput').value === '25' && d.getElementById('cardDueDayInput').value === '18' && d.getElementById('cardPayFromSelect').value === 'main' && /รอบบัตรนี้/.test(T(d.getElementById('cardCycleText'))) && /💳 ชำระบัตร/.test(T(d.querySelector('[data-wallet-card-pay="kc"]'))), 'card page: limit, statement day, due day, pay-from, the cycle line and 💳 ชำระบัตร');
+  openRow(d, 'k2');
+  ok(T(d.querySelector('[data-wallet-hero-label]')) === 'จ่ายเกิน' && T(d.querySelector('[data-wallet-big]')) === '฿200.00', 'card page: overpaid: ' + T(d.querySelector('[data-wallet-hero]')));
+  openRow(d, 'us');
+  ok(/100\.00/.test(T(d.querySelector('[data-wallet-big]'))) && !/฿/.test(T(d.querySelector('[data-wallet-big]'))) && T(d.querySelector('[data-wallet-currency]')) === 'USD', 'page: another currency shows in its currency: ' + T(d.querySelector('[data-wallet-big]')));
+
+  // ---------- 3. settings on the page ----------
+  // rename (inline: tap, edit, save / cancel)
+  openRow(d, 'main');
+  d.querySelector('[data-wallet-rename="main"]').click(); await sleep(30);
+  const ri = d.getElementById('walletRenameInput');
+  ok(!!ri && ri.value === '💵 บัญชีหลัก (เงินสด)' && d.activeElement === ri, 'rename: tapping the name opens an input with the current name (focused)');
+  fire(w, ri, 'input'); ri.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(30);
+  ok(!d.getElementById('walletRenameInput') && pageShown(d), 'rename: Escape closes only the edit box, the page stays');
+  d.querySelector('[data-wallet-rename="main"]').click(); await sleep(30);
+  d.querySelector('[data-wallet-panel-close="main"]').click(); await sleep(30);
+  ok(!d.getElementById('walletRenameInput') && st(w).accounts[0].name === '💵 บัญชีหลัก (เงินสด)', 'rename: cancel changes nothing');
+  d.querySelector('[data-wallet-rename="main"]').click(); await sleep(30);
+  d.getElementById('walletRenameInput').value = '  เงินสด  '; d.querySelector('[data-wallet-rename-save="main"]').click(); await sleep(80);
+  ok(st(w).accounts[0].name === 'เงินสด' && st(w).transactions.find(t => t.id === 'e1').accountName === 'เงินสด' && T(d.getElementById('walletScreenTitle')) === '💵 เงินสด' && T(d.querySelector('[data-wallet-name="main"]')) === '💵 เงินสด' && /เงินสด/.test(T(d.querySelector('[data-wallet-rename="main"]'))), 'rename: saved; the title, the list and the name row follow: ' + T(d.getElementById('walletScreenTitle')));
+  // type: one hint each, chosen with a tap
+  d.querySelector('[data-kind-open="main"]').click(); await sleep(20);
+  const kopts = [...d.querySelectorAll('[data-kind-panel="main"] [data-kind-set]')];
+  ok(kopts.length === 5 && kopts.every(x => x.querySelectorAll('span').length === 2 && T(x.querySelectorAll('span')[1]).length > 10) && kopts.find(x => x.getAttribute('aria-pressed') === 'true').getAttribute('data-kind-set') === 'spend', 'type: 5 types with a one-line hint each, the current one marked: ' + kopts.map(T).join(' | '));
+  d.querySelector('[data-kind-set="hold"]').click(); await sleep(60);
+  ok(st(w).accounts[0].kind === 'hold' && /พักเงิน/.test(T(d.querySelector('[data-kind-open="main"]'))) && sub('main') === 'พักเงิน • ฿4,934.51', 'type: spend → hold (same group: no question); the list follows: ' + sub('main'));
+  d.querySelector('[data-kind-open="main"]').click(); await sleep(20);
+  ok(!!d.querySelector('[data-kind-set="spend"]'), 'type: the chooser opens again');
+  d.querySelector('[data-kind-set="spend"]').click(); await sleep(60);
+  ok(st(w).accounts[0].kind === 'spend' || st(w).accounts[0].kind === undefined, 'type: back to spend');
+  // default switch
+  openRow(d, 'sv');
+  ok(!d.querySelector('[data-wallet-make-default="sv"]').checked && !/เลือกกระเป๋าอื่นเป็นหลักแทน/.test(body()), 'default: another wallet\'s switch is off');
+  d.querySelector('[data-wallet-make-default="sv"]').click(); await sleep(60);
+  ok(st(w).defaultAccountId === 'sv' && d.querySelector('[data-wallet-make-default="sv"]').checked && !!d.querySelector('[data-wallet-default="sv"]') && !d.querySelector('[data-wallet-default="main"]') && /เลือกกระเป๋าอื่นเป็นหลักแทน/.test(body()), 'default: switching on makes it the default; the badge moves; the note shows');
+  d.querySelector('[data-wallet-make-default="sv"]').click(); await sleep(60);
+  ok(st(w).defaultAccountId === 'sv' && d.querySelector('[data-wallet-make-default="sv"]').checked && /เลือกกระเป๋าอื่นเป็นหลักแทน/.test(T(d.getElementById('toastMessage'))), 'default: the default cannot be switched off, it says "เลือกกระเป๋าอื่นเป็นหลักแทน"');
+  // bank match
+  openRow(d, 'main');
+  d.querySelector('[data-reconcile="main"]').click(); await sleep(30);
+  ok(!!d.getElementById('reconcileInput') && /฿4,934\.51/.test(T(d.querySelector('label[for="reconcileInput"]'))), 'bank: the row opens the input with the app\'s balance');
+  d.getElementById('reconcileInput').value = '6000'; d.querySelector('[data-reconcile-save="main"]').click(); await sleep(80);
+  ok(st(w).accounts[0].opening === 6065.49 && !d.getElementById('reconcileInput') && T(d.querySelector('[data-wallet-big]')) === '฿6,000.00' && sub('main') === 'ใช้จ่าย • ฿6,000.00' && /6,065\.49/.test(T(d.querySelector('[data-opening-open="main"]'))), 'bank: the difference goes into the opening amount; the page and the list show 6,000: ' + T(d.querySelector('[data-wallet-big]')));
+  // opening amount
+  d.querySelector('[data-opening-open="main"]').click(); await sleep(30);
+  ok(!!d.getElementById('walletOpeningInput') && /ไม่นับเป็นรายรับ/.test(body()) && !d.getElementById('reconcileInput'), 'opening: the row opens the input with its explanation');
+  d.getElementById('walletOpeningInput').value = '1000'; d.querySelector('[data-opening-save="main"]').click(); await sleep(60);
+  ok(st(w).accounts[0].opening === 1000 && /^💼 ยอดยกมา 1,000 ›$/.test(T(d.querySelector('[data-opening-open="main"]'))) && T(d.querySelector('[data-wallet-big]')) === '฿934.51', 'opening: saved; the row and the big balance follow (1,000 − 65.49): ' + T(d.querySelector('[data-wallet-big]')));
+  // card settings
+  openRow(d, 'kc');
+  setVal(w, d.getElementById('cardDueDayInput'), '32'); d.querySelector('[data-card-save="kc"]').click(); await sleep(30);
+  ok(st(w).accounts.find(a => a.id === 'kc').dueDay === 18, 'card: a due day of 32 is refused');
+  openRow(d, 'kc');
+  setVal(w, d.getElementById('cardLimitInput'), '50000'); setVal(w, d.getElementById('cardDueDayInput'), '5'); setVal(w, d.getElementById('cardStatementDayInput'), '');
+  d.querySelector('[data-card-save="kc"]').click(); await sleep(60);
+  const kc = st(w).accounts.find(a => a.id === 'kc');
+  ok(kc.limit === 50000 && kc.dueDay === 5 && kc.statementDay === undefined && pageShown(d) && d.getElementById('cardLimitInput').value === '50000' && /วงเงินคงเหลือ ฿49,886\.25/.test(T(d.querySelector('[data-wallet-limit-left]'))), 'card: saved; the page stays open and shows the new limit left: ' + JSON.stringify(kc));
+  d.querySelector('[data-wallet-card-pay="kc"]').click(); await sleep(40);
+  ok(d.getElementById('cardPayModal').style.display === 'flex' && /KTC/.test(T(d.getElementById('cardPayTitle'))), 'card: "💳 ชำระบัตร" opens the pay pop-up');
+  d.getElementById('cardPayAmount').value = '13.75'; fire(w, d.getElementById('cardPayAmount'), 'input');
+  d.getElementById('cardPaySaveBtn').click(); await sleep(80);
+  ok(T(d.querySelector('[data-wallet-big]')) === '฿100.00' && sub('kc') === 'บัตรเครดิต • ค้างชำระ ฿100.00' && pageShown(d), 'card: after paying, the page and the list show the new owed amount: ' + T(d.querySelector('[data-wallet-big]')));
+  // delete: no entries → confirm, page closes
+  openRow(d, 'k2');
+  d.querySelector('[data-remove-account="k2"]').click(); await sleep(60);
+  ok(d.getElementById('actionConfirmModal').style.display === 'flex' && st(w).accounts.some(a => a.id === 'k2'), 'delete: asks first');
+  const delB = [...d.querySelectorAll('#actionConfirmModal button')].find(x => /ลบกระเป๋า/.test(T(x)));
+  if (delB) delB.click(); await sleep(80);
+  ok(!st(w).accounts.some(a => a.id === 'k2') && !pageShown(d) && !d.querySelector('[data-wallet-open="k2"]'), 'delete: the wallet is gone and the page closes back to the list');
+  // delete with entries: the move pop-up, then the page closes
+  openRow(d, 'kc');
+  d.querySelector('[data-remove-account="kc"]').click(); await sleep(60);
+  ok(d.getElementById('walletMoveModal').style.display === 'flex' && pageShown(d), 'delete: a wallet with entries opens the move pop-up over the page');
+  d.getElementById('walletMoveOkBtn').click(); await sleep(80);
+  ok(!st(w).accounts.some(a => a.id === 'kc') && !pageShown(d), 'delete: after moving the entries the page closes');
+  ok(b.errors.length === 0, 'no errors (page): ' + JSON.stringify(b.errors));
+
+  // ---------- 4. closing: Back button, Escape, the phone's Back ----------
+  b = await open(base({ accounts: WAL(), transactions: TXS() }));
+  ({ w, d } = b);
+  openRow(d, 'sv');
+  d.getElementById('walletScreenBackBtn').click(); await sleep(30);
+  ok(!pageShown(d), 'close: the "‹ กลับ" button');
+  openRow(d, 'sv');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(30);
+  ok(!pageShown(d), 'close: Escape');
+  openRow(d, 'sv');
+  w.dispatchEvent(new w.PopStateEvent('popstate', { state: null })); await sleep(40);
+  ok(!pageShown(d), 'close: the phone\'s Back button (popstate)');
+  openRow(d, 'sv');
+  d.querySelector('[data-wallet-rename="sv"]').click(); await sleep(20);
+  d.querySelector('[data-kind-open="sv"]').click(); await sleep(20);
+  d.getElementById('walletScreenBackBtn').click(); openRow(d, 'sv');
+  ok(!d.getElementById('walletRenameInput') && !d.querySelector('[data-kind-panel]'), 'close: opening a page again starts with every edit box closed');
+  // a confirm over the page closes first (Escape cancels it, the page stays)
+  d.querySelector('[data-kind-open="sv"]').click(); await sleep(20);
+  d.querySelector('[data-kind-set="spend"]').click(); await sleep(60); // the savings wallet has no entries: changes at once
+  ok(pageShown(d) && st(w).accounts.find(a => a.id === 'sv').kind === 'spend', 'type: savings → spend changes at once when the wallet has no older entries');
+  ok(b.errors.length === 0, 'no errors (close): ' + JSON.stringify(b.errors));
+
+  // ---------- 5. English ----------
+  const ENW = () => [{ id: 'main', name: 'Cash', currency: 'THB', opening: 5000 }, { id: 'sv', name: 'Piggy', currency: 'THB', kind: 'savings', opening: 12000 },
+    { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', limit: 120000, statementDay: 25, dueDay: 18, payFrom: 'main' }];
+  b = await open(base({ lang: 'en', accounts: ENW(), transactions: [tx({ id: 'e1', amount: 65.49 }), tx({ id: 'e2', amount: 113.75, accountId: 'kc', accountName: 'KTC' })] }));
+  ({ w, d } = b);
+  const listEn = T(d.getElementById('accountListContainer'));
+  ok(!TH.test(listEn) && /Spending • ฿4,934\.51/.test(listEn) && /Savings • ฿12,000\.00/.test(listEn) && /Credit card • Owed ฿113\.75/.test(listEn) && /⭐ Default/.test(listEn) && /\+ Add wallet/.test(T(d.getElementById('addAccountToggleBtn'))) && /Set up by how I use my money/.test(T(d.getElementById('moneyStyleOpenBtn'))), 'English list: ' + listEn);
+  openRow(d, 'kc');
+  d.querySelector('[data-kind-open="kc"]').click(); await sleep(20);
+  const enPage = T(d.getElementById('walletScreenBody')) + ' | ' + T(d.getElementById('walletScreenBackBtn')) + ' | ' + T(d.getElementById('walletScreenTitle'));
+  ok(!TH.test(enPage) && /Owed/.test(enPage) && /Limit left/.test(enPage) && /Details/.test(enPage) && /Balance/.test(enPage) && /Credit card/.test(enPage) && /Pay the card/.test(enPage) && /Delete this wallet/.test(enPage) && /‹ Back/.test(enPage) && /Default wallet/.test(enPage) && /Match the bank/.test(enPage) && /Opening amount/.test(enPage), 'English wallet page has no Thai: ' + ((enPage.match(/.{0,25}[ก-๛]+.{0,25}/) || [''])[0] || enPage.slice(0, 120)));
+  openRow(d, 'main');
+  d.querySelector('[data-wallet-rename="main"]').click(); d.querySelector('[data-reconcile="main"]').click(); await sleep(20);
+  ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the reconcile panel has no Thai');
+  d.querySelector('[data-opening-open="main"]').click(); await sleep(20);
+  ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the opening panel has no Thai');
+  d.querySelector('[data-wallet-rename="main"]').click(); await sleep(20);
+  ok(!TH.test(T(d.getElementById('walletScreenBody'))), 'English: the rename panel has no Thai');
+  w.openManual(); await sleep(30);
+  ok(/Tap a wallet to see and set it up/.test(T(d.getElementById('manualBody'))), 'English manual: "Tap a wallet to see and set it up"');
+  w.closeManual();
+  b = await open(base({}));
+  ({ w, d } = b);
+  w.openManual(); await sleep(30);
+  ok(/แตะกระเป๋าเพื่อดูและตั้งค่า/.test(T(d.getElementById('manualBody'))) && !/ปุ่ม 💳 ตั้งค่าบัตร|ในแถวของกระเป๋า|แตะ × ที่ชื่อบัญชี/.test(T(d.getElementById('manualBody'))), 'Thai manual: "แตะกระเป๋าเพื่อดูและตั้งค่า", no old button hints');
+  ok(b.errors.length === 0, 'no errors (English): ' + JSON.stringify(b.errors));
+
+  console.log(`v200w: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
 require('./suite').runSuite('wallets', [
   { name: 'currency', run: part_currency, weight: 11 },
-  { name: 'v200r', run: part_v200r, weight: 37 }
+  { name: 'v200r', run: part_v200r, weight: 37 },
+  { name: 'v200c', run: part_v200c, weight: 20 },
+  { name: 'v200w', run: part_v200w, weight: 10 }
 ]);

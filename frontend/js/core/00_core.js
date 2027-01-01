@@ -430,6 +430,7 @@
           celebrateOn: true,
           defaultAccountId: '', // 2.0: the default wallet ('' = the first wallet)
           salaryAccountId: '', // 2.0: the wallet the salary went to last time
+          cardPayRound: 100, // 2.0: "💳 ชำระบัตร": the last round-off choice (10 / 100 / 1,000)
           pinHaptics: true,
           firstBackupTipShown: false,
           backupRemindDay: '', // 1.77: the day the backup reminder was decided (first open of that day)

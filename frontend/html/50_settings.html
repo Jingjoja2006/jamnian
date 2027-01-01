@@ -151,11 +151,10 @@
             <span class="settings-chevron text-gold-deep text-xl font-bold shrink-0" aria-hidden="true">▾</span>
           </summary>
           <div class="px-4 pb-4 pt-4 space-y-4 border-t border-neutral-100">
+<!-- 2.0: one clean row per wallet; tapping a row opens the wallet page (js/features/11_tags_accounts.js) -->
 <div class="space-y-2" id="accountListContainer"></div>
-          <!-- 2.0: "which way do you use your money?" (opens by itself when a 2nd wallet is added; can be opened again here) -->
-          <button type="button" id="moneyStyleOpenBtn" class="adv-only w-full bg-gold-tint border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">🧭 เลือกแบบการใช้เงินของฉัน</button>
-
-          <form id="addAccountForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3">
+          <button type="button" id="addAccountToggleBtn" data-action="toggleAddAccountForm" aria-expanded="false" aria-controls="addAccountForm" class="w-full bg-white border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">+ เพิ่มกระเป๋า</button>
+          <form id="addAccountForm" class="bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-3" style="display: none;">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-sm font-bold text-obsidian mb-1" for="newAccountName">ชื่อบัญชี</label>
@@ -178,6 +177,7 @@
                   <option value="hold">🅿️ พักเงิน</option>
                   <option value="savings">🐷 เงินออม</option>
                   <option value="invest">📈 ลงทุน</option>
+                  <option value="credit">💳 บัตรเครดิต</option>
                 </select>
               </div>
               <div class="min-w-0">
@@ -192,6 +192,8 @@
               </button>
             </div>
           </form>
+          <!-- 2.0: "which way do you use your money?" (opens by itself when a 2nd wallet is added; can be opened again here) -->
+          <button type="button" id="moneyStyleOpenBtn" class="adv-only w-full bg-gold-tint border border-gold-border text-gold-deep text-sm font-bold py-2.5 min-h-[44px] rounded-xl cursor-pointer active:scale-95 transition">🧭 ตั้งค่าตามการใช้เงินของฉัน</button>
           <!-- 2.0: one-tap "top up" button on Home (a transfer of a set amount, e.g. holding → spending 1,000) -->
           <div id="topupSettingsBox" class="adv-only bg-neutral-50 p-3.5 border border-neutral-200 rounded-2xl space-y-2.5">
             <p class="text-sm font-bold text-obsidian">🔁 ปุ่มเติมเงิน (หน้าแรก)</p>

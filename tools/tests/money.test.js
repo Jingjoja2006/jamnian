@@ -1043,10 +1043,10 @@ await (async () => {
     const nt = T(d.getElementById('notificationListContainer'));
     ok(/ยังค้างรับจาก เอก ฿750\.00/.test(nt) && /ยังค้างจ่าย บอร์ ฿90\.00/.test(nt) && !/ใหม่/.test(nt), 'notification for debts open over 30 days: ' + nt);
     ok(/หนี้ยืมที่ค้างนานเกิน 30 วัน/.test(T(d.getElementById('notifyPrefsBox') || d.body)) || !!d.querySelector('[data-notify-type="debt"]'), 'its own switch in the alert settings');
-    ok(/เปิด 13 จาก 14/.test(T(d.getElementById('settingsSummary-notify'))), 'alert summary counts 14 topics (2.0: + เตือนก่อนวันหยุด; paycheck is off): ' + T(d.getElementById('settingsSummary-notify')));
+    ok(/เปิด 14 จาก 15/.test(T(d.getElementById('settingsSummary-notify'))), 'alert summary counts 15 topics (2.0: + เตือนก่อนวันหยุด, + บัตรเครดิต; paycheck is off): ' + T(d.getElementById('settingsSummary-notify')));
     b = await open(base({ notifyPrefs: { paycheck: false, debt: false }, debts: [dbtOf({ id: 'old', date: '2026-10-01', amount: 750 })] })); ({ w, d } = b);
     w.openNotificationCenterModal(); await sleep(60);
-    ok(!/ยังค้างรับจาก/.test(T(d.getElementById('notificationListContainer'))) && /เปิด 12 จาก 14/.test(T(d.getElementById('settingsSummary-notify'))), 'switched off: no notification');
+    ok(!/ยังค้างรับจาก/.test(T(d.getElementById('notificationListContainer'))) && /เปิด 13 จาก 15/.test(T(d.getElementById('settingsSummary-notify'))), 'switched off: no notification');
     b = await open(base({ notifyPrefs: { paycheck: false }, debts: [dbtOf({ id: 'old', date: '2026-12-01', amount: 750 })] })); ({ w, d } = b);
     w.openNotificationCenterModal(); await sleep(60);
     ok(!/ยังค้างรับจาก/.test(T(d.getElementById('notificationListContainer'))), '14 days open: no notification yet');
