@@ -208,7 +208,7 @@
           'ยกเลิกแก้ไข': 'Cancel edit', 'เพิ่มเป้าหมาย': 'Add goal', 'บันทึกเป้าหมาย': 'Save goal', 'เช่น ไปญี่ปุ่น, ซื้อโทรศัพท์': 'e.g. trip to Japan, new phone', 'เช่น 30000': 'e.g. 30000',
           'เช่น japan, โตเกียว (คั่นด้วยจุลภาค)': 'e.g. japan, tokyo (comma separated)', 'ยังไม่มีรายการผ่อน': 'No installments', 'ผ่อนจบหมดแล้ว 🎉': 'All paid off 🎉',
           '💡 ทุกเดือนพอถึงวันตัด แอปจะจดค่าผ่อนให้เอง เช่น "[ผ่อน] มือถือ งวด 3/10" ในหมวด': '💡 Every month on the due day the app records the payment, e.g. "[ผ่อน] มือถือ งวด 3/10" in',
-          '💰 โปะปิดยอด': '💰 Pay off now', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
+          '💰 จ่ายเงิน': '💰 Pay', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
           'ผ่อนกี่เดือน': 'Months', 'ตัดทุกวันที่': 'Due day', 'จ่ายไปแล้ว (งวด)': 'Already paid (months)', 'จ่ายจากกระเป๋า': 'Paid from', 'ผ่อนผ่านบัตรเครดิต': 'On a credit card',
           'กรอกยอดรวมและจำนวนเดือน แล้วแอปจะคำนวณยอดต่องวดให้': 'Enter the total and the months; the app works out each payment', '✅ ผ่อนจบแล้ว (': '✅ Paid off (',
           'เช่น มือถือ, คอมพิวเตอร์': 'e.g. phone, computer', 'เช่น 24000': 'e.g. 24000', 'เช่น 10': 'e.g. 10', '0 = เพิ่งเริ่ม': '0 = just started', 'ลบหรือปิด': 'Delete or pay off',
@@ -640,7 +640,7 @@
         });
         R.unshift(
           [/^แก้ไขบิล (.+)$/, m => 'Edit bill ' + m[1]], [/^ลบบิล (.+)$/, m => 'Delete bill ' + m[1]],
-          [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]]
+          [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]], [/^จ่ายค่าผ่อน (.+)$/, m => 'Pay installment ' + m[1]]
         );
         // ----- 1.46: lifestyle budget switch in Settings, "money left" on the home card -----
         Object.assign(W, {
@@ -675,6 +675,7 @@
         R.push(
           [/^\[ผ่อน\] (.+) งวด (\d+)\/(\d+)$/, m => `[Installment] ${m[1]} payment ${m[2]}/${m[3]}`],
           [/^\[ผ่อน\] (.+) โปะปิดยอด \(งวด (.+)\)$/, m => `[Installment] ${m[1]} paid off (payments ${m[2]})`],
+          [/^\[ผ่อน\] (.+) จ่ายเอง (.+)$/, m => `[Installment] ${m[1]} extra payment ${m[2]}`],
           [/^\[บิลรายเดือน\] (.+)$/, m => `[Monthly bill] ${m[1]}`],
           [/^\[รายรับประจำ\] (.+)$/, m => `[Monthly income] ${m[1]}`],
           [/^💰 เงินเดือนเข้าบัญชีหลัก \[รอบ (.+)\]$/, m => `💰 Salary to the main account [cycle ${shortDateEn(m[1])}]`],

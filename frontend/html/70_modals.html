@@ -431,6 +431,13 @@
     </div>
   </div>
 
+  <!-- 2.0: 💰 จ่ายเงิน on an installment: pay this period, pay off, or any amount (the text is drawn by js/07_installments.js) -->
+  <div id="instPayModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 106;" role="dialog" aria-modal="true" aria-labelledby="instPayTitle">
+    <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="instPayBody" class="space-y-3"></div>
+    </div>
+  </div>
+
   <!-- 2.0: import entries from a CSV file: columns, wallet, preview (the text is drawn by js/16c_csv_import.js) -->
   <div id="csvImportModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 108;" role="dialog" aria-modal="true" aria-labelledby="csvImportTitle">
     <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">

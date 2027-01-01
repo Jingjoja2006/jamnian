@@ -287,9 +287,10 @@ await (async () => {
 
   // ---------- 5. pay off early ----------
   d = b.d;
-  d.querySelector('[data-inst-payoff]').click(); await sleep(30);
-  ok(/12,000\.00/.test(d.getElementById('actionConfirmModal').textContent), 'confirm shows what is left (5 x 2,400)');
-  d.getElementById('actionConfirmOkBtn').click(); await sleep(80);
+  d.querySelector('[data-inst-pay]').click(); await sleep(30);
+  ok(/12,000\.00/.test(d.getElementById('instPayModal').textContent), 'the pay pop-up shows what is left (5 x 2,400)');
+  { const r = d.querySelector('#instPayModal input[value="payoff"]'); r.checked = true; r.dispatchEvent(new b.w.Event('change', { bubbles: true })); }
+  d.getElementById('instPaySaveBtn').click(); await sleep(80);
   s = st(b.w);
   it = instTx(s);
   ok(it.length === 2 && it.some(t => /โปะปิดยอด/.test(t.note) && t.amount === 12000 && t.date === '2026-06-20'), 'pay-off entry recorded today');
@@ -822,11 +823,283 @@ await (async () => {
 })();
 }
 
+// 2.0: "💰 จ่ายเงิน" on an installment: this period, pay off, any amount (method A keeps the payment, B keeps the number of payments)
+async function part_v200x() {
+let pass = 0, failN = 0;
+const { boot, sleep } = require('./harness');
+const fs = require('fs');
+const LOCAL = require('path').join(__dirname, '..', '..', 'JamNian.html');
+const FILE = fs.existsSync(LOCAL) ? LOCAL : 'd:/JamNian/JamNian.html';
+const ok = (c, m) => { if (c) pass++; else { failN++; console.log('  FAIL:', m); } };
+const st = w => JSON.parse(w.localStorage.getItem('jamnian_v5_clean') || 'null');
+const T = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+const TH = /[\u0E01-\u0E3A\u0E40-\u0E5B]/; // Thai letters (not the baht sign)
+const fire = (w, el, t) => el.dispatchEvent(new w.Event(t, { bubbles: true, cancelable: true }));
+function freeze(iso) { return w => { const Real = w.Date; const F = new Real(iso + 'T10:00:00').getTime(); w.Date = class extends Real { constructor(...a) { if (a.length === 0) super(F); else super(...a); } static now() { return F; } }; }; }
+const ACC = [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'b2', name: 'Bank2', currency: 'THB' }, { id: 'usd', name: 'Dollars', currency: 'USD' },
+  { id: 'kc', name: 'KTC', currency: 'THB', kind: 'credit', payFrom: 'main' }];
+const base = o => Object.assign({ schemaVersion: 7, savedAt: 1, accounts: ACC, botHolidaysLastAttempt: 9e15, lastSalaryProcessedCycle: '2099-01-01',
+  notifyPrefs: { paycheck: false, backup: false }, budget: { amount: 9000, startDay: 1, mode: 'cycleDay', weekendRollback: false }, transactions: [] }, o);
+// 7,560 in 10 months (756 each), 2 paid: 6,048 left = 8 x 756; the next one is due 2026-06-05, today is 2026-06-01
+const INST = o => Object.assign({ id: 'i1', title: 'โน้ตบุ๊ก', total: 7560, months: 10, dayOfMonth: 5, accountId: 'main', paidCount: 2, startDate: '2026-01-01', lastProcessedMonth: '2026-05', finishedDate: '', paidOff: false }, o);
+const S = o => base(Object.assign({ installments: [INST()] }, o));
+async function open(state, day) {
+  const b = boot(FILE, { beforeParse: freeze(day || '2026-06-01'), storage: { jamnian_wizard_v5_done: 'true', jamnian_v5_clean: JSON.stringify(state) } });
+  await sleep(450);
+  b.d.getElementById('paycheckPromptModal').style.display = 'none';
+  return b;
+}
+const shown = (d, id) => { const el = d.getElementById(id); return !!el && el.style.display !== 'none' && el.style.display !== ''; };
+const openPay = async (b, id) => { b.d.querySelector('[data-inst-pay="' + (id || 'i1') + '"]').click(); await sleep(30); };
+const pick = async (b, name, value) => { const r = b.d.querySelector('#instPayModal input[name="' + name + '"][value="' + value + '"]'); r.checked = true; fire(b.w, r, 'change'); await sleep(10); };
+const typeAmt = async (b, v) => { const a = b.d.getElementById('instPayAmount'); a.value = String(v); fire(b.w, a, 'input'); await sleep(10); };
+const save = async b => { b.d.getElementById('instPaySaveBtn').click(); await sleep(70); };
+async function pay(b, choice, amt, method, from, id) {
+  await openPay(b, id);
+  if (choice !== 'period') await pick(b, 'instPayChoice', choice);
+  if (choice === 'custom') { await typeAmt(b, amt); if (method === 'B') await pick(b, 'instPayMethod', 'B'); }
+  if (from) { const s = b.d.getElementById('instPayFrom'); s.value = from; fire(b.w, s, 'change'); }
+  await save(b);
+}
+const insts = b => st(b.w).installments;
+const it1 = b => st(b.w).installments.find(i => i.id === 'i1');
+const pays = b => st(b.w).transactions.filter(t => t.installmentId === 'i1').sort((a, c) => a.date.localeCompare(c.date) || (a.note < c.note ? -1 : 1));
+const sum = a => Math.round(a.reduce((x, y) => x + y, 0) * 100) / 100;
+
+await (async () => {
+  // ---------- 1. the pop-up: opens from the Plan card, numbers, choices ----------
+  let b = await open(S());
+  let { w, d } = b;
+  ok(/💰 จ่ายเงิน/.test(T(d.querySelector('[data-inst-pay]'))) && !d.querySelector('[data-inst-payoff]') && !/โปะปิดยอด/.test(T(d.getElementById('installmentsList'))), '1: the Plan card button is "💰 จ่ายเงิน" (no old payoff button)');
+  await openPay(b);
+  ok(shown(d, 'instPayModal') && T(d.getElementById('instPayTitle')) === '💰 จ่ายค่าผ่อน โน้ตบุ๊ก', '1: the pop-up opens: ' + T(d.getElementById('instPayTitle')));
+  ok(T(d.getElementById('instPayHead')) === 'ยอดคงเหลือ ฿6,048.00 • เหลือ 8 งวด (งวดละ ฿756.00)', '1: header: ' + T(d.getElementById('instPayHead')));
+  const mt = T(d.getElementById('instPayModal'));
+  ok(/จ่ายงวดนี้ ฿756\.00/.test(mt) && /โปะปิดยอด ฿6,048\.00/.test(mt) && /กำหนดเอง/.test(mt) && /ยกเลิก/.test(mt) && /จ่ายเงิน/.test(mt), '1: the three choices and the buttons: ' + mt);
+  ok(d.querySelector('#instPayModal input[name="instPayChoice"]:checked').value === 'period' && d.getElementById('instPayMethodBox').style.display === 'none', '1: "จ่ายงวดนี้" is the default, no re-plan choice yet');
+  ok([...d.getElementById('instPayFrom').options].map(o => o.value).join() === 'main,b2' && d.getElementById('instPayFrom').value === 'main', '1: pay-from lists spending wallets only (no card, no other currency), default = the installment\'s wallet');
+  ok(/^หลังจ่าย: เหลือ ฿5,292\.00 • ผ่อนต่ออีก 7 งวด \(7 × ฿756\.00\) • จบ Jan-27$/.test(T(d.getElementById('instPayAfter'))), '1: preview of "this period": ' + T(d.getElementById('instPayAfter')));
+  await typeAmt(b, 2000);
+  ok(d.querySelector('#instPayModal input[name="instPayChoice"]:checked').value === 'custom' && d.getElementById('instPayMethodBox').style.display !== 'none', '1: typing an amount picks "กำหนดเอง" and shows the re-plan choice');
+  ok(/ค่างวดเท่าเดิม ลดจำนวนงวด \(แนะนำ\)/.test(T(d.getElementById('instPayMethodBox'))) && /จำนวนงวดเท่าเดิม ลดค่างวด/.test(T(d.getElementById('instPayMethodBox'))) && d.querySelector('#instPayModal input[name="instPayMethod"]:checked').value === 'A', '1: method A (recommended) is the default');
+  ok(T(d.getElementById('instPayAfter')) === 'หลังจ่าย: เหลือ ฿4,048.00 • ผ่อนต่ออีก 6 งวด (5 × ฿756.00 + ฿268.00) • จบ Dec-26', '1: preview of method A: ' + T(d.getElementById('instPayAfter')));
+  await pick(b, 'instPayMethod', 'B');
+  ok(/เหลือ ฿4,048\.00 • ผ่อนต่ออีก 7 งวด \(6 × ฿578\.29 \+ ฿578\.26\)/.test(T(d.getElementById('instPayAfter'))), '1: preview of method B: ' + T(d.getElementById('instPayAfter')));
+  await pick(b, 'instPayChoice', 'payoff');
+  ok(/ปิดยอดแล้ว 🎉/.test(T(d.getElementById('instPayAfter'))), '1: preview of the payoff: ' + T(d.getElementById('instPayAfter')));
+  // Escape and Back close it; cancel too
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(20);
+  ok(!shown(d, 'instPayModal'), '1: Escape closes the pop-up');
+  await openPay(b); w.dispatchEvent(new w.Event('popstate')); await sleep(30);
+  ok(!shown(d, 'instPayModal'), '1: Back closes the pop-up');
+  await openPay(b); d.getElementById('instPayCancelBtn').click(); await sleep(20);
+  ok(!shown(d, 'instPayModal') && st(w) && pays(b).length === 0 && it1(b).paidCount === 2, '1: cancel changes nothing');
+  const html = fs.readFileSync(FILE, 'utf8');
+  ok(/\['instPayModal', \(\) => closeInstPay\(\)\]/.test(html) && /'instPayModal'/.test(html.slice(html.indexOf('function xpBusyDialog'), html.indexOf('function xpBusyDialog') + 900)), '1: in BACK_LAYERS and in the level-up busy list');
+  ok(b.errors.length === 0, '1: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 2. pay this period: no double posting on its due day ----------
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'period', 0, 'A', 'b2');
+  let p = pays(b), i = it1(b);
+  ok(p.length === 1 && p[0].amount === 756 && p[0].note === '[ผ่อน] โน้ตบุ๊ก งวด 3/10' && p[0].date === '2026-06-01' && p[0].accountId === 'b2' && p[0].tagId === 'installment' && p[0].type === 'expense', '2: one expense on the chosen wallet: ' + JSON.stringify(p));
+  ok(i.paidCount === 3 && !i.schedule && i.months === 10 && !shown(d, 'instPayModal'), '2: paidCount 3, plan unchanged: ' + JSON.stringify(i));
+  ok(w.instCalc.nextDue(i) === '2026-07-05' && w.instCalc.remaining(i) === 5292, '2: next due is July, 5,292 left');
+  b = await open(st(w), '2026-06-05'); ({ w, d } = b);
+  ok(pays(b).length === 1 && it1(b).paidCount === 3, '2: on its due day the period is not posted again');
+  b = await open(st(w), '2026-07-05'); ({ w, d } = b);
+  p = pays(b);
+  ok(p.length === 2 && p[1].note === '[ผ่อน] โน้ตบุ๊ก งวด 4/10' && p[1].amount === 756 && p[1].date === '2026-07-05', '2: the next month posts period 4: ' + JSON.stringify(p.map(t => [t.date, t.note])));
+  ok(T(d.getElementById('installmentsList')).includes('งวด 4/10'), '2: the Plan card follows: ' + T(d.getElementById('installmentsList')).slice(0, 120));
+
+  // ---------- 3. pay off ----------
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'payoff');
+  p = pays(b); i = it1(b);
+  ok(p.length === 1 && p[0].amount === 6048 && p[0].note === '[ผ่อน] โน้ตบุ๊ก โปะปิดยอด (งวด 3–10)' && p[0].accountId === 'main' && p[0].date === '2026-06-01', '3: the payoff entry: ' + JSON.stringify(p));
+  ok(i.finishedDate === '2026-06-01' && i.paidOff === true && i.paidCount === 10, '3: finished by payoff');
+  ok(d.getElementById('installmentsCard').style.display === 'none' && /โน้ตบุ๊ก/.test(T(d.getElementById('installmentsDoneList'))), '3: leaves the active list, shown as finished');
+  b = await open(st(w), '2026-09-05');
+  ok(pays(b).length === 1, '3: nothing is posted afterwards');
+  // P = R is the same as a payoff; more than R is refused
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 6048, 'B');
+  ok(pays(b).length === 1 && pays(b)[0].amount === 6048 && /โปะปิดยอด/.test(pays(b)[0].note) && it1(b).finishedDate === '2026-06-01' && it1(b).paidOff === true, '3: a custom amount equal to what is left = payoff');
+  b = await open(S()); ({ w, d } = b);
+  await openPay(b); await pick(b, 'instPayChoice', 'custom'); await typeAmt(b, 7000);
+  ok(/ใส่ยอดตั้งแต่ 0\.01 ถึงยอดคงเหลือ/.test(T(d.getElementById('instPayAfter'))), '3: more than what is left: a message in the preview');
+  await save(b);
+  ok(shown(d, 'instPayModal') && pays(b).length === 0 && it1(b).paidCount === 2, '3: and nothing is saved');
+  await typeAmt(b, 0);
+  await save(b);
+  ok(pays(b).length === 0, '3: zero is refused');
+
+  // ---------- 4. custom, method A (2,000 on 6,048 left) ----------
+  b = await open(S()); ({ w, d } = b);
+  const endBefore = w.instCalc.endDate(it1(b));
+  await pay(b, 'custom', 2000, 'A');
+  p = pays(b); i = it1(b);
+  ok(p.length === 1 && p[0].amount === 2000 && /^\[ผ่อน\] โน้ตบุ๊ก จ่ายเอง .*2,000\.00$/.test(p[0].note) && p[0].accountId === 'main' && p[0].date === '2026-06-01' && p[0].tagId === 'installment', '4: one entry of 2,000: ' + JSON.stringify(p));
+  ok(i.paidCount === 4 && i.months === 10 && JSON.stringify(i.schedule) === '[756,756,756,756,756,268]' && i.schedFrom === 4 && i.schedPer === 756 && i.basePer === 756 && i.lastProcessedMonth === '2026-06', '4: the stored plan: ' + JSON.stringify(i));
+  ok(w.instCalc.remaining(i) === 4048 && w.instCalc.amount(i, 5) === 756 && w.instCalc.amount(i, 10) === 268 && w.instCalc.nextDue(i) === '2026-07-05', '4: 4,048 left, next posting 756 on 5 July');
+  ok(endBefore === '2027-01-05' && w.instCalc.endDate(i) === '2026-12-05', '4: the end moves earlier: ' + endBefore + ' -> ' + w.instCalc.endDate(i));
+  ok(/ผ่อนรวมเดือนละ ฿756\.00/.test(T(d.getElementById('installmentsCard'))) && /เหลือ ฿4,048\.00/.test(T(d.getElementById('installmentsList'))) && /จบ Dec-26/.test(T(d.getElementById('installmentsList'))), '4: the Plan card and the home card follow: ' + T(d.getElementById('installmentsList')).slice(0, 200));
+  b = await open(st(w), '2026-07-05'); ({ w, d } = b);
+  p = pays(b);
+  ok(p.length === 2 && p[1].amount === 756 && p[1].note === '[ผ่อน] โน้ตบุ๊ก งวด 5/10', '4: the next automatic posting is 756 (period 5): ' + JSON.stringify(p.map(t => [t.date, t.amount, t.note])));
+  b = await open(st(w), '2026-12-05'); ({ w, d } = b);
+  p = pays(b); i = it1(b);
+  ok(i.finishedDate === '2026-12-05' && i.paidCount === 10 && p.length === 7 && p[p.length - 1].amount === 268 && sum(p.map(t => t.amount)) === 6048, '4: it ends in December, everything posted adds up to 6,048: ' + JSON.stringify(p.map(t => t.amount)));
+
+  // ---------- 5. custom smaller than the next period, and method B ----------
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 300, 'A');
+  i = it1(b);
+  ok(i.paidCount === 2 && i.months === 10 && i.schedule.length === 8 && i.schedule[0] === 456 && i.schedule[1] === 756 && i.lastProcessedMonth === '2026-05' && w.instCalc.remaining(i) === 5748, '5: 300 marks no period, the next one becomes 456: ' + JSON.stringify(i));
+  b = await open(st(w), '2026-06-05'); ({ w, d } = b);
+  p = pays(b);
+  ok(p.length === 2 && p[1].amount === 456 && p[1].note === '[ผ่อน] โน้ตบุ๊ก งวด 3/10' && it1(b).paidCount === 3 && w.instCalc.amount(it1(b), 4) === 756, '5: the next posting is 456, then 756');
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 2000, 'B');
+  i = it1(b);
+  ok(i.paidCount === 3 && i.months === 10 && i.schedule.length === 7 && i.schedule[0] === 578.29 && i.schedule[5] === 578.29 && i.schedule[6] === 578.26 && sum(i.schedule) === 4048 && i.lastProcessedMonth === '2026-06', '5: method B: 7 x 578.29 (the last one adjusted), exact sum: ' + JSON.stringify(i));
+  ok(w.instCalc.remaining(i) === 4048 && /ผ่อนรวมเดือนละ ฿578\.29/.test(T(d.getElementById('installmentsCard'))), '5: remaining and the home card follow');
+  b = await open(st(w), '2026-07-05'); ({ w, d } = b);
+  p = pays(b);
+  ok(p.length === 2 && p[1].amount === 578.29 && p[1].note === '[ผ่อน] โน้ตบุ๊ก งวด 4/10', '5: the next posting is 578.29');
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 300, 'B');
+  i = it1(b);
+  ok(i.paidCount === 2 && i.schedule.length === 8 && sum(i.schedule) === 5748 && i.schedule[0] === 718.5 && i.lastProcessedMonth === '2026-05', '5: method B with less than a period: nothing marked, 8 x 718.50: ' + JSON.stringify(i.schedule));
+  // a second payment on top of a plan
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 2000, 'A');
+  await pay(b, 'custom', 1000, 'A');
+  i = it1(b);
+  ok(w.instCalc.remaining(i) === 3048 && sum(i.schedule) === 3048 && i.paidCount + i.schedule.length === i.months && i.paidCount === 5 && JSON.stringify(i.schedule) === '[756,756,756,756,24]', '5: two payments in a row: 3,048 left in 5 periods (the second payment also covers one period): ' + JSON.stringify(i));
+
+  // ---------- 6. a card installment: the entry goes on the card ----------
+  const CARD = o => INST(Object.assign({ id: 'c1', title: 'Phone', total: 3000, months: 3, dayOfMonth: 20, paidCount: 0, startDate: '2026-06-01', lastProcessedMonth: '', accountId: 'main', cardId: 'kc' }, o));
+  b = await open(S({ installments: [CARD()] })); ({ w, d } = b);
+  await openPay(b, 'c1');
+  ok(!d.getElementById('instPayFrom') && /💳 เข้ายอดค้างบัตร KTC/.test(T(d.getElementById('instPayModal'))), '6: no pay-from select, "เข้ายอดค้างบัตร KTC" instead: ' + T(d.getElementById('instPayModal')).slice(0, 220));
+  await pick(b, 'instPayChoice', 'custom'); await typeAmt(b, 1000);
+  await save(b);
+  p = st(w).transactions.filter(t => t.installmentId === 'c1'); i = st(w).installments.find(x => x.id === 'c1');
+  const kc = () => w.cardInfo(st(w).accounts.find(a => a.id === 'kc'));
+  ok(p.length === 1 && p[0].accountId === 'kc' && p[0].amount === 1000, '6: the entry is on the card: ' + JSON.stringify(p));
+  ok(kc().owed === 1000 && kc().instLeft === 2000 && w.instCalc.remaining(i) === 2000, '6: the card owes 1,000 and 2,000 is still to come: ' + JSON.stringify(kc()));
+  ok(i.paidCount === 1 && i.months === 3 && JSON.stringify(i.schedule) === '[1000,1000]', '6: plan: ' + JSON.stringify(i));
+  await pay(b, 'payoff', 0, 'A', '', 'c1');
+  ok(kc().owed === 3000 && kc().instLeft === 0 && st(w).installments.find(x => x.id === 'c1').finishedDate === '2026-06-01', '6: payoff: owed 3,000, nothing left to come: ' + JSON.stringify(kc()));
+  ok(b.errors.length === 0, '6: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 7. History: deleting the payment entry ----------
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 2000, 'A');
+  const pid = pays(b)[0].id;
+  ok(!!pays(b)[0].instUndo && pays(b)[0].instUndo.before.paidCount === 2, '7: the entry keeps a small undo snapshot');
+  w.performDeleteTransaction(pid); await sleep(60);
+  i = it1(b);
+  ok(pays(b).length === 0 && i.paidCount === 2 && i.months === 10 && i.lastProcessedMonth === '2026-05' && !i.schedule && !i.schedFrom && w.instCalc.remaining(i) === 6048, '7: deleting it puts the installment back: ' + JSON.stringify(i));
+  ok(/คืนรายการผ่อน/.test(T(d.getElementById('toastMessage'))), '7: the message says so: ' + T(d.getElementById('toastMessage')));
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'payoff');
+  w.performDeleteTransaction(pays(b)[0].id); await sleep(60);
+  i = it1(b);
+  ok(pays(b).length === 0 && !i.finishedDate && i.paidOff === false && i.paidCount === 2 && d.getElementById('installmentsCard').style.display !== 'none', '7: deleting a payoff entry reopens the installment: ' + JSON.stringify(i));
+  // moved on since the payment: the entry is deleted, the installment is left as it is
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 2000, 'A');
+  const pid2 = pays(b)[0].id;
+  b = await open(st(w), '2026-07-05'); ({ w, d } = b);
+  w.performDeleteTransaction(pid2); await sleep(60);
+  ok(pays(b).length === 1 && it1(b).paidCount === 5 && /ไม่ถูกย้อน/.test(T(d.getElementById('toastMessage'))), '7: after the installment moved on: only the entry goes, with a message: ' + T(d.getElementById('toastMessage')));
+  // an entry whose installment is gone
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'period');
+  const st0 = st(w); st0.installments = [];
+  b = await open(st0); ({ w, d } = b);
+  w.performDeleteTransaction(st0.transactions[0].id); await sleep(60);
+  ok(st(w).transactions.length === 0 && b.errors.length === 0, '7: no installment left: the entry is just deleted: ' + JSON.stringify(b.errors));
+
+  // ---------- 8. stored fields: sanitizer, restore, merge, edit ----------
+  b = await open(S()); ({ w, d } = b);
+  const good = INST({ paidCount: 4, schedule: [756, 756, 756, 756, 756, 268], schedFrom: 4, schedPer: 756, basePer: 756 });
+  const keep = o => w.sanitizeInstallments([Object.assign({}, good, o)])[0];
+  let r = keep({});
+  ok(JSON.stringify(r.schedule) === '[756,756,756,756,756,268]' && r.schedFrom === 4 && r.schedPer === 756 && r.basePer === 756, '8: a valid plan is kept');
+  r = keep({ schedule: [756.004, 756.006, 756, 756, 756, 268] });
+  ok(JSON.stringify(r.schedule) === '[756,756.01,756,756,756,268]', '8: amounts are rounded to 2 decimals: ' + JSON.stringify(r.schedule));
+  const dropped = (o, m) => { const x = keep(o); ok(x && !('schedule' in x) && !('schedFrom' in x) && !('schedPer' in x) && !('basePer' in x), '8: a bad plan is dropped (' + m + ')'); };
+  dropped({ schedule: [756, 756, 756] }, 'wrong length');
+  dropped({ schedule: [756, 756, 756, 756, 756, -1] }, 'negative');
+  dropped({ schedule: [756, 756, 756, 756, 756, 'x'] }, 'not a number');
+  dropped({ schedule: 'abc' }, 'not an array');
+  dropped({ schedFrom: 5, schedule: [756, 756, 756, 756, 756] }, 'schedFrom after paidCount');
+  dropped({ schedFrom: -1, schedule: [756, 756, 756, 756, 756, 268, 1] }, 'negative schedFrom');
+  dropped({ schedPer: 0 }, 'no regular amount');
+  dropped({ basePer: undefined }, 'no base amount');
+  ok(keep({ schedule: undefined, schedFrom: 4, schedPer: 756 }) && !('schedule' in keep({ schedule: undefined })), '8: no schedule: the plain installment');
+  const undo = { before: { paidCount: 2, months: 10, lastProcessedMonth: '2026-05', finishedDate: '', paidOff: false }, after: '4|10|2026-06||4048' };
+  const mk = o => Object.assign({ id: 'tx1', date: '2026-06-01', note: 'x', amount: 5, type: 'expense', tagId: 'installment', accountId: 'main', currency: 'THB', installmentId: 'i1', instUndo: undo }, o);
+  const sx = o => w.sanitizeTransactions([mk(o)]).list[0];
+  ok(sx({}).instUndo && sx({}).instUndo.after === '4|10|2026-06||4048' && sx({}).instUndo.before.paidCount === 2, '8: tx.instUndo is kept');
+  ok(!sx({ instUndo: { before: { paidCount: 2, months: 0 }, after: 'a' } }).instUndo && !sx({ instUndo: { before: undo.before } }).instUndo && !sx({ instUndo: 'x' }).instUndo && !sx({ installmentId: undefined }).instUndo, '8: a bad tx.instUndo is dropped');
+  ok(JSON.stringify(sx({ instUndo: { before: Object.assign({}, undo.before, { schedule: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], schedFrom: 0, schedPer: 1, basePer: 1 }), after: 'a' } }).instUndo.before.schedule) === '[1,2,3,4,5,6,7,8,9,10]', '8: a snapshot keeps its plan when it fits');
+  // a full round: pay, then restore (replace and merge) keeps the plan and the undo snapshot
+  b = await open(S()); ({ w, d } = b);
+  await pay(b, 'custom', 2000, 'A');
+  const file = JSON.parse(JSON.stringify(st(w)));
+  b = await open(base({})); ({ w, d } = b);
+  w.applyRestore(JSON.parse(JSON.stringify(file)), 'replace', 'test'); await sleep(250);
+  i = it1(b);
+  ok(i && JSON.stringify(i.schedule) === '[756,756,756,756,756,268]' && i.schedFrom === 4 && i.basePer === 756 && pays(b)[0] && pays(b)[0].instUndo && pays(b)[0].instUndo.before.paidCount === 2, '8: restore (replace) keeps the plan and the undo snapshot: ' + JSON.stringify(i));
+  b = await open(base({ installments: [] })); ({ w, d } = b);
+  w.applyRestore(JSON.parse(JSON.stringify(file)), 'merge', 'test'); await sleep(250);
+  i = it1(b);
+  ok(i && JSON.stringify(i.schedule) === '[756,756,756,756,756,268]' && pays(b)[0] && pays(b)[0].instUndo, '8: restore (merge) keeps them too: ' + JSON.stringify(i));
+  // edit: unchanged total / months / paid keeps the plan, a change drops it
+  b = await open(st(w)); ({ w, d } = b);
+  d.querySelector('[data-inst-edit="i1"]').click(); await sleep(30);
+  const tt = d.getElementById('newInstallmentTitle'); tt.value = 'โน้ตบุ๊ก 2'; fire(w, tt, 'input');
+  fire(w, d.getElementById('addInstallmentForm'), 'submit'); await sleep(80);
+  i = it1(b);
+  ok(i.title === 'โน้ตบุ๊ก 2' && i.schedule && i.schedule.length === 6, '8: editing only the name keeps the plan');
+  d.querySelector('[data-inst-edit="i1"]').click(); await sleep(30);
+  const mm = d.getElementById('newInstallmentMonths'); mm.value = '12'; fire(w, mm, 'input');
+  fire(w, d.getElementById('addInstallmentForm'), 'submit'); await sleep(80);
+  i = it1(b);
+  ok(i.months === 12 && !i.schedule && !i.schedFrom && !i.basePer, '8: changing the months drops the plan: ' + JSON.stringify(i));
+  ok(b.errors.length === 0, '8: no errors: ' + JSON.stringify(b.errors));
+
+  // ---------- 9. English ----------
+  b = await open(S({ lang: 'en', installments: [INST({ title: 'Laptop' })] })); ({ w, d } = b);
+  ok(/💰 Pay/.test(T(d.querySelector('[data-inst-pay]'))) && !TH.test(T(d.querySelector('[data-inst-pay]'))), '9: the Plan card button: ' + T(d.querySelector('[data-inst-pay]')));
+  await openPay(b);
+  ok(T(d.getElementById('instPayTitle')) === '💰 Pay the installment Laptop' && T(d.getElementById('instPayHead')) === 'Left to pay ฿6,048.00 • 8 payments left (฿756.00 each)', '9: title and header: ' + T(d.getElementById('instPayTitle')) + ' / ' + T(d.getElementById('instPayHead')));
+  await typeAmt(b, 2000);
+  const en = T(d.getElementById('instPayModal'));
+  ok(/Pay this payment ฿756\.00/.test(en) && /Pay it all off ฿6,048\.00/.test(en) && /Another amount/.test(en) && /Same payment, fewer payments \(recommended\)/.test(en) && /Same number of payments, lower payment/.test(en) && /Pay from:/.test(en) &&
+    /After paying: ฿4,048\.00 left • 6 more payments \(5 × ฿756\.00 \+ ฿268\.00\) • ends Dec-26/.test(en) && /Cancel/.test(en) && /Pay$/.test(en), '9: the pop-up in English: ' + en);
+  ok(!TH.test(en), '9: no Thai in the pop-up: ' + (en.match(/.{0,25}[\u0E01-\u0E3A\u0E40-\u0E5B]+.{0,25}/) || [''])[0]);
+  await save(b);
+  ok(/Paid "Laptop" ฿2,000\.00/.test(T(d.getElementById('toastMessage'))), '9: the toast: ' + T(d.getElementById('toastMessage')));
+  ok(!TH.test(T(d.getElementById('toastMessage'))), '9: no Thai in the toast: ' + T(d.getElementById('toastMessage')));
+  const man = html.slice(html.indexOf('<b>💰 Pay</b>'), html.indexOf('<b>💰 Pay</b>') + 1500);
+  ok(/Method A/.test(man) && /Method B/.test(man) && /578\.29/.test(man) && /assumes no interest/.test(man) && /<b>💰 จ่ายเงิน<\/b>/.test(html) && /แอปคิดแบบไม่มีดอกเบี้ย/.test(html), '9: the manual (TH and EN) explains the button, the choices, methods A and B and the no-interest note');
+
+  console.log(`v200x: ${pass} passed, ${failN} failed`);
+  process.exit(failN ? 1 : 0);
+})();
+}
+
 require('./suite').runSuite('plan', [
   { name: 'goals', run: part_goals, weight: 11 },
   { name: 'installments', run: part_installments, weight: 15 },
   { name: 'v147', run: part_v147, weight: 14 },
   { name: 'reorg', run: part_reorg, weight: 14 },
   { name: 'wizard', run: part_wizard, weight: 5 },
-  { name: 'v148', run: part_v148, weight: 4 }
+  { name: 'v148', run: part_v148, weight: 4 },
+  { name: 'v200x', run: part_v200x, weight: 14 }
 ]);

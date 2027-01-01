@@ -108,6 +108,11 @@
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
+          // 2.0: what a "จ่ายเงิน" payment changed on its installment, so deleting the entry can put it back
+          if (clean.installmentId && t.instUndo && typeof t.instUndo === 'object' && typeof t.instUndo.after === 'string' && t.instUndo.after.length <= 80) {
+            const before = sanitizeInstSnap(t.instUndo.before);
+            if (before) clean.instUndo = { before, after: t.instUndo.after };
+          }
           // 1.80: time of day (only valid values; a time wins over a period)
           if (typeof t.time === 'string' && TIME_RE.test(t.time)) clean.time = t.time;
           else if (t.period === 'm' || t.period === 'n' || t.period === 'e') clean.period = t.period;
@@ -243,9 +248,38 @@
           };
           // 2.0: the credit card an installment is posted on (must be an existing card: checked in cleanInstallmentCards)
           if (typeof r.cardId === 'string' && r.cardId && r.cardId.length <= 80) item.cardId = r.cardId;
+          Object.assign(item, sanitizeInstPlan(r, months, paid)); // 2.0: the plan after a "จ่ายเงิน" payment (see 07_installments.js)
           out.push(item);
         });
         return out.slice(0, 100);
+      }
+
+      // 2.0: the plan an installment follows after a part payment: schedule = the amounts of periods schedFrom+1 .. months
+      // (so its length must be months - schedFrom and schedFrom <= paidCount), schedPer = the regular amount going forward,
+      // basePer = the regular amount the installment started with. All four or none: anything off drops the plan and the
+      // installment goes back to total / months (old data has none of these fields).
+      window.sanitizeInstallments = sanitizeInstallments; window.sanitizeTransactions = sanitizeTransactions; // for the tests
+      function sanitizeInstPlan(r, months, paid) {
+        const okAmt = v => { const n = toNumberOrNull(v); return n !== null && round2(n) > 0 && round2(n) <= 999999999.99 ? round2(n) : null; };
+        const from = Number(r && r.schedFrom);
+        if (!r || !Array.isArray(r.schedule) || !Number.isInteger(from) || from < 0 || from > paid || r.schedule.length !== months - from || r.schedule.length < 1 || r.schedule.length > 120) return {};
+        const sched = r.schedule.map(okAmt);
+        const per = okAmt(r.schedPer), base = okAmt(r.basePer);
+        if (sched.some(v => v === null) || per === null || base === null) return {};
+        return { schedule: sched, schedFrom: from, schedPer: per, basePer: base };
+      }
+      // 2.0: the installment as it was before a payment (kept on that payment's entry as tx.instUndo.before)
+      function sanitizeInstSnap(s) {
+        if (!s || typeof s !== 'object') return null;
+        const months = parseInt(s.months, 10), paid = parseInt(s.paidCount, 10);
+        if (!(months >= 1 && months <= 120) || !(paid >= 0 && paid <= months)) return null;
+        const snap = {
+          paidCount: paid, months,
+          lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(s.lastProcessedMonth || '')) ? s.lastProcessedMonth : '',
+          finishedDate: isDateStr(s.finishedDate) ? s.finishedDate : '',
+          paidOff: s.paidOff === true
+        };
+        return Object.assign(snap, sanitizeInstPlan(s, months, paid));
       }
 
       // 2.0: money lent / borrowed (Plan → หนี้ยืม). At most 300 debts, 200 repayments each, amounts 0.01 - 999,999,999.99.

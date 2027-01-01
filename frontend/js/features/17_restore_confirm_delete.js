@@ -48,6 +48,7 @@
       })();
 
       // --- 🗑️ DELETE (confirm first, undo afterwards) ---
+      window.performDeleteTransaction = performDeleteTransaction; // for the tests
       function performDeleteTransaction(txId) {
         const idx = state.transactions.findIndex(t => t.id === txId);
         if (idx < 0) return;
@@ -57,14 +58,20 @@
         // a starting entry leaves the debt without an entry. Undo puts the entry and the debt back as they were.
         const debtCopies = debtDetachTx(txId);
         cleanDebtLinks();
+        // 2.0: a "💰 จ่ายเงิน" entry puts its installment back as it was before the payment (when nothing has changed it since)
+        const instBack = typeof instRevertPayment === 'function' ? instRevertPayment(removed) : null;
         markDataModified();
         closeEditModal();
         renderAll();
-        triggerToast(debtCopies.length > 0 ? tr('ลบรายการแล้ว และปรับหนี้ที่เชื่อมอยู่', 'Entry deleted, and the linked debt updated') : 'ลบรายการแล้ว', '🗑️', {
+        const delMsg = instBack && instBack.undo ? tr('ลบรายการแล้ว และคืนรายการผ่อนเป็นก่อนจ่าย', 'Entry deleted, and the installment is back as before the payment')
+          : (instBack && instBack.moved ? tr('ลบรายการแล้ว แต่รายการผ่อนเดินต่อไปแล้ว จึงไม่ถูกย้อน แก้ไขที่หน้าแผนถ้าต้องการ', 'Entry deleted. The installment has moved on since, so it was left as it is. Edit it in Plan if needed')
+            : (debtCopies.length > 0 ? tr('ลบรายการแล้ว และปรับหนี้ที่เชื่อมอยู่', 'Entry deleted, and the linked debt updated') : 'ลบรายการแล้ว'));
+        triggerToast(delMsg, '🗑️', {
           label: 'เลิกทำ',
           duration: 7000,
           onClick: () => {
             state.transactions.splice(Math.min(idx, state.transactions.length), 0, removed);
+            if (instBack && instBack.undo) instBack.undo();
             debtRestoreCopies(debtCopies);
             markDataModified();
             renderAll();

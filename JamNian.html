@@ -2641,6 +2641,13 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
     </div>
   </div>
 
+  <!-- 2.0: 💰 จ่ายเงิน on an installment: pay this period, pay off, or any amount (the text is drawn by js/07_installments.js) -->
+  <div id="instPayModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 106;" role="dialog" aria-modal="true" aria-labelledby="instPayTitle">
+    <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
+      <div id="instPayBody" class="space-y-3"></div>
+    </div>
+  </div>
+
   <!-- 2.0: import entries from a CSV file: columns, wallet, preview (the text is drawn by js/16c_csv_import.js) -->
   <div id="csvImportModal" class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center p-3" style="display: none; z-index: 108;" role="dialog" aria-modal="true" aria-labelledby="csvImportTitle">
     <div class="bg-white rounded-3xl p-4 w-full max-w-sm shadow-2xl border border-gold-border animate-fade-up max-h-[94vh] overflow-y-auto">
@@ -3827,6 +3834,11 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           }
           if (typeof t.goalId === 'string' && t.goalId.trim()) clean.goalId = t.goalId.trim().slice(0, 60);
           if (typeof t.installmentId === 'string' && t.installmentId.trim()) clean.installmentId = t.installmentId.trim().slice(0, 60);
+          // 2.0: what a "จ่ายเงิน" payment changed on its installment, so deleting the entry can put it back
+          if (clean.installmentId && t.instUndo && typeof t.instUndo === 'object' && typeof t.instUndo.after === 'string' && t.instUndo.after.length <= 80) {
+            const before = sanitizeInstSnap(t.instUndo.before);
+            if (before) clean.instUndo = { before, after: t.instUndo.after };
+          }
           // 1.80: time of day (only valid values; a time wins over a period)
           if (typeof t.time === 'string' && TIME_RE.test(t.time)) clean.time = t.time;
           else if (t.period === 'm' || t.period === 'n' || t.period === 'e') clean.period = t.period;
@@ -3962,9 +3974,38 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           };
           // 2.0: the credit card an installment is posted on (must be an existing card: checked in cleanInstallmentCards)
           if (typeof r.cardId === 'string' && r.cardId && r.cardId.length <= 80) item.cardId = r.cardId;
+          Object.assign(item, sanitizeInstPlan(r, months, paid)); // 2.0: the plan after a "จ่ายเงิน" payment (see 07_installments.js)
           out.push(item);
         });
         return out.slice(0, 100);
+      }
+
+      // 2.0: the plan an installment follows after a part payment: schedule = the amounts of periods schedFrom+1 .. months
+      // (so its length must be months - schedFrom and schedFrom <= paidCount), schedPer = the regular amount going forward,
+      // basePer = the regular amount the installment started with. All four or none: anything off drops the plan and the
+      // installment goes back to total / months (old data has none of these fields).
+      window.sanitizeInstallments = sanitizeInstallments; window.sanitizeTransactions = sanitizeTransactions; // for the tests
+      function sanitizeInstPlan(r, months, paid) {
+        const okAmt = v => { const n = toNumberOrNull(v); return n !== null && round2(n) > 0 && round2(n) <= 999999999.99 ? round2(n) : null; };
+        const from = Number(r && r.schedFrom);
+        if (!r || !Array.isArray(r.schedule) || !Number.isInteger(from) || from < 0 || from > paid || r.schedule.length !== months - from || r.schedule.length < 1 || r.schedule.length > 120) return {};
+        const sched = r.schedule.map(okAmt);
+        const per = okAmt(r.schedPer), base = okAmt(r.basePer);
+        if (sched.some(v => v === null) || per === null || base === null) return {};
+        return { schedule: sched, schedFrom: from, schedPer: per, basePer: base };
+      }
+      // 2.0: the installment as it was before a payment (kept on that payment's entry as tx.instUndo.before)
+      function sanitizeInstSnap(s) {
+        if (!s || typeof s !== 'object') return null;
+        const months = parseInt(s.months, 10), paid = parseInt(s.paidCount, 10);
+        if (!(months >= 1 && months <= 120) || !(paid >= 0 && paid <= months)) return null;
+        const snap = {
+          paidCount: paid, months,
+          lastProcessedMonth: /^\d{4}-\d{2}$/.test(String(s.lastProcessedMonth || '')) ? s.lastProcessedMonth : '',
+          finishedDate: isDateStr(s.finishedDate) ? s.finishedDate : '',
+          paidOff: s.paidOff === true
+        };
+        return Object.assign(snap, sanitizeInstPlan(s, months, paid));
       }
 
       // 2.0: money lent / borrowed (Plan → หนี้ยืม). At most 300 debts, 200 repayments each, amounts 0.01 - 999,999,999.99.
@@ -5451,7 +5492,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       });
 
       // --- 1.47: one standard for every list on the Plan screen (goals, installments, monthly bills) ---
-      // Each item shows its name and details, then one row of buttons: [✏️ แก้ไข] [🗑️ ลบ] (installments also [💰 โปะปิดยอด]).
+      // Each item shows its name and details, then one row of buttons: [✏️ แก้ไข] [🗑️ ลบ] (installments also [💰 จ่ายเงิน]).
       // Every delete asks first. The form below the list adds; "แก้ไข" fills the same form and shows "ยกเลิกแก้ไข".
       const PLAN_BTN_BASE = 'text-sm font-bold leading-tight px-1 py-2.5 min-h-[44px] rounded-xl border cursor-pointer active:scale-95 transition';
       const PLAN_BTN_TONE = {
@@ -5636,7 +5677,22 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         return tag;
       }
 
+      // 2.0: "💰 จ่ายเงิน" (pay the next period, pay off, or pay any amount) can change the plan. Design: an installment
+      // keeps total / months / paidCount as before, and after a part payment it also carries
+      //   schedule  = the amounts of periods schedFrom+1 .. months (length = months - schedFrom)
+      //   schedFrom = paidCount when the plan was written (periods up to it are past)
+      //   schedPer  = the regular amount going forward, basePer = the regular amount it started with
+      // installmentAmount reads the schedule when there is one, so installmentRemaining, installmentEndDate, the Plan card,
+      // the salary-plan bills, notifications and the card's instLeft all follow without change. Because paidCount and
+      // schedFrom are absolute, the automatic posting just advances paidCount and needs no shifting. Old data has none of
+      // these fields and uses total / months exactly as before. Editing an installment (changed total, months or paid)
+      // drops the plan; the sanitizer in 01_storage.js drops a plan that does not fit.
       function installmentAmount(inst, n) {
+        if (Array.isArray(inst.schedule)) {
+          const i = n - inst.schedFrom - 1;
+          if (i >= 0 && i < inst.schedule.length) return inst.schedule[i];
+          if (n <= inst.schedFrom && inst.basePer > 0) return inst.basePer;
+        }
         const months = inst.months;
         const per = Math.floor(Math.round(inst.total * 100) / months) / 100;
         return n >= months ? round2(inst.total - per * (months - 1)) : per;
@@ -5708,10 +5764,10 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         });
       }
 
-      function postInstallmentTx(inst, date, amount, note) {
-        const acc = installmentWallet(inst);
+      function postInstallmentTx(inst, date, amount, note, walletOverride) {
+        const acc = walletOverride || installmentWallet(inst);
         const tag = ensureInstallmentTag();
-        state.transactions.push({
+        const tx = {
           id: 'tx_inst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           date,
           note,
@@ -5724,7 +5780,242 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           accountName: acc.name,
           currency: normalizeCurrencyCode(acc.currency),
           installmentId: inst.id
+        };
+        state.transactions.push(tx);
+        return tx;
+      }
+
+      // ----- 💰 จ่ายเงิน: pay the next period, pay off, or pay any amount (the app assumes no interest) -----
+      const INST_PLAN_KEYS = ['schedule', 'schedFrom', 'schedPer', 'basePer'];
+      // the regular amount of a period going forward
+      function installmentRegular(inst) {
+        if (Array.isArray(inst.schedule) && inst.schedPer > 0) return inst.schedPer;
+        return Math.floor(Math.round(inst.total * 100) / inst.months) / 100;
+      }
+      // the parts of an installment a payment can change (a plain copy)
+      function instSnapshot(inst) {
+        const s = { paidCount: inst.paidCount, months: inst.months, lastProcessedMonth: inst.lastProcessedMonth || '', finishedDate: inst.finishedDate || '', paidOff: inst.paidOff === true };
+        if (Array.isArray(inst.schedule)) { s.schedule = inst.schedule.slice(); s.schedFrom = inst.schedFrom; s.schedPer = inst.schedPer; s.basePer = inst.basePer; }
+        return s;
+      }
+      function applyInstSnapshot(inst, s) {
+        inst.paidCount = s.paidCount; inst.months = s.months; inst.lastProcessedMonth = s.lastProcessedMonth || '';
+        inst.finishedDate = s.finishedDate || ''; inst.paidOff = s.paidOff === true;
+        INST_PLAN_KEYS.forEach(k => { if (s[k] !== undefined) inst[k] = Array.isArray(s[k]) ? s[k].slice() : s[k]; else delete inst[k]; });
+      }
+      // what an entry remembers to be able to tell "the installment is still as this payment left it"
+      function instStamp(inst) {
+        return [inst.paidCount, inst.months, inst.lastProcessedMonth || '', inst.finishedDate || '', installmentRemaining(inst)].join('|');
+      }
+      // n amounts that add up to total: round2 each, the rounding rest on the last one
+      function instEvenSplit(total, n) {
+        const cents = Math.round(total * 100);
+        n = Math.max(1, Math.min(n, cents));
+        const per = round2(total / n), last = round2(total - round2(per * (n - 1)));
+        if (last > 0) return Array(n - 1).fill(per).concat([last]);
+        const low = Math.floor(cents / n) / 100;
+        return Array(n - 1).fill(low).concat([round2(total - round2(low * (n - 1)))]);
+      }
+      // total in periods of y each, the last one smaller; when that needs more than maxN periods: an even split
+      function instChunk(total, y, maxN) {
+        const count = Math.ceil(total / y - 1e-9);
+        if (count > maxN || count < 1) return instEvenSplit(total, maxN);
+        return Array(count - 1).fill(y).concat([round2(total - round2(y * (count - 1)))]);
+      }
+      // What paying `choice` ('period' | 'payoff' | 'custom' with amount and method 'A' keep the payment, fewer periods |
+      // 'B' keep the periods, lower payment) does. Pure: returns { pay, kind, finished, snap (the installment afterwards),
+      // after (a copy of the installment with it applied) } or { err }.
+      //  - a payment that covers the next period counts that period as paid and moves the due date on (so it is not posted
+      //    again on its due date); whole periods beyond it are also counted as paid
+      //  - a payment smaller than the next period only lowers that period (no period counted)
+      window.instCalc = { amount: installmentAmount, remaining: installmentRemaining, nextDue: installmentNextDue, endDate: installmentEndDate }; // for the tests
+      function instPayPlan(inst, choice, rawAmt, method) {
+        const L = inst.months - inst.paidCount, R = installmentRemaining(inst);
+        const a1 = installmentAmount(inst, inst.paidCount + 1), Y = installmentRegular(inst);
+        let pay = choice === 'period' ? a1 : (choice === 'payoff' ? R : round2(Number(rawAmt)));
+        if (!(pay > 0) || pay > R || !Number.isFinite(pay)) return { err: 'amount' };
+        let kind = choice === 'custom' && pay >= R ? 'payoff' : choice;
+        const snap = instSnapshot(inst);
+        const base = inst.basePer > 0 ? inst.basePer : Y;
+        const due = installmentNextDue(inst);
+        const mark = k => { snap.paidCount += k; if (due) snap.lastProcessedMonth = due.slice(0, 7); };
+        const plan = (amounts, per) => {
+          snap.schedFrom = snap.paidCount; snap.schedule = amounts; snap.schedPer = per; snap.basePer = base;
+          snap.months = snap.paidCount + amounts.length;
+        };
+        let finished = false;
+        if (kind === 'payoff' || (choice === 'period' && L === 1)) {
+          finished = true;
+          snap.paidCount = snap.months; snap.finishedDate = todayStr; snap.lastProcessedMonth = todayStr.slice(0, 7);
+          if (kind === 'payoff') snap.paidOff = true;
+        } else if (choice === 'period') {
+          mark(1);
+        } else {
+          const rem = [];
+          for (let n = inst.paidCount + 1; n <= inst.months; n++) rem.push(installmentAmount(inst, n));
+          const left = round2(R - pay);
+          if (Math.round(pay * 100) < Math.round(a1 * 100)) {
+            if (method === 'B') { const a = instEvenSplit(left, L); plan(a, a[0]); }
+            else { const a = rem.slice(); a[0] = round2(a[0] - pay); plan(a, Y); }
+          } else if (method === 'B') {
+            mark(1);
+            const a = instEvenSplit(left, L - 1); plan(a, a[0]);
+          } else {
+            let rest = Math.round(pay * 100), k = 0;
+            while (k < L - 1) { const a = Math.round(rem[k] * 100); if (rest >= a) { rest -= a; k++; } else break; }
+            mark(Math.max(k, 1));
+            plan(instChunk(left, Y, L - Math.max(k, 1)), Y);
+          }
+        }
+        const after = Object.assign({}, inst);
+        INST_PLAN_KEYS.forEach(k => { delete after[k]; });
+        applyInstSnapshot(after, snap);
+        return { pay, kind, finished, snap, after, L, R, a1, Y };
+      }
+
+      let instPayId = null;
+      const instPayEl = id => document.getElementById(id);
+      function instPayCur(inst) { const w = installmentWallet(inst); return w ? w.currency : 'THB'; }
+      // the spending wallets (same currency as the installment) a payment can leave; none for a card installment
+      function instPayFromWallets(inst) {
+        if (installmentCard(inst)) return [];
+        const cur = normalizeCurrencyCode(instPayCur(inst));
+        return (state.accounts || []).filter(a => accountKindOf(a.id) === 'spend' && normalizeCurrencyCode(a.currency) === cur);
+      }
+      function openInstPay(id) {
+        const inst = (state.installments || []).find(i => i.id === id);
+        const m = instPayEl('instPayModal');
+        if (!inst || inst.finishedDate || !m) return;
+        instPayId = inst.id;
+        const card = installmentCard(inst);
+        const f = v => formatValueByCurrency(v, instPayCur(inst));
+        const L = inst.months - inst.paidCount, R = installmentRemaining(inst);
+        const a1 = installmentAmount(inst, inst.paidCount + 1);
+        const froms = instPayFromWallets(inst);
+        const defFrom = froms.find(a => a.id === inst.accountId) || froms[0];
+        const radio = 'w-5 h-5 shrink-0 mt-0.5 cursor-pointer';
+        const row = 'flex items-start gap-2 min-h-[44px] py-1.5 cursor-pointer';
+        instPayEl('instPayBody').innerHTML = `
+          <h2 id="instPayTitle" class="text-lg font-bold text-obsidian leading-snug break-words">💰 ${escapeHtml(tr('จ่ายค่าผ่อน', 'Pay the installment'))} ${escapeHtml(inst.title)}</h2>
+          <p id="instPayHead" class="text-sm font-semibold text-neutral-700 leading-relaxed">${escapeHtml(tr(`ยอดคงเหลือ ${f(R)} • เหลือ ${L} งวด (งวดละ ${f(installmentRegular(inst))})`, `Left to pay ${f(R)} • ${L} payment${L === 1 ? '' : 's'} left (${f(installmentRegular(inst))} each)`))}</p>
+          <div class="space-y-1" role="radiogroup" aria-label="${escapeHtml(tr('วิธีจ่าย', 'How to pay'))}">
+            <label class="${row}"><input type="radio" class="${radio}" name="instPayChoice" value="period" checked>
+              <span class="text-sm font-bold text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('จ่ายงวดนี้', 'Pay this payment'))} ${escapeHtml(f(a1))}</span></label>
+            <label class="${row}"><input type="radio" class="${radio}" name="instPayChoice" value="payoff">
+              <span class="text-sm font-bold text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('โปะปิดยอด', 'Pay it all off'))} ${escapeHtml(f(R))}</span></label>
+            <label class="${row}"><input type="radio" class="${radio}" name="instPayChoice" value="custom">
+              <span class="text-sm font-bold text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('กำหนดเอง', 'Another amount'))}</span></label>
+            <input type="number" id="instPayAmount" class="input min-w-0" min="0" step="0.01" inputmode="decimal" aria-label="${escapeHtml(tr('จำนวนเงินที่จ่าย', 'Amount to pay'))}" placeholder="${escapeHtml(tr('พิมพ์ยอดที่จ่าย', 'Type the amount'))}">
+          </div>
+          <div id="instPayMethodBox" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5" style="display: none;" role="radiogroup" aria-label="${escapeHtml(tr('ปรับแผนผ่อนอย่างไร', 'How to re-plan'))}">
+            <label class="${row}"><input type="radio" class="${radio}" name="instPayMethod" value="A" checked>
+              <span class="text-sm text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('ค่างวดเท่าเดิม ลดจำนวนงวด (แนะนำ)', 'Same payment, fewer payments (recommended)'))}</span></label>
+            <label class="${row}"><input type="radio" class="${radio}" name="instPayMethod" value="B">
+              <span class="text-sm text-obsidian leading-relaxed min-w-0">${escapeHtml(tr('จำนวนงวดเท่าเดิม ลดค่างวด', 'Same number of payments, lower payment'))}</span></label>
+          </div>
+          ${card
+            ? `<p id="instPayCardNote" class="text-sm text-neutral-700 leading-relaxed break-words">💳 ${escapeHtml(tr('เข้ายอดค้างบัตร ', 'Goes onto the owed amount of '))}${escapeHtml(walletNameOut(card.name))}</p>`
+            : `<div id="instPayFromBox"><label class="block text-sm font-bold text-obsidian mb-1" for="instPayFrom">${escapeHtml(tr('จ่ายจาก:', 'Pay from:'))}</label>
+                <select id="instPayFrom" class="select min-w-0">${froms.map(a => `<option value="${escapeHtml(a.id)}"${defFrom && a.id === defFrom.id ? ' selected' : ''}>${escapeHtml(walletLabel(a))}</option>`).join('')}</select></div>`}
+          <p id="instPayAfter" class="text-sm text-neutral-700 leading-relaxed break-words"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="instPayCancelBtn" class="min-w-0 bg-neutral-100 text-obsidian text-sm font-bold rounded-xl min-h-[44px] cursor-pointer">${escapeHtml(tr('ยกเลิก', 'Cancel'))}</button>
+            <button type="button" id="instPaySaveBtn" class="min-w-0 bg-obsidian text-gold-satin border border-gold/40 text-sm font-bold rounded-xl min-h-[44px] cursor-pointer active:scale-95 transition">${escapeHtml(tr('จ่ายเงิน', 'Pay'))}</button>
+          </div>`;
+        m.style.display = 'flex';
+        updateInstPay();
+      }
+      function closeInstPay() {
+        const m = instPayEl('instPayModal');
+        if (m) m.style.display = 'none';
+        instPayId = null;
+      }
+      const instPayVal = name => { const el = document.querySelector('#instPayModal input[name="' + name + '"]:checked'); return el ? el.value : ''; };
+      // "5 × ฿756.00 + ฿268.00": the amounts still to pay, equal ones grouped
+      function instAmountsText(inst, f) {
+        const groups = [];
+        for (let n = inst.paidCount + 1; n <= inst.months; n++) {
+          const v = installmentAmount(inst, n), g = groups[groups.length - 1];
+          if (g && g.v === v) g.c++; else groups.push({ v, c: 1 });
+        }
+        return groups.slice(0, 4).map(g => (g.c > 1 ? g.c + ' × ' : '') + f(g.v)).join(' + ') + (groups.length > 4 ? ' …' : '');
+      }
+      function updateInstPay() {
+        const inst = (state.installments || []).find(i => i.id === instPayId);
+        const out = instPayEl('instPayAfter');
+        if (!inst || !out) return;
+        const choice = instPayVal('instPayChoice'), custom = choice === 'custom';
+        instPayEl('instPayMethodBox').style.display = custom ? '' : 'none';
+        const amtEl = instPayEl('instPayAmount');
+        amtEl.style.opacity = custom ? '' : '0.6';
+        const res = instPayPlan(inst, choice, amtEl.value, instPayVal('instPayMethod') || 'A');
+        if (res.err) { out.textContent = custom && amtEl.value !== '' ? tr('ใส่ยอดตั้งแต่ 0.01 ถึงยอดคงเหลือ', 'Type an amount from 0.01 up to what is left') : ''; return; }
+        if (res.finished) { out.textContent = tr('หลังจ่าย: ปิดยอดแล้ว 🎉', 'After paying: all paid 🎉'); return; }
+        const f = v => formatValueByCurrency(v, instPayCur(inst));
+        const a = res.after, K = a.months - a.paidCount;
+        out.textContent = tr(`หลังจ่าย: เหลือ ${f(installmentRemaining(a))} • ผ่อนต่ออีก ${K} งวด (${instAmountsText(a, f)}) • จบ ${fmtMonth(installmentEndDate(a))}`,
+          `After paying: ${f(installmentRemaining(a))} left • ${K} more payment${K === 1 ? '' : 's'} (${instAmountsText(a, f)}) • ends ${fmtMonth(installmentEndDate(a))}`);
+      }
+      function saveInstPay() {
+        const inst = (state.installments || []).find(i => i.id === instPayId);
+        if (!inst || inst.finishedDate) { closeInstPay(); return; }
+        const choice = instPayVal('instPayChoice') || 'period', amtEl = instPayEl('instPayAmount');
+        const res = instPayPlan(inst, choice, amtEl.value, instPayVal('instPayMethod') || 'A');
+        if (res.err) { triggerToast(tr('ใส่ยอดตั้งแต่ 0.01 ถึงยอดคงเหลือ', 'Type an amount from 0.01 up to what is left'), '⚠️'); amtEl.focus(); return; }
+        const card = installmentCard(inst);
+        const sel = instPayEl('instPayFrom');
+        const wallet = card || instPayFromWallets(inst).find(a => sel && a.id === sel.value) || installmentWallet(inst);
+        const n = inst.paidCount + 1, cur = normalizeCurrencyCode(wallet.currency);
+        const note = res.kind === 'payoff' ? `[ผ่อน] ${inst.title} โปะปิดยอด (งวด ${n}–${inst.months})`
+          : (res.kind === 'period' ? `[ผ่อน] ${inst.title} งวด ${n}/${inst.months}` : `[ผ่อน] ${inst.title} จ่ายเอง ${formatMoneyRaw(res.pay, cur)}`);
+        const paidBefore = Number(inst.paidCount) || 0;
+        const before = instSnapshot(inst);
+        const tx = postInstallmentTx(inst, todayStr, res.pay, note, wallet);
+        applyInstSnapshot(inst, res.snap);
+        tx.instUndo = { before, after: instStamp(inst) };
+        if (res.finished && typeof xpOnInstDone === 'function') xpOnInstDone(inst, paidBefore); // 2.0: only after at least one real payment
+        state.transactions.sort((a, b) => b.date.localeCompare(a.date));
+        closeInstPay();
+        markDataModified();
+        renderAll();
+        const f = v => formatValueByCurrency(v, cur);
+        triggerToast(res.finished ? tr(`🎉 ปิดยอด "${inst.title}" แล้ว ผ่อนจบ!`, `🎉 "${inst.title}" is paid off!`)
+          : tr(`จ่ายค่าผ่อน "${inst.title}" ${f(res.pay)} แล้ว เหลือ ${f(installmentRemaining(inst))}`, `Paid "${inst.title}" ${f(res.pay)} • ${f(installmentRemaining(inst))} left`), res.finished ? '🎉' : '💰');
+      }
+      (function wireInstPay() {
+        const m = instPayEl('instPayModal');
+        if (!m) return;
+        m.addEventListener('click', e => {
+          if (e.target.closest('#instPayCancelBtn')) { closeInstPay(); return; }
+          if (e.target.closest('#instPaySaveBtn')) saveInstPay();
         });
+        m.addEventListener('change', e => { if (e.target.name === 'instPayChoice' || e.target.name === 'instPayMethod') updateInstPay(); });
+        m.addEventListener('input', e => {
+          if (e.target.id !== 'instPayAmount') return;
+          const c = document.querySelector('#instPayModal input[name="instPayChoice"][value="custom"]');
+          if (c) c.checked = true;
+          updateInstPay();
+        });
+        m.addEventListener('focusin', e => {
+          if (e.target.id !== 'instPayAmount') return;
+          const c = document.querySelector('#instPayModal input[name="instPayChoice"][value="custom"]');
+          if (c && !c.checked) { c.checked = true; updateInstPay(); }
+        });
+        m.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'instPayAmount') { e.preventDefault(); saveInstPay(); } });
+        if (typeof closeOnOutsideTap === 'function') closeOnOutsideTap('instPayModal', closeInstPay);
+      })();
+
+      // Deleting a "จ่ายเงิน" entry in History: the installment goes back to what it was before that payment, when it is
+      // still exactly as the payment left it. Returns { undo } to put the payment back, or { moved: true } when the
+      // installment has moved on since (then the entry is deleted alone and the installment is left as it is).
+      function instRevertPayment(tx) {
+        if (!tx || !tx.instUndo) return null;
+        const inst = (state.installments || []).find(i => i.id === tx.installmentId);
+        if (!inst) return null;
+        if (instStamp(inst) !== tx.instUndo.after) return { moved: true };
+        const now = instSnapshot(inst);
+        applyInstSnapshot(inst, tx.instUndo.before);
+        return { undo: () => { const i2 = (state.installments || []).find(i => i.id === tx.installmentId); if (i2) applyInstSnapshot(i2, now); } };
       }
 
       // Records every installment that is due up to today (also months missed while the app was closed)
@@ -5851,7 +6142,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
               ].concat(card ? ['💳 ' + escapeHtml(tr('ผ่อนผ่าน ', 'On card ') + walletNameOut(card.name))] : []),
               bar: planBar(info.pct, 'ความคืบหน้าการผ่อน ' + inst.title, 'bg-violet-600'),
               buttons: [
-                planBtn('gold', 'data-inst-payoff', inst.id, '💰 โปะปิดยอด'),
+                planBtn('gold', 'data-inst-pay', inst.id, '💰 จ่ายเงิน', 'จ่ายค่าผ่อน ' + inst.title),
                 planBtn('edit', 'data-inst-edit', inst.id, '✏️ แก้ไข', 'แก้ไขรายการผ่อน ' + inst.title),
                 planBtn('delete', 'data-inst-delete', inst.id, '🗑️ ลบ', 'ลบรายการผ่อน ' + inst.title)
               ]
@@ -5946,6 +6237,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       });
 
       let installmentEditingId = null;
+      let installmentEditOrig = null; // total / months / paid as loaded into the form: unchanged = a "จ่ายเงิน" plan stays
       function resetInstallmentForm() {
         installmentEditingId = null;
         ['newInstallmentTitle', 'newInstallmentTotal', 'newInstallmentMonths', 'newInstallmentDay', 'newInstallmentPaid'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -5972,6 +6264,8 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             // editing: installments already recorded stay in the history; the next ones use the new figures
             const inst = (state.installments || []).find(i => i.id === installmentEditingId);
             if (inst) {
+              const o = installmentEditOrig;
+              if (!o || o.total !== round2(f.total) || o.months !== f.months || o.paid !== f.paid) INST_PLAN_KEYS.forEach(k => { delete inst[k]; });
               inst.title = f.title;
               inst.total = round2(f.total);
               inst.months = f.months;
@@ -6025,15 +6319,15 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       const installmentsListEl = document.getElementById('installmentsList');
       if (installmentsListEl) {
         installmentsListEl.addEventListener('click', (e) => {
-          const payBtn = e.target.closest('[data-inst-payoff]');
+          const payBtn = e.target.closest('[data-inst-pay]');
           const delBtn = e.target.closest('[data-inst-delete]');
           const editBtn = e.target.closest('[data-inst-edit]');
-          const id = payBtn ? payBtn.getAttribute('data-inst-payoff') : (delBtn ? delBtn.getAttribute('data-inst-delete') : (editBtn ? editBtn.getAttribute('data-inst-edit') : ''));
+          const id = payBtn ? payBtn.getAttribute('data-inst-pay') : (delBtn ? delBtn.getAttribute('data-inst-delete') : (editBtn ? editBtn.getAttribute('data-inst-edit') : ''));
           const inst = (state.installments || []).find(i => i.id === id);
           if (!inst) return;
-          const info = installmentLine(inst);
           if (editBtn) {
             installmentEditingId = inst.id;
+            installmentEditOrig = { total: inst.total, months: inst.months, paid: inst.paidCount };
             const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
             set('newInstallmentTitle', inst.title);
             set('newInstallmentTotal', inst.total);
@@ -6049,27 +6343,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             return;
           }
           if (payBtn) {
-            openActionConfirm({
-              tone: 'primary',
-              icon: '💰',
-              title: 'โปะปิดยอดรายการนี้ใช่หรือไม่?',
-              lines: [inst.title, `จ่ายส่วนที่เหลือ ${formatMoneyRaw(info.left, info.cur)} วันนี้ (งวด ${inst.paidCount + 1}–${inst.months})`, 'แอปจะบันทึกเป็นรายจ่าย 1 รายการ แล้วรายการผ่อนนี้จะจบทันที']
-                .concat(installmentCard(inst) ? [tr('รายจ่ายนี้เข้ายอดค้างของบัตร ', 'This expense goes onto the owed amount of ') + walletNameOut(installmentCard(inst).name)] : []),
-              confirmLabel: 'โปะปิดยอด',
-              onConfirm: () => {
-                const paidBefore = Number(inst.paidCount) || 0;
-                postInstallmentTx(inst, todayStr, info.left, `[ผ่อน] ${inst.title} โปะปิดยอด (งวด ${inst.paidCount + 1}–${inst.months})`);
-                inst.paidCount = inst.months;
-                inst.finishedDate = todayStr;
-                if (typeof xpOnInstDone === 'function') xpOnInstDone(inst, paidBefore); // 2.0: only after at least one real payment
-                inst.paidOff = true;
-                inst.lastProcessedMonth = todayStr.slice(0, 7);
-                state.transactions.sort((a, b) => b.date.localeCompare(a.date));
-                markDataModified();
-                renderAll();
-                triggerToast(`🎉 ปิดยอด "${inst.title}" แล้ว ผ่อนจบ!`, '🎉');
-              }
-            });
+            openInstPay(inst.id);
           } else {
             openActionConfirm({
               tone: 'danger',
@@ -10862,7 +11136,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'ยกเลิกแก้ไข': 'Cancel edit', 'เพิ่มเป้าหมาย': 'Add goal', 'บันทึกเป้าหมาย': 'Save goal', 'เช่น ไปญี่ปุ่น, ซื้อโทรศัพท์': 'e.g. trip to Japan, new phone', 'เช่น 30000': 'e.g. 30000',
           'เช่น japan, โตเกียว (คั่นด้วยจุลภาค)': 'e.g. japan, tokyo (comma separated)', 'ยังไม่มีรายการผ่อน': 'No installments', 'ผ่อนจบหมดแล้ว 🎉': 'All paid off 🎉',
           '💡 ทุกเดือนพอถึงวันตัด แอปจะจดค่าผ่อนให้เอง เช่น "[ผ่อน] มือถือ งวด 3/10" ในหมวด': '💡 Every month on the due day the app records the payment, e.g. "[ผ่อน] มือถือ งวด 3/10" in',
-          '💰 โปะปิดยอด': '💰 Pay off now', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
+          '💰 จ่ายเงิน': '💰 Pay', '🗑️ ลบรายการ': '🗑️ Delete', '+ เพิ่มรายการผ่อน': '+ Add installment', 'ผ่อนอะไร': 'What is it', 'ยอดรวมที่ต้องผ่อน': 'Total to pay',
           'ผ่อนกี่เดือน': 'Months', 'ตัดทุกวันที่': 'Due day', 'จ่ายไปแล้ว (งวด)': 'Already paid (months)', 'จ่ายจากกระเป๋า': 'Paid from', 'ผ่อนผ่านบัตรเครดิต': 'On a credit card',
           'กรอกยอดรวมและจำนวนเดือน แล้วแอปจะคำนวณยอดต่องวดให้': 'Enter the total and the months; the app works out each payment', '✅ ผ่อนจบแล้ว (': '✅ Paid off (',
           'เช่น มือถือ, คอมพิวเตอร์': 'e.g. phone, computer', 'เช่น 24000': 'e.g. 24000', 'เช่น 10': 'e.g. 10', '0 = เพิ่งเริ่ม': '0 = just started', 'ลบหรือปิด': 'Delete or pay off',
@@ -11294,7 +11568,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         });
         R.unshift(
           [/^แก้ไขบิล (.+)$/, m => 'Edit bill ' + m[1]], [/^ลบบิล (.+)$/, m => 'Delete bill ' + m[1]],
-          [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]]
+          [/^แก้ไขรายการผ่อน (.+)$/, m => 'Edit installment ' + m[1]], [/^ลบรายการผ่อน (.+)$/, m => 'Delete installment ' + m[1]], [/^จ่ายค่าผ่อน (.+)$/, m => 'Pay installment ' + m[1]]
         );
         // ----- 1.46: lifestyle budget switch in Settings, "money left" on the home card -----
         Object.assign(W, {
@@ -11329,6 +11603,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         R.push(
           [/^\[ผ่อน\] (.+) งวด (\d+)\/(\d+)$/, m => `[Installment] ${m[1]} payment ${m[2]}/${m[3]}`],
           [/^\[ผ่อน\] (.+) โปะปิดยอด \(งวด (.+)\)$/, m => `[Installment] ${m[1]} paid off (payments ${m[2]})`],
+          [/^\[ผ่อน\] (.+) จ่ายเอง (.+)$/, m => `[Installment] ${m[1]} extra payment ${m[2]}`],
           [/^\[บิลรายเดือน\] (.+)$/, m => `[Monthly bill] ${m[1]}`],
           [/^\[รายรับประจำ\] (.+)$/, m => `[Monthly income] ${m[1]}`],
           [/^💰 เงินเดือนเข้าบัญชีหลัก \[รอบ (.+)\]$/, m => `💰 Salary to the main account [cycle ${shortDateEn(m[1])}]`],
@@ -13774,6 +14049,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       })();
 
       // --- 🗑️ DELETE (confirm first, undo afterwards) ---
+      window.performDeleteTransaction = performDeleteTransaction; // for the tests
       function performDeleteTransaction(txId) {
         const idx = state.transactions.findIndex(t => t.id === txId);
         if (idx < 0) return;
@@ -13783,14 +14059,20 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         // a starting entry leaves the debt without an entry. Undo puts the entry and the debt back as they were.
         const debtCopies = debtDetachTx(txId);
         cleanDebtLinks();
+        // 2.0: a "💰 จ่ายเงิน" entry puts its installment back as it was before the payment (when nothing has changed it since)
+        const instBack = typeof instRevertPayment === 'function' ? instRevertPayment(removed) : null;
         markDataModified();
         closeEditModal();
         renderAll();
-        triggerToast(debtCopies.length > 0 ? tr('ลบรายการแล้ว และปรับหนี้ที่เชื่อมอยู่', 'Entry deleted, and the linked debt updated') : 'ลบรายการแล้ว', '🗑️', {
+        const delMsg = instBack && instBack.undo ? tr('ลบรายการแล้ว และคืนรายการผ่อนเป็นก่อนจ่าย', 'Entry deleted, and the installment is back as before the payment')
+          : (instBack && instBack.moved ? tr('ลบรายการแล้ว แต่รายการผ่อนเดินต่อไปแล้ว จึงไม่ถูกย้อน แก้ไขที่หน้าแผนถ้าต้องการ', 'Entry deleted. The installment has moved on since, so it was left as it is. Edit it in Plan if needed')
+            : (debtCopies.length > 0 ? tr('ลบรายการแล้ว และปรับหนี้ที่เชื่อมอยู่', 'Entry deleted, and the linked debt updated') : 'ลบรายการแล้ว'));
+        triggerToast(delMsg, '🗑️', {
           label: 'เลิกทำ',
           duration: 7000,
           onClick: () => {
             state.transactions.splice(Math.min(idx, state.transactions.length), 0, removed);
+            if (instBack && instBack.undo) instBack.undo();
             debtRestoreCopies(debtCopies);
             markDataModified();
             renderAll();
@@ -16661,7 +16943,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
       window.xpBusyDialog = xpBusyDialog; // for the tests
       function xpBusyDialog() {
         return ['editModal', 'actionConfirmModal', 'savingsPickerModal', 'goalPickerModal', 'receiptModal', 'resetConfirmModal', 'backupPinModal', 'restoreChoiceModal',
-          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'cardPayModal', 'walletMoveModal', 'walletScreen', 'csvImportModal', 'fxTransferModal', 'debtModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
+          'levelUpModal', 'shareCardModal', 'levelSheet', 'moneyStyleModal', 'cardPayModal', 'instPayModal', 'walletMoveModal', 'walletScreen', 'csvImportModal', 'fxTransferModal', 'debtModal', 'manualScreen', 'excelExportModal', 'tagPickModal', 'notificationCenterModal', 'paycheckPromptModal']
           .some(id => { const m = xpEl(id); return !!m && m.style.display && m.style.display !== 'none'; });
       }
 
@@ -18052,7 +18334,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         { id: 'plan', icon: '🎯',
           th: { t: 'วางแผน', i: [
             `🎯 <b>เป้าหมายออม</b>: ตั้งชื่อ ยอดเป้าหมาย และคำที่ใช้จด พิมพ์ชื่อเป้าหมาย + จำนวนเงินเพื่อออมเข้าเป้าหมาย จำเนียรบอกจะแจ้งเมื่อถึง 25 / 50 / 75 / 100%`,
-            `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ และโปะปิดยอดได้ • เงินที่ผ่อนออกจาก<b>กระเป๋าใช้จ่าย</b>เสมอ • ซื้อด้วยบัตรเครดิต เลือก <b>ผ่อนผ่านบัตรเครดิต</b>: ค่างวดแต่ละเดือนเข้า<b>ยอดค้างของบัตร</b> (วงเงินคงเหลือไม่เปลี่ยน เพราะงวดที่เหลือถูกนับไว้แล้ว) เงินออกจากกระเป๋าใช้จ่ายตอน<b>ชำระบัตร</b> • ดูรายการผ่อนของบัตรได้ที่หน้ากระเป๋าของบัตร (ผ่อนในบัตรนี้)`,
+            `💳 <b>รายการผ่อน</b>: แอปจดค่าผ่อนให้ทุกเดือน ไม่นับในงบไลฟ์สไตล์ • ต้องการจ่ายเอง กดปุ่ม <b>💰 จ่ายเงิน</b> ที่รายการผ่อน แล้วเลือก 3 แบบ: <b>จ่ายงวดนี้</b> (นับงวดถัดไปว่าจ่ายแล้ว ถึงวันตัดแอปจะไม่จดซ้ำ) • <b>โปะปิดยอด</b> (จ่ายส่วนที่เหลือทั้งหมด ผ่อนจบทันที) • <b>กำหนดเอง</b> (จ่ายกี่บาทก็ได้ ไม่เกินยอดคงเหลือ) เลือกได้ว่าจะปรับแผนแบบไหน: <b>แบบ A ค่างวดเท่าเดิม ลดจำนวนงวด</b> (แนะนำ) เช่น เหลือ 6,048 บาท ต้องจ่ายงวดละ 756 อีก 8 งวด จ่ายเพิ่ม 2,000 เหลือ 4,048 ผ่อนต่ออีก 6 งวด (5 งวด งวดละ 756 และงวดสุดท้าย 268) • <b>แบบ B จำนวนงวดเท่าเดิม ลดค่างวด</b> จากตัวอย่างเดียวกัน งวดนี้นับว่าจ่ายแล้ว เหลือ 4,048 หาร 7 งวด งวดละ 578.29 • ถ้าจ่ายน้อยกว่างวดนี้ แอปไม่นับว่าจ่ายครบงวด แต่ลดยอดงวดถัดไปตามที่จ่าย • แอปจดการจ่ายเป็นรายจ่าย 1 รายการ ลบรายการนั้นในประวัติได้ แอปจะคืนรายการผ่อนเป็นก่อนจ่าย (ถ้ายังไม่เปลี่ยนอะไรหลังจ่าย) • <b>แอปคิดแบบไม่มีดอกเบี้ย</b> ถ้าเป็นสินเชื่อที่มีดอกเบี้ย ให้ใช้ <b>กำหนดเอง</b> แล้วใส่ยอดตามใบแจ้งหนี้ของธนาคาร • เงินที่ผ่อนออกจาก<b>กระเป๋าใช้จ่าย</b>เสมอ • ซื้อด้วยบัตรเครดิต เลือก <b>ผ่อนผ่านบัตรเครดิต</b>: ค่างวดแต่ละเดือนเข้า<b>ยอดค้างของบัตร</b> (วงเงินคงเหลือไม่เปลี่ยน เพราะงวดที่เหลือถูกนับไว้แล้ว) เงินออกจากกระเป๋าใช้จ่ายตอน<b>ชำระบัตร</b> • ดูรายการผ่อนของบัตรได้ที่หน้ากระเป๋าของบัตร (ผ่อนในบัตรนี้)`,
             `🤝 <b>หนี้ยืม</b>: จดคนที่ยืมเงินเรา (ค้างรับ) หรือที่เรายืมเขา (ค้างจ่าย) ติ๊ก <b>เงินออก/เข้ากระเป๋าแล้ว</b> เพื่อให้แอปจดรายการในหมวด <b>🤝 ยืม/คืนเงิน</b> ยอดกระเป๋าเปลี่ยนตามจริง แต่เงินยืมไม่นับเป็นรายรับ รายจ่าย หรืองบของรอบ กด <b>💰 รับคืน / จ่ายคืน</b> เมื่อมีการคืนเงิน (คืนทีละส่วนได้) พอครบหนี้จะย้ายไป <b>ปิดแล้ว</b> ตอนลบหนี้เลือกได้ว่าจะลบรายการเงินที่เชื่อมอยู่ด้วยหรือไม่ • ถ้าจดการคืนผิด กด <b>✏️ แก้ไข</b> ที่หนี้ แล้วกด 🗑️ ข้างการคืนนั้น (รายการเงินของการคืนจะถูกลบด้วย และเลิกทำได้) • รายการที่เชื่อมกับหนี้ แก้ยอด กระเป๋า และประเภทได้ที่การ์ดหนี้ยืมเท่านั้น • ลบรายการเหล่านั้นใน ประวัติ แล้วหนี้จะปรับตาม`,
             `🧾 <b>หารบิล</b>: เราจ่ายบิลไปก่อน ใส่ยอดบิล หมวดของเรา และชื่อคนอื่น (หารเท่ากันรวมเรา หรือกำหนดยอดแต่ละคนเอง) แอปจดส่วนของเราเป็นรายจ่ายตามหมวด ส่วนของคนอื่นเป็นหนี้ค้างรับรายคน เฉพาะส่วนของเราที่นับเป็นรายจ่าย`,
             `📅 <b>บิลรายเดือน</b>: แอปจดให้ในวันที่ตั้งไว้ ถ้าไม่ได้เปิดแอปหลายเดือน แอปจดย้อนให้สูงสุด 12 เดือน`,
@@ -18062,7 +18344,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
             `ทุกรายการแตะ <b>✏️ แก้ไข</b> หรือ <b>🗑️ ลบ</b> ได้ (ลบต้องยืนยันก่อน)`] },
           en: { t: 'Plan', i: [
             `🎯 <b>Savings goals</b>: set a name, a target and the words you type. Type the goal name + an amount to save toward it. The alerts tell you at 25 / 50 / 75 / 100%`,
-            `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). You can pay one off early • the money always leaves a <b>spending wallet</b> • bought with a credit card? Choose <b>On a credit card</b>: each month's payment goes into the card's <b>owed amount</b> (the limit left does not change, because the payments still to come were already counted) and the money leaves the spending wallet when you <b>pay the card</b> • the installments of a card are listed on the card's wallet page (Installments on this card)`,
+            `💳 <b>Installments</b>: the app records each payment every month (not in the lifestyle budget). To pay yourself, tap <b>💰 Pay</b> on the installment and choose one of 3: <b>Pay this payment</b> (the next payment counts as paid, so the app does not record it again on its due day) • <b>Pay it all off</b> (pays everything left, the installment ends) • <b>Another amount</b> (any amount up to what is left). Choose how the plan changes: <b>Method A, same payment, fewer payments</b> (recommended), e.g. 6,048 left at 756 for 8 payments, you pay 2,000: 4,048 left, 6 more payments (5 of 756 and a last one of 268) • <b>Method B, same number of payments, lower payment</b>: with the same example this payment counts as paid and 4,048 is split over 7 payments of 578.29 • Paying less than this payment does not count a payment as paid, it lowers the next one by what you paid • The app records the payment as one expense; delete it in History and the installment goes back to before the payment (if nothing changed it since) • <b>The app assumes no interest.</b> For a loan with interest use <b>Another amount</b> with the figure on the bank's statement • the money always leaves a <b>spending wallet</b> • bought with a credit card? Choose <b>On a credit card</b>: each month's payment goes into the card's <b>owed amount</b> (the limit left does not change, because the payments still to come were already counted) and the money leaves the spending wallet when you <b>pay the card</b> • the installments of a card are listed on the card's wallet page (Installments on this card)`,
             `🤝 <b>Debts</b>: note people who borrowed from you (owed to you) or whom you borrowed from (you owe). Tick <b>The money already left / came into the wallet</b> and the app records an entry in the <b>🤝 Lent / borrowed</b> category. The wallet balance changes for real, but borrowed money is not counted as income, spending or the budget of the cycle. Tap <b>💰 Received / Repay</b> when money comes back (in parts if you like). A debt with nothing left moves to <b>Settled</b>. When you delete a debt you choose whether its linked entries go too • If a repayment was recorded by mistake, tap <b>✏️ Edit</b> on the debt and 🗑️ next to that repayment (its entry is deleted too, and Undo works) • An entry linked to a debt can change its amount, wallet and type only on the debt card • Deleting such an entry in History updates the debt`,
             `🧾 <b>Split a bill</b>: you paid the bill first. Enter the total, your category and the names of the others (split equally with you, or set each amount). The app records your share as spending in your category and the others' parts as one debt per person. Only your share counts as spending`,
             `📅 <b>Monthly bills</b>: the app records them on their day. If the app was not opened for months, it catches up to 12 months back`,
@@ -18260,6 +18542,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
         ['fxTransferModal', () => closeFxTransfer()],
         ['moneyStyleModal', () => closeMoneyStyle()],
         ['cardPayModal', () => closeCardPay()],
+        ['instPayModal', () => closeInstPay()],
         ['excelExportModal', () => closeExcelExport()],
         ['levelSheet', () => closeLevelSheet()],
         ['receiptModal', () => closeReceiptModal()],

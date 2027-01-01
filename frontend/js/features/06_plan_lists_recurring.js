@@ -1,5 +1,5 @@
       // --- 1.47: one standard for every list on the Plan screen (goals, installments, monthly bills) ---
-      // Each item shows its name and details, then one row of buttons: [✏️ แก้ไข] [🗑️ ลบ] (installments also [💰 โปะปิดยอด]).
+      // Each item shows its name and details, then one row of buttons: [✏️ แก้ไข] [🗑️ ลบ] (installments also [💰 จ่ายเงิน]).
       // Every delete asks first. The form below the list adds; "แก้ไข" fills the same form and shows "ยกเลิกแก้ไข".
       const PLAN_BTN_BASE = 'text-sm font-bold leading-tight px-1 py-2.5 min-h-[44px] rounded-xl border cursor-pointer active:scale-95 transition';
       const PLAN_BTN_TONE = {

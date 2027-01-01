@@ -1460,9 +1460,10 @@ await (async () => {
   w.closeWalletScreen(); w.openWalletScreen('b2'); await sleep(30);
   ok(!/ผ่อนในบัตรนี้/.test(T(d.getElementById('walletScreenBody'))), '3: a bank wallet page has no such list');
   w.closeWalletScreen();
-  d.querySelector('[data-inst-payoff="' + ph.id + '"]').click(); await sleep(40);
-  ok(/รายจ่ายนี้เข้ายอดค้างของบัตร KTC/.test(T(d.getElementById('actionConfirmModal'))), '3: the payoff question says it goes onto the card');
-  d.getElementById('actionConfirmOkBtn').click(); await sleep(80);
+  d.querySelector('[data-inst-pay="' + ph.id + '"]').click(); await sleep(40);
+  ok(/เข้ายอดค้างบัตร KTC/.test(T(d.getElementById('instPayModal'))) && !d.getElementById('instPayFrom'), '3: the pay pop-up says it goes onto the card (no pay-from select)');
+  { const r = d.querySelector('#instPayModal input[value="payoff"]'); r.checked = true; r.dispatchEvent(new w.Event('change', { bubbles: true })); }
+  d.getElementById('instPaySaveBtn').click(); await sleep(80);
   const off = st(w).transactions.filter(t => t.installmentId === ph.id);
   ok(off.length === 1 && off[0].accountId === 'kc' && off[0].amount === 3000 && /โปะปิดยอด/.test(off[0].note) && st(w).installments.find(i => i.id === ph.id).finishedDate, '3: early payoff posts the rest ON the card: ' + JSON.stringify(off));
   ok(w.cardInfo(kcOf(b)).owed === 3000 && w.cardInfo(kcOf(b)).instLeft === 0, '3: the card owes 3,000, nothing left to come: ' + JSON.stringify(w.cardInfo(kcOf(b))));

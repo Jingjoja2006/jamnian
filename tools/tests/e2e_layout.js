@@ -215,6 +215,9 @@ const SETTINGS_165 = () => {
       ['paycheck', () => window.openPaycheckPromptModal(), () => window.closePaycheckPromptModal()],
       // 2.0: the credit card pay modal (with an amount typed: the "after paying" line and the overpay note) and the card's settings panel
       ['card pay', () => { window.openCardPay('kc'); const i = document.getElementById('cardPayAmount'); if (i) { i.value = '9999999.99'; i.dispatchEvent(new Event('input', { bubbles: true })); } }, () => window.closeCardPay()],
+      // 2.0: 💰 จ่ายเงิน on an installment (long name): a typed amount with the re-plan choice open, and a card installment
+      ['installment pay', () => { document.querySelector('[data-inst-pay="i1"]').click(); const i = document.getElementById('instPayAmount'); i.value = '99999999.99'; i.dispatchEvent(new Event('input', { bubbles: true })); const b = document.querySelector('#instPayModal input[name="instPayMethod"][value="B"]'); if (b) { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } i.value = '20000.5'; i.dispatchEvent(new Event('input', { bubbles: true })); }, () => document.getElementById('instPayCancelBtn').click()],
+      ['installment pay card', () => document.querySelector('[data-inst-pay="i2"]').click(), () => document.getElementById('instPayCancelBtn').click()],
       // 2.0: Settings → wallets: the list (one row per wallet, the "+ เพิ่มกระเป๋า" form open) and the wallet page (spend wallet,
       // another currency, credit card with its form, the type chooser, and the rename / bank / opening panels open)
       ['wallet list', () => { window.switchScreen('screen-settings'); document.querySelectorAll('.screen.active details').forEach(d => { d.open = true; }); if (document.getElementById('addAccountForm').style.display === 'none') window.toggleAddAccountForm(); },
