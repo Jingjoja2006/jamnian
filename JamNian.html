@@ -952,37 +952,34 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
 
           <details id="chatAdvancedDetails" class="adv-only bg-white border border-neutral-200 rounded-2xl overflow-hidden" open>
             <summary class="flex items-center gap-2 px-4 py-3 min-h-[52px] cursor-pointer select-none text-sm font-bold text-obsidian">
-              ⚙️ ตัวเลือกเพิ่มเติม <span class="text-xs font-normal text-neutral-600">(วันที่ • หมวดหมู่ • กระเป๋าเงิน)</span>
+              ⚙️ ตัวเลือกเพิ่มเติม <span class="text-xs font-normal text-neutral-600">(วันที่ • สกุลเงิน • หมวดหมู่)</span>
             </summary>
             <div class="px-4 pb-4 pt-2 space-y-3">
-          <!-- Quick Parameters (Date & Override Tag) -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
+          <!-- 2.0: row 1 = date + currency (or "transfer to" in transfer mode: the two share the right cell);
+               row 2 = the category, full width so long category names are readable -->
+          <div id="accountSelectorGrid" class="grid grid-cols-2 gap-3">
+            <div class="min-w-0">
               <label class="block text-sm font-bold text-obsidian mb-1.5" for="entryDateInput">วันที่ทำรายการ</label>
               <input type="date" id="entryDateInput" class="input">
             </div>
-            <div>
-              <label class="block text-sm font-bold text-obsidian mb-1.5" for="overrideTagSelect">หมวดหมู่ / โอนเงิน</label>
-              <select id="overrideTagSelect" class="select">
-                <option value="auto">✨ แยกหมวดอัตโนมัติ</option>
-                <option value="transfer">🔄 โอนเงินข้ามบัญชี</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Multi-Account / Multi-Currency Selectors / To-Account Transfer Options -->
-          <div id="accountSelectorGrid" class="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-200/80">
-            <div id="transferToAccountGroup" style="display: none;">
+            <div id="transferToAccountGroup" class="min-w-0" style="display: none;">
               <label class="block text-sm font-bold text-obsidian mb-1.5" for="transactionToAccountSelect">โอนไปยังบัญชี</label>
               <select id="transactionToAccountSelect" class="select"></select>
             </div>
-            <div id="currencySelectorGroup">
+            <div id="currencySelectorGroup" class="min-w-0">
               <label class="block text-sm font-bold text-obsidian mb-1.5" for="transactionCurrencySelect">สกุลเงิน</label>
               <select id="transactionCurrencySelect" class="select">
                 <option value="THB">THB (฿) - บาทไทย</option>
                 <option value="USD">USD ($) - ดอลลาร์สหรัฐ</option>
               </select>
             </div>
+          </div>
+          <div class="pt-3 border-t border-neutral-200/80">
+            <label class="block text-sm font-bold text-obsidian mb-1.5" for="overrideTagSelect">หมวดหมู่ / โอนเงิน</label>
+            <select id="overrideTagSelect" class="select w-full">
+              <option value="auto">✨ แยกหมวดอัตโนมัติ</option>
+              <option value="transfer">🔄 โอนเงินข้ามบัญชี</option>
+            </select>
           </div>
             </div>
           </details>
@@ -10832,7 +10829,7 @@ html.theme-dark .man-key { background: #2A2A2E; color: #F5F5F5; border-color: #4
           'วันนี้ยังไม่ได้บันทึก': 'nothing recorded today', 'การใช้จ่ายเทียบกับงบวันนี้': "Spending vs today's budget",
           'ดูแผนการเงิน →': 'See the money plan →', '▼ ดูเพิ่มเติม': '▼ More', 'ตั้งค่า →': 'Settings →', 'บันทึก': 'Save',
           'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. กาแฟ 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. กาแฟ 65 (tap 🎤 to speak)',
-          'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • หมวดหมู่ • กระเป๋าเงิน)': '(date • category • wallet)',
+          'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • สกุลเงิน • หมวดหมู่)': '(date • currency • category)',
           'วันที่ทำรายการ': 'Date', 'หมวดหมู่ / โอนเงิน': 'Category / transfer', '✨ แยกหมวดอัตโนมัติ': '✨ Auto category', '🔄 โอนเงินข้ามบัญชี': '🔄 Transfer between accounts',
           'กระเป๋าเงิน / บัญชี': 'Wallet / account', 'จ่ายจาก:': 'Pay from:', 'โอนจาก:': 'Transfer from:', 'โอนไปยังบัญชี': 'Transfer to', '⚠️ แจ้งเตือนสำคัญ': '⚠️ Important',
           '🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)': '🎨 Lifestyle budget (bills not included)', '🗓️ เหลือเวลาในรอบนี้:': '🗓️ Time left in this cycle:',

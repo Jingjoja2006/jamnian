@@ -175,7 +175,7 @@
           'วันนี้ยังไม่ได้บันทึก': 'nothing recorded today', 'การใช้จ่ายเทียบกับงบวันนี้': "Spending vs today's budget",
           'ดูแผนการเงิน →': 'See the money plan →', '▼ ดูเพิ่มเติม': '▼ More', 'ตั้งค่า →': 'Settings →', 'บันทึก': 'Save',
           'พิมพ์ชื่อรายการและตัวเลข เช่น กาแฟ 65': 'Type a name and an amount, e.g. กาแฟ 65', 'เช่น กาแฟ 65 (แตะ 🎤 เพื่อพูด)': 'e.g. กาแฟ 65 (tap 🎤 to speak)',
-          'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • หมวดหมู่ • กระเป๋าเงิน)': '(date • category • wallet)',
+          'พิมพ์รายการรายรับรายจ่าย': 'Type an income or expense', '⚙️ ตัวเลือกเพิ่มเติม': '⚙️ More options', '(วันที่ • สกุลเงิน • หมวดหมู่)': '(date • currency • category)',
           'วันที่ทำรายการ': 'Date', 'หมวดหมู่ / โอนเงิน': 'Category / transfer', '✨ แยกหมวดอัตโนมัติ': '✨ Auto category', '🔄 โอนเงินข้ามบัญชี': '🔄 Transfer between accounts',
           'กระเป๋าเงิน / บัญชี': 'Wallet / account', 'จ่ายจาก:': 'Pay from:', 'โอนจาก:': 'Transfer from:', 'โอนไปยังบัญชี': 'Transfer to', '⚠️ แจ้งเตือนสำคัญ': '⚠️ Important',
           '🎨 กระเป๋าคุมงบไลฟ์สไตล์ (ไม่รวมบิล)': '🎨 Lifestyle budget (bills not included)', '🗓️ เหลือเวลาในรอบนี้:': '🗓️ Time left in this cycle:',
