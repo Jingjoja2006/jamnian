@@ -219,7 +219,7 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => window.openSettingsSection('backup'));
   await page.waitForTimeout(400);
   const [jdl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('details[data-section="backup"] button[data-action="triggerExportVaultJson"]')]);
-  ok(jdl.suggestedFilename() === 'JamNian_Vault.json', 'backup file downloaded under the policy: ' + jdl.suggestedFilename());
+  ok(/^JamNian_Vault_\d{4}-\d{2}-\d{2}\.json$/.test(jdl.suggestedFilename()), 'backup file downloaded under the policy: ' + jdl.suggestedFilename());
   await noNew('exports: no violation', 0);
 
   // ---------- 11. dark theme ----------

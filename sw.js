@@ -1,5 +1,5 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = 'c973eff3e223';
+const VERSION = 'f4951a013130';
 const APP_VERSION = '2.0';
 const MIN_SAFE = '1.73';
 const CACHE = 'jamnian-' + VERSION;
@@ -22,6 +22,9 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 // receipt reader (Tesseract.js from jsDelivr): only these paths, kept only when the answer is a CORS one
 const OCR_HOST = 'cdn.jsdelivr.net';
 const OCR_PATHS = ['/npm/tesseract.js@', '/npm/tesseract.js-core@', '/npm/@tesseract.js-data/'];
+// 2.0: the receipt reader's files (about 10 MB, their addresses carry their version) are kept in their own cache,
+// so an app update does not download them again
+const OCR_CACHE = 'jamnian-ocr-v1';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -49,7 +52,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('jamnian-') && k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('jamnian-') && k !== CACHE && k !== OCR_CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -83,7 +86,7 @@ self.addEventListener('fetch', event => {
       // fonts are asked for as CORS so the answer can be read (and kept); an opaque answer is never stored
       const res = await fetch(isFont ? new Request(url.href, { mode: 'cors', credentials: 'omit' }) : req);
       if (res.ok && res.status === 200 && res.type === 'cors') {
-        try { const cache = await caches.open(CACHE); await cache.put(isFont ? url.href : req, res.clone()); } catch (e) {}
+        try { const cache = await caches.open(isOcr ? OCR_CACHE : CACHE); await cache.put(isFont ? url.href : req, res.clone()); } catch (e) {}
       }
       return res;
     } catch (e) {

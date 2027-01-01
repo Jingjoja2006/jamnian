@@ -407,8 +407,11 @@
         }
         const usedBy = state.transactions.filter(t => t.accountId === id || t.toAccountId === id).length;
         if (usedBy > 0) { openWalletMove(id, usedBy); return; }
-        // no entries: ask first (1.70), bills and installments paid from it move to the first other wallet
-        const other = state.accounts.find(a => a.id !== id);
+        // no entries: ask first (1.70), bills and installments paid from it move to another wallet:
+        // 2.0: a spending wallet of the same currency first, then any of the same currency, then any
+        const others = state.accounts.filter(a => a.id !== id);
+        const sameCur = others.filter(a => normalizeCurrencyCode(a.currency) === normalizeCurrencyCode(acc.currency));
+        const other = sameCur.find(a => accountKindOf(a.id) === 'spend') || sameCur[0] || others.find(a => accountKindOf(a.id) === 'spend') || others[0];
         const billsHere = (state.recurring || []).filter(r => r.accountId === id).length + (state.installments || []).filter(i => i.accountId === id).length;
         const op = Number(acc.opening) || 0;
         openActionConfirm({
@@ -609,7 +612,10 @@
       // the top up button: settings (from / to / amount) and the one-tap transfer on Home
       function topupValid() {
         const t = state.topup;
-        return !!(t && t.amount > 0 && t.from !== t.to && state.accounts.some(a => a.id === t.from) && state.accounts.some(a => a.id === t.to));
+        if (!(t && t.amount > 0 && t.from !== t.to)) return false;
+        const f = state.accounts.find(a => a.id === t.from), to = state.accounts.find(a => a.id === t.to);
+        // 2.0: a transfer only works between wallets of the same currency
+        return !!(f && to && normalizeCurrencyCode(f.currency) === normalizeCurrencyCode(to.currency));
       }
       function renderTopupSettings() {
         const box = document.getElementById('topupSettingsBox');
@@ -630,6 +636,8 @@
         const a = parseFloat(amt.value);
         if (!(a > 0)) { state.topup = null; saveState(); renderAll(); triggerToast(tr('ปิดปุ่มเติมเงินแล้ว', 'Top-up button off'), '🔁'); return; }
         if (f.value === to.value) { triggerToast(tr('เลือกบัญชีต้นทางและปลายทางให้ต่างกัน', 'Choose two different wallets'), '⚠️'); return; }
+        const fa = state.accounts.find(a => a.id === f.value), ta = state.accounts.find(a => a.id === to.value);
+        if (fa && ta && normalizeCurrencyCode(fa.currency) !== normalizeCurrencyCode(ta.currency)) { triggerToast(tr('เติมเงินได้เฉพาะกระเป๋าสกุลเงินเดียวกัน', 'Top up works only between wallets of the same currency'), '⚠️'); return; }
         state.topup = { from: f.value, to: to.value, amount: Math.round(Math.min(a, 1e9) * 100) / 100 };
         saveState();
         renderAll();

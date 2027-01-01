@@ -56,6 +56,17 @@
       function round2(n) {
         return Math.round((Number(n) || 0) * 100) / 100;
       }
+      // 2.0: the largest amount one entry may have (999,999,999.99). Bigger numbers (or Infinity) would be lost
+      // when saved, so they are refused.
+      const MAX_AMOUNT = 999999999.99;
+      function isOkAmount(n) {
+        const v = Number(n);
+        return Number.isFinite(v) && v > 0 && v <= MAX_AMOUNT;
+      }
+      // Thai digits ๐-๙ as 0-9 (typed on a Thai keyboard)
+      function thaiDigitsToAscii(s) {
+        return String(s == null ? '' : s).replace(/[๐-๙]/g, d => String(d.charCodeAt(0) - 0x0E50));
+      }
 
       function sumAmounts(list) {
         return round2(list.reduce((s, t) => s + (Number(t.amount) || 0), 0));

@@ -166,6 +166,14 @@
         return t.time ? p.icon + ' ' + t.time : p.icon;
       }
 
+      // 2.0: a row of the list opens with Enter or Space too (keyboard, switch control)
+      transactionTableBody.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest && e.target.closest('tr[data-action="openEditModal"]');
+        if (!row) return;
+        e.preventDefault();
+        row.click();
+      });
       function renderTable(filtered) {
         if (filtered.length === 0) {
           transactionTableWrapper.style.display = 'none';
@@ -205,10 +213,10 @@
           }
 
           return `
-            <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" data-action="openEditModal" data-arg="${escapeHtml(tx.id)}" role="button" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
+            <tr class="hover:bg-neutral-50 transition border-b border-neutral-100 cursor-pointer" data-action="openEditModal" data-arg="${escapeHtml(tx.id)}" role="button" tabindex="0" aria-label="แก้ไขรายการ ${escapeHtml(tx.note)}">
               <td class="px-2 py-3 align-top text-xs text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(dateLabel)}${timeBadge(tx) ? `<div class="mt-0.5 leading-tight" data-time-badge>${escapeHtml(timeBadge(tx))}</div>` : ''}</td>
               <td class="px-2 py-3 align-top min-w-0">
-                <div class="text-sm text-obsidian font-semibold break-words leading-snug">${escapeHtml(tx.note)}</div>
+                <div class="text-sm text-obsidian font-semibold break-words leading-snug" data-user>${escapeHtml(tx.note)}</div>
                 <div class="text-xs text-neutral-600 mt-0.5 break-words leading-snug">${escapeHtml(subLabel)}</div>
                 <span class="mt-1 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1 text-xs text-neutral-700 font-semibold max-w-full">
                   <span class="w-2 h-2 rounded-full inline-block shrink-0" style="background:${escapeHtml(tx.tagColor || '#404040')}"></span>
@@ -259,9 +267,9 @@
           const c = normalizeCurrencyCode(t.currency);
           if (!sumPerCurr[c]) sumPerCurr[c] = { income: 0, expense: 0, savings: 0 };
           // 1.68: savings is not "จ่าย"; it is shown on its own line and still leaves "สุทธิ"
-          if (isSavingsTx(t)) sumPerCurr[c].savings += t.amount;
-          else if (t.type === 'income') sumPerCurr[c].income += t.amount;
-          else if (t.type === 'expense') sumPerCurr[c].expense += t.amount;
+          // 2.0: the same rules as the salary card (savings / investment wallets kept apart unless one wallet is shown)
+          const bk = txMoneyBucket(t, state.accountFilter && state.accountFilter !== 'all');
+          if (bk) sumPerCurr[c][bk.k] += bk.s * t.amount;
         });
         let currs = Object.keys(sumPerCurr);
         if (currs.length === 0) { sumPerCurr.THB = { income: 0, expense: 0, savings: 0 }; currs = ['THB']; }

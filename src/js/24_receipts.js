@@ -232,6 +232,7 @@
           const amount = round2(parseFloat(document.getElementById('receiptAmount').value));
           const note = (document.getElementById('receiptNote').value || '').trim().slice(0, 60);
           if (!note) { receiptStatus(tr('ใส่ชื่อรายการก่อน เช่น ข้าวกล่อง', 'Type the item first, e.g. lunch box'), true); document.getElementById('receiptNote').focus(); return; }
+          if (amount > MAX_AMOUNT) { receiptStatus(tr('จำนวนเงินมากเกินไป (สูงสุด 999,999,999.99)', 'Amount too large (max 999,999,999.99)'), true); return; }
           if (!(amount > 0)) { receiptStatus(tr('ใส่จำนวนเงินก่อน', 'Type the amount first'), true); return; }
           let date = document.getElementById('receiptDate').value;
           if (!isDateStr(date) || date > todayStr) date = todayStr;

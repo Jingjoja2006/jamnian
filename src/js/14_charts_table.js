@@ -1,7 +1,10 @@
       // --- 📊 ANALYTICS, CHARTS & TABLE ---
       const transactionSearchInput = document.getElementById('transactionSearchInput');
+      // 2.0: wait until typing pauses (0.25 s), so the list and charts are not rebuilt on every letter
+      let searchRenderTimer = null;
       transactionSearchInput.addEventListener('input', () => {
-        renderAnalyticsAndTable();
+        clearTimeout(searchRenderTimer);
+        searchRenderTimer = setTimeout(renderAnalyticsAndTable, 250);
       });
 
       // Statistics range: this pay cycle up to today by default; the user can pick another.
@@ -200,13 +203,9 @@
           if (!statsPerCurrency[curr]) statsPerCurrency[curr] = { income: 0, expense: 0, balance: 0, savings: 0 };
           
           // 1.68: savings is its own total, never part of "รายจ่าย" (same as the salary card and Excel)
-          if (isSavingsTx(t)) {
-            statsPerCurrency[curr].savings += t.amount;
-          } else if (t.type === 'income') {
-            statsPerCurrency[curr].income += t.amount;
-          } else if (t.type === 'expense') {
-            statsPerCurrency[curr].expense += t.amount;
-          }
+          // 2.0: the same rules as the salary card (savings / investment wallets kept apart)
+          const bk = txMoneyBucket(t, selectedViewAccId !== 'all');
+          if (bk) statsPerCurrency[curr][bk.k] += bk.s * t.amount;
         });
 
         // The user picks which currency the statistics show (all switched-on currencies are listed, with or without data)

@@ -21,8 +21,8 @@
           th: { t: 'จดรายการ', i: [
             `พิมพ์ <b>ชื่อ + จำนวนเงิน</b> แล้วแตะ <b>บันทึก</b> เช่น ${K('ข้าว 50')} ${K('กาแฟ 65')}`,
             `💵 <b>รายรับ</b>: ใส่ + หน้าตัวเลข เช่น ${K('โบนัส +5000')}`,
-            `🐷 <b>เงินออม</b>: ${K('ออม 500')} หรือชื่อเป้าหมาย + จำนวนเงิน เงินออมไม่นับเป็นรายจ่าย`,
-            `🔢 ตัวย่อ: ${K('1.5k')} ${K('2พัน')} ${K('3หมื่น')} ${K('1แสน')} • สกุลเงินอื่น: ${K('75USD')} (เปิดใช้สกุลเงินก่อนที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน)`,
+            `🐷 <b>เงินออม</b>: ${K('ออม 500')} หรือชื่อเป้าหมาย + จำนวนเงิน เงินออมไม่นับเป็นรายจ่าย • ถ้ามี + หน้าตัวเลข (เช่น ${K('ดอกเบี้ยเงินออม +50')}) เป็นรายรับเสมอ`,
+            `🔢 ตัวย่อ: ${K('1.5k')} ${K('2พัน')} ${K('3หมื่น')} ${K('1แสน')} ${K('1.2ล้าน')} • เลขไทย ${K('๑๒๐')} ก็ได้ • สูงสุด 999,999,999.99 ต่อรายการ • สกุลเงินอื่น: ${K('75USD')} (เปิดใช้สกุลเงินก่อนที่ ตั้งค่า → กระเป๋าเงินและสกุลเงิน)`,
             `📦 <b>หลายรายการพร้อมกัน</b>: พิมพ์หรือวางหลายบรรทัด แอปบันทึกแยกทีละบรรทัด`,
             `🏷️ แอปเลือกหมวดหมู่จากคำให้เอง ถ้าขึ้น <b>"อื่นๆ • เลือกหมวด"</b> แตะเพื่อเลือก แอปจะจำคำนั้นไว้ครั้งหน้า`,
             `⚡ <b>ปุ่มลัดบันทึกด่วน</b>: แตะครั้งเดียวบันทึกเลย ตั้งปุ่มได้ที่ ตั้งค่า → ปุ่มลัดบันทึกด่วน`,
@@ -31,8 +31,8 @@
           en: { t: 'Adding entries', i: [
             `Type <b>a name + an amount</b> and tap <b>Save</b>, e.g. ${K('rice 50')} ${K('coffee 65')}`,
             `💵 <b>Income</b>: put + before the number, e.g. ${K('bonus +5000')}`,
-            `🐷 <b>Savings</b>: type the name of a savings goal + an amount. Savings is not counted as spending`,
-            `🔢 Shortcuts: ${K('1.5k')} • other currencies: ${K('75USD')} (switch the currency on first in Settings → Wallets & currencies)`,
+            `🐷 <b>Savings</b>: type the name of a savings goal + an amount. Savings is not counted as spending • with + before the number (e.g. ${K('interest +50')}) it is always income`,
+            `🔢 Shortcuts: ${K('1.5k')} • at most 999,999,999.99 per entry • other currencies: ${K('75USD')} (switch the currency on first in Settings → Wallets & currencies)`,
             `📦 <b>Several entries at once</b>: type or paste several lines; each line is saved on its own`,
             `🏷️ The app picks the category from the words. If it shows <b>"Other • choose a category"</b>, tap it and choose; the app remembers the word next time`,
             `⚡ <b>Quick-add buttons</b>: one tap saves the entry. Set them up in Settings → Quick-add buttons`,
@@ -178,13 +178,17 @@
             `💾 ตั้งค่า → <b>ข้อมูลและการสำรอง</b> → <b>สำรองข้อมูลตอนนี้</b> → เลือก "บันทึกไปยังไฟล์" เก็บไว้ใน iCloud Drive หรือในเครื่อง`,
             `กล่องสถานะ: <b>❌ ยังไม่ได้สำรอง</b> (สีแดง) • <b>✅ สำรองแล้ว ข้อมูลปลอดภัย</b> (สีเขียว) ถ้าตั้ง PIN ไว้ ไฟล์จะล็อกด้วย PIN`,
             `🔐 เก็บไฟล์สำรองไว้กับตัวเอง อย่าส่งให้คนอื่น`,
-            `📲 <b>เครื่องใหม่</b>: ตั้งค่า → ข้อมูลและการสำรอง → <b>กู้คืนข้อมูลจากไฟล์</b> → <b>รวมกับข้อมูลในเครื่อง</b> (แนะนำ) หรือ <b>แทนที่ทั้งหมด</b> • ไฟล์ที่ล็อกไว้ต้องใส่ PIN ของไฟล์`] },
+            `📲 <b>เครื่องใหม่</b>: ตั้งค่า → ข้อมูลและการสำรอง → <b>กู้คืนข้อมูลจากไฟล์</b> → <b>รวมกับข้อมูลในเครื่อง</b> (แนะนำ) หรือ <b>แทนที่ทั้งหมด</b> • ไฟล์ที่ล็อกไว้ต้องใส่ PIN ของไฟล์`,
+            `📅 ชื่อไฟล์สำรองมีวันที่ด้วย ไฟล์ใหม่ไม่ทับไฟล์เก่า • ก่อนกู้คืน แอปบอกว่าในไฟล์มีกี่รายการ กี่กระเป๋า และช่วงวันที่ไหน`,
+            `↩️ กู้คืนแล้วไม่ใช่ไฟล์ที่ต้องการ? แตะ <b>ย้อนกลับ</b> ในข้อความที่ขึ้นหลังกู้คืน ข้อมูลเดิมในเครื่องจะกลับมา • ถ้ากู้คืนไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ครบ`] },
           en: { t: 'Backup and restore', i: [
             `Your data is only on this phone. <b>If you delete the app or change phones, it is lost.</b> Back up when the alerts remind you`,
             `💾 Settings → <b>Data & backup</b> → <b>Back up now</b> → choose "Save to Files" and keep it in iCloud Drive or on the phone`,
             `The status box: <b>❌ Not backed up</b> (red) • <b>✅ Backed up, your data is safe</b> (green). With a PIN, the file is locked with it`,
             `🔐 Keep your backup files to yourself. Do not send them to anyone`,
-            `📲 <b>New phone</b>: Settings → Data & backup → <b>Restore from a file</b> → <b>Combine with the data on this phone</b> (recommended) or <b>Replace everything</b> • a locked file asks for its PIN`] } },
+            `📲 <b>New phone</b>: Settings → Data & backup → <b>Restore from a file</b> → <b>Combine with the data on this phone</b> (recommended) or <b>Replace everything</b> • a locked file asks for its PIN`,
+            `📅 The backup file's name has the date, so a new file never replaces an older one • before restoring, the app shows how many entries and wallets the file has and which dates`,
+            `↩️ Restored the wrong file? Tap <b>Undo</b> in the message after the restore and this phone's data comes back • if a restore fails, the data on this phone stays as it was`] } },
         { id: 'privacy', icon: '🔒',
           th: { t: 'ความเป็นส่วนตัวและ PIN', i: [
             `🕶️ <b>ซ่อนยอดเงิน</b>: แตะรูปตามุมขวาบน เมื่อมีคนอยู่ใกล้ (ถ้ามี PIN ต้องใส่ PIN เพื่อแสดงอีกครั้ง)`,
@@ -288,6 +292,8 @@
         ['restoreChoiceModal', () => { const c = document.getElementById('restoreCancelBtn'); if (c) c.click(); }],
         ['actionConfirmModal', () => { const c = document.getElementById('actionConfirmCancelBtn'); if (c) c.click(); }],
         ['tagPickModal', () => closeTagPicker()],
+        ['walletMoveModal', () => closeWalletMove()],
+        ['moneyStyleModal', () => closeMoneyStyle()],
         ['excelExportModal', () => closeExcelExport()],
         ['levelSheet', () => closeLevelSheet()],
         ['receiptModal', () => closeReceiptModal()],
@@ -326,6 +332,14 @@
         if (top) { try { top[1](); } catch (e) { const el = document.getElementById(top[0]); if (el) el.style.display = 'none'; } }
         else if (!onHome() && typeof window.switchScreen === 'function') window.switchScreen('screen-chat');
         queueBackSync();
+      });
+      // 2.0: Escape on a keyboard closes the pop-up on top, the same way as Back (the manual has its own Escape)
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || pinShown()) return;
+        const top = BACK_LAYERS.find(([id]) => id !== 'manualScreen' && layerOpen(id));
+        if (!top) return;
+        e.preventDefault();
+        try { top[1](); } catch (err) { const el = document.getElementById(top[0]); if (el) el.style.display = 'none'; }
       });
       (function watchBackLayers() {
         if (typeof MutationObserver !== 'function') return;

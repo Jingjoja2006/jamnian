@@ -1,5 +1,6 @@
       // --- ⚡ ONE-TAP FAVORITES CHIPS ENGINE ---
       let isFavoritesExpanded = false;
+      let lastFavTap = { title: '', at: 0 };
 
       function syncFavoritesPanelVisibility() {
         const show = state.showFavorites !== false;
@@ -77,8 +78,13 @@
         quickFavoritesContainer.querySelectorAll('.favorite-action-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const title = btn.getAttribute('data-title');
-            const amount = parseFloat(btn.getAttribute('data-amount'));
-            
+            const amount = round2(parseFloat(btn.getAttribute('data-amount')));
+            if (!isOkAmount(amount)) return;
+            // 2.0: a double tap saves once (the same button again within 0.6 s is ignored)
+            const nowMs = Date.now();
+            if (lastFavTap.title === title && nowMs - lastFavTap.at < 600) return;
+            lastFavTap = { title, at: nowMs };
+
             const selectedAcc = state.accounts.find(a => a.id === transactionAccountSelect.value) || state.accounts[0];
             const chosenCurrency = normalizeCurrencyCode(selectedAcc.currency);
             const txDate = entryDateInput.value || todayStr;
@@ -155,8 +161,8 @@
       addFavoriteForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const title = newFavoriteTitle.value.trim();
-        const amount = parseFloat(newFavoriteAmount.value);
-        if (!title || isNaN(amount) || amount <= 0) return;
+        const amount = round2(parseFloat(newFavoriteAmount.value));
+        if (!title || !isOkAmount(amount)) return;
 
         state.favorites.push({
           id: 'fav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),

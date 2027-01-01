@@ -35,21 +35,31 @@
         return k === 'savings' || k === 'invest';
       }
       // an account's money now: the starting amount ("ยอดยกมา") + its entries up to today, in its own currency
+      // how much one entry changes an account's money (0 for another currency or another account)
+      function txBalanceEffect(t, acc) {
+        if (!t || !acc || normalizeCurrencyCode(t.currency) !== normalizeCurrencyCode(acc.currency)) return 0;
+        const a = Number(t.amount) || 0;
+        let s = 0;
+        if (t.type === 'income' && t.accountId === acc.id) s += a;
+        else if (t.type === 'expense' && t.accountId === acc.id) s -= a;
+        else if (t.type === 'transfer') {
+          if (t.toAccountId === acc.id) s += a;
+          if (t.accountId === acc.id) s -= a;
+        }
+        return s;
+      }
       function accountBalance(acc) {
         if (!acc) return 0;
-        const cur = normalizeCurrencyCode(acc.currency);
         let s = Number(acc.opening) || 0;
-        (state.transactions || []).forEach(t => {
-          if (t.date > todayStr || normalizeCurrencyCode(t.currency) !== cur) return;
-          const a = Number(t.amount) || 0;
-          if (t.type === 'income' && t.accountId === acc.id) s += a;
-          else if (t.type === 'expense' && t.accountId === acc.id) s -= a;
-          else if (t.type === 'transfer') {
-            if (t.toAccountId === acc.id) s += a;
-            if (t.accountId === acc.id) s -= a;
-          }
-        });
+        (state.transactions || []).forEach(t => { if (t.date <= todayStr) s += txBalanceEffect(t, acc); });
         return round2(s);
+      }
+      // 2.0: entries that leave the app (delete old data) move their effect into the opening amount, so balances stay
+      function foldIntoOpening(removed) {
+        (state.accounts || []).forEach(acc => {
+          const d = (removed || []).reduce((s, t) => s + (t.date <= todayStr ? txBalanceEffect(t, acc) : 0), 0);
+          if (d) acc.opening = round2((Number(acc.opening) || 0) + d);
+        });
       }
       // THB money in the accounts of the given kinds
       function kindBalanceTHB(kinds) {
@@ -143,6 +153,23 @@
       }
       function cycleSavingsTotal(txs) {
         return round2(sumAmounts(txs.filter(isCycleSavingsIn)) - sumAmounts(txs.filter(isSavingsWithdraw)));
+      }
+
+      // 2.0: which total an entry goes to in History and Reports, the same way as the salary card:
+      // money in / out of savings and investment wallets stays out, taking money out of savings lowers savings.
+      // Looking at one wallet only (walletView) every entry of that wallet counts as it is.
+      function txMoneyBucket(t, walletView) {
+        if (walletView) {
+          if (isSavingsTx(t)) return { k: 'savings', s: 1 };
+          if (t.type === 'income') return { k: 'income', s: 1 };
+          if (t.type === 'expense') return { k: 'expense', s: 1 };
+          return null;
+        }
+        if (isCycleSavingsIn(t)) return { k: 'savings', s: 1 };
+        if (isSavingsWithdraw(t)) return { k: 'savings', s: -1 };
+        if (isCycleIncome(t)) return { k: 'income', s: 1 };
+        if (t.type === 'expense' && !isSavingsTx(t) && !isSavingsAccount(t.accountId)) return { k: 'expense', s: 1 };
+        return null;
       }
 
       // 1.68: one meaning of "รายจ่าย" everywhere: expenses without savings (savings is shown on its own)
@@ -515,7 +542,9 @@
           if (usedText) {
             usedText.textContent = usedPct === null
               ? tr('ลงเงินเดือนรอบนี้เพื่อดูว่าใช้ไปกี่ % ของรายรับ', "Enter this cycle's salary to see the % of income used")
-              : tr(`หักไปแล้ว ${pctText(usedPct)} ของรายรับ • เหลือ ${pctText(100 - usedPct)}`, `${pctText(usedPct)} of income used • ${pctText(100 - usedPct)} left`);
+              : (usedPct > 100
+                ? tr(`หักไปแล้ว ${pctText(usedPct)} ของรายรับ • ใช้เกินรายรับ ${pctText(usedPct - 100)}`, `${pctText(usedPct)} of income used • ${pctText(usedPct - 100)} over income`)
+                : tr(`หักไปแล้ว ${pctText(usedPct)} ของรายรับ • เหลือ ${pctText(100 - usedPct)}`, `${pctText(usedPct)} of income used • ${pctText(100 - usedPct)} left`));
           }
           if (usedTrack && usedFill) {
             usedTrack.style.display = usedPct === null ? 'none' : '';

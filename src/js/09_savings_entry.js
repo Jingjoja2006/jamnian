@@ -1,11 +1,21 @@
       // --- 🐷 SMART SAVINGS AUTO-TRANSFER ENGINE ---
       const SAVINGS_TRIGGER_WORDS = ['หักเก็บ', 'เงินเก็บ', 'ออมเงิน', 'เงินออม', 'เก็บเงิน', 'ฝากประจำ', 'กองทุน', 'สะสม', 'หักออม', 'ออม'];
-      const SAVINGS_TRIGGER_WORDS_EN = /(^|[^a-z])(save|saving|savings|deposit)([^a-z]|$)/;
+      const SAVINGS_TRIGGER_WORDS_EN = /(^|[^a-z])(save|saving|savings)([^a-z]|$)/;
+      // 2.0: words that contain a trigger word but are not putting money aside (points, the ออมสิน bank, interest, a refund)
+      const SAVINGS_NOT_WORDS = /สะสมแต้ม|แต้มสะสม|ออมสิน|ดอกเบี้ย|ถอนเงินออม|ถอนเงินเก็บ|ถอนออม|คืนเงินออม/g;
 
+      // Savings is money going OUT to be kept aside, so "+" income and income words never count as savings
+      // ("+500 ดอกเบี้ยเงินออม" is income).
       function checkIsSavingsIntent(text) {
         if (!text) return false;
-        const lower = text.toLowerCase();
-        return SAVINGS_TRIGGER_WORDS.some(w => lower.includes(w)) || SAVINGS_TRIGGER_WORDS_EN.test(lower);
+        const lower = String(text).toLowerCase();
+        if (/(^|\s)\+\s*[\d๐-๙]/.test(lower) || /^\s*\+/.test(lower)) return false;
+        const rest = lower.replace(SAVINGS_NOT_WORDS, ' ');
+        return SAVINGS_TRIGGER_WORDS.some(w => rest.includes(w)) || SAVINGS_TRIGGER_WORDS_EN.test(rest);
+      }
+      function savingsIntentOf(parsed, text) {
+        if (parsed && (parsed.isExplicitIncome || (parsed.hasExplicitTag && parsed.tag && parsed.tag.type === 'income'))) return false;
+        return checkIsSavingsIntent(text);
       }
 
       let pendingSavingsData = null;
@@ -135,7 +145,10 @@
       // Which wallet does the saving go to? (goal is already decided)
       function runSavingsFlow(parsed, selectedAcc, chosenCurrency, txDate, rawChatText, goalId) {
         // only wallets in the same currency can receive the saving as a transfer
-        const otherAccounts = state.accounts.filter(a => a.id !== selectedAcc.id && normalizeCurrencyCode(a.currency) === normalizeCurrencyCode(chosenCurrency));
+        const sameCur = state.accounts.filter(a => a.id !== selectedAcc.id && normalizeCurrencyCode(a.currency) === normalizeCurrencyCode(chosenCurrency));
+        // 2.0: when there are savings / investment wallets, the saving goes to one of them (not to a spending wallet)
+        const keptOnes = sameCur.filter(a => isSavingsAccount(a.id));
+        const otherAccounts = keptOnes.length ? keptOnes : sameCur;
 
         if (otherAccounts.length === 0) {
           executeSavingsSelfRecord(parsed, selectedAcc, chosenCurrency, txDate, goalId);
@@ -243,7 +256,7 @@
             }
 
             const lineGoal = goalHitForParsed(parsed);
-            const isSavings = !!lineGoal || (overrideTagSelect.value === 'auto' && checkIsSavingsIntent(lineStr));
+            const isSavings = !!lineGoal || (overrideTagSelect.value === 'auto' && savingsIntentOf(parsed, lineStr));
             const lineGoalId = lineGoal ? lineGoal.id : (isSavings && state.goals.length === 1 ? state.goals[0].id : '');
             let finalType = isSavings ? 'expense' : chosenTag.type;
             let tagId = isSavings ? 'savings' : chosenTag.id;
@@ -347,7 +360,7 @@
         }
 
         const goalHit = goalHitForParsed(parsed);
-        if (goalHit || (overrideTagSelect.value === 'auto' && checkIsSavingsIntent(rawChatText))) {
+        if (goalHit || (overrideTagSelect.value === 'auto' && savingsIntentOf(parsed, rawChatText))) {
           const goals = state.goals || [];
           if (goalHit) {
             runSavingsFlow(parsed, selectedAcc, chosenCurrency, txDate, rawChatText, goalHit.id);

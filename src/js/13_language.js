@@ -260,7 +260,6 @@
           'ทุกช่องเว้นว่างได้ และแก้ภายหลังได้ที่หน้าตั้งค่า (ถ้าวันเงินเดือนออกตรงวันหยุด ระบบเลื่อนเป็นวันทำการก่อนหน้าให้)': 'Every field is optional and can be changed in Settings (a payday on a holiday moves to the working day before)',
           '✅ บันทึกการตั้งค่าและสำรองข้อมูล': '✅ Save settings and back up', '📲 กู้คืนข้อมูลจากเครื่องเดิม': '📲 Restore from another phone', 'กดปุ่มด้านบนเพื่อเริ่มใช้งาน': 'Tap a button above to start',
           '📲 แนะนำการเปิดใช้งานไฟล์แอปพลิเคชัน': '📲 How to open the app', '💡 คำแนะนำสำคัญ:': '💡 Tip:',
-          'เนื่องจากแอปพลิเคชันนี้เป็น **HTML ไฟล์** แนะนำให้ใช้ **HTML Keep** หรือแอปพลิเคชันอื่น ๆ ที่ใช้สำหรับ **ดู HTML ไฟล์** ในการเปิดใช้งานค่ะ': 'This app is an HTML file. Open it with HTML Keep or another HTML viewer app.',
           'แอปบันทึกให้อัตโนมัติ': 'Saved automatically', 'ข้อมูลเก็บในเครื่องทันทีที่บันทึก และแอปจะเตือนเมื่อถึงเวลาสำรองข้อมูล': 'Your data is saved on this phone right away, and the app reminds you to back up',
           '🎉 พร้อมใช้งานแล้ว เริ่มบันทึกรายการกันเลย!': '🎉 All set. Start recording!', 'ข้าม': 'Skip', 'ย้อนกลับ': 'Back', 'ถัดไป': 'Next', 'เว้นว่าง = บัญชีหลัก (เงินสด)': 'Empty = main account (cash)',
           'เว้นว่างได้': 'Optional', 'เว้นว่าง = วันที่ 1 ของเดือน': 'Empty = day 1', '✅ สำรองข้อมูลแล้ว': '✅ Backed up'
@@ -389,7 +388,12 @@
           'เพิ่มสกุลเงินได้สูงสุด 20 สกุล': 'Up to 20 currencies', '🎯 เป้าหมายออม รายการผ่อน และบิลรายเดือน ย้ายไปแท็บ "วางแผน" แล้ว': '🎯 Savings goals, installments and monthly bills are now in the "Plan" tab',
           'English on': 'English on', 'เปลี่ยนเป็นภาษาไทยแล้ว': 'เปลี่ยนเป็นภาษาไทยแล้ว', 'ส่งออกไฟล์ CSV เรียบร้อยแล้ว': 'CSV file exported', 'ยกเลิกการส่งออก Excel': 'Excel export cancelled',
           'เตรียมไฟล์ Excel (.xlsx) เรียบร้อยแล้ว': 'Excel file (.xlsx) ready', 'ยกเลิกแล้ว ยังไม่ได้สำรองข้อมูล': 'Cancelled. Nothing was backed up',
-          'สำรองไม่สำเร็จในแอปนี้ ลองเปิดด้วย HTML Keep หรือเบราว์เซอร์': 'Backup did not work in this app. Try HTML Keep or a browser', 'สำรองข้อมูลไม่สำเร็จ': 'Backup failed',
+          'สำรองข้อมูลไม่สำเร็จ': 'Backup failed',
+          'ย้อนกลับ': 'Undo', 'ย้อนกลับแล้ว ข้อมูลเป็นเหมือนก่อนกู้คืน': 'Undone: the data is as it was before the restore',
+          'กู้คืนไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ครบเหมือนเดิม': 'Restore failed. The data on this phone is unchanged',
+          'จำนวนเงินมากเกินไป (สูงสุด 999,999,999.99)': 'Amount too large (max 999,999,999.99)',
+          '💼 ยอดเงินในแต่ละกระเป๋าคงเดิม (ย้ายไปรวมใน "ยอดยกมา")': '💼 Each wallet keeps its balance (moved into the opening amount)',
+          'เติมเงินได้เฉพาะกระเป๋าสกุลเงินเดียวกัน': 'Top up works only between wallets of the same currency',
           'สำรองข้อมูลเรียบร้อย': 'Backup done', 'สำรองข้อมูลแล้ว ✅': 'Backed up ✅', 'รูปแบบไฟล์ฐานข้อมูล (.json) ไม่ถูกต้อง': 'This is not a JamNian backup file', 'รูปแบบไฟล์ .json ไม่ถูกต้อง': 'This is not a JamNian backup file',
           'ไม่สามารถอ่านไฟล์ JSON ที่เลือกได้': 'Could not read the chosen file', 'ไม่สามารถอ่านไฟล์ .json ได้': 'Could not read the file',
           'ลบรายการแล้ว': 'Entry deleted', 'กู้รายการคืนแล้ว': 'Entry restored', 'บันทึกการแก้ไขแล้ว': 'Changes saved', 'ยกเลิกการแก้ไขแล้ว': 'Change undone',
@@ -720,6 +724,14 @@
         i18nMemo.set(t, out);
         return out === null ? null : (String(raw).match(/^\s*/)[0]) + out + (String(raw).match(/\s*$/)[0]);
       }
+      function trUserText(raw) {
+        const t = String(raw).replace(/\s+/g, ' ').trim();
+        if (!t || !/[ก-๛]/.test(t)) return null;
+        const tables = i18nTables();
+        // a whole known note, or one of the app's own note forms (they start with a mark: [บิลรายเดือน], 💰, 🔁 …)
+        const out = Object.prototype.hasOwnProperty.call(tables.W, t) ? tables.W[t] : (/^(\[|💰|🔁|🐷|🔄|💳|📅)/.test(t) ? trPiece(t) : null);
+        return out === null ? null : (String(raw).match(/^\s*/)[0]) + out + (String(raw).match(/\s*$/)[0]);
+      }
       function trTextRaw(t) {
         const tables = i18nTables();
         let r = Object.prototype.hasOwnProperty.call(tables.W, t) ? tables.W[t] : null;
@@ -757,7 +769,9 @@
           if (!p || p.closest('script, style')) return;
           const v = n.nodeValue;
           if (n.__i18nEn === v) return;
-          const en = trText(v);
+          // 2.0: a note (marked data-user) changes only when it is a whole note the app wrote itself
+          // (e.g. "โอนเงิน", "[บิลรายเดือน] Netflix"); words the user typed are never cut or swapped
+          const en = p.closest('[data-user]') ? trUserText(v) : trText(v);
           if (en !== null && en !== v) { n.__i18nTh = v; n.__i18nEn = en; n.nodeValue = en; }
         } else if (n.nodeType === 1) {
           for (let i = 0; i < I18N_ATTRS.length; i++) {

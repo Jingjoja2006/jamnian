@@ -99,8 +99,9 @@
           env.meta = meta;
           let ok = true;
           try { localStorage.setItem(VAULT_LS_KEY, JSON.stringify(env)); } catch (e) { ok = false; }
-          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-          if (idbBootDone) { idbPut(VAULT_IDB_KEY, env); idbPut('app_state', null); }
+          // 2.0: the plain copies go only after the encrypted one is safely written
+          if (ok) { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
+          if (idbBootDone) { idbPut(VAULT_IDB_KEY, env); if (ok) idbPut('app_state', null); }
           if (!ok && onFail) onFail();
         }).catch(() => { if (onFail) onFail(); });
       }

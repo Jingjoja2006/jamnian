@@ -27,7 +27,7 @@
       }
 
       function parseChatMessage(rawText) {
-        const text = (rawText || '').trim();
+        const text = thaiDigitsToAscii(rawText || '').trim();
         if (!text) return null;
 
         let explicitTag = null;
@@ -60,10 +60,10 @@
 
         // Amount shortcuts: 1.5k, 2พัน, 3หมื่น, 1แสน
         cleaned = cleaned.replace(
-          /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k(?![a-z0-9])|พัน(?![ก-๛])|หมื่น(?![ก-๛])|แสน(?![ก-๛]))/gi,
+          /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k(?![a-z0-9])|พัน(?![ก-๛])|หมื่น(?![ก-๛])|แสน(?![ก-๛])|ล้าน(?![ก-๛]))/gi,
           (m, num, unit) => {
             const base = parseFloat(num.replace(/,/g, ''));
-            const mult = /^k/i.test(unit) ? 1000 : (unit.indexOf('พัน') === 0 ? 1000 : (unit.indexOf('หมื่น') === 0 ? 10000 : 100000));
+            const mult = /^k/i.test(unit) ? 1000 : (unit.indexOf('พัน') === 0 ? 1000 : (unit.indexOf('หมื่น') === 0 ? 10000 : (unit.indexOf('ล้าน') === 0 ? 1000000 : 100000)));
             return String(Math.round(base * mult * 100) / 100);
           }
         );
@@ -91,7 +91,7 @@
 
         const rawNumberStr = lastMatch[0];
         const parsedVal = parseFloat(rawNumberStr.replace(/,/g, ''));
-        const amount = Math.abs(parsedVal);
+        const amount = round2(Math.abs(parsedVal));
 
         const beforeNum = cleaned.slice(0, lastMatch.index);
         const afterNum = cleaned.slice(lastMatch.index + rawNumberStr.length);
@@ -141,7 +141,8 @@
         }
 
         return {
-          valid: Number.isFinite(amount) && amount > 0,
+          valid: isOkAmount(amount),
+          tooBig: Number.isFinite(amount) && amount > MAX_AMOUNT,
           note: notePart,
           amount,
           detectedCurrency,
@@ -213,7 +214,7 @@
 
           // 1.70: income lines are not added to the spending total (they are shown on their own)
           const pickedTag = overrideId !== 'auto' && overrideId !== 'transfer' ? state.tags.find(t => t.id === overrideId) : null;
-          const isIncomeLine = p => overrideId !== 'transfer' && (pickedTag ? pickedTag.type === 'income' : !!(p.tag && p.tag.type === 'income')) && !checkIsSavingsIntent(p.note || '');
+          const isIncomeLine = p => overrideId !== 'transfer' && (pickedTag ? pickedTag.type === 'income' : !!(p.tag && p.tag.type === 'income')) && !savingsIntentOf(p, p.note || '');
           const sumOf = list => round2(list.reduce((s, p) => s + p.amount, 0));
           const incomeSum = sumOf(parsedLines.filter(isIncomeLine));
           const spendSum = sumOf(parsedLines.filter(p => !isIncomeLine(p)));
@@ -283,7 +284,7 @@
           const numberHint = parsed.multipleNumbers ? ` <span class="text-amber-700 font-bold">${escapeHtml(tr('(พบหลายตัวเลข ใช้ตัวสุดท้ายเป็นจำนวนเงิน)', '(several numbers: the last one is the amount)'))}</span>` : '';
           previewText.innerHTML = `<strong class="text-obsidian">${escapeHtml(parsed.note)}</strong> • <strong class="text-obsidian tabular-nums">${formatMoneyRaw(parsed.amount, effectiveCurrency)}</strong>${dateHint}${numberHint}`;
         } else {
-          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">${escapeHtml(tr('กรุณาใส่จำนวนเงินมากกว่า 0', 'Enter an amount above 0'))}</span>`;
+          previewText.innerHTML = `<strong>${escapeHtml(parsed.note)}</strong> • <span class="text-rose-600 font-bold">${escapeHtml(parsed.tooBig ? tr('จำนวนเงินมากเกินไป (สูงสุด 999,999,999.99)', 'Amount too large (max 999,999,999.99)') : tr('กรุณาใส่จำนวนเงินมากกว่า 0', 'Enter an amount above 0'))}</span>`;
         }
 
         // 1.56: the app could not tell the category (it would be "อื่นๆ"): offer a button to choose one.
@@ -315,7 +316,7 @@
         // Savings preview: tell which goal the money goes to before sending
         if (parsed.valid) {
           const goalHit = goalHitForParsed(parsed);
-          const savingsIntent = overrideId === 'auto' && checkIsSavingsIntent(val);
+          const savingsIntent = overrideId === 'auto' && savingsIntentOf(parsed, val);
           if (goalHit || savingsIntent) {
             const goals = state.goals || [];
             let label = tr('🐷 เงินออมและเงินเก็บ', '🐷 Savings');

@@ -282,7 +282,7 @@
           return {
             start,
             end,
-            nextStart: end,
+            nextStart: addDaysStr(end, 1), // 2.0: the day after the range (was the last day itself)
             targetDay: null,
             label: `ช่วงงบ: ${fmtDate(start)} ถึง ${fmtDate(end)}`,
             previewText: `ช่วงงบกำหนดเอง: เริ่มต้น ${fmtDate(start)} ถึง ${fmtDate(end)}`
@@ -319,7 +319,8 @@
         const cycleStart = cycleStartResult.date;
         const nextCycleStart = nextCycleStartResult.date;
 
-        const cycleEnd = new Date(nextCycleStart.getTime() - 86400000);
+        // 2.0: one calendar day before (not 24 hours: a day can be 23 or 25 hours where clocks change)
+        const cycleEnd = new Date(nextCycleStart.getFullYear(), nextCycleStart.getMonth(), nextCycleStart.getDate() - 1);
         const startStr = toDateStr(cycleStart);
         const endStr = toDateStr(cycleEnd);
         const nextStartStr = toDateStr(nextCycleStart);

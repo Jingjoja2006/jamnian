@@ -174,14 +174,14 @@
         if (!activeEditTx) return;
 
         const note = editTxNote.value.trim();
-        const amount = parseFloat(editTxAmount.value);
+        const amount = round2(parseFloat(editTxAmount.value));
         const date = editTxDate.value;
         // the category decides รายรับ / รายจ่าย (a transfer stays a transfer)
         const type = editTxType.value === 'transfer' ? 'transfer' : tagTypeOf(editTxTag.value);
         const currency = normalizeCurrencyCode(editTxCurrency.value);
 
-        if (!note || isNaN(amount) || amount <= 0 || !date) {
-          triggerToast('กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง', '⚠️');
+        if (!note || !isOkAmount(amount) || !isDateStr(date)) {
+          triggerToast(Number(amount) > MAX_AMOUNT ? 'จำนวนเงินมากเกินไป (สูงสุด 999,999,999.99)' : 'กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง', '⚠️');
           return;
         }
 
@@ -189,7 +189,11 @@
         const acc = state.accounts.find(a => a.id === editTxAccount.value) || state.accounts[0];
         const toAcc = state.accounts.find(a => a.id === editTxToAccount.value) || null;
         const tag = state.tags.find(t => t.id === editTxTag.value) || getFallbackTag();
-        if (type === 'transfer' && toAcc && normalizeCurrencyCode(acc.currency) !== normalizeCurrencyCode(toAcc.currency)) {
+        if (type === 'transfer' && (!toAcc || toAcc.id === acc.id)) {
+          triggerToast('กรุณาเลือกบัญชีปลายทางให้แตกต่างจากบัญชีต้นทาง', '⚠️');
+          return;
+        }
+        if (type === 'transfer' && normalizeCurrencyCode(acc.currency) !== normalizeCurrencyCode(toAcc.currency)) {
           triggerToast('โอนข้ามสกุลเงินยังไม่รองรับ เลือกกระเป๋าปลายทางที่ใช้สกุลเงินเดียวกัน', '⚠️');
           return;
         }

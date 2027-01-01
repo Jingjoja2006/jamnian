@@ -29,7 +29,7 @@ async function open(state, extra) {
   ok(b.d.querySelector('#transactionTableBody td').textContent.trim() === '12-Jun', 'date column present (dd-MMM): ' + b.d.querySelector('#transactionTableBody td').textContent.trim());
 
   // ---- 2. editing a savings transfer keeps it a savings transfer ----
-  const accounts = [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'sav', name: 'Savings', currency: 'THB' }];
+  const accounts = [{ id: 'main', name: 'Cash', currency: 'THB' }, { id: 'sav', name: 'Savings', currency: 'THB' }, { id: 'bk', name: 'Bank', currency: 'THB' }];
   const savTx = tx({ id: 'sv1', note: 'ออม', amount: 500, type: 'transfer', tagId: 'savings', tagName: '🐷 หักเก็บเข้า Savings', tagColor: '#D4AF37', toAccountId: 'sav', toAccountName: 'Savings' });
   b = await open(base({ accounts, goalName: 'g', goalTarget: 1000, goalStart: '2026-06-01', transactions: [savTx] }));
   b.w.openEditModal('sv1');
@@ -40,11 +40,12 @@ async function open(state, extra) {
   ok(t.amount === 800 && t.tagId === 'savings' && /🐷/.test(t.tagName) && t.type === 'transfer', 'savings transfer stays savings after edit: ' + t.tagId + ' / ' + t.tagName);
   ok(/80%/.test(b.d.getElementById('todaySummaryGoals').textContent), 'goal still counts it: ' + b.d.getElementById('todaySummaryGoals').textContent);
   b.w.openEditModal('sv1');
-  b.d.getElementById('editTxToAccount').value = 'main';
+  // (2.0: a transfer must go to another wallet, so the new destination is Bank, not the source Cash)
+  b.d.getElementById('editTxToAccount').value = 'bk';
   fire(b.w, b.d.getElementById('editTxForm'), 'submit'); await sleep(40);
   b.d.getElementById('actionConfirmOkBtn').click(); await sleep(60);
   t = st(b.w).transactions.find(x => x.id === 'sv1');
-  ok(t.tagId === 'savings' && /หักเก็บเข้า Cash/.test(t.tagName), 'destination name updates in the label: ' + t.tagName);
+  ok(t.tagId === 'savings' && /หักเก็บเข้า Bank/.test(t.tagName), 'destination name updates in the label: ' + t.tagName);
   // an ordinary transfer is unaffected
   const plain = tx({ id: 'pl1', note: 'โอน', amount: 100, type: 'transfer', tagId: 'transfer', tagName: '🔄 โอนเงิน', toAccountId: 'sav', toAccountName: 'Savings' });
   b = await open(base({ accounts, transactions: [plain] }));

@@ -164,7 +164,7 @@ async function chat(page, text) {
   const jsonPath = path.join(OUT, `e2e_${which}_vault.json`);
   await jdl.saveAs(jsonPath);
   const vault = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-  ok(jdl.suggestedFilename() === 'JamNian_Vault.json' && vault.transactions.length === 3 && vault.goals.length === 1 && Object.keys(vault.botHolidays || {}).length > 10, 'JSON backup file complete (transactions, goals, synced holidays)');
+  ok(/^JamNian_Vault_\d{4}-\d{2}-\d{2}\.json$/.test(jdl.suggestedFilename()) && vault.transactions.length === 3 && vault.goals.length === 1 && Object.keys(vault.botHolidays || {}).length > 10, 'JSON backup file complete (transactions, goals, synced holidays)');
   s = await state(page);
   ok(s.everExported === true && s.unsavedChangesCount === 0, 'backup marked as done after the download');
   // backup from the notification center button too

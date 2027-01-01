@@ -63,7 +63,7 @@
           if (!t || typeof t !== 'object') { rejected.push(t); return; }
           const amount = toNumberOrNull(t.amount);
           const date = typeof t.date === 'string' ? t.date.slice(0, 10) : '';
-          if (amount === null || amount <= 0 || !isDateStr(date)) { rejected.push(t); return; }
+          if (amount === null || !isOkAmount(round2(amount)) || !isDateStr(date)) { rejected.push(t); return; }
           let id = safeId(t.id, 'tx_imp_' + i);
           while (seen.has(id)) id += '_';
           seen.add(id);
@@ -72,7 +72,7 @@
             id,
             date,
             note: String(t.note == null ? '' : t.note).slice(0, 500),
-            amount,
+            amount: round2(amount),
             tagId: String(t.tagId == null ? 'other' : t.tagId).slice(0, 80),
             tagName: String(t.tagName == null ? '' : t.tagName).slice(0, 100),
             tagColor: safeColor(t.tagColor, '#404040'),
@@ -405,7 +405,12 @@
       try {
         const raw = vaultSealed ? null : localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          hydrateParsedState(JSON.parse(raw));
+          try { hydrateParsedState(JSON.parse(raw)); }
+          catch (e) {
+            // 2.0: data that cannot be read is kept as it was (a copy) before anything is saved over it
+            try { localStorage.setItem('jamnian_v5_corrupt', raw); } catch (e2) {}
+            throw e;
+          }
         }
       } catch (e) {}
 

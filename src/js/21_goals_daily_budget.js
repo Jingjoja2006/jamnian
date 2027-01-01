@@ -44,9 +44,9 @@
       }
 
       function getGoalProgress(goal) {
-        const saved = sumAmounts(state.transactions.filter(t =>
-          t.goalId === goal.id && normalizeCurrencyCode(t.currency) === 'THB' && isSavingsTx(t)
-        ));
+        const mine = state.transactions.filter(t => t.goalId === goal.id && normalizeCurrencyCode(t.currency) === 'THB');
+        // 2.0: money taken back out of savings for this goal lowers its progress (never below 0)
+        const saved = Math.max(0, round2(sumAmounts(mine.filter(t => isSavingsTx(t) && !isSavingsWithdraw(t))) - sumAmounts(mine.filter(isSavingsWithdraw))));
         const target = Number(goal.target) || 0;
         return {
           id: goal.id,

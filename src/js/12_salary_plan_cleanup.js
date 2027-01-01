@@ -141,11 +141,13 @@
               backedUpRecently
                 ? `✅ สำรองล่าสุด ${fmtDate(state.lastVaultExportDate)} รายการเหล่านี้อยู่ในไฟล์นั้นแล้ว`
                 : '⚠️ ยังไม่ได้สำรองข้อมูลล่าสุด แนะนำให้กด "สำรองข้อมูลตอนนี้" ก่อน',
+              '💼 ยอดเงินในแต่ละกระเป๋าคงเดิม (ย้ายไปรวมใน "ยอดยกมา")',
               'เมื่อลบแล้วจะกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรองไว้'
             ],
             confirmLabel: 'ลบข้อมูลเก่า',
             onConfirm: () => {
               const ids = new Set(plan.remove.map(t => t.id));
+              foldIntoOpening(plan.remove);
               state.transactions = state.transactions.filter(t => !ids.has(t.id));
               markDataModified();
               renderAll();

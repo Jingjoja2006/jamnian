@@ -45,7 +45,7 @@
         let jsonString;
         try { jsonString = await buildBackupJson(true); }
         catch (e) { triggerToast('สร้างไฟล์สำรองไม่สำเร็จ', '⚠️'); return false; }
-        const fileName = 'JamNian_Vault.json';
+        const fileName = 'JamNian_Vault_' + todayStr + '.json'; // 2.0: the day in the name, so older backups are not replaced
 
         let delivered = false;
         let cancelled = false;
@@ -363,12 +363,25 @@
       }
       // When this phone already has entries, ask: merge (nothing lost) or replace. A new phone just restores.
       let pendingRestore = null;
+      // 2.0: this phone has something of its own (not only entries: wallets, goals, bills, installments)
+      function phoneHasOwnData() {
+        return state.transactions.length > 0 || (state.goals || []).length > 0 || (state.installments || []).length > 0 ||
+          (state.recurring || []).length > 0 || (state.accounts || []).length > 1 || (state.accounts || []).some(a => Number(a.opening));
+      }
+      function restoreCountsText(p) {
+        const n = k => Array.isArray(p[k]) ? p[k].length : 0;
+        let t = `ในไฟล์มี ${n('transactions')} รายการ`;
+        if (n('accounts')) t += ` • กระเป๋า ${n('accounts')}`;
+        if (n('goals')) t += ` • เป้าหมาย ${n('goals')}`;
+        const dates = Array.isArray(p.transactions) ? p.transactions.map(x => x && typeof x.date === 'string' ? x.date.slice(0, 10) : '').filter(isDateStr).sort() : [];
+        if (dates.length) t += ` • ${fmtDate(dates[0])} ถึง ${fmtDate(dates[dates.length - 1])}`;
+        return t;
+      }
       function startRestore(parsed, source) {
-        if (!state.transactions.length) { applyRestore(parsed, 'replace', source); return; }
+        if (!phoneHasOwnData()) { applyRestore(parsed, 'replace', source); return; }
         pendingRestore = { parsed, source };
-        const n = Array.isArray(parsed.transactions) ? parsed.transactions.length : 0;
         const info = document.getElementById('restoreChoiceInfo');
-        if (info) info.textContent = `ในไฟล์มี ${n} รายการ • ในเครื่องนี้มี ${state.transactions.length} รายการ`;
+        if (info) info.textContent = `${restoreCountsText(parsed)} • ในเครื่องนี้มี ${state.transactions.length} รายการ`;
         const m = document.getElementById('restoreChoiceModal');
         if (m) m.style.display = 'flex';
         else applyRestore(parsed, 'merge', source);
@@ -394,11 +407,48 @@
         return { list: out, added };
       }
 
+      // 2.0: settings of this phone that an older file does not have stay as they are on "replace"
+      const RESTORE_KEEP_IF_MISSING = ['notifyPrefs', 'uiScale', 'dateEra', 'lang', 'theme', 'simpleMode', 'levelsOn', 'celebrateOn', 'pinHaptics', 'privacyMode', 'profile', 'moneyStyleAsked'];
+      // 2.0: entries that name a wallet the file does not have get that wallet back (name and currency from the entry)
+      function addMissingWallets() {
+        const have = new Set(state.accounts.map(a => a.id));
+        const add = (id, name, cur) => {
+          if (!id || have.has(id) || state.accounts.length >= 50) return;
+          have.add(id);
+          state.accounts.push({ id: String(id).slice(0, 80), name: String(name || '').trim().slice(0, 60) || ('กระเป๋า ' + (state.accounts.length + 1)), currency: normalizeCurrencyCode(cur), kind: 'spend' });
+        };
+        state.transactions.forEach(t => { add(t.accountId, t.accountName, t.currency); if (t.type === 'transfer') add(t.toAccountId, t.toAccountName, t.currency); });
+      }
+      let restoreUndoCopy = null;
+      function undoRestore() {
+        const copy = restoreUndoCopy;
+        restoreUndoCopy = null;
+        if (!copy) return;
+        state = createFreshDefaultState();
+        hydrateParsedState(copy);
+        state.unsavedChangesCount = Number(copy.unsavedChangesCount) || 0;
+        syncFormControlsFromState();
+        saveState();
+        renderAll();
+        updateChatPreview(false);
+        triggerToast('ย้อนกลับแล้ว ข้อมูลเป็นเหมือนก่อนกู้คืน', '↩️');
+      }
       function applyRestore(parsed, mode, source) {
+        const localCopy = JSON.parse(JSON.stringify(state));
+        try {
+          applyRestoreInner(parsed, mode, localCopy);
+        } catch (e) {
+          // 2.0: something went wrong half way: put this phone's data back as it was
+          try { state = createFreshDefaultState(); hydrateParsedState(localCopy); state.unsavedChangesCount = Number(localCopy.unsavedChangesCount) || 0; saveState(); renderAll(); } catch (e2) {}
+          pendingVaultAdopt = null;
+          triggerToast('กู้คืนไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ครบเหมือนเดิม', '⚠️', { duration: 8000 });
+        }
+      }
+      function applyRestoreInner(parsed, mode, localCopy) {
         // 1.57: the holiday feed address is a setting of this phone; a file (maybe not the user's own) cannot change it
         const keepHolidayUrl = state.botHolidaysUrl || '';
-        const localCopy = JSON.parse(JSON.stringify(state));
         const localUnsaved = Number(state.unsavedChangesCount) || 0;
+        const hadOwnData = phoneHasOwnData();
         state = createFreshDefaultState();
         hydrateParsedState(parsed); // checks and cleans the file's data
         let added = 0;
@@ -417,7 +467,11 @@
         } else {
           // 2.0: "replace" swaps the data, but the level never goes down: an older file keeps this phone's EXP
           state.xp = xpMerge(sanitizeXp(localCopy.xp), state.xp);
+          RESTORE_KEEP_IF_MISSING.forEach(k => {
+            if (!Object.prototype.hasOwnProperty.call(parsed, k) && localCopy[k] !== undefined) state[k] = JSON.parse(JSON.stringify(localCopy[k]));
+          });
         }
+        addMissingWallets();
         state.xp.seen = xpLevelOf(xpTotalOf(state.xp)); // 2.0: a restored level is not "new": no pop-up for it
         // PIN lock from the backup: used only when this phone has no PIN yet (a PIN set here is never replaced)
         let pinRestored = false;
@@ -446,7 +500,10 @@
         renderAll();
         updateChatPreview(false);
         const msg = mode === 'merge' ? `รวมข้อมูลแล้ว เพิ่ม ${added} รายการ • รวม ${state.transactions.length} รายการ` : `กู้คืนข้อมูลสำเร็จ ${state.transactions.length} รายการ`;
+        // 2.0: the phone had its own data: "ย้อนกลับ" puts it back (not after a PIN came from the file)
+        restoreUndoCopy = hadOwnData && !pinRestored ? localCopy : null;
         // 1.70: say clearly that the PIN now comes from the file
-        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲', pinRestored ? { duration: 8000 } : undefined);
+        triggerToast(msg + (pinRestored ? ' • เปิดล็อก PIN จากไฟล์แล้ว • ใช้ PIN ของไฟล์สำรองนี้เปิดแอป' : ''), '📲',
+          pinRestored ? { duration: 8000 } : (restoreUndoCopy ? { label: 'ย้อนกลับ', duration: 12000, onClick: undoRestore } : undefined));
       }
 

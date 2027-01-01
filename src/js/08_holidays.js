@@ -180,10 +180,15 @@
       }
 
       function applySyncedHolidays(newMap) {
-        const years = new Set(Object.keys(newMap).map(d => d.slice(0, 4)));
+        // 2.0: a year is replaced only when the feed sends a full list for it (at least 5 days and at least half of
+        // what is kept now); a short list for a year is added to what is kept (a half-broken feed deletes nothing)
+        const old = state.botHolidays || {};
+        const countBy = map => Object.keys(map).reduce((c, d) => { const y = d.slice(0, 4); c[y] = (c[y] || 0) + 1; return c; }, {});
+        const nNew = countBy(newMap), nOld = countBy(old);
+        const years = new Set(Object.keys(nNew).filter(y => nNew[y] >= 5 && nNew[y] >= (nOld[y] || 0) / 2));
         const merged = {};
-        Object.keys(state.botHolidays || {}).forEach(d => {
-          if (!years.has(d.slice(0, 4))) merged[d] = state.botHolidays[d];
+        Object.keys(old).forEach(d => {
+          if (!years.has(d.slice(0, 4))) merged[d] = old[d];
         });
         Object.keys(newMap).forEach(d => { merged[d] = newMap[d]; });
         state.botHolidays = merged;
