@@ -34,15 +34,15 @@ jobs:
           sudo apt-get update -qq >/dev/null
           sudo apt-get install -y fonts-thai-tlwg >/dev/null
       - name: Point the tests at this machine
-        run: node tools/ci_paths.js
+        run: node tools/build/ci_paths.js
       - name: Run all tests
-        run: node tools/ci_run.js
+        run: node tools/tests/ci_run.js
       - name: Keep the test log
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: test-results
           path: |
-            tools/ci_results.txt
-            tools/*.png
+            tools/tests/ci_results.txt
+            tools/tests/*.png
           retention-days: 14

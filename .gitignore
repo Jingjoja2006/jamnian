@@ -1,13 +1,15 @@
 node_modules/
-# built by tools/build_pwa.js on GitHub before publishing
+# built by tools/build/build_pwa.js on GitHub before publishing
 pwa/
-# test output
-tools/*.png
-tools/*.xlsx
-tools/*vault*.json
-tools/e2e_bad.json
-tools/ci_results.txt
-tools/quick_results.txt
+# test output (tests write it next to themselves in tools/tests/)
+tools/tests/*.png
+tools/tests/*.xlsx
+tools/tests/*.csv
+tools/tests/*vault*.json
+tools/tests/e2e_bad.json
+tools/tests/z_layout_*.txt
+tools/tests/ci_results.txt
+tools/tests/quick_results.txt
 # never publish secrets or logs by accident (the publish step adds every file in this folder)
 .env*
 *.pem

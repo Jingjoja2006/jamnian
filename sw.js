@@ -1,5 +1,5 @@
 // JamNian service worker: keeps the app working without internet. Built by tools/build_pwa.js — do not edit by hand.
-const VERSION = 'f4951a013130';
+const VERSION = '98fcbda38063';
 const APP_VERSION = '2.0';
 const MIN_SAFE = '1.73';
 const CACHE = 'jamnian-' + VERSION;
@@ -9,34 +9,49 @@ const CORE = [
   "./index.html",
   "./manifest.json",
   "./icons/icon.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./vendor/fonts.css",
   "./vendor/lucide.min.js",
   "./vendor/chart.umd.min.js",
   "./vendor/xlsx.bundle.js",
-  "./vendor/tailwind.css"
+  "./vendor/tailwind.css",
+  "./vendor/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2",
+  "./vendor/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko40yyygA.woff2",
+  "./vendor/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko50yyygA.woff2",
+  "./vendor/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko70yyygA.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE-vU1Z-JHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE-vU1ZOJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE-vU1auJH.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE-vU1fuJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE1vI1Z-JHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE1vI1ZOJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE1vI1auJH.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE1vI1fuJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEovQ1Z-JHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEovQ1ZOJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEovQ1auJH.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEovQ1fuJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEsvM1Z-JHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEsvM1ZOJHa74.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEsvM1auJH.woff2",
+  "./vendor/fonts/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqEsvM1fuJHa74.woff2",
+  "./vendor/fonts/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMB9YgVcM.woff2",
+  "./vendor/fonts/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMBNYgVcM.woff2",
+  "./vendor/fonts/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMCdYg.woff2",
+  "./vendor/fonts/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMHdYgVcM.woff2"
 ];
-// Google Fonts: requested as CORS and kept only when the answer is a normal (non-opaque) one
-const FONTS = [
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-];
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-// receipt reader (Tesseract.js from jsDelivr): only these paths, kept only when the answer is a CORS one
-const OCR_HOST = 'cdn.jsdelivr.net';
-const OCR_PATHS = ['/npm/tesseract.js@', '/npm/tesseract.js-core@', '/npm/@tesseract.js-data/'];
-// 2.0: the receipt reader's files (about 10 MB, their addresses carry their version) are kept in their own cache,
-// so an app update does not download them again
-const OCR_CACHE = 'jamnian-ocr-v1';
+// 2.0: the receipt reader's files (vendor/tesseract/, about 10 MB) are not in CORE. They are kept in their own cache after
+// the first use, so an app update does not download them again. Its name carries a hash of those files (made by the build),
+// so changed files get a new cache, and activate deletes every other jamnian-* cache (the older jamnian-ocr-* ones too).
+const OCR_CACHE = 'jamnian-ocr-e3489fd4';
+const OCR_DIR = new URL('vendor/tesseract/', self.registration.scope).pathname;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
-    // fonts from Google: a failure here must not stop the install
-    await Promise.all(FONTS.map(async u => {
-      try {
-        const res = await fetch(new Request(u, { mode: 'cors', credentials: 'omit' }));
-        if (res.ok && res.type === 'cors') await cache.put(u, res);
-      } catch (e) {}
-    }));
     // first install: start right away. Later versions wait until the user taps "Update".
     if (!self.registration.active) self.skipWaiting();
   })());
@@ -46,7 +61,7 @@ self.addEventListener('message', event => {
   // only pages of this app (same origin, controlled windows) can ask
   if (!event.source || event.source.type !== 'window') return;
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
-  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION, minSafe: MIN_SAFE });
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION, minSafe: MIN_SAFE, build: VERSION });
 });
 
 self.addEventListener('activate', event => {
@@ -68,29 +83,20 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (sameSite) {
+    // the receipt reader's files: from OCR_CACHE, else from the network and then kept there (a normal same-site answer only)
+    const isOcr = url.pathname.startsWith(OCR_DIR);
     event.respondWith((async () => {
       const hit = await caches.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      try { return await fetch(req); } catch (e) { return Response.error(); }
+      try {
+        const res = await fetch(req);
+        if (isOcr && res.ok && res.status === 200 && res.type === 'basic') {
+          try { const cache = await caches.open(OCR_CACHE); await cache.put(url.origin + url.pathname, res.clone()); } catch (e) {}
+        }
+        return res;
+      } catch (e) { return Response.error(); }
     })());
     return;
   }
-  // other sites: only the fonts and the receipt reader are handled here; everything else (e.g. holiday sync) goes straight to the internet
-  const isFont = url.protocol === 'https:' && FONT_HOSTS.includes(url.hostname);
-  const isOcr = url.protocol === 'https:' && url.hostname === OCR_HOST && OCR_PATHS.some(p => url.pathname.startsWith(p));
-  if (!isFont && !isOcr) return;
-  event.respondWith((async () => {
-    const hit = await caches.match(isFont ? url.href : req, { ignoreVary: true });
-    if (hit) return hit;
-    try {
-      // fonts are asked for as CORS so the answer can be read (and kept); an opaque answer is never stored
-      const res = await fetch(isFont ? new Request(url.href, { mode: 'cors', credentials: 'omit' }) : req);
-      if (res.ok && res.status === 200 && res.type === 'cors') {
-        try { const cache = await caches.open(isOcr ? OCR_CACHE : CACHE); await cache.put(isFont ? url.href : req, res.clone()); } catch (e) {}
-      }
-      return res;
-    } catch (e) {
-      return Response.error();
-    }
-  })());
+  // other sites (e.g. holiday sync) go straight to the internet
 });
